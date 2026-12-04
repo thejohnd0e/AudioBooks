@@ -1,11 +1,13 @@
 package com.fanok.audiobooks.util;
 
+import android.content.Context;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fanok.audiobooks.BuildConfig;
+import com.fanok.audiobooks.R;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -17,10 +19,11 @@ public final class ErrorReport {
     }
 
     @NonNull
-    public static String of(@Nullable Throwable error, @Nullable String bookUrl) {
+    public static String of(@NonNull Context context, @Nullable Throwable error, @Nullable String bookUrl) {
         StringWriter text = new StringWriter();
         PrintWriter out = new PrintWriter(text);
-        out.println("AudioBooks " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + "), Android "
+        out.println(context.getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME + " ("
+                + BuildConfig.VERSION_CODE + "), Android "
                 + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
         if (bookUrl != null) {
             out.println(bookUrl);

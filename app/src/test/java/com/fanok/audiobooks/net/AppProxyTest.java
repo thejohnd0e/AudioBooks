@@ -143,16 +143,16 @@ public class AppProxyTest {
 
     @Test
     public void eachModeRoutesItsOwnWay() {
-        List<Proxy> builtin = Collections.singletonList(SOCKS);
+        List<Proxy> custom = Collections.singletonList(SOCKS);
         List<Proxy> auto = Arrays.asList(AUTO, SPARE1);
-        assertTrue(AppProxy.route(AppProxy.MODE_OFF, true, builtin, () -> auto).isEmpty());
-        assertSame(builtin, AppProxy.route(AppProxy.MODE_BUILTIN, true, builtin, () -> auto));
-        assertTrue("a build without the built-in proxy",
-                AppProxy.route(AppProxy.MODE_BUILTIN, false, builtin, () -> auto).isEmpty());
-        assertSame(auto, AppProxy.route(AppProxy.MODE_AUTO, true, builtin, () -> auto));
+        assertTrue(AppProxy.route(AppProxy.MODE_OFF, true, custom, () -> auto).isEmpty());
+        assertSame(custom, AppProxy.route(AppProxy.MODE_BUILTIN, true, custom, () -> auto));
+        assertTrue("no user proxy set: nothing to route through",
+                AppProxy.route(AppProxy.MODE_BUILTIN, false, custom, () -> auto).isEmpty());
+        assertSame(auto, AppProxy.route(AppProxy.MODE_AUTO, true, custom, () -> auto));
         assertTrue("no verified proxy yet: the system's choice",
-                AppProxy.route(AppProxy.MODE_AUTO, true, builtin, Collections::emptyList).isEmpty());
-        assertTrue(AppProxy.route(AppProxy.MODE_AUTO, true, builtin, () -> null).isEmpty());
+                AppProxy.route(AppProxy.MODE_AUTO, true, custom, Collections::emptyList).isEmpty());
+        assertTrue(AppProxy.route(AppProxy.MODE_AUTO, true, custom, () -> null).isEmpty());
     }
 
     @Test

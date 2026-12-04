@@ -5,8 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import com.fanok.audiobooks.Consts;
-
 import org.junit.After;
 import org.junit.Test;
 
@@ -14,58 +12,55 @@ import java.net.InetSocketAddress;
 import java.net.PasswordAuthentication;
 import java.net.Proxy;
 
-/** "Свой прокси": the build's server until the user saves another; the login goes only to the proxy it belongs to. */
+/** "Свой прокси": no server ships with the app; the login goes only to the proxy it belongs to. */
 public class ProxyConfigTest {
 
     @After
-    public void restoreTheBuildsServer() {
+    public void forgetTheServer() {
         AppProxy.setCustom(new FakePrefs(), null);
     }
 
     @Test
-    public void nothingStoredIsTheBuildsServerWithItsOwnPassword() {
+    public void nothingStoredIsNoServer() {
         ProxyConfig config = ProxyConfig.read(new FakePrefs());
-        assertEquals(ProxyConfig.builtIn(), config);
-        assertEquals(Consts.PROXY_HOST, config.host);
-        assertEquals(Consts.PROXY_PORT, config.port);
-        assertTrue(config.ownPassword);
-        assertEquals(Consts.PROXY_PASSWORD, config.password);
+        assertEquals(ProxyConfig.empty(), config);
+        assertEquals("", config.host);
+        assertEquals(0, config.port);
+        assertFalse(config.usable());
         assertEquals(Proxy.Type.SOCKS, config.toProxy().type());
     }
 
     @Test
     public void theUsersServerIsStoredAndReadBack() {
         FakePrefs prefs = new FakePrefs();
-        new ProxyConfig(ProxyConfig.TYPE_HTTP, " proxy.example ", 3128, "me", "secret", false).save(prefs);
+        new ProxyConfig(ProxyConfig.TYPE_HTTP, " proxy.example ", 3128, "me", "secret").save(prefs);
         ProxyConfig back = ProxyConfig.read(prefs);
         assertEquals(ProxyConfig.TYPE_HTTP, back.type);
         assertEquals("proxy.example", back.host);
         assertEquals(3128, back.port);
         assertEquals("me", back.user);
         assertEquals("secret", back.password);
-        assertFalse(back.ownPassword);
+        assertTrue(back.usable());
         assertEquals(Proxy.Type.HTTP, back.toProxy().type());
         assertEquals("proxy.example", ((InetSocketAddress) back.toProxy().address()).getHostString());
     }
 
     @Test
-    public void theBuildsPasswordIsNeverStored() {
+    public void resetForgetsTheServer() {
         FakePrefs prefs = new FakePrefs();
-        new ProxyConfig(ProxyConfig.TYPE_SOCKS, "proxy.example", 1080, "me", "ignored", true).save(prefs);
-        assertFalse(prefs.contains(ProxyConfig.PREF_PASSWORD));
-        assertTrue(ProxyConfig.read(prefs).ownPassword);
+        new ProxyConfig(ProxyConfig.TYPE_SOCKS, "proxy.example", 1080, "me", "secret").save(prefs);
         ProxyConfig.reset(prefs);
-        assertEquals(ProxyConfig.builtIn(), ProxyConfig.read(prefs));
+        assertEquals(ProxyConfig.empty(), ProxyConfig.read(prefs));
     }
 
     @Test
-    public void wronglyTypedValuesAreTheBuilds() {
+    public void wronglyTypedValuesAreNoServer() {
         FakePrefs prefs = new FakePrefs();
         prefs.edit().putString(ProxyConfig.PREF_PORT, "80").putInt(ProxyConfig.PREF_HOST, 5)
                 .putString(ProxyConfig.PREF_TYPE, "https").apply();
         ProxyConfig back = ProxyConfig.read(prefs);
-        assertEquals(Consts.PROXY_PORT, back.port);
-        assertEquals(Consts.PROXY_HOST, back.host);
+        assertEquals(0, back.port);
+        assertEquals("", back.host);
         assertEquals("an unknown type is SOCKS5", ProxyConfig.TYPE_SOCKS, back.type);
     }
 
@@ -90,7 +85,7 @@ public class ProxyConfigTest {
     @Test
     public void theLoginGoesOnlyToItsOwnProxy() {
         AppProxy.setCustom(new FakePrefs(),
-                new ProxyConfig(ProxyConfig.TYPE_SOCKS, "Proxy.Example", 1080, "me", "secret", false));
+                new ProxyConfig(ProxyConfig.TYPE_SOCKS, "Proxy.Example", 1080, "me", "secret"));
         PasswordAuthentication login = AppProxy.loginFor("proxy.example", 1080);
         assertEquals("me", login.getUserName());
         assertEquals("secret", new String(login.getPassword()));
@@ -98,7 +93,7 @@ public class ProxyConfigTest {
         assertNull("a site", AppProxy.loginFor("akniga.org", 443));
         assertNull(AppProxy.loginFor(null, 1080));
         AppProxy.setCustom(new FakePrefs(),
-                new ProxyConfig(ProxyConfig.TYPE_SOCKS, "proxy.example", 1080, "", "", false));
+                new ProxyConfig(ProxyConfig.TYPE_SOCKS, "proxy.example", 1080, "", ""));
         assertNull("no login set", AppProxy.loginFor("proxy.example", 1080));
     }
 }

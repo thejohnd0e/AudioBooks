@@ -25,7 +25,7 @@ import com.fanok.audiobooks.net.ProxyCandidate;
 import com.fanok.audiobooks.net.ProxyFinder;
 
 /**
- * The "Прокси" setting: off, the built-in proxy, or the automatic choice of a public proxy. A choice applies at
+ * The "Прокси" setting: off, the user's own proxy, or the automatic choice of a public proxy. A choice applies at
  * once; the automatic mode shows the search as it runs and offers a new search.
  */
 public class ProxyDialogFragment extends DialogFragment implements ProxyFinder.Listener {
@@ -194,7 +194,9 @@ public class ProxyDialogFragment extends DialogFragment implements ProxyFinder.L
         switch (AppProxy.mode()) {
             case AppProxy.MODE_BUILTIN:
                 ProxyConfig own = AppProxy.custom();
-                return context.getString(R.string.proxy_summary_builtin, own.host + ":" + own.port);
+                return own.usable()
+                        ? context.getString(R.string.proxy_summary_builtin, own.host + ":" + own.port)
+                        : context.getString(R.string.proxy_summary_custom_unset);
             case AppProxy.MODE_AUTO:
                 ProxyFinder.State state = ProxyFinder.get(context).state();
                 ProxyCandidate current = state.current;

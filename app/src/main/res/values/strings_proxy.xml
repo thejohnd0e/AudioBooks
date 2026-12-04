@@ -3,8 +3,8 @@
 <resources>
     <string name="proxy_mode_off">Выключен</string>
     <string name="proxy_mode_off_caption">Используются настройки сети устройства</string>
-    <string name="proxy_mode_builtin">Встроенный прокси</string>
-    <string name="proxy_mode_builtin_caption">Ваш прокси из пункта «Свой прокси»</string>
+    <string name="proxy_mode_builtin">Свой прокси</string>
+    <string name="proxy_mode_builtin_caption">Сервер, указанный в пункте «Свой прокси»</string>
     <string name="proxy_mode_auto">Автоматический подбор</string>
     <string name="proxy_mode_auto_caption">Приложение само найдёт рабочий публичный прокси и сменит его при сбое</string>
 
@@ -30,16 +30,17 @@
     <string name="proxy_exhausted_message">Все найденные прокси перестали отвечать. Пока рабочий не найден, сайты «через прокси» открываются напрямую.</string>
 
     <string name="proxy_summary_off">Выключен · настройки устройства</string>
-    <string name="proxy_summary_builtin">Встроенный прокси · %1$s</string>
+    <string name="proxy_summary_builtin">Свой прокси · %1$s</string>
+    <string name="proxy_summary_custom_unset">Свой прокси · не задан</string>
     <string name="proxy_summary_auto">Автоматический</string>
     <string name="proxy_summary_auto_working">Автоматический · работает %1$s, %2$d мс</string>
     <string name="proxy_summary_auto_scanning">Автоматический · поиск…</string>
     <string name="proxy_summary_auto_not_found">Автоматический · рабочий прокси не найден</string>
     <string name="proxy_summary_auto_no_network">Автоматический · нет сети</string>
 
-    <!-- "Свой прокси" (CustomProxyDialogFragment): the server of the built-in mode -->
+    <!-- "Свой прокси" (CustomProxyDialogFragment): the server of the mode, entered by the user -->
     <string name="proxy_custom_title">Свой прокси</string>
-    <string name="proxy_custom_summary">Настройка своего встроенного прокси</string>
+    <string name="proxy_custom_summary">Адрес, порт и логин вашего прокси</string>
     <string name="proxy_custom_type">Тип прокси</string>
     <string name="proxy_custom_socks">SOCKS5</string>
     <string name="proxy_custom_http">HTTP</string>
@@ -49,7 +50,7 @@
     <string name="proxy_custom_user">Логин (необязательно)</string>
     <string name="proxy_custom_password">Пароль (необязательно)</string>
     <string name="proxy_custom_use">Использовать этот прокси</string>
-    <string name="proxy_custom_use_caption">Режим «Встроенный прокси» в пункте «Прокси»</string>
+    <string name="proxy_custom_use_caption">Режим «Свой прокси» в пункте «Прокси»</string>
     <string name="proxy_custom_check">Проверить</string>
     <string name="proxy_custom_checking">Проверка через прокси…</string>
     <string name="proxy_custom_ok">Работает: %1$s ответил за %2$.1f с</string>

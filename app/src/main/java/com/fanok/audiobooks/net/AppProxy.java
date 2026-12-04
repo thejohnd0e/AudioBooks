@@ -38,14 +38,15 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * The "Прокси" setting ({@link #PREF_MODE}): off (the device's network settings), the built-in proxy ("Свой прокси",
- * {@link ProxyConfig}: the build's server until the user sets another), or the automatic mode, where {@link ProxyFinder} supplies a verified public proxy. Installed once as
+ * The "Прокси" setting ({@link #PREF_MODE}): off (the device's network settings), the user's own proxy ("Свой прокси",
+ * {@link ProxyConfig}: no server ships with the app, the user sets one), or the automatic mode, where
+ * {@link ProxyFinder} supplies a verified public proxy. Installed once as
  * the process-wide {@link ProxySelector}, so every HTTP path (site pages through SiteHttp, audio and downloads through
  * OkHttp, covers) follows the setting without per-request code. The route is chosen per host: a source set to go
  * direct ({@link #PREF_DIRECT}) bypasses the proxy, with its subdomains and {@code SourceParser.hosts()}; any other
  * host (a shared CDN) follows the mode. A source's route is the user's ({@link #PREF_MANUAL}) or else the default of
  * the user's region ({@link #applyRegionDefaults}): direct where the site works, through the proxy where it is blocked.
- * The built-in proxy's login is handed only to its own host:port (a SOCKS handshake through {@link Authenticator}, an
+ * The user proxy's login is handed only to its own host:port (a SOCKS handshake through {@link Authenticator}, an
  * HTTP proxy's 407 through {@link #proxyLogin}), never to a public proxy or a site that asks for authentication.
  */
 public final class AppProxy {
@@ -75,9 +76,9 @@ public final class AppProxy {
     private static SharedPreferences.OnSharedPreferenceChangeListener listener;
     /** The platform's selector, which ours defers to for anything it does not route. */
     private static ProxySelector system;
-    /** The built-in proxy ("Свой прокси") and its route; the selectors read them on every request. */
-    private static volatile ProxyConfig custom = ProxyConfig.builtIn();
-    private static volatile List<Proxy> customRoute = Collections.singletonList(custom.toProxy());
+    /** The user's proxy ("Свой прокси") and its route; the selectors read them on every request. */
+    private static volatile ProxyConfig custom = ProxyConfig.empty();
+    private static volatile List<Proxy> customRoute = Collections.emptyList();
     /** A server the "Свой прокси" dialog is checking: it gets its own login for that one request. */
     private static volatile ProxyConfig testing;
     /** The catalog site setting: the automatic proxy must reach the selected site. */
@@ -86,28 +87,28 @@ public final class AppProxy {
     private AppProxy() {
     }
 
-    /** True when the built-in proxy has a server; without one the built-in mode is inert. */
+    /** True when the user set a proxy; without one the mode carries nothing. */
     public static boolean configured() {
         return custom.usable();
     }
 
-    /** The built-in proxy's server ("Свой прокси"). */
+    /** The user's proxy server ("Свой прокси"). */
     @NonNull
     public static ProxyConfig custom() {
         return custom;
     }
 
-    /** Stores the built-in proxy's server and routes through it from the next connection; null restores the build's. */
+    /** Stores the user's proxy and routes through it from the next connection; null forgets it. */
     public static void setCustom(@NonNull SharedPreferences prefs, @Nullable ProxyConfig config) {
         if (config == null) {
             ProxyConfig.reset(prefs);
-            config = ProxyConfig.builtIn();
+            config = ProxyConfig.empty();
         } else {
             config.save(prefs);
         }
         boolean changed = !config.equals(custom);
         custom = config;
-        customRoute = Collections.singletonList(config.toProxy());
+        customRoute = config.usable() ? Collections.singletonList(config.toProxy()) : Collections.emptyList();
         if (changed && MODE_BUILTIN.equals(mode)) {
             App.evictConnections();
             installSelector();
@@ -131,7 +132,7 @@ public final class AppProxy {
         mode = readMode(prefs);
         direct = readDirect(prefs);
         custom = ProxyConfig.read(prefs);
-        customRoute = Collections.singletonList(custom.toProxy());
+        customRoute = custom.usable() ? Collections.singletonList(custom.toProxy()) : Collections.emptyList();
         finder = ProxyFinder.get(context);
         listener = (p, key) -> {
             if (PREF_MODE.equals(key)) {
@@ -352,7 +353,7 @@ public final class AppProxy {
 
     /**
      * The routes to the app's own servers (its update check), each once, in this order: the mode's route of
-     * {@code client}, the built-in proxy when that is not the mode's, the device's own route when the mode takes a proxy.
+     * {@code client}, the user's proxy when that is not the mode's, the device's own route when the mode takes a proxy.
      * A blocked server can then be reached around the block, and a proxy that fails it can be bypassed.
      */
     @NonNull
@@ -397,8 +398,8 @@ public final class AppProxy {
     }
 
     /**
-     * True when the mode's proxy can carry a request now: the built-in proxy of a build that has it, or a verified
-     * public proxy in the automatic mode. Otherwise "through the proxy" is in fact direct.
+     * True when the mode's proxy can carry a request now: the user's proxy when one is set, or a verified public
+     * proxy in the automatic mode. Otherwise "through the proxy" is in fact direct.
      */
     public static boolean proxyUsable() {
         switch (mode) {
@@ -558,7 +559,7 @@ public final class AppProxy {
 
     /**
      * OkHttp's answer to an HTTP proxy's 407 (the CONNECT of an https site too): the login, once, and only to the
-     * built-in proxy or the server being checked. SOCKS logins go through the {@link Authenticator} instead.
+     * user's proxy or the server being checked. SOCKS logins go through the {@link Authenticator} instead.
      */
     @Nullable
     public static okhttp3.Request proxyLogin(@Nullable okhttp3.Route route, @NonNull okhttp3.Response response) {

@@ -332,7 +332,7 @@ public final class SourceTexts {
     public enum ProxyState { WORKS, OFF, UNSET, SCANNING, OFFLINE, NONE }
 
     /**
-     * Pure: the state in the proxy {@code mode} ({@link AppProxy#mode()}), with the built-in proxy {@code configured}
+     * Pure: the state in the proxy {@code mode} ({@link AppProxy#mode()}), with the user's proxy {@code configured}
      * or not, and the automatic search having a proxy in use ({@code found}) or not, in its {@code phase}. Unlike
      * {@link AppProxy#proxyUsable()} it never starts a search, so a screen may ask at every redraw.
      */
@@ -394,7 +394,7 @@ public final class SourceTexts {
 
     /**
      * True for a preference that changes what the source screens show: the order, the routes, the proxy (its mode and
-     * the built-in server and login), the checks, the catalog source, the region; null (the preferences were cleared)
+     * the user's server and login), the checks, the catalog source, the region; null (the preferences were cleared)
      * too.
      */
     public static boolean watched(@Nullable String key) {

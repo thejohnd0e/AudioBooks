@@ -8,7 +8,6 @@ import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.text.method.PasswordTransformationMethod;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
@@ -43,20 +42,15 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
 
 /**
- * "Свой прокси": the server of the built-in proxy mode — type, address, port and an optional login — with a check
- * through exactly what is typed, before anything is saved. The build's own password stays dots: the eye shows only a
- * password the user types, and a field the user leaves empty gets the build's back. "Сохранить" applies at once; the
- * check box turns the built-in mode on, or off when it was the mode.
+ * "Свой прокси": the server of the proxy mode — type, address, port and an optional login — with a check through
+ * exactly what is typed, before anything is saved. The app ships no server: the fields are empty until the user
+ * enters one. "Сохранить" applies at once; the check box turns the mode on, or off when it was the mode.
  */
 public class CustomProxyDialogFragment extends DialogFragment {
 
     public static final String TAG = "CustomProxyDialogFragment";
     /** Sent to the parent's fragment manager when the dialog closes. */
     public static final String RESULT_CLOSED = "custom_proxy_dialog_closed";
-    private static final String STATE_OWN_PASSWORD = "own_password";
-    private static final String STATE_CLEARED_OWN = "cleared_own";
-    /** What the password field shows for the build's password: never the password itself (a restored eye shows it). */
-    private static final String OWN_PASSWORD_DOTS = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
     private static final int OK_COLOR = 0xFF4CAF50;
     private static final int FAIL_COLOR = 0xFFE53935;
 
@@ -64,7 +58,6 @@ public class CustomProxyDialogFragment extends DialogFragment {
     private TextInputLayout hostLayout;
     private TextInputLayout portLayout;
     private TextInputLayout userLayout;
-    private TextInputLayout passwordLayout;
     private EditText host;
     private EditText port;
     private EditText user;
@@ -73,12 +66,6 @@ public class CustomProxyDialogFragment extends DialogFragment {
     private View dot;
     private ProgressBar progress;
     private TextView status;
-    /** The password field holds the build's password: dots only, no eye. */
-    private boolean ownPassword;
-    /** The build's password was cleared for typing and nothing is typed yet: leaving the field brings it back. */
-    private boolean clearedOwn;
-    /** The code, not the user, is changing the password field. */
-    private boolean filling;
     private Disposable check;
 
     @NonNull
@@ -91,7 +78,6 @@ public class CustomProxyDialogFragment extends DialogFragment {
         hostLayout = view.findViewById(R.id.customProxyHostLayout);
         portLayout = view.findViewById(R.id.customProxyPortLayout);
         userLayout = view.findViewById(R.id.customProxyUserLayout);
-        passwordLayout = view.findViewById(R.id.customProxyPasswordLayout);
         host = view.findViewById(R.id.customProxyHost);
         port = view.findViewById(R.id.customProxyPort);
         user = view.findViewById(R.id.customProxyUser);
@@ -104,19 +90,7 @@ public class CustomProxyDialogFragment extends DialogFragment {
         if (savedInstanceState == null) {
             fill(AppProxy.custom());
             use.setChecked(AppProxy.MODE_BUILTIN.equals(AppProxy.mode()));
-        } else { // the fields come back with the dialog's own state
-            ownPassword = savedInstanceState.getBoolean(STATE_OWN_PASSWORD);
-            clearedOwn = savedInstanceState.getBoolean(STATE_CLEARED_OWN);
-            passwordLayout.setEndIconVisible(!ownPassword);
         }
-        password.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus && ownPassword) {
-                setPassword("", false); // typing replaces the build's password, never edits it
-                clearedOwn = true;
-            } else if (!hasFocus && clearedOwn && password.length() == 0) {
-                setPassword("", true);
-            }
-        });
         TextWatcher edited = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -128,13 +102,6 @@ public class CustomProxyDialogFragment extends DialogFragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                if (!filling && s == password.getText() && s.length() > 0) {
-                    clearedOwn = false;
-                } else if (!filling && s == user.getText() && s.length() == 0 && ownPassword) {
-                    setPassword("", false); // no login, no password: the build's goes with the build's login
-                } else if (!filling && (s == host.getText() || s == port.getText()) && ownPassword) {
-                    forgetOwnLoginElsewhere();
-                }
                 showResult(null, 0); // a result belongs to the values it checked
             }
         };
@@ -144,7 +111,7 @@ public class CustomProxyDialogFragment extends DialogFragment {
         type.setOnCheckedChangeListener((group, checkedId) -> showResult(null, 0));
         view.findViewById(R.id.customProxyCheck).setOnClickListener(v -> runCheck());
         view.findViewById(R.id.customProxyReset).setOnClickListener(v -> {
-            fill(ProxyConfig.builtIn());
+            fill(ProxyConfig.empty());
             showResult(null, 0);
         });
 
@@ -171,13 +138,6 @@ public class CustomProxyDialogFragment extends DialogFragment {
     }
 
     @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putBoolean(STATE_OWN_PASSWORD, ownPassword);
-        outState.putBoolean(STATE_CLEARED_OWN, clearedOwn);
-    }
-
-    @Override
     public void onDismiss(@NonNull DialogInterface dialog) {
         if (check != null) {
             check.dispose();
@@ -193,53 +153,26 @@ public class CustomProxyDialogFragment extends DialogFragment {
         host.setText(config.host);
         port.setText(config.port > 0 ? String.valueOf(config.port) : "");
         user.setText(config.user);
-        setPassword(config.ownPassword ? "" : config.password, config.ownPassword);
-        clearedOwn = false;
+        password.setText(config.password);
         hostLayout.setError(null);
         portLayout.setError(null);
         userLayout.setError(null);
     }
 
-    /** Another server than the build's gets no login of the build's: the fields are cleared for the user's own. */
-    private void forgetOwnLoginElsewhere() {
-        ProxyConfig own = ProxyConfig.builtIn();
-        if (own.isAt(host.getText().toString().trim(), ProxyConfig.port(port.getText().toString()))) {
-            return;
-        }
-        setPassword("", false);
-        if (user.getText().toString().trim().equals(own.user)) {
-            filling = true;
-            user.setText("");
-            filling = false;
-        }
-    }
-
-    /** The password field's text; the build's password is only a row of dots there, with no eye. */
-    private void setPassword(@NonNull String text, boolean own) {
-        filling = true;
-        password.setText(own ? OWN_PASSWORD_DOTS : text);
-        filling = false;
-        ownPassword = own;
-        if (own) {
-            clearedOwn = false;
-            password.setTransformationMethod(PasswordTransformationMethod.getInstance()); // the eye may have shown text
-        }
-        passwordLayout.setEndIconVisible(!own);
-    }
-
-    /** The typed values, or null after marking the field to fix. */
+    /** The typed values, or null after marking the field to fix; an empty form means "no server" when allowed. */
     @Nullable
-    private ProxyConfig typed() {
+    private ProxyConfig typed(boolean allowEmpty) {
         String typeValue = type.getCheckedRadioButtonId() == R.id.customProxyHttp
                 ? ProxyConfig.TYPE_HTTP : ProxyConfig.TYPE_SOCKS;
-        // cleared for typing and left empty (Save still in the field): the build's password, not none
-        boolean own = ownPassword || clearedOwn && password.length() == 0;
+        if (allowEmpty && host.getText().toString().trim().isEmpty()
+                && port.getText().toString().trim().isEmpty()
+                && user.getText().toString().trim().isEmpty()
+                && password.getText().toString().isEmpty()) {
+            return ProxyConfig.empty();
+        }
         ProxyConfig config = new ProxyConfig(typeValue, host.getText().toString(),
                 ProxyConfig.port(port.getText().toString()), user.getText().toString().trim(),
-                own ? "" : password.getText().toString(), own);
-        if (own && !config.isBuiltInServer()) { // never the build's login to another server
-            config = new ProxyConfig(typeValue, config.host, config.port, config.user, "", false);
-        }
+                password.getText().toString());
         ProxyConfig.Problem problem = ProxyConfig.check(config.host, config.port, config.user, config.password);
         hostLayout.setError(problem == ProxyConfig.Problem.HOST ? getString(R.string.proxy_custom_error_host) : null);
         portLayout.setError(problem == ProxyConfig.Problem.PORT ? getString(R.string.proxy_custom_error_port) : null);
@@ -261,7 +194,7 @@ public class CustomProxyDialogFragment extends DialogFragment {
 
     /** The typed proxy, checked against the selected source's site: the site, not just the proxy, has to answer. */
     private void runCheck() {
-        ProxyConfig config = typed();
+        ProxyConfig config = typed(false);
         if (config == null) {
             return;
         }
@@ -360,15 +293,15 @@ public class CustomProxyDialogFragment extends DialogFragment {
     }
 
     private void save() {
-        ProxyConfig config = typed();
+        ProxyConfig config = typed(true);
         Context context = getContext();
         if (config == null || context == null) {
             return;
         }
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        // the build's values themselves are not stored: they follow the build
-        AppProxy.setCustom(prefs, config.ownPassword && config.equals(ProxyConfig.builtIn()) ? null : config);
-        if (use.isChecked()) {
+        boolean set = config.usable();
+        AppProxy.setCustom(prefs, set ? config : null);
+        if (set && use.isChecked()) {
             if (!AppProxy.MODE_BUILTIN.equals(AppProxy.mode())) {
                 AppProxy.setMode(context, AppProxy.MODE_BUILTIN);
             }

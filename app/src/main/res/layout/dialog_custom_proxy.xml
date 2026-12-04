@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- "Свой прокси" (CustomProxyDialogFragment): the type, the address and port on one line, the optional login, whether
-     the built-in mode uses it, and a check with its result. Theme colors only; the check's dot is green or red. -->
+     the mode uses it, and a check with its result. Theme colors only; the check's dot is green or red. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -114,7 +114,7 @@
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- the eye shows a password the user typed; the build's own password stays dots (the eye is hidden) -->
+        <!-- the eye shows or hides the password the user typed -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/customProxyPasswordLayout"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"

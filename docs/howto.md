@@ -45,8 +45,8 @@ Java sources are under `app/src/main/java/com/fanok/audiobooks/`.
 
 | Location | Responsibility |
 |---|---|
-| `App.java` | Application setup: built-in proxy, shared OkHttp client, image loader, crash handler, RxJava error handler |
-| `Consts.java`, `Url.java` | Constants, source site URLs, built-in proxy settings |
+| `App.java` | Application setup: proxy, shared OkHttp client, image loader, crash handler, RxJava error handler |
+| `Consts.java`, `Url.java` | Constants, source site URLs |
 | `activity/`, `fragment/`, `adapter/` | Screens, lists, and settings UI |
 | `presenter/`, `model/`, `interface_pacatge/` | MVP layer (Moxy): presenters, models that hand each page to the site's adapter, view contracts |
 | `source/` | One adapter per audiobook site (`SourceParser`) and the toolkit they share: `Html`, `Players`, `Dle`, `Sort` |
@@ -368,12 +368,12 @@ adb exec-out run-as link.intertop.audiobooks tar -cf - databases shared_prefs fi
 - **Audio streaming, downloads, and covers** use the shared OkHttp client from `App` (Media3 `OkHttpDataSource`, Picasso). Downloads use an HTTP/1.1 copy of it so that parallel segment requests get separate connections.
 - **TLS** uses normal platform validation; `network_security_config.xml` adds the ISRG Root X1 anchor for sites whose certificates older Android versions do not trust.
 
-### Built-in proxy
+### Proxy
 
-**Settings → Proxy** (`Настройки → Прокси`, preference `pref_proxy`) sends the app's HTTP and HTTPS traffic through a proxy for users in countries where some source sites are blocked: off, the built-in proxy, or an automatically found public one.
+**Settings → Proxy** (`Настройки → Прокси`, preference `pref_proxy`) sends the app's HTTP and HTTPS traffic through a proxy for users in countries where some source sites are blocked: off, the user's own proxy, or an automatically found public one.
 
 - `net/AppProxy` installs a process-wide `ProxySelector` in `App.onCreate`, before any HTTP client is created, so pages, audio, downloads, and covers all follow the switch. Toggling it takes effect immediately; with the switch off, the system proxy settings apply.
-- **Settings → Свой прокси** (`fragment/CustomProxyDialogFragment`, `net/ProxyConfig`) sets the built-in proxy's server: SOCKS5 or HTTP (an HTTP proxy tunnels https sites with CONNECT; a proxy reached over TLS is not supported), host, port, and an optional login. A value the user never saved is the build's own (`PROXY_HOST`, `PROXY_PORT`, `PROXY_USER`, `PROXY_PASSWORD` in `Consts.java`); the build's password is never stored or shown (the eye appears only for a typed one). The dialog's check sends one request through exactly the typed server to the selected source's site (any answer but the proxy's 407 counts as working). The login is given only to that proxy's host and port: a SOCKS handshake through the `Authenticator`, an HTTP proxy's 407 through `AppProxy.proxyLogin` (OkHttp's proxy authenticator); never to a site or to a public proxy.
+- **Settings → Свой прокси** (`fragment/CustomProxyDialogFragment`, `net/ProxyConfig`) sets the user's own server: SOCKS5 or HTTP (an HTTP proxy tunnels https sites with CONNECT; a proxy reached over TLS is not supported), host, port, and an optional login. The app ships no server: the fields stay empty until the user saves one, and nothing is stored before that. The dialog's check sends one request through exactly the typed server to the selected source's site (any answer but the proxy's 407 counts as working). The login is given only to that proxy's host and port: a SOCKS handshake through the `Authenticator`, an HTTP proxy's 407 through `AppProxy.proxyLogin` (OkHttp's proxy authenticator); never to a site or to a public proxy.
 - OkHttp lets the proxy resolve host names, so audio and downloads also work where DNS is filtered.
 - **Settings → Источники и сеть → Управление источниками** (`fragment/SourcesDialogFragment`) is one dialog for the
   sources: their order (drag a row by its handle, or the row's menu on TV and with TalkBack), the active ones (above
@@ -413,7 +413,7 @@ To check the proxy server itself:
 curl -sS -o /dev/null -w "%{http_code}\n" --socks5-hostname "USER:PASSWORD@HOST:PORT" https://akniga.org/
 ```
 
-To test the app's proxy code without the real server, run any SOCKS5 server with username and password authentication on your computer, temporarily set `PROXY_HOST` to `10.0.2.2` (the host as seen from the emulator) and the matching port and credentials in a debug build, turn the switch on, and watch the server's connection log while browsing and playing. `AppProxyTest` covers the selector and the authenticator.
+To test the app's proxy code without a real server, run any SOCKS5 server with username and password authentication on your computer, enter `10.0.2.2` (the host as seen from the emulator), the port and the credentials in **Settings → Свой прокси** in a debug build, turn the switch on, and watch the server's connection log while browsing and playing. `AppProxyTest` covers the selector and the authenticator.
 
 ### Emulator networking
 
@@ -493,8 +493,8 @@ sha256sum app/build/outputs/apk/release/app-release.apk
 | Lint fails in CI | Download the `reports` artifact of the run and open `lint-results-debug.html` |
 | Release workflow: *Missing repository secrets* | Add the listed secrets ([One-time setup](#one-time-setup-repository-secrets)) |
 | Release workflow: *Tag … does not match versionName* | Re-tag with `v` plus the exact `versionName` ([Publishing a release](#publishing-a-release)) |
-| A catalog does not load in the app | Check logcat for the HTTP status or `CookesExeption`. The site may be down, blocked, or showing a challenge; try another source, the cookie screen, or the built-in proxy |
-| Proxy switch is on but nothing loads | The proxy server is unreachable or rejects the credentials; test it with `curl` ([Built-in proxy](#built-in-proxy)) |
+| A catalog does not load in the app | Check logcat for the HTTP status or `CookesExeption`. The site may be down, blocked, or showing a challenge; try another source, the cookie screen, or the proxy |
+| Proxy switch is on but nothing loads | The proxy server is unreachable or rejects the credentials; test it with `curl` ([Proxy](#proxy)) |
 | Emulator crashes at start or is very slow | Hardware acceleration is missing; run `emulator -accel-check` |
 | Screenshot or heap dump file is corrupt | It was redirected through PowerShell; use `adb pull` |
 | `adb` commands go to the wrong device | Pass `-s <serial>` |

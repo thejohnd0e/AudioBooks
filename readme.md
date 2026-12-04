@@ -1,4 +1,4 @@
-# AudioBooks
+# ABooks++
 
 **English** · [Русский](readme.ru.md)
 
@@ -8,7 +8,7 @@
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20%2F%20TV-3DDC84?logo=android&logoColor=white)](#requirements)
 [![Catalogs](https://img.shields.io/badge/catalogs-29%20sources-007ACC)](#book-sources)
 
-**Make room for books in your everyday life.** AudioBooks is a free Android app for discovering and listening to audiobooks from 29 online catalogs. Enjoy a story on your commute, download a book before a trip, or fall asleep listening with a sleep timer.
+**Make room for books in your everyday life.** ABooks++ is a free Android app for discovering and listening to audiobooks from 29 online catalogs. Enjoy a story on your commute, download a book before a trip, or fall asleep listening with a sleep timer.
 
 [Download](https://github.com/thejohnd0e/AudioBooks/releases/latest) · [Report an issue](https://github.com/thejohnd0e/AudioBooks/issues)
 
@@ -59,7 +59,7 @@
 - **Custom color palettes & themes.** Light, Dark, and Black themes, three calming natural palettes (**Muted Sage**, **Muted Umber**, **Muted Steel**), plus a full color wheel picker for completely custom background, surface, and accent colors.
 - **Personal library & favorites.** Save favorite books, authors, and narrators; filter favorites by downloaded books; pick up where you stopped with smart listening history and progress indicators.
 - **Sleep timer & equalizer.** Wind down comfortably with a sleep timer that smoothly pauses playback, and fine-tune sound with the built-in equalizer.
-- **Reach blocked catalogs.** Built-in proxy for catalog pages, audio streaming, downloads, and book covers when sources are restricted in your country, complete with live latency and reachability status per source.
+- **Reach blocked catalogs.** Your own proxy for catalog pages, audio streaming, downloads, and book covers when sources are restricted in your country, complete with live latency and reachability status per source.
 - **Parental controls.** Protect settings and restrict 18+ or adult-themed books behind a secure PIN code.
 - **Big screens & Android TV.** Fully adapted for Android smartphones, tablets (portrait and landscape layouts), and Android TV.
 

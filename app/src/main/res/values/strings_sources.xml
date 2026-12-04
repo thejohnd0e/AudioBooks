@@ -52,7 +52,7 @@
     <string name="sources_badge_new">новый</string>
     <!-- why "через прокси" goes direct now (SourceTexts.proxyReason): after "Включено, но", alone as a sentence -->
     <string name="sources_proxy_reason_off">прокси выключен в настройках</string>
-    <string name="sources_proxy_reason_unset">встроенный прокси не настроен</string>
+    <string name="sources_proxy_reason_unset">свой прокси не задан</string>
     <string name="sources_proxy_reason_scanning">идёт поиск прокси</string>
     <string name="sources_proxy_reason_offline">нет сети</string>
     <string name="sources_proxy_reason_none">рабочий прокси не найден</string>

@@ -5,17 +5,14 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fanok.audiobooks.Consts;
-
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.util.Locale;
 
 /**
- * "Свой прокси": the server of the built-in proxy mode ({@link AppProxy#MODE_BUILTIN}) — its type, address and
- * optional login. Each value the user never set is the build's own ({@link Consts}), so an untouched install keeps
- * today's server and a value is stored only once the user saves the dialog. The password is never shown when it is the
- * build's ({@link #ownPassword}).
+ * "Свой прокси": the server of the proxy mode ({@link AppProxy#MODE_BUILTIN}) — its type, address and optional
+ * login. The app ships no server of its own: until the user saves one, the config is empty and the mode carries
+ * nothing. Every value is stored only when the user saves the dialog.
  */
 public final class ProxyConfig {
 
@@ -42,56 +39,48 @@ public final class ProxyConfig {
     public final String user;
     @NonNull
     public final String password;
-    /** The password is the build's ({@link Consts#PROXY_PASSWORD}): the user never typed one. */
-    public final boolean ownPassword;
 
     public ProxyConfig(@NonNull String type, @NonNull String host, int port, @NonNull String user,
-            @NonNull String password, boolean ownPassword) {
+            @NonNull String password) {
         this.type = TYPE_HTTP.equals(type) ? TYPE_HTTP : TYPE_SOCKS;
         this.host = host.trim();
         this.port = port;
         this.user = user;
-        this.password = ownPassword ? Consts.PROXY_PASSWORD : password;
-        this.ownPassword = ownPassword;
+        this.password = password;
     }
 
-    /** The build's own server, as before the setting existed. */
+    /** No server: the app ships none, so a fresh install has nothing to route through until the user sets one. */
     @NonNull
-    public static ProxyConfig builtIn() {
-        return new ProxyConfig(TYPE_SOCKS, Consts.PROXY_HOST, Consts.PROXY_PORT, Consts.PROXY_USER, "", true);
+    public static ProxyConfig empty() {
+        return new ProxyConfig(TYPE_SOCKS, "", 0, "", "");
     }
 
-    /** The stored values; a missing or wrongly typed one is the build's. */
+    /** The stored values; a missing or wrongly typed one is empty. */
     @NonNull
     public static ProxyConfig read(@NonNull SharedPreferences prefs) {
-        ProxyConfig own = builtIn();
-        String password = string(prefs, PREF_PASSWORD, null);
+        ProxyConfig none = empty();
         int port;
         try {
-            port = prefs.getInt(PREF_PORT, own.port);
+            port = prefs.getInt(PREF_PORT, none.port);
         } catch (ClassCastException e) {
-            port = own.port;
+            port = none.port;
         }
-        return new ProxyConfig(string(prefs, PREF_TYPE, own.type), string(prefs, PREF_HOST, own.host), port,
-                string(prefs, PREF_USER, own.user), password == null ? "" : password, password == null);
+        return new ProxyConfig(string(prefs, PREF_TYPE, none.type), string(prefs, PREF_HOST, none.host), port,
+                string(prefs, PREF_USER, none.user), string(prefs, PREF_PASSWORD, none.password));
     }
 
-    /** Stores every value; the build's password stays unstored, so it is never read back as the user's own. */
+    /** Stores every value. */
     public void save(@NonNull SharedPreferences prefs) {
-        SharedPreferences.Editor editor = prefs.edit()
+        prefs.edit()
                 .putString(PREF_TYPE, type)
                 .putString(PREF_HOST, host)
                 .putInt(PREF_PORT, port)
-                .putString(PREF_USER, user);
-        if (ownPassword) {
-            editor.remove(PREF_PASSWORD);
-        } else {
-            editor.putString(PREF_PASSWORD, password);
-        }
-        editor.apply();
+                .putString(PREF_USER, user)
+                .putString(PREF_PASSWORD, password)
+                .apply();
     }
 
-    /** Back to the build's server: every stored value goes. */
+    /** Back to no server: every stored value goes. */
     public static void reset(@NonNull SharedPreferences prefs) {
         prefs.edit().remove(PREF_TYPE).remove(PREF_HOST).remove(PREF_PORT).remove(PREF_USER).remove(PREF_PASSWORD)
                 .apply();
@@ -107,12 +96,6 @@ public final class ProxyConfig {
     public Proxy toProxy() {
         return new Proxy(TYPE_HTTP.equals(type) ? Proxy.Type.HTTP : Proxy.Type.SOCKS,
                 InetSocketAddress.createUnresolved(host.isEmpty() ? "localhost" : host, Math.max(port, 1)));
-    }
-
-    /** True when this is the build's own server, the only one its login belongs to. */
-    public boolean isBuiltInServer() {
-        ProxyConfig own = builtIn();
-        return own.isAt(host, port);
     }
 
     /** True when {@code host}:{@code port} is this server (the one to give the login to). */
@@ -157,7 +140,7 @@ public final class ProxyConfig {
         }
     }
 
-    private static String string(@NonNull SharedPreferences prefs, @NonNull String key, @Nullable String fallback) {
+    private static String string(@NonNull SharedPreferences prefs, @NonNull String key, @NonNull String fallback) {
         try {
             return prefs.getString(key, fallback);
         } catch (ClassCastException e) {

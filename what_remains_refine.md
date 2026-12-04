@@ -567,8 +567,8 @@ From [open-issues.md](tasks/open-issues.md), the ones that matter for new source
   download and a `refreshChapters` on an existing site (owner's device phase, per the emulator rules).
 - **Per-site proxy route with a real proxy** was verified only by JVM tests and UI. A new site starts on the proxy
   route (`PREF_DIRECT` stores the direct ones), so for a user whose proxy is on, the new site's first impression
-  depends on that proxy working (the built-in server does not answer, §12.11; `RouteOffer` then offers the direct
-  route). Worth one device check with "Свой прокси" and one site set to direct before announcing new sites.
+  depends on that proxy working (the app ships no server of its own, so only the user's proxy counts; `RouteOffer` then
+  offers the direct route). Worth one device check with "Свой прокси" and one site set to direct before announcing new sites.
 - **`SourceHealth` daily run** was never observed (emulator reported a metered network). With 20+ sites it becomes the
   early-warning system for A5's "unexpected page structure"; worth one observed run.
 - **Instrumented tests** (`connectedDebugAndroidTest`) were not run; they matter once B1 or T14+ touch downloads.

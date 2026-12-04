@@ -186,7 +186,7 @@
             android:persistent="false"
             android:title="@string/proxy_title" />
 
-        <!-- CustomProxyDialogFragment: the server of the built-in proxy mode (net.ProxyConfig) -->
+        <!-- CustomProxyDialogFragment: the user's proxy server (net.ProxyConfig) -->
         <Preference
             android:icon="@drawable/vpn"
             android:key="pref_proxy_custom"

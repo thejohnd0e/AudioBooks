@@ -1013,7 +1013,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                             ? mContext.getString(R.string.site_rate_limited_after, Url.hostOf(mBookPOJO.getUrl()),
                                     ((RateLimitedException) mLastError).retryAfterSeconds)
                             : mContext.getString(BookDescriptionPresenter.errorMessage(mLastError));
-                    getViewState().showLoadError(head + errDetail, ErrorReport.of(mLastError, mBookPOJO.getUrl()));
+                    getViewState().showLoadError(head + errDetail,
+                            ErrorReport.of(mContext, mLastError, mBookPOJO.getUrl()));
                     error = true;
                 }
             }

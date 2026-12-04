@@ -736,7 +736,7 @@
     <string name="route_works_proxy">%1$s теперь работает через прокси</string>
     <string name="route_works_direct">%1$s теперь работает напрямую</string>
     <string name="route_none">%1$s не отвечает ни напрямую, ни через прокси</string>
-    <string name="proxy_summary">Встроенный прокси для сайтов, недоступных в вашей стране: страницы, аудио, скачивание и обложки</string>
+    <string name="proxy_summary">Свой прокси для сайтов, недоступных в вашей стране: страницы, аудио, скачивание и обложки</string>
     <string name="browser_not_found">Браузер не найден</string>
     <!-- download status line: "<state> · 12/40 глав · 245 МБ из ≈1,1 ГБ · 950 КБ/с · ~15 мин" -->
     <string name="download_status_downloading">Скачивается</string>
