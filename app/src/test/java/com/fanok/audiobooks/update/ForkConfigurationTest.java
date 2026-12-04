@@ -20,11 +20,17 @@ public class ForkConfigurationTest {
 
     @Test public void updaterDoesNotRouteToOriginalSources() throws Exception {
         String source = read("src/main/java/com/fanok/audiobooks/update/Updater.java");
-        assertFalse(source.contains("sites.add(Site.MIRROR)"));
-        assertFalse(source.contains("sites.add(Site.DISK)"));
-        assertFalse(source.contains("sites.add(Site.FORUM)"));
+        String sources = read("src/main/java/com/fanok/audiobooks/update/UpdateSources.java");
+        assertFalse(source.contains("MIRROR"));
+        assertFalse(source.contains("DISK"));
+        assertFalse(source.contains("FORUM"));
+        assertFalse(source.contains("4pda"));
         assertFalse(source.contains("UpdateSources.routeOrder("));
-        assertTrue(source.contains("sites.add(Site.GITHUB)"));
+        assertTrue(source.contains("AppProxy.updateRoutes("));
+        assertFalse(sources.contains("abc-guitars"));
+        assertFalse(sources.contains("disk.yandex"));
+        assertFalse(sources.contains("4pda"));
+        assertTrue(sources.contains("github.com/thejohnd0e/AudioBooks/releases"));
     }
 
     @Test public void syncKeepsGoogleButNotYandex() throws Exception {

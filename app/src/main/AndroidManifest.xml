@@ -93,12 +93,6 @@
             android:theme="@style/AppTheme.SwipeOnClose"/>
 
         <activity
-            android:name=".activity.ForumLoginActivity"
-            android:configChanges="locale|uiMode"
-            android:exported="false"
-            android:theme="@style/AppTheme.SwipeOnClose" />
-
-        <activity
             android:name=".activity.ActivityCookies"
             android:configChanges="locale|uiMode"
             android:exported="false"

@@ -14,7 +14,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import android.webkit.CookieManager;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -27,9 +26,6 @@ import com.fanok.audiobooks.App;
 import com.fanok.audiobooks.BuildConfig;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.net.AppProxy;
-import com.fanok.audiobooks.region.AppRegion;
-import com.fanok.audiobooks.region.Region;
-import com.fanok.audiobooks.region.RegionCheck;
 import com.fanok.audiobooks.update.UpdateSources.Release;
 
 import java.io.File;
@@ -39,10 +35,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigInteger;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -51,9 +46,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import okhttp3.Call;
-import okhttp3.Cookie;
-import okhttp3.CookieJar;
-import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -61,22 +53,18 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * "Автообновление": finds a newer version of the app, downloads it and offers to install it. A check runs
+ * "Автообновление": finds a newer version of the app on GitHub, downloads it and offers to install it. A check runs
  * {@link #START_DELAY_S} after the app starts and then every {@link #PERIOD_MS} while the process lives (time asleep
- * counts); "О программе" runs one by hand. The places are asked in order: GitHub, the mirror and its copy on Yandex
- * Disk through the settings' route (Yandex Disk first when the region is Russia, {@link UpdateSources#routeOrder}), all
- * again through the other routes ({@link AppProxy#updateRoutes}), then 4pda. The first that answers decides
- * whether there is a newer version; its APK, or failing that the next place's, is downloaded, checked (hash, package,
- * version code, signature) and offered. 4pda's files need a forum login: without one the offer is to log in.
- * All work runs on one background thread, one check at a time.
+ * counts); "О программе" runs one by hand. GitHub is asked through the settings' routes ({@link AppProxy#updateRoutes},
+ * each once): the first that answers decides whether there is a newer version; its APK, or failing that the next
+ * route's, is downloaded, checked (hash, package, version code, signature) and offered. All work runs on one
+ * background thread, one check at a time.
  */
 public final class Updater {
 
     public static final String PREF = "auto_update";
     /** «Получать пре-релизы»: the newest version of all, betas too, instead of the newest release. Off by default. */
     public static final String PREF_BETA = "pref_beta_updates";
-    /** The WebView's user agent, stored by the forum screen: 4pda's cookies are sent only with it. */
-    private static final String PREF_FORUM_AGENT = "update_forum_agent";
     private static final String PREF_SNOOZE_VERSION = "update_snooze_version";
     private static final String PREF_SNOOZE_AT = "update_snooze_at";
     private static final long START_DELAY_S = 15;
@@ -88,28 +76,19 @@ public final class Updater {
     private static final String DIR = "update";
     private static final String TAG = "Updater";
 
-    public enum Result { LATEST, READY, LOGIN, FAILED }
+    public enum Result { LATEST, READY, FAILED }
 
-    /** What to put to the user: a checked APK to install, or a 4pda release whose file needs a forum login. */
+    /** What to put to the user: a checked APK to install. */
     public static final class Offer {
         @NonNull public final Release release;
         @Nullable public final File apk;
-        /** The hash the file must have, also from another place (GitHub) for the same version; null when unknown. */
+        /** The hash the file must have; null when the release names none. */
         @Nullable final String sha;
 
         Offer(@NonNull Release release, @Nullable File apk, @Nullable String sha) {
             this.release = release;
             this.apk = apk;
             this.sha = sha;
-        }
-    }
-
-    private enum Site { GITHUB, MIRROR, DISK, FORUM }
-
-    /** A 4pda answer that is not the file: a login (or the site's browser check) is needed first. */
-    private static final class LoginRequired extends IOException {
-        LoginRequired(String message) {
-            super(message);
         }
     }
 
@@ -200,39 +179,6 @@ public final class Updater {
         }
     }
 
-    /** From the forum screen, on main: its user agent goes with the cookies it leaves. */
-    public static void rememberForumAgent(@NonNull Context context, @NonNull String agent) {
-        prefs(context).edit().putString(PREF_FORUM_AGENT, agent).apply();
-    }
-
-    /** The user left the forum screen: the offered 4pda file is fetched again with the login now in the cookies. */
-    public static void forumLeft(@NonNull Context context) {
-        Offer current = offer;
-        if (current == null) {
-            check(context, null); // the process was restarted meanwhile: the whole check again, with the login
-            return;
-        }
-        if (current.apk != null) {
-            return;
-        }
-        Context app = context.getApplicationContext();
-        WORKER.execute(() -> {
-            try {
-                CookieManager.getInstance().flush();
-                OkHttpClient base = App.getOkHttpClient();
-                if (base == null) {
-                    throw new IOException("no HTTP client");
-                }
-                File apk = download(app, Site.FORUM, forumClient(app, base), current.release, current.sha);
-                prefs(app).edit().remove(PREF_SNOOZE_VERSION).remove(PREF_SNOOZE_AT).apply();
-                publish(new Offer(current.release, apk, current.sha));
-            } catch (IOException | RuntimeException e) {
-                Log.i(TAG, "4pda after login: " + e);
-                MAIN.post(() -> Toast.makeText(app, R.string.update_forum_failed, Toast.LENGTH_LONG).show());
-            }
-        });
-    }
-
     /** One check, on the worker thread; never throws. */
     private static Result run(@NonNull Context app) {
         try {
@@ -241,56 +187,29 @@ public final class Updater {
                 return Result.FAILED;
             }
             cleanUp(new File(app.getCacheDir(), DIR));
-            List<Site> sites = new ArrayList<>();
-            List<OkHttpClient> clients = new ArrayList<>();
-            for (OkHttpClient route : AppProxy.updateRoutes(base)) {
-                sites.add(Site.GITHUB);
-                clients.add(route);
-            }
-
             boolean beta = prefs(app).getBoolean(PREF_BETA, false);
-            boolean newer = false;
-            Release github = null; // its hash also checks the same version from another place
-            Release login = null;
-            String loginSha = null;
-            for (int i = 0; i < sites.size(); i++) {
-                Site site = sites.get(i);
+            List<OkHttpClient> routes = AppProxy.updateRoutes(base);
+            for (int i = 0; i < routes.size(); i++) {
+                OkHttpClient route = routes.get(i);
                 Release release;
                 try {
-                    release = latest(site, clients.get(i), beta);
+                    release = latest(route, beta);
                 } catch (IOException | RuntimeException e) {
-                    Log.i(TAG, site + " #" + i + " does not answer: " + e);
+                    Log.i(TAG, "GitHub #" + i + " does not answer: " + e);
                     continue;
                 }
                 if (UpdateSources.compare(release.version, BuildConfig.VERSION_NAME) <= 0) {
-                    if (newer) {
-                        continue;
-                    }
-                    Log.i(TAG, site + ": " + release.version + " is not newer");
+                    Log.i(TAG, "GitHub #" + i + ": " + release.version + " is not newer");
                     offer = null;
                     return Result.LATEST;
                 }
-                newer = true;
-                if (site == Site.GITHUB) {
-                    github = release;
-                }
-                String sha = release.sha256 != null ? release.sha256
-                        : github != null && github.version.equals(release.version) ? github.sha256 : null;
                 try {
-                    File apk = download(app, site, clients.get(i), release, sha);
-                    publish(new Offer(release, apk, sha));
+                    File apk = download(app, route, release, release.sha256);
+                    publish(new Offer(release, apk, release.sha256));
                     return Result.READY;
-                } catch (LoginRequired e) {
-                    Log.i(TAG, "4pda: " + e.getMessage());
-                    login = release;
-                    loginSha = sha;
                 } catch (IOException | RuntimeException e) {
-                    Log.w(TAG, site + " #" + i + " download failed: " + e);
+                    Log.w(TAG, "GitHub #" + i + " download failed: " + e);
                 }
-            }
-            if (login != null) {
-                publish(new Offer(login, null, loginSha));
-                return Result.LOGIN;
             }
             return Result.FAILED;
         } catch (RuntimeException e) {
@@ -308,88 +227,37 @@ public final class Updater {
         });
     }
 
-    /** The newest version {@code site} publishes. */
+    /** The newest version GitHub publishes. */
     @NonNull
-    private static Release latest(@NonNull Site site, @NonNull OkHttpClient client, boolean beta)
-            throws IOException {
-        switch (site) {
-            case GITHUB: {
-                String tag;
-                if (beta) {
-                    // pre-releases are not "latest" for GitHub: its feed lists them all
-                    tag = UpdateSources.newestTag(text(client, UpdateSources.GITHUB_FEED, site));
-                } else {
-                    try (Response response = execute(client.newBuilder().followRedirects(false).build(),
-                            UpdateSources.GITHUB_LATEST, site)) {
-                        tag = UpdateSources.githubTag(response.header("Location"));
-                    }
-                }
-                String version = tag == null ? null : UpdateSources.versionOf(tag);
-                if (version == null) {
-                    throw new IOException("no release tag");
-                }
-                Release release = UpdateSources.githubRelease(tag, version,
-                        text(client, UpdateSources.GITHUB_DOWNLOAD + tag + "/SHA256SUMS.txt", site));
-                if (release == null) {
-                    throw new IOException("no APK in SHA256SUMS.txt of " + tag);
-                }
-                return release;
-            }
-            case MIRROR: {
-                Release release = UpdateSources.mirrorRelease(text(client, UpdateSources.MIRROR_INFO, site));
-                if (release == null) {
-                    throw new IOException("unreadable update.txt");
-                }
-                return release;
-            }
-            case DISK: {
-                String listing = text(client, UpdateSources.DISK_LIST, site);
-                String[] info = UpdateSources.diskFile(listing, "update.txt");
-                if (info == null) {
-                    throw new IOException("no update.txt on Yandex Disk");
-                }
-                Release release = UpdateSources.diskRelease(text(client, info[0], site), listing);
-                if (release == null) {
-                    throw new IOException("unreadable update.txt on Yandex Disk");
-                }
-                return release;
-            }
-            default: {
-                String html = text(client, UpdateSources.FORUM_TOPIC, site);
-                String[] newest = UpdateSources.forumNewest(html);
-                if (newest == null) {
-                    throw new IOException("no download list (a browser check?)");
-                }
-                String version = newest[0];
-                String link = newest[1];
-                String page = link.contains("findpost") ? link : "https://4pda.to/forum/index.php?showtopic=1128418";
-                if (UpdateSources.compare(version, BuildConfig.VERSION_NAME) <= 0) {
-                    return new Release(version, "", null, page);
-                }
-                String file = UpdateSources.forumFile(link, html, version);
-                for (String older : UpdateSources.forumLastPages(html)) {
-                    if (file != null) {
-                        break;
-                    }
-                    file = UpdateSources.forumFile(link, text(client, older, site), version);
-                }
-                if (file == null) {
-                    throw new IOException("no file for " + version);
-                }
-                return new Release(version, file, null, page);
+    private static Release latest(@NonNull OkHttpClient client, boolean beta) throws IOException {
+        String tag;
+        if (beta) {
+            // pre-releases are not "latest" for GitHub: its feed lists them all
+            tag = UpdateSources.newestTag(text(client, UpdateSources.GITHUB_FEED));
+        } else {
+            try (Response response = execute(client.newBuilder().followRedirects(false).build(),
+                    UpdateSources.GITHUB_LATEST)) {
+                tag = UpdateSources.githubTag(response.header("Location"));
             }
         }
+        String version = tag == null ? null : UpdateSources.versionOf(tag);
+        if (version == null) {
+            throw new IOException("no release tag");
+        }
+        Release release = UpdateSources.githubRelease(tag, version,
+                text(client, UpdateSources.GITHUB_DOWNLOAD + tag + "/SHA256SUMS.txt"));
+        if (release == null) {
+            throw new IOException("no APK in SHA256SUMS.txt of " + tag);
+        }
+        return release;
     }
 
-    /**
-     * {@code release}'s APK in the cache, downloaded unless a checked copy is there. A 4pda link first gives a page
-     * with the real link (valid for this session only); an answer that is not the file then means a login is needed.
-     */
+    /** {@code release}'s APK in the cache, downloaded unless a checked copy is there. */
     @NonNull
-    private static File download(@NonNull Context app, @NonNull Site site, @NonNull OkHttpClient client,
-            @NonNull Release release, @Nullable String sha) throws IOException {
+    private static File download(@NonNull Context app, @NonNull OkHttpClient client, @NonNull Release release,
+            @Nullable String sha) throws IOException {
         File dir = new File(app.getCacheDir(), DIR);
-        File apk = new File(dir, "AudioBooks-" + release.version + ".apk");
+        File apk = new File(dir, "ABooks++-" + release.version + ".apk");
         if (apk.isFile()) {
             try {
                 verify(app, apk, sha, digest(new FileInputStream(apk), null));
@@ -403,25 +271,15 @@ public final class Updater {
             throw new IOException("no folder " + dir);
         }
         File part = new File(dir, apk.getName() + ".part");
-        String url = release.apkUrl;
-        String hash = null;
-        for (int hop = 0; hash == null; hop++) {
-            Call call = client.newCall(request(url, site));
-            call.timeout().timeout(10, TimeUnit.MINUTES);
-            try (Response response = call.execute()) {
-                ResponseBody body = response.body();
-                if (response.isSuccessful() && isZip(response)) {
-                    hash = digest(body.byteStream(), part);
-                } else if (site != Site.FORUM) {
-                    throw new IOException("HTTP " + response.code() + ", not an APK: " + url);
-                } else {
-                    String next = hop == 0 && response.isSuccessful() ? UpdateSources.forumAttach(body.string()) : null;
-                    if (next == null) {
-                        throw new LoginRequired("HTTP " + response.code() + " instead of the file " + url);
-                    }
-                    url = next;
-                }
+        String hash;
+        Call call = client.newCall(request(release.apkUrl));
+        call.timeout().timeout(10, TimeUnit.MINUTES);
+        try (Response response = call.execute()) {
+            ResponseBody body = response.body();
+            if (!response.isSuccessful() || !isZip(response)) {
+                throw new IOException("HTTP " + response.code() + ", not an APK: " + release.apkUrl);
             }
+            hash = digest(body.byteStream(), part);
         }
         try {
             verify(app, part, sha, hash);
@@ -432,7 +290,7 @@ public final class Updater {
         if (!part.renameTo(apk)) {
             throw new IOException("cannot rename " + part);
         }
-        Log.i(TAG, site + ": " + apk.getName() + " ready");
+        Log.i(TAG, apk.getName() + " ready");
         return apk;
     }
 
@@ -510,25 +368,21 @@ public final class Updater {
     }
 
     @NonNull
-    private static String text(@NonNull OkHttpClient client, @NonNull String url, @NonNull Site site)
-            throws IOException {
-        try (Response response = execute(client, url, site)) {
+    private static String text(@NonNull OkHttpClient client, @NonNull String url) throws IOException {
+        try (Response response = execute(client, url)) {
             if (!response.isSuccessful()) {
                 throw new IOException("HTTP " + response.code() + " " + url);
             }
             ResponseBody body = response.body();
             MediaType type = body.contentType();
-            // 4pda is windows-1251 and does not always say so in the header
-            Charset fallback = Charset.forName(site == Site.FORUM ? "windows-1251" : "UTF-8");
-            return new String(body.bytes(), type == null ? fallback : type.charset(fallback));
+            return new String(body.bytes(), type == null ? StandardCharsets.UTF_8 : type.charset(StandardCharsets.UTF_8));
         }
     }
 
     /** A metadata request: it fails after 30 s, so a place that does not answer costs no more. */
     @NonNull
-    private static Response execute(@NonNull OkHttpClient client, @NonNull String url, @NonNull Site site)
-            throws IOException {
-        Call call = client.newCall(request(url, site));
+    private static Response execute(@NonNull OkHttpClient client, @NonNull String url) throws IOException {
+        Call call = client.newCall(request(url));
         call.timeout().timeout(30, TimeUnit.SECONDS);
         Response response = call.execute();
         if (response.code() >= 400) {
@@ -539,63 +393,8 @@ public final class Updater {
     }
 
     @NonNull
-    private static Request request(@NonNull String url, @NonNull Site site) {
-        Request.Builder builder = new Request.Builder().url(url);
-        if (site == Site.FORUM) {
-            builder.header("Referer", UpdateSources.FORUM_TOPIC);
-        }
-        return builder.build();
-    }
-
-    /**
-     * The client for 4pda: once the user has used the forum screen, with the WebView's cookies (the login and the
-     * site's browser check) and its user agent, which that check is bound to.
-     */
-    @NonNull
-    private static OkHttpClient forumClient(@NonNull Context app, @NonNull OkHttpClient base) {
-        String agent = prefs(app).getString(PREF_FORUM_AGENT, null);
-        if (agent == null) {
-            return base;
-        }
-        return base.newBuilder()
-                .cookieJar(new WebViewCookies())
-                .addInterceptor(chain -> chain.proceed(chain.request().newBuilder().header("User-Agent", agent).build()))
-                .build();
-    }
-
-    /** The WebView's cookie store, per request URL; empty where the device has no WebView. */
-    private static final class WebViewCookies implements CookieJar {
-        @Override
-        public void saveFromResponse(@NonNull HttpUrl url, @NonNull List<Cookie> cookies) {
-            try {
-                CookieManager manager = CookieManager.getInstance();
-                for (Cookie cookie : cookies) {
-                    manager.setCookie(url.toString(), cookie.toString(), null);
-                }
-            } catch (RuntimeException e) {
-                Log.w(TAG, "No WebView cookies", e);
-            }
-        }
-
-        @NonNull
-        @Override
-        public List<Cookie> loadForRequest(@NonNull HttpUrl url) {
-            List<Cookie> cookies = new ArrayList<>();
-            try {
-                String header = CookieManager.getInstance().getCookie(url.toString());
-                if (header != null) {
-                    for (String pair : header.split(";")) {
-                        Cookie cookie = Cookie.parse(url, pair.trim());
-                        if (cookie != null) {
-                            cookies.add(cookie);
-                        }
-                    }
-                }
-            } catch (RuntimeException e) {
-                Log.w(TAG, "No WebView cookies", e);
-            }
-            return cookies;
-        }
+    private static Request request(@NonNull String url) {
+        return new Request.Builder().url(url).build();
     }
 
     /** Leaves only APKs newer than this app: half downloads and installed versions go. */
@@ -604,10 +403,11 @@ public final class Updater {
         if (files == null) {
             return;
         }
+        int prefix = "ABooks++-".length();
         for (File file : files) {
             String name = file.getName();
-            boolean newer = name.startsWith("AudioBooks-") && name.endsWith(".apk")
-                    && UpdateSources.compare(name.substring(11, name.length() - 4), BuildConfig.VERSION_NAME) > 0;
+            boolean newer = name.startsWith("ABooks++-") && name.endsWith(".apk")
+                    && UpdateSources.compare(name.substring(prefix, name.length() - 4), BuildConfig.VERSION_NAME) > 0;
             if (!newer && !file.delete()) {
                 Log.w(TAG, "Cannot delete " + file);
             }

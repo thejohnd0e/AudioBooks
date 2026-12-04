@@ -160,7 +160,7 @@ public class BookScreenResourcesTest {
             "SleepTimerActivity.java", "CarModeActivity.java", "ClearSavedActivity.java",
             "SourceActivity.java", "NarratorActivity.java", "ParentalControlActivity.java",
             "ActivityImport.java", "ActivitySendEmail.java", "ActivityCookies.java",
-            "ForumLoginActivity.java", "LoadBook.java"
+            "LoadBook.java"
         };
         for (String name : activities) {
             File file = new File("src/main/java/com/fanok/audiobooks/activity/" + name);

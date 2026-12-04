@@ -12,13 +12,11 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
 import android.app.UiModeManager;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.util.Log;
@@ -541,7 +539,7 @@ public class MainActivity extends MvpAppCompatActivity
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).requestFocus(); // a remote's first press answers
     }
 
-    /** A downloaded update (or one on 4pda that needs a login) is put to the user once, after other dialogs. */
+    /** A downloaded update is put to the user once, after other dialogs. */
     private void offerUpdate() {
         Updater.Offer offer = Updater.pending(this);
         if (offer == null || updateQueued) {
@@ -568,30 +566,11 @@ public class MainActivity extends MvpAppCompatActivity
                     done.run();
                 });
         String version = offer.release.version;
-        if (offer.apk != null) {
-            builder.setMessage(getString(R.string.update_ready, version, BuildConfig.VERSION_NAME))
-                    .setPositiveButton(R.string.update_install, (dialog, which) -> {
-                        Updater.snooze(this, offer);
-                        Updater.install(this, offer);
-                    });
-        } else {
-            String page = offer.release.page;
-            builder.setMessage(getString(R.string.update_forum, version, BuildConfig.VERSION_NAME))
-                    .setNeutralButton(R.string.update_in_browser, (dialog, which) -> {
-                        Updater.snooze(this, offer);
-                        try {
-                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
-                        } catch (ActivityNotFoundException e) {
-                            Toast.makeText(this, R.string.browser_not_found, Toast.LENGTH_SHORT).show();
-                        }
-                    });
-            if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WEBVIEW)) {
-                builder.setPositiveButton(R.string.update_forum_login, (dialog, which) -> {
+        builder.setMessage(getString(R.string.update_ready, version, BuildConfig.VERSION_NAME))
+                .setPositiveButton(R.string.update_install, (dialog, which) -> {
                     Updater.snooze(this, offer);
-                    ForumLoginActivity.start(this, page);
+                    Updater.install(this, offer);
                 });
-            }
-        }
         builder.show();
     }
 

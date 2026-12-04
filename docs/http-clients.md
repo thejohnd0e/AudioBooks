@@ -14,8 +14,7 @@ with `app/`. Symbols are given as `Class.member`; line numbers are deliberately 
      playback, downloads, Picasso images, embedded covers, narrator cards, update checks.**
   3. **Glide** — its own `HttpURLConnection` fetcher (no OkHttp integration). **Cover images in lists** and a few
      other images.
-  4. **WebView** — Chromium's own network stack. **Browser checks** (`activity/ActivityCookies`) and the forum login
-     (`activity/ForumLoginActivity`).
+  4. **WebView** — Chromium's own network stack. **Browser checks** (`activity/ActivityCookies`).
 - A few **special-purpose OkHttp clients** are built separately on purpose (region check, cloud sync, proxy search and
   proxy test). They never touch the sites' content.
 - **Routing (direct vs proxy) is process-wide**: `net/AppProxy` installs a `java.net.ProxySelector` and an
@@ -191,7 +190,7 @@ to HTTP/1.1 so parallel download segments get separate connections — faster on
 | `policy/EmbeddedCover` | Range read of the ID3 tag of a book's first MP3 (archive.org for audioboo books only; never audio on audioboo itself) | Through `AppProxy.mediaClient` + 30 s call timeout. Two lanes, at most two reads at once: the opened or playing book at once (`fetch`; from its kept chapters as soon as it opens), the lists' rows one at a time, the topmost row in the list first, while in the list (`request` on attach / `forget` on detach). A book's MP3 is its kept first chapter (Room `books_audio`: its downloaded copy, else its URL), else, for a never-opened book's row, its audioboo book page loaded once through `AudioModel.loadOnce` (the book screen's path, without its repeats): one page at a time, ≥ 3 s apart, none for 30 min after a challenge, a refused stored clearance or 403/429/503, silently. 404/410: that URL is not asked again in the process (a page's URL: the page is asked again after the book's backoff); other failures retry later per book and source (backoff; a row's failure never holds back the opened book, a new URL goes at once), rows pause 2 min after 3 failures in a row |
 | `util/DownloadStorageHelper.exportCover` | `cover.jpg` next to exported chapters | Image guard applies |
 | `search/Narrators` | Narrator cards (fantlab) | |
-| `update/Updater` | Update check and APK download | Tries `AppProxy.updateRoutes(base)`; the 4pda forum route uses `forumClient` = this client + WebView cookies + the WebView's UA |
+| `update/Updater` | Update check and APK download | Tries `AppProxy.updateRoutes(base)`; GitHub only |
 
 ## 3. Glide — list covers
 
@@ -217,7 +216,6 @@ to HTTP/1.1 so parallel download segments get separate connections — faster on
 | Screen | Purpose | Cookies / UA |
 |---|---|---|
 | `activity/ActivityCookies` | The user passes a site's browser check; the app verifies the session with one `SiteHttp` request and stores it | baza-knig: `PHPSESSID`, WebView UA forced to `Consts.USER_AGENT`, stored in prefs `cookes_baza_knig` → `BazaKnig.cookies()`. audioboo (`EXTRA_PROVIDER=AUDIOBOO`): `cf_clearance` + the WebView's **own** UA (Cloudflare binds clearance to IP + UA), kept by `Audioboo.saveClearance` (memory + prefs `cookies_audioboo` / `user_agent_audioboo`) → `Audioboo.cookies()` / `Audioboo.userAgent()`, forgotten once the site refuses it (`Audioboo.withClearance`); closes with `RESULT_OK` when opened from an error offer. audioboo's check loads and verifies the very page refused (`ActivityCookies.intent(context, provider, url, book)`), never the start page, which the site may let through without any clearance; a book's page the app is still refused after the browser passed is handed over from the WebView (`BookPages.offer`, for `BookPages.TTL_MS`) |
-| `activity/ForumLoginActivity` | 4pda login for updates | WebView cookies, read by `Updater.forumClient` |
 
 WebView does **not** use `AppProxy`'s selector: if a site is routed through the proxy, a browser-check session is
 bound to a different IP than the app's requests (the check screen says so).
