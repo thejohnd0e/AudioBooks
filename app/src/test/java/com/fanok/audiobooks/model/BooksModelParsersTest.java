@@ -273,7 +273,7 @@ public class BooksModelParsersTest {
     @Test
     public void knigavuheSeriesListingTakesTheSeriesFromThePageTitle() {
         Document doc = Jsoup.parse("<div class='page_title'><h1>Цикл: <b>Тёмная башня</b></h1></div><div id='books_list'>"
-                + "<div class='bookkitem'><div class='bookkitem_name'><a href='/book/1/'>One</a></div></div></div>",
+                + "<div class='bookitem'><div class='bookitem_name'><a href='/book/1/'>One</a></div></div></div>",
                 Url.SERVER);
         String series = Url.SERVER + "/series/123-temnaya-bashnya/?page=1";
         BookPOJO book = Knigavuhe.parseListing(doc, series, 1).items.get(0);
@@ -309,8 +309,8 @@ public class BooksModelParsersTest {
         assertFalse(page.hasMore);
         // one card without a title is skipped, the other survives
         Document mixed = Jsoup.parse("<div id='books_list'>"
-                + "<div class='bookkitem'><div class='bookkitem_name'><a href='/book/1/'></a></div></div>"
-                + "<div class='bookkitem'><div class='bookkitem_name'><a href='/book/2/'>Two</a></div></div>"
+                + "<div class='bookitem'><div class='bookitem_name'><a href='/book/1/'></a></div></div>"
+                + "<div class='bookitem'><div class='bookitem_name'><a href='/book/2/'>Two</a></div></div>"
                 + "</div>", Url.SERVER);
         ProviderPage<BookPOJO> survivors = Knigavuhe.parseListing(mixed, Url.INDEX + "1", 1);
         assertEquals(1, survivors.items.size());
@@ -322,8 +322,8 @@ public class BooksModelParsersTest {
         // knigavuhe page 1 with only LitRes cards and a pager to page 2: nothing to show, but not the end
         Document litresOnly = Jsoup.parse("<div class='pn_page_buttons'><a href='/new/1/'>1</a><a href='/new/2/'>2</a></div>"
                 + "<div id='books_list'>"
-                + "<div class='bookkitem'><span class='bookkitem_litres_icon'></span>"
-                + "<div class='bookkitem_name'><a href='/book/1/'>Paid</a></div></div>"
+                + "<div class='bookitem'><span class='bookitem_litres_icon'></span>"
+                + "<div class='bookitem_name'><a href='/book/1/'>Paid</a></div></div>"
                 + "</div>", Url.SERVER);
         ProviderPage<BookPOJO> page = Knigavuhe.parseListing(litresOnly, Url.INDEX + "1", 1);
         assertTrue(page.items.isEmpty());

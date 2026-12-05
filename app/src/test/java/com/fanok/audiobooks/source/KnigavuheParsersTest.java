@@ -16,7 +16,7 @@ public class KnigavuheParsersTest {
     @Test
     public void authorPageCardsLinkTheAuthorWithoutThePageNumber() {
         Document doc = Jsoup.parse("<div class='page_title'><a href='/authors/'>Все авторы</a> <h1>Стивен Кинг</h1></div>"
-                + "<div id='books_list'><div class='bookkitem'><div class='bookkitem_name'>"
+                + "<div id='books_list'><div class='bookitem'><div class='bookitem_name'>"
                 + "<a href='/book/1/'>One</a></div></div></div>", Url.SERVER);
         String author = Url.SERVER + "/author/stiven-king/";
         BookPOJO book = Knigavuhe.parseListing(doc, author + "3/", 3).items.get(0);

@@ -287,9 +287,9 @@ public final class Knigavuhe implements SourceParser {
         if (bookList == null) {
             return ProviderPage.empty();
         }
-        Elements raw = bookList.getElementsByClass("bookkitem");
+        Elements raw = bookList.getElementsByClass("bookitem");
         ArrayList<BookPOJO> result = cards(raw, book -> {
-            if (!book.getElementsByClass("bookkitem_litres_icon").isEmpty()) {
+            if (!book.getElementsByClass("bookitem_litres_icon").isEmpty()) {
                 return null;
             }
             BookPOJO bookPOJO = new BookPOJO();
@@ -299,25 +299,25 @@ public final class Knigavuhe implements SourceParser {
                 int lastPos = src.indexOf("?");
                 bookPOJO.setPhoto(lastPos == -1 ? src : src.substring(0, lastPos));
             }
-            Element a = book.selectFirst(".bookkitem_name > *");
+            Element a = book.selectFirst(".bookitem_name > *");
             if (a != null) {
                 bookPOJO.setUrl(Url.SERVER + a.attr("href"));
                 bookPOJO.setName(a.text());
             }
-            Element aGenre = book.selectFirst(".bookkitem_genre > *");
+            Element aGenre = book.selectFirst(".bookitem_genre > *");
             if (aGenre != null) {
                 bookPOJO.setUrlGenre(Url.SERVER + aGenre.attr("href") + "<page>/");
                 bookPOJO.setGenre(aGenre.text());
             }
-            Element rating = book.selectFirst(".bookkitem_icon.-views");
+            Element rating = book.selectFirst(".bookitem_icon.-views");
             if (rating != null && rating.nextElementSibling() != null) {
                 bookPOJO.setReting(rating.nextElementSibling().text());
             }
-            Element coments = book.selectFirst(".bookkitem_icon.-comments");
+            Element coments = book.selectFirst(".bookitem_icon.-comments");
             if (coments != null && coments.nextElementSibling() != null) {
                 bookPOJO.setComents(coments.nextElementSibling().text());
             }
-            Element aAutor = book.selectFirst(".bookkitem_author a");
+            Element aAutor = book.selectFirst(".bookitem_author a");
             if (aAutor != null) {
                 bookPOJO.setAutor(aAutor.text());
                 bookPOJO.setUrlAutor(Url.SERVER + aAutor.attr("href"));
@@ -329,7 +329,7 @@ public final class Knigavuhe implements SourceParser {
                     bookPOJO.setUrlAutor(autorUrl);
                 }
             }
-            Element reader = book.selectFirst(".bookkitem_icon.-reader");
+            Element reader = book.selectFirst(".bookitem_icon.-reader");
             if (reader != null && reader.parent() != null) {
                 Element artist = reader.parent().selectFirst("a");
                 if (artist != null) {
@@ -337,11 +337,11 @@ public final class Knigavuhe implements SourceParser {
                     bookPOJO.setUrlArtist(Url.SERVER + artist.attr("href"));
                 }
             }
-            Element time = book.selectFirst(".bookkitem_meta_time");
+            Element time = book.selectFirst(".bookitem_meta_time");
             if (time != null) {
                 bookPOJO.setTime(time.text());
             }
-            Element serie = book.selectFirst(".bookkitem_icon.-serie");
+            Element serie = book.selectFirst(".bookitem_icon.-serie");
             if (serie != null && serie.parent() != null) {
                 Element series = serie.parent().selectFirst("a");
                 if (series != null) {
@@ -356,7 +356,7 @@ public final class Knigavuhe implements SourceParser {
                     bookPOJO.setSeries(b.text());
                 }
             }
-            Element about = book.selectFirst(".bookkitem_about");
+            Element about = book.selectFirst(".bookitem_about");
             if (about != null) {
                 bookPOJO.setDesc(about.text());
             }
@@ -745,18 +745,18 @@ public final class Knigavuhe implements SourceParser {
         if (list == null) {
             return new ArrayList<>();
         }
-        return each(list.getElementsByClass("bookkitem"), book -> {
-            if (!book.getElementsByClass("bookkitem_litres_icon").isEmpty()) {
+        return each(list.getElementsByClass("bookitem"), book -> {
+            if (!book.getElementsByClass("bookitem_litres_icon").isEmpty()) {
                 return null;
             }
-            Element a = book.selectFirst("a.bookkitem_name, .bookkitem_name a");
+            Element a = book.selectFirst("a.bookitem_name, .bookitem_name a");
             if (a == null) {
                 return null;
             }
-            Element icon = book.selectFirst(".bookkitem_icon.-reader");
+            Element icon = book.selectFirst(".bookitem_icon.-reader");
             Element block = icon == null ? null : icon.parent();
             String reader = block == null ? "" : text(block, "a");
-            return new OtherSourceModel.Hit(a.absUrl("href"), a.text().trim(), text(book, ".bookkitem_author a"),
+            return new OtherSourceModel.Hit(a.absUrl("href"), a.text().trim(), text(book, ".bookitem_author a"),
                     reader);
         });
     }
