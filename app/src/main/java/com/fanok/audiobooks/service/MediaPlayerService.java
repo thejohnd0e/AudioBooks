@@ -114,6 +114,7 @@ import com.fanok.audiobooks.model.ContinueListening;
 import com.fanok.audiobooks.model.ContinueModel;
 import com.fanok.audiobooks.model.ContinueVisibility;
 import com.fanok.audiobooks.model.ListenStore;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.model.Bookmarks;
@@ -409,8 +410,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     /** The book was loaded paused and no command has moved or played it since. */
     private boolean untouched;
     /**
-     * The book whose start the user asked for while it was hidden from «Продолжить слушать», with the token of that
-     * hide: when its audio really plays, that hide (and no newer one) is taken off. Null while nothing waits.
+     * The book whose start the user asked for, with the token of its hide from «Продолжить слушать» (null when it was
+     * not hidden): when its audio really plays, that hide (and no newer one) and its listened mark are taken off. Null
+     * while nothing waits.
      */
     @Nullable
     private String revealUrl;
@@ -624,6 +626,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         mPreferences.registerOnSharedPreferenceChangeListener(prefListener);
         //the hide marks load from disk in the background now, not on the first Play's main-thread read
         ContinueVisibility.preload(this);
+        ListenedMarks.preload(this);
         mAudioDBModel = new AudioDBModel(this);
         createNotificationChannel();
         initMediaSession();
@@ -1530,13 +1533,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     }
 
     /**
-     * Waits for the start of {@code requestedBookUrl} to take off its current hide from «Продолжить слушать», or for
-     * nothing when it is not hidden; replaces whatever waited before.
+     * Waits for the start of {@code requestedBookUrl} to take off its current hide from «Продолжить слушать» and its
+     * listened mark ({@link ListenedMarks}); replaces whatever waited before.
      */
     private void armContinueReveal(@Nullable String requestedBookUrl) {
-        String token = requestedBookUrl != null ? ContinueVisibility.hiddenToken(this, requestedBookUrl) : null;
-        revealUrl = token != null ? requestedBookUrl : null;
-        revealToken = token;
+        revealUrl = requestedBookUrl;
+        revealToken = requestedBookUrl != null ? ContinueVisibility.hiddenToken(this, requestedBookUrl) : null;
     }
 
     private void cancelContinueReveal() {
@@ -1544,7 +1546,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         revealToken = null;
     }
 
-    /** The awaited book really plays: its hide comes off, unless the user hid it again since the Play. */
+    /**
+     * The awaited book really plays: its hide comes off, unless the user hid it again since the Play, and so does its
+     * listened mark (whenever it was put: a played book is being listened to again).
+     */
     private void consumeContinueReveal() {
         String url = revealUrl;
         String token = revealToken;
@@ -1552,7 +1557,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return; //another book plays; the awaited one may still be on its way, or a replacing load drops it
         }
         cancelContinueReveal();
-        if (ContinueVisibility.reveal(this, url, token)) {
+        // the TV row follows the mark by itself (App's listener)
+        ListenedMarks.unmark(this, url);
+        if (token != null && ContinueVisibility.reveal(this, url, token)) {
             WatchNext.sync(this);
         }
     }

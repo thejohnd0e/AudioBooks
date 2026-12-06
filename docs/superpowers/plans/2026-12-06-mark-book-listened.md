@@ -71,9 +71,10 @@
 
 **Файлы:** `service/MediaPlayerService.java` (рядом с `consumeContinueReveal`), `androidTest/service/MediaPlayerServiceTest.java`.
 
-- [ ] Тест: отмеченная книга → явный старт (`ACTION_START` с `play`) → после `onIsPlayingChanged(true)` отметки нет. Загрузка без воспроизведения и `play(false)` (встряхивание) отметку не снимают. Старт другой книги не трогает отметку этой.
-- [ ] Реализация: снятие в том же месте, где `consumeContinueReveal`, без токена (отметка не возвращается «назад», в отличие от скрытия).
-- [ ] Прогнать на эмуляторе и ТВ. Коммит: `feat: playing a book marked listened takes the mark off`.
+- [x] Тест: отмеченная книга → явный старт (`ACTION_START` с `play`) → после `onIsPlayingChanged(true)` отметки нет. Загрузка без воспроизведения и `play(false)` (встряхивание) отметку не снимают. Старт другой книги не трогает отметку этой.
+- [x] Реализация: снятие в том же месте, где `consumeContinueReveal`, без токена (отметка не возвращается «назад», в отличие от скрытия).
+- [x] Прогнать на эмуляторе и ТВ. Коммит: `feat: playing a book marked listened takes the mark off`.
+- [x] Сделано 06.12.2026. `armContinueReveal` теперь ждёт запуска любой явно запущенной книги (токен скрытия — если скрыта), `consumeContinueReveal` снимает отметку без токена и скрытие по токену. `ListenedMarks.preload` и в сервисе. Тесты сначала: `listenedMarkComesOffOnlyWhenExplicitPlaybackStarts` (загрузка на паузе и `play(false)` не снимают, пауза → Play снимает, место сохранено) и `anotherBooksStartKeepsTheListenedMark`; до кода первый упал на «не снята». Весь `MediaPlayerServiceTest`: эмулятор 36/36; ТВ 35/36 — падает только `foregroundNotificationStaysAcrossAChapterChange`, он падает там и на чистом `master`. JVM-тесты и lint без ошибок.
 
 ### Задача 4. Пункт в меню ⋮ страницы книги
 
