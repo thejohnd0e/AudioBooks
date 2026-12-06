@@ -54,7 +54,7 @@ public final class RemainingTime {
     public Line at(int chapter, long positionMs, float speed) {
         int n = starts.length - 1;
         if (n == 0 || chapter < 0 || (chapter == 0 && positionMs < START_MS)) {
-            return new Line(TOTAL, 0, 0, 0, n);
+            return new Line(TOTAL, 0, 0, 0, n, 0);
         }
         if (chapter >= n) {
             //as Checkpoint.clampTo: past the end of a shorter list is the last chapter from its beginning
@@ -62,17 +62,17 @@ public final class RemainingTime {
             positionMs = 0;
         }
         if (!known) {
-            return new Line(CHAPTER, 0, (int) (1000L * chapter / n), chapter + 1, n);
+            return new Line(CHAPTER, 0, (int) (1000L * chapter / n), chapter + 1, n, 0);
         }
         //in ms down to the whole second, as a launcher widget counts the time left: both show the same minute
         long behindMs = starts[chapter] * 1000 + Math.min(Math.max(0, positionMs),
                 (starts[chapter + 1] - starts[chapter]) * 1000);
         long restMs = starts[n] * 1000 - behindMs;
         if (restMs < DONE_SEC * 1000) {
-            return new Line(DONE, 0, 1000, chapter + 1, n);
+            return new Line(DONE, 0, 1000, chapter + 1, n, behindMs / 1000);
         }
         double real = speed > 0 ? restMs / (double) speed : restMs;
-        return new Line(LEFT, (long) (real / 1000), (int) (behindMs / starts[n]), chapter + 1, n);
+        return new Line(LEFT, (long) (real / 1000), (int) (behindMs / starts[n]), chapter + 1, n, behindMs / 1000);
     }
 
     /**
@@ -120,12 +120,18 @@ public final class RemainingTime {
 
         public final int chapters;
 
-        Line(int state, long left, int permille, int chapter, int chapters) {
+        /**
+         * LEFT and DONE: seconds of the book behind, at 1× (the book's own time, as {@link #total()}); else 0.
+         */
+        public final long played;
+
+        Line(int state, long left, int permille, int chapter, int chapters, long played) {
             this.state = state;
             this.left = left;
             this.permille = permille;
             this.chapter = chapter;
             this.chapters = chapters;
+            this.played = played;
         }
     }
 }
