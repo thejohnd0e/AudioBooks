@@ -872,6 +872,26 @@ public class MediaPlayerServiceTest {
         assertTrue("the Play before the mark took it off", ListenedMarks.isMarked(context, request.bookUrl));
     }
 
+    /**
+     * A book only opened (its page prepares it paused) gets no recorded chapter, so «Продолжить» does not take it for
+     * begun; the chapter is recorded once its audio really plays.
+     */
+    @Test
+    public void aBookPreparedPausedRecordsNoChapterUntilItPlays() throws Exception {
+        MediaPlayerService.Request opened = book("opened-not-played", 20);
+        MediaPlayerService service = start(opened, 0, false);
+        await("prepared", 8_000, () -> player(service).getPlaybackState() == Player.STATE_READY);
+        Thread.sleep(1_000);
+        AudioDBModel legacy = new AudioDBModel(context);
+        String recorded = legacy.getName(opened.bookUrl);
+        assertTrue("no chapter for a book never played, got " + recorded, recorded == null || recorded.isEmpty());
+
+        sendAction(MediaPlayerService.ACTION_PLAY);
+        await("playing", 8_000, () -> player(service).isPlaying());
+        await("its chapter recorded", 5_000,
+                () -> opened.chapters.get(0).getName().equals(legacy.getName(opened.bookUrl)));
+    }
+
     /** Starting another book leaves this book's mark alone. */
     @Test
     public void anotherBooksStartKeepsTheListenedMark() throws Exception {

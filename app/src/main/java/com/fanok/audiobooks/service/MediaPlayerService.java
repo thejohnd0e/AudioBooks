@@ -558,6 +558,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         public void onIsPlayingChanged(boolean isPlaying) {
             if (isPlaying) {
                 checkpointNow(false); //the book now really plays: it is the last played, however short the session
+                recordPendingChapter();
                 consumeContinueReveal();
                 startProgress();
                 onSleepTimerPlaying(true);
@@ -1347,8 +1348,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         player.clearMediaItems();
         checkpointNow(false);
         Checkpoint here = snapshot();
-        if (freshChapter && (here == null || !keepsStoredPlace(here))) {
-            recordChapter(audio);
+        // recorded when its audio really plays: a book only opened (prepared paused) is not begun for «Продолжить»
+        pendingChapter = freshChapter && (here == null || !keepsStoredPlace(here)) ? audio : null;
+        if (pendingChapter != null && player.isPlaying()) {
+            recordPendingChapter();
         }
         publishMetadata();
         publishState();
@@ -2037,6 +2040,18 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         final String url = checkpoint.bookUrl;
         final int seconds = (int) (checkpoint.positionMs / 1000);
         queueLegacyWrite("time:" + url, () -> mAudioDBModel.setTime(url, seconds));
+    }
+
+    /** The chapter loaded last, waiting to be recorded ({@link #recordChapter}) until it plays; null: none waits. */
+    @Nullable
+    private AudioPOJO pendingChapter;
+
+    private void recordPendingChapter() {
+        AudioPOJO audio = pendingChapter;
+        pendingChapter = null;
+        if (audio != null && hasBook()) {
+            recordChapter(audio);
+        }
     }
 
     /** Legacy last-chapter title of the book, and the rating prompt counter, once per chapter played. */
