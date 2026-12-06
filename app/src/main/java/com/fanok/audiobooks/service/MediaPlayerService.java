@@ -808,7 +808,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         List<BookPOJO> source = new ArrayList<>();
         switch (kind) {
             case CONTINUE:
-                for (ContinueListening.Item item : ContinueModel.load(app, BrowseTree.MAX_ITEMS)) {
+                for (ContinueListening.Item item : ContinueModel.loadForMediaBrowser(app, BrowseTree.MAX_ITEMS)) {
                     if (item.canResume()) {
                         source.add(item.book);
                     }
