@@ -69,6 +69,7 @@ import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.search.SourceSnapshot;
 import com.fanok.audiobooks.search.Sources;
 import com.fanok.audiobooks.update.Updater;
+import com.fanok.audiobooks.util.StartScreen;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.Snackbar;
@@ -398,8 +399,7 @@ public class MainActivity extends MvpAppCompatActivity
         } else {
             SharedPreferences pref = PreferenceManager
                     .getDefaultSharedPreferences(this);
-            fragment = Integer.parseInt(pref.getString("pref_start_screen",
-                    String.valueOf(Consts.FRAGMENT_HOME)));
+            fragment = StartScreen.read(pref);
             boolean notificationClick = intent.getBooleanExtra("notificationClick", false);
             mPresenter.startFragment(fragment, notificationClick);
             if (!notificationClick && pref.getBoolean("pref_play_last_book", false)) {
