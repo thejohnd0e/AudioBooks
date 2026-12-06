@@ -58,12 +58,16 @@ public final class ChapterLengths {
             } else {
                 seconds = rowTimes.clone();
             }
+            int before = known(seconds), clipped = 0, notHeld = 0, failed = 0, measured = 0;
             for (int k = 0; k < playlist.size(); k++) {
                 int i = ordinals == null ? k : ordinals[k];
                 AudioPOJO chapter = playlist.get(k);
                 // a clipped chapter is a part of a longer stream: its file's length is not the chapter's
-                if (i < 0 || i >= seconds.length || seconds[i] > 0 || chapter.getTimeStart() > 0
-                        || chapter.getTimeFinish() >= 0) {
+                if (i < 0 || i >= seconds.length || seconds[i] > 0) {
+                    continue;
+                }
+                if (chapter.getTimeStart() > 0 || chapter.getTimeFinish() >= 0) {
+                    clipped++;
                     continue;
                 }
                 DownloadUtil.Playback held = DownloadUtil.heldPlaybackFor(context, bookUrl, playlist, k);
@@ -71,12 +75,31 @@ public final class ChapterLengths {
                 if (length > 0) {
                     seconds[i] = length;
                     model.learnTime(bookUrl, i, chapter.getName(), length);
+                    measured++;
+                } else if (held == null) {
+                    notHeld++;
+                } else {
+                    failed++;
                 }
             }
+            // why a book's time line shows «гл. N из M»: which lengths are still unknown, and why
+            Log.i(TAG, "lengths of " + seconds.length + " (listed " + playlist.size() + ", rows " + rows.size()
+                    + "): known " + before + ", measured " + measured + ", not held " + notHeld + ", unreadable "
+                    + failed + ", clipped " + clipped + "; unknown " + (seconds.length - known(seconds)));
             return seconds;
         } finally {
             model.closeDB();
         }
+    }
+
+    private static int known(int[] seconds) {
+        int n = 0;
+        for (int s : seconds) {
+            if (s > 0) {
+                n++;
+            }
+        }
+        return n;
     }
 
     /**
