@@ -1,7 +1,9 @@
 package com.fanok.audiobooks.fragment;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -128,6 +130,18 @@ public class HomeFragment extends Fragment {
         mContinue.playbackChanged();
     };
 
+    /** The lists changed elsewhere (a cloud sync): read them again, once for a batch. */
+    private final BroadcastReceiver mListsChanged = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            View view = getView();
+            if (view != null) {
+                view.removeCallbacks(mLoadAfterMarks);
+                view.postDelayed(mLoadAfterMarks, 150);
+            }
+        }
+    };
+
     private final Runnable mLoadAfterMarks = () -> {
         if (getView() != null) {
             load();
@@ -206,6 +220,9 @@ public class HomeFragment extends Fragment {
         ContinueVisibility.addListener(requireContext(), mHiddenListener);
         ListenedMarks.addListener(requireContext(), mHiddenListener);
         ContinuePlaybackState.addListener(mPlaybackListener);
+        // a cloud sync brings books opened and places played on other devices after this screen read its list
+        ContextCompat.registerReceiver(requireContext(), mListsChanged, new IntentFilter(BooksDBModel.ACTION_CHANGED),
+                ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Override
@@ -226,6 +243,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onStop() {
+        requireContext().unregisterReceiver(mListsChanged);
         ContinuePlaybackState.removeListener(mPlaybackListener);
         ContinueVisibility.removeListener(requireContext(), mHiddenListener);
         ListenedMarks.removeListener(requireContext(), mHiddenListener);

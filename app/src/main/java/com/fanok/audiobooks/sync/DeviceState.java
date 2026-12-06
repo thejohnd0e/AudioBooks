@@ -83,12 +83,13 @@ final class DeviceState {
         Snapshot kept = merged.copy();
         boolean books = applyBooks(app, mine, merged, kept);
         boolean people = applyPeople(app, mine, merged, kept);
-        applyPlaces(app, mine, merged, kept);
+        boolean places = applyPlaces(app, mine, merged, kept);
         applyMarks(app, mine, merged);
         // a mark changed here since mine was read stays, and the next sync takes it up
         ListenedMarks.applySynced(app, mine.listened, merged.listened);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
-        if (books || people) {
+        // «Продолжить» (the home screen, the TV row) reads the history and the places again
+        if (books || people || places) {
             app.sendBroadcast(new Intent(BooksDBModel.ACTION_CHANGED).setPackage(app.getPackageName()));
         }
         return kept;
@@ -214,8 +215,11 @@ final class DeviceState {
         return true;
     }
 
-    /** The listening positions: the player's checkpoints, then the book lists' last chapter and its seconds. */
-    private static void applyPlaces(Context app, Snapshot mine, Snapshot merged, Snapshot kept) {
+    /**
+     * The listening positions: the player's checkpoints, then the book lists' last chapter and its seconds; whether
+     * any moved.
+     */
+    private static boolean applyPlaces(Context app, Snapshot mine, Snapshot merged, Snapshot kept) {
         SharedPreferences storage = storage(app);
         SharedPreferences.Editor places = storage.edit();
         // the database waits until the places are written: a place the player saves between this loop's check
@@ -250,6 +254,7 @@ final class DeviceState {
                 audio.setTime(e.getKey(), (int) (e.getValue().ms / 1000));
             }
         }
+        return !moved.isEmpty();
     }
 
     /** {@code key} stays in {@code kept} as this device has it: the cloud's value is not taken here. */
