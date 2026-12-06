@@ -148,6 +148,32 @@ public class SnapshotTest {
         assertTrue(old.listened.isEmpty());
     }
 
+    /** Chapter lengths one device learned fill the other's gaps; a known length is never lost. */
+    @Test
+    public void lengths_eachSideFillsTheOthersGaps() {
+        Snapshot base = fav(A), mine = fav(A), theirs = fav(A);
+        base.lengths.put(A, "0,0,0");
+        mine.lengths.put(A, "120,0,0");
+        theirs.lengths.put(A, "0,300,0");
+        assertEquals("120,300,0", Snapshot.merge(base, mine, theirs).lengths.get(A));
+        assertEquals("120,300,0", Snapshot.merge(new Snapshot(), mine, theirs).lengths.get(A));
+        assertEquals("a list of another length (the site changed it): the cloud's", "5,5",
+                Snapshot.fillLengths("1,2,3", "5,5"));
+    }
+
+    @Test
+    public void lengths_sameDataCopyAndRoundTrip() throws Exception {
+        Snapshot one = fav(A), other = fav(A);
+        one.lengths.put(A, "120,0");
+        assertFalse("lengths are data to upload", one.sameData(other));
+        other.lengths.put(A, "120,0");
+        assertTrue(one.sameData(other));
+        assertTrue(one.copy().sameData(one));
+        Snapshot back = Snapshot.parse(one.toBytes());
+        assertEquals("120,0", back.lengths.get(A));
+        assertEquals(0, back.rest.size());
+    }
+
     @Test
     public void unknownBase_isAUnion() {
         Snapshot merged = Snapshot.merge(new Snapshot(), fav(A), fav(B));

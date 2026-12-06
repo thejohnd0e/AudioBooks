@@ -1,5 +1,6 @@
 package com.fanok.audiobooks.sync;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -10,11 +11,14 @@ import android.content.IntentFilter;
 import androidx.core.content.ContextCompat;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.BooksDBModel;
+import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.service.Checkpoint;
 import com.fanok.audiobooks.pojo.StorageUtil;
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.After;
@@ -43,6 +47,7 @@ public class DeviceStateTest {
     @After
     public void cleanUp() {
         AppDatabase.getDatabase(context).historyDao().deleteByUrl(URL);
+        new AudioListDBModel(context).remove(URL);
         context.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE).edit()
                 .remove(Checkpoint.key(URL)).commit();
     }
@@ -54,6 +59,32 @@ public class DeviceStateTest {
         Snapshot merged = mine.copy();
         merged.pos.put(URL, new Snapshot.Pos(2, 65_000, System.currentTimeMillis(), "Глава 3"));
         assertTrue("the screens hear of it", announced(() -> DeviceState.apply(context, mine, merged)));
+    }
+
+    /** The chapter lengths a device learned travel: the other device fills its gaps, never its known lengths. */
+    @Test
+    public void chapterLengthsTravelBothWays() throws Exception {
+        BookPOJO book = new BookPOJO();
+        book.setUrl(URL);
+        book.setName("Книга синхронизации");
+        AudioListDBModel model = new AudioListDBModel(context);
+        model.syncChapters(book, Arrays.asList(chapter("Глава 1"), chapter("Глава 2"), chapter("Глава 3")));
+        model.learnTime(URL, 0, "Глава 1", 120);
+
+        Snapshot mine = DeviceState.read(context);
+        assertEquals("120,0,0", mine.lengths.get(URL));
+        Snapshot merged = mine.copy();
+        merged.lengths.put(URL, "999,300,0"); // the other device knows the second
+        DeviceState.apply(context, mine, merged);
+        assertEquals("a known length stays, a gap is filled", "120,300,0", DeviceState.read(context).lengths.get(URL));
+    }
+
+    private static AudioPOJO chapter(String name) {
+        AudioPOJO audio = new AudioPOJO();
+        audio.setName(name);
+        audio.setUrl("https://test.invalid/sync-lengths/" + name.hashCode() + ".mp3");
+        audio.setBookName("Книга синхронизации");
+        return audio;
     }
 
     @Test

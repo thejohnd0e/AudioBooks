@@ -9,7 +9,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import java.io.File;
+import java.net.InetAddress;
+import okhttp3.OkHttpClient;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.tls.HandshakeCertificates;
+import okhttp3.tls.HeldCertificate;
+import okio.Buffer;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -33,6 +41,7 @@ public class ChapterLengthsDeviceTest {
 
     private Context context;
     private File file;
+    private MockWebServer server;
 
     @Before
     public void setUp() throws Exception {
@@ -45,7 +54,11 @@ public class ChapterLengthsDeviceTest {
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
+        ChapterLengths.setUpstreamForTest(null);
+        if (server != null) {
+            server.shutdown();
+        }
         new AudioListDBModel(context).remove(URL);
         //noinspection ResultOfMethodCallIgnored
         file.delete();
@@ -66,6 +79,33 @@ public class ChapterLengthsDeviceTest {
 
         assertArrayEquals(new int[] {120, 5, 0}, ChapterLengths.complete(context, URL, chapters, null));
         assertEquals("the measured length is stored: measured once", 5, model.getRows(URL).get(1).time);
+    }
+
+    /** A chapter neither played nor held: its length is read from the first bytes of its file on the site. */
+    @Test
+    public void anOnlineChapterIsReadFromTheSite() throws Exception {
+        String localhost = InetAddress.getByName("localhost").getCanonicalHostName();
+        HeldCertificate certificate = new HeldCertificate.Builder().addSubjectAlternativeName(localhost).build();
+        HandshakeCertificates serverCertificates = new HandshakeCertificates.Builder()
+                .heldCertificate(certificate).build();
+        HandshakeCertificates clientCertificates = new HandshakeCertificates.Builder()
+                .addTrustedCertificate(certificate.certificate()).build();
+        server = new MockWebServer();
+        server.useHttps(serverCertificates.sslSocketFactory(), false);
+        server.enqueue(new MockResponse().setHeader("Content-Type", "audio/wav").setBody(new Buffer().write(wav(7))));
+        server.start();
+        ChapterLengths.setUpstreamForTest(new OkHttpDataSource.Factory(new OkHttpClient.Builder()
+                .sslSocketFactory(clientCertificates.sslSocketFactory(), clientCertificates.trustManager()).build()));
+
+        List<AudioPOJO> chapters = Arrays.asList(chapter("Глава 1", server.url("/1.wav").toString()));
+        BookPOJO book = new BookPOJO();
+        book.setUrl(URL);
+        book.setName("Книга без длин глав");
+        AudioListDBModel model = new AudioListDBModel(context);
+        model.syncChapters(book, chapters);
+
+        assertArrayEquals(new int[] {7}, ChapterLengths.complete(context, URL, chapters, null));
+        assertEquals("stored: read once", 7, model.getRows(URL).get(0).time);
     }
 
     /** The saved copy of a book opened offline: only the held chapters are listed, the line counts all rows. */

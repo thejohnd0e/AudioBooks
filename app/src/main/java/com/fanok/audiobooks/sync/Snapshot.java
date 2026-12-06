@@ -49,7 +49,7 @@ final class Snapshot {
      * Sections a file may lack: it then has none of them, as a file written before them. Unlike {@link #SECTIONS},
      * their absence is no reason to refuse the document.
      */
-    private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened");
+    private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths");
 
     private static final Gson GSON = new Gson();
 
@@ -79,6 +79,12 @@ final class Snapshot {
      * whatever the devices' clocks say; changed on both, the later one ({@link ListenedMarks#later}).
      */
     Map<String, Long> listened = new TreeMap<>();
+    /**
+     * The chapter lengths of the listed books in seconds, in the book's chapter order, "120,300,0" (0 = unknown):
+     * what one device learned (the sites without lengths) the others need not play or fetch again. Lengths only add
+     * up: merged, each side fills the other's gaps ({@link #fillLengths}).
+     */
+    Map<String, String> lengths = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
     Map<String, String> prefs = new TreeMap<>();
     /** Members a newer version of the format added: written back as they came, so an older app does not drop them. */
@@ -128,6 +134,35 @@ final class Snapshot {
         }
     }
 
+    /**
+     * {@code mine}'s lengths with its gaps filled from {@code theirs}; lists of different lengths (the site changed
+     * the book's chapters): {@code theirs}.
+     */
+    @NonNull
+    static String fillLengths(@NonNull String mine, @NonNull String theirs) {
+        String[] a = mine.split(",", -1), b = theirs.split(",", -1);
+        if (a.length != b.length) {
+            return theirs;
+        }
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < a.length; i++) {
+            if (i > 0) {
+                out.append(',');
+            }
+            out.append(seconds(a[i]) > 0 ? a[i].trim() : String.valueOf(Math.max(0, seconds(b[i]))));
+        }
+        return out.toString();
+    }
+
+    /** One length of {@link #lengths}; 0 for an unknown or unreadable one. */
+    static int seconds(@NonNull String length) {
+        try {
+            return Math.max(0, Integer.parseInt(length.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** The key of a person in {@link #people}. */
     @NonNull
     static String person(int kind, @Nullable String key) {
@@ -155,6 +190,7 @@ final class Snapshot {
         out.bookmarks = merge(base.bookmarks, mine.bookmarks, theirs.bookmarks, Snapshot::sameMark,
                 (a, b) -> b.getNote() != null ? b : a);
         out.listened = merge(base.listened, mine.listened, theirs.listened, Long::equals, ListenedMarks::later);
+        out.lengths = merge(base.lengths, mine.lengths, theirs.lengths, String::equals, Snapshot::fillLengths);
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -196,7 +232,7 @@ final class Snapshot {
         return sameMap(fav, o.fav, PRESENT) && sameMap(hist, o.hist, Long::equals)
                 && sameMap(people, o.people, PRESENT) && sameMap(pos, o.pos, Pos::equals)
                 && sameMap(prefs, o.prefs, String::equals) && sameMap(bookmarks, o.bookmarks, Snapshot::sameMark)
-                && listened.equals(o.listened);
+                && listened.equals(o.listened) && lengths.equals(o.lengths);
     }
 
     /** The same mark: the place is the key, so the note is all there is to differ. */
@@ -218,6 +254,7 @@ final class Snapshot {
         s.prefs.putAll(prefs);
         s.bookmarks.putAll(bookmarks);
         s.listened.putAll(listened);
+        s.lengths.putAll(lengths);
         s.rest = rest;
         return s;
     }
@@ -333,6 +370,9 @@ final class Snapshot {
         section(json, "prefs", String.class, s.prefs);
         if (json.get("bookmarks") instanceof JsonObject) {
             section(json, "bookmarks", BookmarkPOJO.class, s.bookmarks);
+        }
+        if (json.get("lengths") instanceof JsonObject) {
+            section(json, "lengths", String.class, s.lengths);
         }
         if (json.get("listened") instanceof JsonObject) {
             section(json, "listened", Long.class, s.listened);

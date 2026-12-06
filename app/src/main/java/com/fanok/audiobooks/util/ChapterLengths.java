@@ -1,5 +1,9 @@
 package com.fanok.audiobooks.util;
 
+import java.util.concurrent.Future;
+import androidx.media3.datasource.DataSource;
+import androidx.annotation.VisibleForTesting;
+import android.net.ConnectivityManager;
 import android.content.Context;
 import android.util.Log;
 import androidx.annotation.NonNull;
@@ -58,7 +62,8 @@ public final class ChapterLengths {
             } else {
                 seconds = rowTimes.clone();
             }
-            int before = known(seconds), clipped = 0, notHeld = 0, failed = 0, measured = 0;
+            int before = known(seconds), clipped = 0, failed = 0, measured = 0, fetched = 0;
+            List<Integer> online = new ArrayList<>(); // positions in playlist of chapters only online
             for (int k = 0; k < playlist.size(); k++) {
                 int i = ordinals == null ? k : ordinals[k];
                 AudioPOJO chapter = playlist.get(k);
@@ -71,24 +76,119 @@ public final class ChapterLengths {
                     continue;
                 }
                 DownloadUtil.Playback held = DownloadUtil.heldPlaybackFor(context, bookUrl, playlist, k);
-                int length = held == null ? 0 : probe(context, held);
+                if (held == null) {
+                    online.add(k);
+                    continue;
+                }
+                int length = probe(context, held);
                 if (length > 0) {
                     seconds[i] = length;
                     model.learnTime(bookUrl, i, chapter.getName(), length);
                     measured++;
-                } else if (held == null) {
-                    notHeld++;
                 } else {
                     failed++;
                 }
             }
+            // the rest from the site itself: a file's first bytes tell its length, read once and stored
+            if (!online.isEmpty() && hasNetwork(context)) {
+                List<DownloadUtil.Playback> remote = new ArrayList<>(online.size());
+                for (int k : online) {
+                    remote.add(remotePlayback(context, bookUrl, playlist, k));
+                }
+                int[] found = probeAll(context, remote);
+                for (int j = 0; j < found.length; j++) {
+                    int k = online.get(j);
+                    int i = ordinals == null ? k : ordinals[k];
+                    if (found[j] > 0) {
+                        seconds[i] = found[j];
+                        model.learnTime(bookUrl, i, playlist.get(k).getName(), found[j]);
+                        fetched++;
+                    }
+                }
+            }
             // why a book's time line shows «гл. N из M»: which lengths are still unknown, and why
             Log.i(TAG, "lengths of " + seconds.length + " (listed " + playlist.size() + ", rows " + rows.size()
-                    + "): known " + before + ", measured " + measured + ", not held " + notHeld + ", unreadable "
+                    + "): known " + before + ", measured " + measured + ", online " + online.size() + " (read " + fetched + "), unreadable "
                     + failed + ", clipped " + clipped + "; unknown " + (seconds.length - known(seconds)));
             return seconds;
         } finally {
             model.closeDB();
+        }
+    }
+
+    /** Chapters read from the network at once: a book's 30 chapters in a few rounds, not one long queue. */
+    private static final int PARALLEL = 4;
+
+    @Nullable
+    private static DataSource.Factory upstreamForTest;
+
+    /** Tests: the network the lengths of online chapters are read from (null: the site's, as the player). */
+    @VisibleForTesting
+    public static void setUpstreamForTest(@Nullable DataSource.Factory upstream) {
+        upstreamForTest = upstream;
+    }
+
+    private static DownloadUtil.Playback remotePlayback(Context context, String bookUrl, List<AudioPOJO> playlist,
+            int k) {
+        DownloadUtil.Playback playback = DownloadUtil.playbackFor(context, bookUrl, playlist, k);
+        return upstreamForTest == null ? playback
+                : new DownloadUtil.Playback(playback.mediaItem, upstreamForTest, playback.ownCopy);
+    }
+
+    private static boolean hasNetwork(Context context) {
+        ConnectivityManager network = context.getSystemService(ConnectivityManager.class);
+        return network != null && network.getActiveNetwork() != null;
+    }
+
+    /** The whole seconds of each of {@code playbacks} (0 where unreadable), {@link #PARALLEL} at a time. */
+    @OptIn(markerClass = UnstableApi.class)
+    @WorkerThread
+    static int[] probeAll(@NonNull Context context, @NonNull List<DownloadUtil.Playback> playbacks) {
+        int[] seconds = new int[playbacks.size()];
+        for (int from = 0; from < playbacks.size(); from += PARALLEL) {
+            int to = Math.min(playbacks.size(), from + PARALLEL);
+            List<MetadataRetriever> retrievers = new ArrayList<>();
+            List<Future<Long>> durations = new ArrayList<>();
+            try {
+                for (int j = from; j < to; j++) {
+                    MetadataRetriever retriever = retriever(context, playbacks.get(j));
+                    retrievers.add(retriever);
+                    durations.add(retriever.retrieveDurationUs());
+                }
+                for (int j = from; j < to; j++) {
+                    seconds[j] = wholeSeconds(durations.get(j - from));
+                }
+            } catch (RuntimeException e) {
+                Log.w(TAG, "cannot read chapters' lengths", e);
+            } finally {
+                for (MetadataRetriever retriever : retrievers) {
+                    retriever.close();
+                }
+            }
+        }
+        return seconds;
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    private static MetadataRetriever retriever(Context context, DownloadUtil.Playback playback) {
+        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(playback.dataSourceFactory,
+                new DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)); // as the player reads it
+        return new MetadataRetriever.Builder(context, playback.mediaItem.build()).setMediaSourceFactory(sources)
+                .build();
+    }
+
+    /** A retrieved duration in whole seconds, or 0 when it cannot be had in time. */
+    @OptIn(markerClass = UnstableApi.class)
+    private static int wholeSeconds(Future<Long> duration) {
+        try {
+            long us = duration.get(PROBE_SECONDS, TimeUnit.SECONDS);
+            return us == C.TIME_UNSET || us <= 0 ? 0 : (int) (us / C.MICROS_PER_SECOND);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 0;
+        } catch (Exception e) {
+            Log.w(TAG, "cannot read a chapter's length: " + e);
+            return 0;
         }
     }
 
@@ -127,21 +227,8 @@ public final class ChapterLengths {
     }
 
     /** The whole seconds of a held chapter's media, or 0 when they cannot be read. */
-    @OptIn(markerClass = UnstableApi.class)
     @WorkerThread
     static int probe(@NonNull Context context, @NonNull DownloadUtil.Playback held) {
-        DefaultMediaSourceFactory sources = new DefaultMediaSourceFactory(held.dataSourceFactory,
-                new DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)); // as the player reads it
-        try (MetadataRetriever retriever = new MetadataRetriever.Builder(context, held.mediaItem.build())
-                .setMediaSourceFactory(sources).build()) {
-            long us = retriever.retrieveDurationUs().get(PROBE_SECONDS, TimeUnit.SECONDS);
-            return us == C.TIME_UNSET || us <= 0 ? 0 : (int) (us / C.MICROS_PER_SECOND);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return 0;
-        } catch (Exception e) {
-            Log.w(TAG, "cannot read a held chapter's length", e);
-            return 0;
-        }
+        return probeAll(context, java.util.Collections.singletonList(held))[0];
     }
 }
