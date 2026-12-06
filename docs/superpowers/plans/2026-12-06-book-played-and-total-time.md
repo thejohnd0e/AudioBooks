@@ -42,13 +42,13 @@
 
 **Интерфейс:** `public final long played` в `RemainingTime.Line` — секунды книги позади (при 1×). Для `TOTAL` — 0. Для `DONE` и `LEFT` — `behindMs / 1000` (не больше `total()`). Для `CHAPTER` — 0 (длины неизвестны, считать нечего). `left`, `permille`, `chapter` и `chapters` не меняются.
 
-- [ ] Тест `playedSumsWholeChaptersAndThePositionInTheCurrentOne`: главы 600/1200/900 с, глава 2 (индекс 1), позиция 300 000 мс → `played == 900`, `total() == 2700`.
-- [ ] Тест `playedDoesNotDependOnSpeed`: та же точка при скорости 1,0 и 1,5 даёт одинаковый `played` и разный `left`.
-- [ ] Тест `playedPastTheEndOfAShorterListIsTheLastChapterStart`: глава за концом списка (как `Checkpoint.clampTo`) → `played == starts[n - 1]`.
-- [ ] Тест `playedIsZeroWhereNothingIsKnown`: `TOTAL` (не начата, меньше `START_MS` в первой главе) и `CHAPTER` (одна длина 0) дают `played == 0`.
-- [ ] Запустить `.\gradlew.bat :app:testDebugUnitTest --tests 'com.fanok.audiobooks.util.RemainingTimeTest'`. Ожидаем RED: поля нет.
-- [ ] Добавить поле и вычисление в `at(...)`, не меняя порядок и смысл существующих полей. Повторить команду — GREEN, затем весь `:app:testDebugUnitTest`.
-- [ ] Закоммитить: `feat: expose the played part of a book in its time line`.
+- [x] Тест `playedSumsWholeChaptersAndThePositionInTheCurrentOne`: главы 600/1200/900 с, глава 2 (индекс 1), позиция 300 000 мс → `played == 900`, `total() == 2700`.
+- [x] Тест `playedDoesNotDependOnSpeed`: та же точка при скорости 1,0 и 1,5 даёт одинаковый `played` и разный `left`.
+- [x] Тест `playedPastTheEndOfAShorterListIsTheLastChapterStart`: глава за концом списка (как `Checkpoint.clampTo`) → `played == starts[n - 1]`.
+- [x] Тест `playedIsZeroWhereNothingIsKnown`: `TOTAL` (не начата, меньше `START_MS` в первой главе) и `CHAPTER` (одна длина 0) дают `played == 0`.
+- [x] Запустить `.\gradlew.bat :app:testDebugUnitTest --tests 'com.fanok.audiobooks.util.RemainingTimeTest'`. Ожидаем RED: поля нет.
+- [x] Добавить поле и вычисление в `at(...)`, не меняя порядок и смысл существующих полей. Повторить команду — GREEN, затем весь `:app:testDebugUnitTest`.
+- [x] Закоммитить: `feat: expose the played part of a book in its time line`.
 
 ### Задача 2. Строка «прослушано X из Y» на странице книги
 
@@ -59,10 +59,10 @@
 
 **Интерфейс:** новый `TextView` `@+id/timePlayed` сразу под `timeProgressRow`, с тем же отступом слева (`@dimen/book_time_bar_inset`), цвет `?attr/subTextColor`, размер `@dimen/subTextSize`, одна строка, по умолчанию `gone`.
 
-- [ ] Разметка: добавить `timePlayed` во все три варианта страницы. На ТВ это текст, не цель фокуса.
-- [ ] `showTime()`: в состоянии `LEFT`, если `total() > 0`, показать `book_desc_time_played` (или `_short` при `played < 60`) с `format(played)` и `format(total())`. Иначе `gone`. Добавить текст в ключ `mTimeShown`, чтобы строка обновлялась только при изменении. Обнулить ссылку в `onDestroyView` рядом с `mTimeNote`.
-- [ ] Доступность: строка читается как есть; полоса по-прежнему `importantForAccessibility="no"`.
-- [ ] Собрать `:app:assembleDebug`, прогнать `:app:testDebugUnitTest` и `:app:lintDebug`. Новых предупреждений в изменённых файлах быть не должно.
+- [x] Разметка: добавить `timePlayed` во все три варианта страницы. На ТВ это текст, не цель фокуса.
+- [x] `showTime()`: в состоянии `LEFT`, если `total() > 0`, показать `book_desc_time_played` (или `_short` при `played < 60`) с `format(played)` и `format(total())`. Иначе `gone`. Добавить текст в ключ `mTimeShown`, чтобы строка обновлялась только при изменении. Обнулить ссылку в `onDestroyView` рядом с `mTimeNote`.
+- [x] Доступность: строка читается как есть; полоса по-прежнему `importantForAccessibility="no"`.
+- [x] Собрать `:app:assembleDebug`, прогнать `:app:testDebugUnitTest` и `:app:lintDebug`. Новых предупреждений в изменённых файлах быть не должно.
 - [ ] Проверить вручную на телефоне, планшете в альбомной ориентации и ТВ:
   - не начатая книга — как раньше;
   - начатая при 1× и при 1,1× — «осталось» меняется со скоростью, «прослушано из» нет;
@@ -71,4 +71,5 @@
   - книга без длительностей глав — «гл. N из M», новой строки нет;
   - прослушанная книга — как раньше;
   - длинные значения («прослушано 12 ч. 59 мин. из 14 ч. 3 мин.») не обрезаются на телефоне в портрете.
-- [ ] Закоммитить: `feat: show played and total time on the book page`.
+- [ ] Ручная проверка владельцем. Сделано 06.12.2026 на эмуляторе (телефон, портрет, release-сборка поверх рабочей): «осталось 9 ч. 35 мин.» / «прослушано 2 мин. из 9 ч. 37 мин.»; «прослушано меньше минуты из 9 ч. 37 мин.» в одну строку не помещалось — строка теперь переносится (до 2 строк) во всех трёх раскладках. Тесты: `RemainingTimeTest` сначала не компилировался (поля нет), 1561 JVM-тест, lint без новых замечаний в изменённых строках. Сборка поставлена и на ТВ, там не смотрели.
+- [x] Закоммитить: `feat: show played and total time on the book page`.

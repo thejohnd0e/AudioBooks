@@ -194,6 +194,20 @@
                             tools:visibility="visible" />
                     </LinearLayout>
 
+                    <!-- under the line of a started book: how much of the book is behind, of its whole length (at 1×) -->
+                    <TextView
+                        android:id="@+id/timePlayed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/book_time_bar_inset"
+                        android:layout_marginTop="2dp"
+                        android:maxLines="2"
+                        android:textColor="?attr/subTextColor"
+                        android:textSize="@dimen/subTextSize"
+                        android:visibility="gone"
+                        tools:text="прослушано 5 ч. 10 мин. из 6 ч."
+                        tools:visibility="visible" />
+
                     <!-- the site of the book, opening its card (SourceActivity); hidden for an unknown host -->
                     <TextView
                         android:id="@+id/bookSource"

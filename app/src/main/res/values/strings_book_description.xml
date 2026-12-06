@@ -9,6 +9,9 @@
     <string name="book_desc_time_of">из %1$s</string>
     <!-- a chapter's length is unknown: no remainder is invented -->
     <string name="book_desc_time_chapter">гл. %1$d из %2$d</string>
+    <!-- under the progress line of a started book: the book's own time behind (at 1×), of its whole length -->
+    <string name="book_desc_time_played">прослушано %1$s из %2$s</string>
+    <string name="book_desc_time_played_short">прослушано меньше минуты из %1$s</string>
 
     <!-- the Автор / Чтец label, which toggles that person -->
     <string name="book_desc_label_on">%1$s: в избранном</string>

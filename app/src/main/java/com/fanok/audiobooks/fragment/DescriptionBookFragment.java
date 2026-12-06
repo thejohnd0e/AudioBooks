@@ -124,6 +124,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private View mTimeProgressRow;
     private ProgressBar mTimeProgress;
     private TextView mTimeNote;
+
+    /** Under the progress line of a started book: "прослушано 5 ч. 10 мин. из 6 ч.". */
+    private TextView mTimePlayed;
     private LinearLayout mSeriesConteiner;
     /** The book's site beside the cover, which opens its card; absent on TV. */
     @Nullable
@@ -422,11 +425,18 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         int state = line == null ? RemainingTime.TOTAL : line.state;
         String text = total;
         String note = null;
+        String played = null;
         switch (state) {
             case RemainingTime.LEFT:
                 text = getString(R.string.book_desc_time_left, RemainingTime.format(line.left));
                 if (Math.abs(speed - 1f) > 0.01f) {
                     note = getString(R.string.book_desc_time_speed, RemainingTime.speed(speed));
+                }
+                if (sum > 0) { // the chapters' sum, not the site's length: what is behind never exceeds it
+                    played = line.played < 60
+                            ? getString(R.string.book_desc_time_played_short, RemainingTime.format(sum))
+                            : getString(R.string.book_desc_time_played, RemainingTime.format(line.played),
+                                    RemainingTime.format(sum));
                 }
                 break;
             case RemainingTime.DONE:
@@ -443,7 +453,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             default:
                 break;
         }
-        String shown = state + text + '\n' + note;
+        String shown = state + text + '\n' + note + '\n' + played;
         if (shown.equals(mTimeShown)) {
             return;
         }
@@ -459,6 +469,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         mTimeNote.setText(note);
         mTimeNote.setVisibility(note == null ? View.GONE : View.VISIBLE);
+        mTimePlayed.setText(played);
+        mTimePlayed.setVisibility(played == null ? View.GONE : View.VISIBLE);
     }
 
     @Nullable
@@ -489,6 +501,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTimeProgressRow = view.findViewById(R.id.timeProgressRow);
         mTimeProgress = view.findViewById(R.id.timeProgress);
         mTimeNote = view.findViewById(R.id.timeNote);
+        mTimePlayed = view.findViewById(R.id.timePlayed);
         mSeriesConteiner = view.findViewById(R.id.seriesConteiner);
         mSource = view.findViewById(R.id.bookSource);
         mDesc = view.findViewById(R.id.desc);
@@ -737,6 +750,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTimeProgressRow = null;
         mTimeProgress = null;
         mTimeNote = null;
+        mTimePlayed = null;
         mSeriesConteiner = null;
         mSource = null;
         mDesc = null;
