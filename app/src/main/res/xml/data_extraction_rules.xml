@@ -5,12 +5,14 @@
         <exclude domain="sharedpref" path="link.intertop.audiobooks_preferences.xml" />
         <exclude domain="sharedpref" path="Parental Control.xml" />
         <exclude domain="sharedpref" path="STORAGE.xml" />
+        <exclude domain="sharedpref" path="continue_visibility.xml" />
         <exclude domain="root" path="app_webview/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="link.intertop.audiobooks_preferences.xml" />
         <exclude domain="sharedpref" path="Parental Control.xml" />
         <exclude domain="sharedpref" path="STORAGE.xml" />
+        <exclude domain="sharedpref" path="continue_visibility.xml" />
         <exclude domain="root" path="app_webview/" />
     </device-transfer>
 </data-extraction-rules>

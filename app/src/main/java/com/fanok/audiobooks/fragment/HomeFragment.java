@@ -1,13 +1,19 @@
 package com.fanok.audiobooks.fragment;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,28 +26,40 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.MainActivity;
 import com.fanok.audiobooks.adapter.CoverBinder;
+import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.ContinueListening;
 import com.fanok.audiobooks.model.ContinueModel;
+import com.fanok.audiobooks.model.ContinueVisibility;
 import com.fanok.audiobooks.model.NewReleases;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.PersonBookEntity;
+import com.fanok.audiobooks.service.ContinuePlaybackState;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.util.RemainingTime;
+import com.fanok.audiobooks.util.Tv;
+import com.fanok.audiobooks.util.TvFocus;
+import com.fanok.audiobooks.util.WatchNext;
 import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.snackbar.Snackbar;
 import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.disposables.CompositeDisposable;
+import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * "Продолжить": the books listened to and not finished with a play button that resumes them where they stopped,
  * and the downloaded ones below. Read from the database only, so it opens at once; read again whenever the screen
  * comes back, since listening moves the places. Without either it offers the catalog.
+ *
+ * <p>A row's ⋮ takes the book out of the list ({@link ContinueVisibility}) with an undo: a snackbar on a phone, a
+ * pinned bar on a TV, where the remote reaches it and it does not time out. A row's ▶/⏸ shows what the player's own
+ * button shows for that book ({@link ContinuePlaybackState}) and does it.
  */
 public class HomeFragment extends Fragment {
 
@@ -49,6 +67,8 @@ public class HomeFragment extends Fragment {
     private static final String LOG = "HomeFragment";
     /** New books of the favourite people shown in the lane. */
     private static final int FRESH_LIMIT = 20;
+    /** The rows' play buttons follow the player: only the icon and its description change. */
+    private static final Object PAYLOAD_PLAYBACK = new Object();
 
     /** What one read returned. */
     private static final class Content {
@@ -64,7 +84,9 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private final CompositeDisposable mDisposables = new CompositeDisposable();
+    /** The read under way: a newer one replaces it. */
+    @Nullable
+    private Disposable mLoadTask;
     private final ContinueAdapter mContinue = new ContinueAdapter();
     private final SavedAdapter mSaved = new SavedAdapter();
     private final SavedAdapter mFresh = new SavedAdapter();
@@ -73,20 +95,59 @@ public class HomeFragment extends Fragment {
     private View mContinueTitle;
     private View mSavedTitle;
     private View mSavedList;
-    private View mContinueList;
+    private RecyclerView mContinueList;
     private View mEmpty;
+    private View mScroll;
+    private View mOpenCatalog;
+    private View mUndoBar;
+    private View mUndoButton;
+    private boolean mTv;
+
+    /** Only the newest read is shown: an older one finishing later would bring back a book just taken out. */
+    private int mLoadGeneration;
+    /** The book the undo would bring back and the token of that hide; null while no undo is offered. */
+    @Nullable
+    private String mUndoUrl;
+    @Nullable
+    private String mUndoToken;
+    @Nullable
+    private Snackbar mUndoSnackbar;
+    /** On a TV: the card the remote goes to once the list shows this book again. */
+    @Nullable
+    private String mFocusUrl;
+    @NonNull
+    private ContinuePlaybackState mPlayback = ContinuePlaybackState.EMPTY;
+
+    private final ContinuePlaybackState.Listener mPlaybackListener = state -> {
+        mPlayback = state;
+        mContinue.playbackChanged();
+    };
+
+    /** A mark changed (here, or the player took one off when the book started): the list and the undo follow. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener mHiddenListener = (prefs, url) -> {
+        if (getView() == null) {
+            return;
+        }
+        if (mUndoUrl != null && mUndoUrl.equals(url)
+                && !Objects.equals(ContinueVisibility.hiddenToken(requireContext(), mUndoUrl), mUndoToken)) {
+            closeUndo(); //that hide is gone: nothing left to undo
+        }
+        load();
+    };
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
+        mTv = Tv.is(requireContext());
         mContinueTitle = view.findViewById(R.id.homeContinueTitle);
         mSavedTitle = view.findViewById(R.id.homeSavedTitle);
         mEmpty = view.findViewById(R.id.homeEmpty);
+        mScroll = view.findViewById(R.id.homeScroll);
         mContinueList = view.findViewById(R.id.homeContinueList);
         mSavedList = view.findViewById(R.id.homeSavedList);
-        ((RecyclerView) mContinueList).setAdapter(mContinue);
+        mContinueList.setAdapter(mContinue);
         RecyclerView saved = (RecyclerView) mSavedList;
         saved.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         saved.setAdapter(mSaved);
@@ -95,12 +156,35 @@ public class HomeFragment extends Fragment {
         RecyclerView fresh = (RecyclerView) mNewList;
         fresh.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         fresh.setAdapter(mFresh);
-        view.findViewById(R.id.homeOpenCatalog).setOnClickListener(v -> {
+        mOpenCatalog = view.findViewById(R.id.homeOpenCatalog);
+        mOpenCatalog.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
                 ((MainActivity) getActivity()).openSection(R.id.nav_audiobooks);
             }
         });
+        mUndoBar = view.findViewById(R.id.homeContinueUndoBar);
+        mUndoButton = view.findViewById(R.id.homeContinueUndo);
+        mUndoButton.setOnClickListener(v -> undoHideFromContinue());
+        mUndoButton.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_DPAD_UP) {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                View above = aboveUndo();
+                if (above != null) {
+                    above.requestFocus();
+                }
+            }
+            return true; //up from the bar stays in this screen, never the side menu
+        });
         return view;
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        ContinueVisibility.addListener(requireContext(), mHiddenListener);
+        ContinuePlaybackState.addListener(mPlaybackListener);
     }
 
     @Override
@@ -120,14 +204,31 @@ public class HomeFragment extends Fragment {
     }
 
     @Override
+    public void onStop() {
+        ContinuePlaybackState.removeListener(mPlaybackListener);
+        ContinueVisibility.removeListener(requireContext(), mHiddenListener);
+        closeUndo(); //the undo belongs to this visit of the screen
+        mFocusUrl = null; //nor may a focus waiting for a read take the remote on a later visit
+        super.onStop();
+    }
+
+    @Override
     public void onDestroyView() {
-        mDisposables.clear();
+        if (mLoadTask != null) {
+            mLoadTask.dispose();
+            mLoadTask = null;
+        }
+        mUndoSnackbar = null;
         super.onDestroyView();
     }
 
     private void load() {
-        final android.content.Context app = requireContext().getApplicationContext();
-        mDisposables.add(Single.fromCallable(() -> {
+        final Context app = requireContext().getApplicationContext();
+        final int generation = ++mLoadGeneration;
+        if (mLoadTask != null) {
+            mLoadTask.dispose();
+        }
+        mLoadTask = Single.fromCallable(() -> {
             BooksDBModel books = new BooksDBModel(app);
             try {
                 List<BookPOJO> saved = new ArrayList<>();
@@ -149,19 +250,38 @@ public class HomeFragment extends Fragment {
                 books.closeDB();
             }
         }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread())
-                .subscribe(this::show, e -> Log.w(LOG, "cannot read the home screen", e)));
+                .subscribe(content -> {
+                    if (generation == mLoadGeneration) {
+                        show(content);
+                    }
+                }, e -> {
+                    mFocusUrl = null;
+                    Log.w(LOG, "cannot read the home screen", e);
+                });
     }
 
     private void show(@NonNull Content content) {
         if (getView() == null) {
             return;
         }
+        boolean undoHadFocus = mUndoButton.hasFocus();
         mContinue.set(content.keep);
         mSaved.set(content.saved);
         mFresh.set(content.fresh);
-        boolean any = !content.keep.isEmpty();
-        boolean anySaved = !content.saved.isEmpty();
-        boolean anyFresh = !content.fresh.isEmpty();
+        showSections();
+        if (mFocusUrl != null) {
+            focusCard(mFocusUrl);
+            mFocusUrl = null;
+        } else if (undoHadFocus && mUndoBar.getVisibility() == View.VISIBLE) {
+            mUndoButton.requestFocus();
+        }
+    }
+
+    /** The titles and lists that have something, or the empty start. */
+    private void showSections() {
+        boolean any = mContinue.getItemCount() > 0;
+        boolean anySaved = mSaved.getItemCount() > 0;
+        boolean anyFresh = mFresh.getItemCount() > 0;
         mNewTitle.setVisibility(anyFresh ? View.VISIBLE : View.GONE);
         mNewList.setVisibility(anyFresh ? View.VISIBLE : View.GONE);
         mContinueTitle.setVisibility(any ? View.VISIBLE : View.GONE);
@@ -195,6 +315,216 @@ public class HomeFragment extends Fragment {
         }
     }
 
+    /** Pauses this book only: if another one plays by the time the command lands, it goes on. */
+    private void pause(@NonNull BookPOJO book) {
+        String url = book.getUrl();
+        if (url == null || !MediaPlayerService.isRunning()) {
+            return;
+        }
+        try {
+            requireContext().startService(new Intent(requireContext(), MediaPlayerService.class)
+                    .setAction(MediaPlayerService.ACTION_PAUSE).putExtra(MediaPlayerService.EXTRA_BOOK_URL, url));
+        } catch (RuntimeException e) {
+            Log.w(LOG, "pause: the player refused the command", e);
+        }
+    }
+
+    /** The row's ⋮: a popup menu on a phone, a one-item list the remote stands on on a TV. */
+    private void showActions(@NonNull View anchor, @NonNull BookPOJO book) {
+        if (mTv) {
+            //the palette's dialog draws the remote's ring and puts it on the list (TvFocus.attach, focusList);
+            //Back closes it with nothing changed and the remote back on ⋮
+            new PaletteDialogBuilder(requireContext())
+                    .setTitle(book.getName())
+                    .setItems(new CharSequence[]{getString(R.string.continue_remove)}, (d, which) -> {
+                        d.dismiss();
+                        hideFromContinue(book);
+                    })
+                    .show();
+            return;
+        }
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        menu.getMenu().add(R.string.continue_remove);
+        menu.setOnMenuItemClickListener(item -> {
+            hideFromContinue(book);
+            return true;
+        });
+        menu.show();
+    }
+
+    /** Takes the book out of the list at once, with an undo; its place, history and downloads stay. */
+    public void hideFromContinue(@NonNull BookPOJO book) {
+        String url = book.getUrl();
+        if (url == null || getView() == null) {
+            return;
+        }
+        Context context = requireContext();
+        String token = ContinueVisibility.hide(context, url); //tells mHiddenListener, which reads the list again
+        mUndoUrl = url;
+        mUndoToken = token;
+        //on a TV the remote leaves the row before it goes: a scroll view resized around a focused view on its way
+        //out of the list throws
+        offerUndo();
+        mContinue.remove(url);
+        showSections();
+        WatchNext.sync(context);
+    }
+
+    /** Brings back the book of the undo on offer, if it is still hidden by that same hide. */
+    public void undoHideFromContinue() {
+        String url = mUndoUrl;
+        String token = mUndoToken;
+        closeUndo();
+        if (url == null || getView() == null) {
+            return;
+        }
+        if (mTv) {
+            mFocusUrl = url; //the remote goes to the book once it is back
+        }
+        if (ContinueVisibility.reveal(requireContext(), url, token)) {
+            WatchNext.sync(requireContext()); //mHiddenListener has already started the read that shows it
+        } else {
+            mFocusUrl = null;
+        }
+    }
+
+    private void offerUndo() {
+        if (mTv) {
+            mUndoBar.setVisibility(View.VISIBLE);
+            mUndoButton.requestFocus();
+            //the ring is drawn only around a view with a size: once the bar is laid out, ring the focused button
+            final View bar = mUndoBar;
+            bar.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    bar.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                    if (getView() == null || bar.getVisibility() != View.VISIBLE) {
+                        return;
+                    }
+                    if (mUndoButton.isFocused()) {
+                        TvFocus.attach(mUndoButton.getRootView());
+                    } else {
+                        mUndoButton.requestFocus();
+                    }
+                }
+            });
+            return;
+        }
+        Snackbar previous = mUndoSnackbar;
+        Snackbar snackbar = Snackbar.make(requireView(), R.string.continue_removed, Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> undoHideFromContinue());
+        snackbar.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onDismissed(Snackbar bar, int event) {
+                if (mUndoSnackbar == bar) {
+                    //timed out or swiped away: that undo is gone
+                    mUndoSnackbar = null;
+                    mUndoUrl = null;
+                    mUndoToken = null;
+                }
+            }
+        });
+        mUndoSnackbar = snackbar;
+        if (previous != null) {
+            previous.dismiss();
+        }
+        snackbar.show();
+    }
+
+    /** No undo on offer any more; on a TV the remote stays in this screen. */
+    private void closeUndo() {
+        mUndoUrl = null;
+        mUndoToken = null;
+        Snackbar snackbar = mUndoSnackbar;
+        mUndoSnackbar = null;
+        if (snackbar != null) {
+            snackbar.dismiss();
+        }
+        if (mUndoBar != null && mUndoBar.getVisibility() == View.VISIBLE) {
+            if (mUndoButton.hasFocus()) {
+                //into the screen first, then the bar goes: the focus never falls out of the window
+                View above = aboveUndo();
+                if (above != null) {
+                    above.requestFocus();
+                }
+            }
+            mUndoBar.setVisibility(View.GONE);
+        }
+    }
+
+    /** What the remote goes to up from the undo bar: the nearest card or button of the screen above it. */
+    @Nullable
+    private View aboveUndo() {
+        if (!(mScroll instanceof ViewGroup)) {
+            return null;
+        }
+        ViewGroup scroll = (ViewGroup) mScroll;
+        ArrayList<View> candidates = new ArrayList<>();
+        scroll.addFocusables(candidates, View.FOCUS_UP);
+        Rect visible = new Rect();
+        scroll.getDrawingRect(visible);
+        Rect rect = new Rect();
+        View best = null;
+        int bestBottom = Integer.MIN_VALUE;
+        int bestLeft = Integer.MAX_VALUE;
+        for (View view : candidates) {
+            View row = rowOf(view);
+            if (row != null) {
+                if (mContinueList.getChildAdapterPosition(row) == RecyclerView.NO_POSITION) {
+                    continue; //a row on its way out of the list: it is about to be detached
+                }
+                view = row.findViewById(R.id.continueCard); //where OK opens the book
+            }
+            if (view == null || view == scroll || view instanceof RecyclerView || !view.isShown()) {
+                continue;
+            }
+            view.getDrawingRect(rect);
+            scroll.offsetDescendantRectToMyCoords(view, rect);
+            if (!Rect.intersects(rect, visible)) {
+                continue;
+            }
+            //the lowest on screen, the leftmost of a row: the nearest above the bar
+            if (rect.bottom > bestBottom || (rect.bottom == bestBottom && rect.left < bestLeft)) {
+                best = view;
+                bestBottom = rect.bottom;
+                bestLeft = rect.left;
+            }
+        }
+        if (best != null) {
+            return best;
+        }
+        return mOpenCatalog.isShown() ? mOpenCatalog : null;
+    }
+
+    /** The row of «Продолжить слушать» that holds {@code view}, or null. */
+    @Nullable
+    private View rowOf(@NonNull View view) {
+        for (View child = view; child.getParent() instanceof View; child = (View) child.getParent()) {
+            if (child.getParent() == mContinueList) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    /** The remote on the card of {@code url}, once the list has laid it out. */
+    private void focusCard(@NonNull String url) {
+        int position = mContinue.positionOf(url);
+        if (position < 0) {
+            return;
+        }
+        mContinueList.scrollToPosition(position);
+        mContinueList.post(() -> {
+            if (getView() == null) {
+                return;
+            }
+            RecyclerView.ViewHolder holder = mContinueList.findViewHolderForAdapterPosition(position);
+            if (holder != null) {
+                holder.itemView.findViewById(R.id.continueCard).requestFocus();
+            }
+        });
+    }
+
     private final class ContinueAdapter extends RecyclerView.Adapter<ContinueAdapter.Holder> {
         private final List<ContinueListening.Item> mItems = new ArrayList<>();
 
@@ -202,6 +532,27 @@ public class HomeFragment extends Fragment {
             mItems.clear();
             mItems.addAll(items);
             notifyDataSetChanged();
+        }
+
+        void remove(@NonNull String url) {
+            int position = positionOf(url);
+            if (position >= 0) {
+                mItems.remove(position);
+                notifyItemRemoved(position);
+            }
+        }
+
+        int positionOf(@NonNull String url) {
+            for (int i = 0; i < mItems.size(); i++) {
+                if (url.equals(mItems.get(i).book.getUrl())) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        void playbackChanged() {
+            notifyItemRangeChanged(0, mItems.size(), PAYLOAD_PLAYBACK);
         }
 
         @NonNull
@@ -216,6 +567,25 @@ public class HomeFragment extends Fragment {
         }
 
         @Override
+        public void onBindViewHolder(@NonNull Holder holder, int position, @NonNull List<Object> payloads) {
+            if (!payloads.isEmpty() && onlyPlayback(payloads)) {
+                holder.bindPlay(mItems.get(position).book); //the same views: the remote keeps its place
+                return;
+            }
+            super.onBindViewHolder(holder, position, payloads);
+        }
+
+        /** Several updates of the player in one frame come merged: still only the icon changes. */
+        private boolean onlyPlayback(@NonNull List<Object> payloads) {
+            for (Object payload : payloads) {
+                if (payload != PAYLOAD_PLAYBACK) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
         public int getItemCount() {
             return mItems.size();
         }
@@ -225,7 +595,9 @@ public class HomeFragment extends Fragment {
             private final TextView title = itemView.findViewById(R.id.continueTitle);
             private final TextView meta = itemView.findViewById(R.id.continueMeta);
             private final ProgressBar progress = itemView.findViewById(R.id.continueProgress);
+            private final View card = itemView.findViewById(R.id.continueCard);
             private final ImageButton play = itemView.findViewById(R.id.continuePlay);
+            private final ImageButton more = itemView.findViewById(R.id.continueMore);
 
             Holder(@NonNull View view) {
                 super(view);
@@ -241,20 +613,33 @@ public class HomeFragment extends Fragment {
                 progress.setVisibility(item.percent >= 0 ? View.VISIBLE : View.GONE);
                 progress.setProgress(Math.max(0, item.percent));
                 CoverBinder.bind(cover, book);
-                itemView.findViewById(R.id.continueCard).setOnClickListener(v -> open(book));
-                play.setVisibility(item.canResume() ? View.VISIBLE : View.GONE);
-                play.setContentDescription(getString(R.string.home_play_book, book.getName()));
-                play.setOnClickListener(v -> resume(book));
-                if (com.fanok.audiobooks.util.Tv.is(requireContext())) {
-                    // the whole plate is one stop for the remote, with one ring; OK opens the book
-                    play.setFocusable(false);
-                    View card = itemView.findViewById(R.id.continueCard);
-                    card.setFocusable(false);
-                    card.setClickable(false);
-                    itemView.setFocusable(true);
-                    itemView.setClickable(true);
-                    itemView.setOnClickListener(v -> open(book));
-                }
+                card.setOnClickListener(v -> open(book));
+                boolean canPlay = item.canResume();
+                play.setVisibility(canPlay ? View.VISIBLE : View.GONE);
+                bindPlay(book);
+                //the decision is taken at the press, from what the player shows then
+                play.setOnClickListener(v -> {
+                    if (mPlayback.showsPauseFor(book.getUrl())) {
+                        pause(book);
+                    } else {
+                        resume(book);
+                    }
+                });
+                more.setContentDescription(getString(R.string.continue_actions, book.getName()));
+                more.setOnClickListener(v -> showActions(v, book));
+                //the remote, within a row: card → ▶/⏸ (when there is one) → ⋮ and back
+                card.setNextFocusRightId(canPlay ? R.id.continuePlay : R.id.continueMore);
+                play.setNextFocusLeftId(R.id.continueCard);
+                play.setNextFocusRightId(R.id.continueMore);
+                more.setNextFocusLeftId(canPlay ? R.id.continuePlay : R.id.continueCard);
+                more.setNextFocusRightId(R.id.continueMore);
+            }
+
+            void bindPlay(@NonNull BookPOJO book) {
+                boolean pause = mPlayback.showsPauseFor(book.getUrl());
+                play.setImageResource(pause ? R.drawable.ic_pause : R.drawable.ic_play);
+                play.setContentDescription(getString(pause ? R.string.home_pause_book : R.string.home_play_book,
+                        book.getName()));
             }
         }
     }

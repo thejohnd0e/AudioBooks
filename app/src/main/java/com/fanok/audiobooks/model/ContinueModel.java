@@ -9,7 +9,9 @@ import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.HistoryEntity;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /** Reads the books to continue from the history, the stored places and the stored chapters. Off the main thread. */
 public final class ContinueModel {
@@ -17,9 +19,24 @@ public final class ContinueModel {
     private ContinueModel() {
     }
 
-    /** At most {@code limit} books, the most recently opened first; books the parental control hides are left out. */
+    /**
+     * At most {@code limit} books, the most recently opened first; books the parental control hides and books the user
+     * took out of the list ({@link ContinueVisibility}) are left out.
+     */
     @NonNull
     public static List<ContinueListening.Item> load(@NonNull Context context, int limit) {
+        return load(context, limit, ContinueVisibility.hiddenUrls(context));
+    }
+
+    /** Like {@link #load}, but keeps the books taken out of the list: the media browser's list is not changed. */
+    @NonNull
+    public static List<ContinueListening.Item> loadForMediaBrowser(@NonNull Context context, int limit) {
+        return load(context, limit, Collections.<String>emptySet());
+    }
+
+    @NonNull
+    private static List<ContinueListening.Item> load(@NonNull Context context, int limit,
+            @NonNull Set<String> hidden) {
         Context app = context.getApplicationContext();
         AppDatabase db = AppDatabase.getDatabase(app);
         ParentalControl.Store parental = ParentalControl.store(app);
@@ -32,7 +49,8 @@ public final class ContinueModel {
             for (int i = history.size() - 1; i >= 0 && items.size() < limit; i--) {
                 BookPOJO book = history.get(i).toPojo();
                 String url = book.getUrl();
-                if (url == null || url.isEmpty() || !ParentalControl.isAllowed(parental, book)) {
+                if (url == null || url.isEmpty() || hidden.contains(url)
+                        || !ParentalControl.isAllowed(parental, book)) {
                     continue;
                 }
                 String chapter = position.getName(url);

@@ -48,6 +48,12 @@ public final class WatchNext {
         });
     }
 
+    /** Waits until every sync queued so far has written the row: tests read the final row, not a passing one. */
+    @androidx.annotation.VisibleForTesting
+    static void awaitQueued() throws InterruptedException, java.util.concurrent.ExecutionException {
+        WORKER.submit(() -> { }).get();
+    }
+
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
     private static void write(Context app, List<ContinueListening.Item> items) {
         ContentResolver resolver = app.getContentResolver();
