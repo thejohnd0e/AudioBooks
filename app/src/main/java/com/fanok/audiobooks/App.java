@@ -251,6 +251,10 @@ public class App extends Application {
         return COOKIE_JAR;
     }
 
+    /** The TV home screen's «Продолжить» follows the listened marks; held here for as long as the app lives. */
+    private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener LISTENED_MARKS =
+            (prefs, url) -> com.fanok.audiobooks.util.WatchNext.sync(getInstance());
+
     @OptIn(markerClass = UnstableApi.class)
     @Override
     public void onCreate() {
@@ -271,6 +275,9 @@ public class App extends Application {
         com.fanok.audiobooks.util.AppShortcuts.install(this); // the icon's long-press shortcuts, once
         com.fanok.audiobooks.util.TvFocus.install(this); // a TV remote's cursor on every screen
         com.fanok.audiobooks.sync.CloudSync.install(this); // the cloud sync module: its one entry point
+        // the marks load from disk in the background now, not on the first list's or book page's main-thread read
+        com.fanok.audiobooks.model.ListenedMarks.preload(this);
+        com.fanok.audiobooks.model.ListenedMarks.addListener(this, LISTENED_MARKS);
 
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override

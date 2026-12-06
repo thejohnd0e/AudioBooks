@@ -58,13 +58,14 @@
 
 **Файлы:** `model/ListeningProgress.java` (новая перегрузка или параметр «отмечена»), `model/ContinueModel.java`, `model/FavoriteModel.java`, `adapter/BooksListAddapter.java`, `fragment/DescriptionBookFragment.java`, тесты `test/model/ListeningProgressTest.java`, `test/model/ContinueListeningTest.java`, `androidTest` для `ContinueModel`.
 
-- [ ] `ListeningProgress`: отмеченная книга — 100 %, даже без глав и длин (кольцо «прослушано» вместо пустого). JVM-тест.
-- [ ] `ContinueModel.load` и `loadForMediaBrowser` пропускают отмеченные книги до лимита (как скрытые). Тест: отмеченная книга не занимает место в списке из 5.
-- [ ] `FavoriteModel.getHistory`: фильтр «Прослушанные» включает отмеченные, «Не начатые» и «Начатые» — нет.
-- [ ] `BooksListAddapter`: кольцо 100 % у отмеченной книги; перерисовка при изменении отметок (слушатель → `refreshProgress`, он уже есть для загрузок).
-- [ ] `DescriptionBookFragment.showTime`: у отмеченной книги состояние «прослушано · из …» (как `DONE`), полоса полная; строка «прослушано / осталось» не показывается. Обновление по слушателю отметок.
-- [ ] `WatchNext.sync` при изменении отметок (через тот же слушатель, что у скрытия).
-- [ ] `:app:testDebugUnitTest`, instrumented-тесты моделей. Коммит: `feat: books marked listened read as listened everywhere`.
+- [x] `ListeningProgress`: отмеченная книга — 100 %, даже без глав и длин (кольцо «прослушано» вместо пустого). JVM-тест.
+- [x] `ContinueModel.load` и `loadForMediaBrowser` пропускают отмеченные книги до лимита (как скрытые). Тест: отмеченная книга не занимает место в списке из 5.
+- [x] `FavoriteModel.getHistory`: фильтр «Прослушанные» включает отмеченные, «Не начатые» и «Начатые» — нет.
+- [x] `BooksListAddapter`: кольцо 100 % у отмеченной книги; перерисовка при изменении отметок (слушатель → `refreshProgress`, он уже есть для загрузок).
+- [x] `DescriptionBookFragment.showTime`: у отмеченной книги состояние «прослушано · из …» (как `DONE`), полоса полная; строка «прослушано / осталось» не показывается. Обновление по слушателю отметок.
+- [x] `WatchNext.sync` при изменении отметок (через тот же слушатель, что у скрытия).
+- [x] `:app:testDebugUnitTest`, instrumented-тесты моделей. Коммит: `feat: books marked listened read as listened everywhere`.
+- [x] Сделано 06.12.2026. `ListeningProgress.withMark` и `of(…, marked)`: отмеченная — 100 %, даже без глав. «Продолжить» (и Android Auto) пропускает отмеченные через тот же `qualifies` (< 100 %). История: снимок отметок на один проход. Кольца: снимок в `preloadStatuses`, слушатель отметок пока список в окне — перечитывает кольцо одной книги (отдельного `refreshProgress` в адаптере не было, добавлен). Страница книги: `DONE` и полоса 1000 ‰, слушатель в `onStart`/`onStop`. Главный экран слушает отметки тем же `mHiddenListener`. Watch Next: постоянный слушатель в `App` (там же `preload`). Тесты сначала: JVM `aMarkedBookIsListenedWhateverItsPlace`; instrumented в `ContinueVisibilityTest` (отмеченная не занимает место ни в «Продолжить», ни в Auto; в истории только в «Прослушанных») — до кода упали оба, после прошли. На ТВ 15 тестов пакета `model` без ошибок; весь `:app:testDebugUnitTest` и lint без ошибок. Внешний вид проверим в задаче 4, когда появится пункт меню.
 
 ### Задача 3. Явный запуск снимает отметку
 

@@ -31,6 +31,7 @@ import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.ContinueListening;
 import com.fanok.audiobooks.model.ContinueModel;
 import com.fanok.audiobooks.model.ContinueVisibility;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.NewReleases;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -123,7 +124,10 @@ public class HomeFragment extends Fragment {
         mContinue.playbackChanged();
     };
 
-    /** A mark changed (here, or the player took one off when the book started): the list and the undo follow. */
+    /**
+     * A mark changed (here, or the player took one off when the book started): the list and the undo follow. It also
+     * hears the listened marks ({@link ListenedMarks}): a book marked listened leaves the list.
+     */
     private final SharedPreferences.OnSharedPreferenceChangeListener mHiddenListener = (prefs, url) -> {
         if (getView() == null) {
             return;
@@ -184,6 +188,7 @@ public class HomeFragment extends Fragment {
     public void onStart() {
         super.onStart();
         ContinueVisibility.addListener(requireContext(), mHiddenListener);
+        ListenedMarks.addListener(requireContext(), mHiddenListener);
         ContinuePlaybackState.addListener(mPlaybackListener);
     }
 
@@ -207,6 +212,7 @@ public class HomeFragment extends Fragment {
     public void onStop() {
         ContinuePlaybackState.removeListener(mPlaybackListener);
         ContinueVisibility.removeListener(requireContext(), mHiddenListener);
+        ListenedMarks.removeListener(requireContext(), mHiddenListener);
         closeUndo(); //the undo belongs to this visit of the screen
         mFocusUrl = null; //nor may a focus waiting for a read take the remote on a later visit
         super.onStop();

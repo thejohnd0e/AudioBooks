@@ -42,6 +42,7 @@ import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.BooksDBModel;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.ListeningProgress;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -118,11 +119,41 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         }
     };
 
+    /** A book marked listened or unmarked (its page, «Продолжить», another device): its ring follows. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks =
+            (prefs, url) -> refreshProgress(url);
+
+    /** Reads again the ring of the book {@code url} if this list shows it. */
+    private void refreshProgress(@Nullable String url) {
+        if (!procent || url == null || !progressCache.containsKey(url) || executor.isShutdown()) {
+            return;
+        }
+        executor.execute(() -> {
+            Context ctx = App.getInstance();
+            AudioListDBModel chapters = new AudioListDBModel(ctx);
+            AudioDBModel position = new AudioDBModel(ctx);
+            try {
+                progressCache.put(url, ListeningProgress.of(chapters, position, url,
+                        ListenedMarks.isMarked(ctx, url) ? java.util.Collections.singleton(url)
+                                : java.util.Collections.<String>emptySet()));
+            } finally {
+                chapters.closeDB();
+                position.closeDB();
+            }
+            mainHandler.post(() -> {
+                if (mModel != null) {
+                    notifyItemRangeChanged(0, mModel.size(), STATUS_CHANGED);
+                }
+            });
+        });
+    }
+
     /** Listens while the list is in a window, so the static listener set never holds a list that is gone. */
     private final View.OnAttachStateChangeListener mWindow = new View.OnAttachStateChangeListener() {
         @Override
         public void onViewAttachedToWindow(@NonNull View view) {
             EmbeddedCover.listen(mCovers);
+            ListenedMarks.addListener(view.getContext(), mMarks);
             watch((RecyclerView) view);
             notifyItemRangeChanged(0, getItemCount(), COVER); // what was read while it was away; asks again
         }
@@ -130,6 +161,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         @Override
         public void onViewDetachedFromWindow(@NonNull View view) {
             EmbeddedCover.unlisten(mCovers);
+            ListenedMarks.removeListener(view.getContext(), mMarks);
             watch(null);
             rows((RecyclerView) view, false);
         }
@@ -760,6 +792,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 audioListModel = new AudioListDBModel(ctx);
                 audioModel = new AudioDBModel(ctx);
                 downloadIndex = DownloadUtil.getDownloadManager().getDownloadIndex();
+                java.util.Set<String> marked = ListenedMarks.marked(ctx);
 
                 for (BookPOJO b : newModel) {
                     String url = b.getUrl();
@@ -768,7 +801,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                     boolean saved = dbModel.inSaved(url);
 
                     // the history's status filter uses the same percent
-                    int progress = procent ? ListeningProgress.of(audioListModel, audioModel, url) : -1;
+                    int progress = procent ? ListeningProgress.of(audioListModel, audioModel, url, marked) : -1;
                     progressCache.put(url, progress);
 
                     int dl = 0;
@@ -863,6 +896,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         recyclerView.addOnAttachStateChangeListener(mWindow);
         if (recyclerView.isAttachedToWindow()) {
             EmbeddedCover.listen(mCovers);
+            ListenedMarks.addListener(recyclerView.getContext(), mMarks);
             watch(recyclerView);
         }
     }
@@ -872,6 +906,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         super.onDetachedFromRecyclerView(recyclerView);
         recyclerView.removeOnAttachStateChangeListener(mWindow);
         EmbeddedCover.unlisten(mCovers);
+        ListenedMarks.removeListener(recyclerView.getContext(), mMarks);
         watch(null);
         rows(recyclerView, false);
         if (executor != null && !executor.isShutdown()) {

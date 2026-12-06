@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import java.util.List;
+import java.util.Set;
 
 /**
  * How much of a book was listened to: the ring on its card (BooksListAddapter) and the history's status
@@ -72,8 +73,23 @@ public final class ListeningProgress {
         return (int) (current * 100 / total);
     }
 
-    /** The percent of the book {@code url} from its stored chapters and position; reads the database. */
-    public static int of(@NonNull AudioListDBModel chapters, @NonNull AudioDBModel position, @NonNull String url) {
+    /**
+     * The percent of a book the user marked listened by hand ({@link ListenedMarks}): 100 whatever its place, even with
+     * no chapters stored; an unmarked book keeps {@code percent}.
+     */
+    public static int withMark(int percent, boolean marked) {
+        return marked ? 100 : percent;
+    }
+
+    /**
+     * The percent of the book {@code url} from its stored chapters and position, or 100 when it is in {@code marked}
+     * (a snapshot of {@link ListenedMarks#marked}); reads the database.
+     */
+    public static int of(@NonNull AudioListDBModel chapters, @NonNull AudioDBModel position, @NonNull String url,
+            @NonNull Set<String> marked) {
+        if (marked.contains(url)) {
+            return 100;
+        }
         List<AudioListPOJO> list = chapters.get(url);
         return list.isEmpty() ? -1 : percent(list, position.getName(url), position.getTime(url));
     }

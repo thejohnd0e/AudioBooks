@@ -85,6 +85,7 @@ public class ContinueVisibilityTest {
         reveal(B);
         books.removeHistory(book(A, "x"));
         books.removeHistory(book(B, "x"));
+        context.getSharedPreferences(ListenedMarks.FILE, Context.MODE_PRIVATE).edit().remove(A).remove(B).commit();
     }
 
     /** Takes off whatever mark the book has, by its current token. */
@@ -129,5 +130,34 @@ public class ContinueVisibilityTest {
         assertEquals(second, ContinueVisibility.hiddenToken(other, A));
         assertTrue(ContinueVisibility.reveal(other, A, second));
         assertNull(ContinueVisibility.hiddenToken(context, A));
+    }
+
+    @Test
+    public void aMarkedBookIsSkippedBeforeTheLimitEvenInTheMediaBrowser() {
+        ListenedMarks.mark(context, A);
+        assertEquals(Collections.singletonList(B), urls(ContinueModel.load(context, 1)));
+        assertEquals("listened, not hidden: Auto leaves it out too", Collections.singletonList(B),
+                urls(ContinueModel.loadForMediaBrowser(context, 1)));
+
+        ListenedMarks.unmark(context, A);
+        assertEquals(Collections.singletonList(A), urls(ContinueModel.load(context, 1)));
+        assertEquals("the place is kept", 125, position.getTime(A));
+    }
+
+    @Test
+    public void aMarkedBookIsInTheHistorysListenedOnly() {
+        ListenedMarks.mark(context, A);
+        FavoriteModel model = new FavoriteModel(context);
+        assertTrue(urlsOf(model.getHistory(HistoryFilter.STATUS_FINISHED, 0).blockingFirst()).contains(A));
+        assertFalse(urlsOf(model.getHistory(HistoryFilter.STATUS_LISTENING, 0).blockingFirst()).contains(A));
+        assertFalse(urlsOf(model.getHistory(HistoryFilter.STATUS_NOT_STARTED, 0).blockingFirst()).contains(A));
+    }
+
+    private static List<String> urlsOf(List<BookPOJO> books) {
+        List<String> urls = new ArrayList<>();
+        for (BookPOJO book : books) {
+            urls.add(book.getUrl());
+        }
+        return urls;
     }
 }

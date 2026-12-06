@@ -20,15 +20,19 @@ public final class ContinueModel {
     }
 
     /**
-     * At most {@code limit} books, the most recently opened first; books the parental control hides and books the user
-     * took out of the list ({@link ContinueVisibility}) are left out.
+     * At most {@code limit} books, the most recently opened first; books the parental control hides, books the user
+     * took out of the list ({@link ContinueVisibility}) and books marked listened ({@link ListenedMarks}) are left
+     * out.
      */
     @NonNull
     public static List<ContinueListening.Item> load(@NonNull Context context, int limit) {
         return load(context, limit, ContinueVisibility.hiddenUrls(context));
     }
 
-    /** Like {@link #load}, but keeps the books taken out of the list: the media browser's list is not changed. */
+    /**
+     * Like {@link #load}, but keeps the books taken out of the list: the media browser's list is not changed. Books
+     * marked listened are left out here too: they are listened, not hidden.
+     */
     @NonNull
     public static List<ContinueListening.Item> loadForMediaBrowser(@NonNull Context context, int limit) {
         return load(context, limit, Collections.<String>emptySet());
@@ -43,6 +47,7 @@ public final class ContinueModel {
         AudioDBModel position = new AudioDBModel(app);
         AudioListDBModel chapters = new AudioListDBModel(app);
         float speed = BookPresenter.getSpeed();
+        Set<String> marked = ListenedMarks.marked(app);
         List<ContinueListening.Item> items = new ArrayList<>();
         try {
             List<HistoryEntity> history = db.historyDao().getAll(); // oldest first
@@ -56,7 +61,8 @@ public final class ContinueModel {
                 String chapter = position.getName(url);
                 int seconds = position.getTime(url);
                 List<AudioListPOJO> list = chapters.get(url);
-                int percent = list.isEmpty() ? -1 : ListeningProgress.percent(list, chapter, seconds);
+                int percent = ListeningProgress.withMark(
+                        list.isEmpty() ? -1 : ListeningProgress.percent(list, chapter, seconds), marked.contains(url));
                 if (!ContinueListening.qualifies(chapter, percent)) {
                     continue;
                 }

@@ -114,4 +114,13 @@ public class ListeningProgressTest {
         unnamed.setTime(100);
         assertEquals(50, ListeningProgress.percent(Arrays.asList(unnamed, chapter("Глава 2", 100)), "Глава 2", 0));
     }
+
+    @Test
+    public void aMarkedBookIsListenedWhateverItsPlace() {
+        assertEquals("no chapters stored", 100, ListeningProgress.withMark(-1, true));
+        assertEquals("not started", 100, ListeningProgress.withMark(0, true));
+        assertEquals(100, ListeningProgress.withMark(37, true));
+        assertEquals("unmarked: the place counts", 37, ListeningProgress.withMark(37, false));
+        assertEquals(-1, ListeningProgress.withMark(-1, false));
+    }
 }
