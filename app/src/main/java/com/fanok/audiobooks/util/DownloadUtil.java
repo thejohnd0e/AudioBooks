@@ -527,6 +527,44 @@ public class DownloadUtil {
         return new Playback(item, factory, false);
     }
 
+    /**
+     * Like {@link #playbackFor}, but only for a chapter held on the device (a local file, its exported copy, its
+     * completed download), read without the network; null for any other.
+     */
+    @Nullable
+    public static Playback heldPlaybackFor(@NonNull Context context, @NonNull String bookUrl,
+                                           @NonNull List<AudioPOJO> playlist, int index) {
+        String url = playlist.get(index).getUrl();
+        MediaItem.Builder item = new MediaItem.Builder();
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        if (!DeletionPlanner.isRemote(url)) {
+            return new Playback(item.setUri(localUri(url)), new DefaultDataSource.Factory(context), false);
+        }
+        List<String> urls = new ArrayList<>(playlist.size());
+        for (AudioPOJO audio : playlist) urls.add(audio.getUrl());
+        List<BooksAudioEntity> rows = new AudioListDBModel(context).getRows(bookUrl);
+        int row = alignRows(rows, urls)[index];
+        String own = row >= 0 ? ownCopyOf(context, rows.get(row)) : null;
+        if (own != null) {
+            return new Playback(item.setUri(localUri(own)), new DefaultDataSource.Factory(context), true);
+        }
+        Download download = find(getDownloadManager().getDownloadIndex(), entriesFor(bookUrl, rows, urls).get(index), url);
+        if (download == null || download.state != Download.STATE_COMPLETED) {
+            return null;
+        }
+        item.setUri(download.request.uri)
+                .setCustomCacheKey(download.request.customCacheKey)
+                .setMimeType(download.request.mimeType)
+                .setStreamKeys(download.request.streamKeys);
+        // no upstream: a span missing from the cache fails instead of being fetched
+        DataSource.Factory factory = new CacheDataSource.Factory()
+                .setCache(getDownloadCache())
+                .setCacheWriteDataSinkFactory(null);
+        return new Playback(item, factory, false);
+    }
+
     /** A local file as a URI: content:// and file:// as they are, a path as a file URI. */
     @NonNull
     private static Uri localUri(@Nullable String url) {

@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import androidx.annotation.Nullable;
 import com.fanok.audiobooks.model.AudioDBModel;
+import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.model.Bookmarks;
@@ -17,14 +18,17 @@ import com.fanok.audiobooks.pojo.TimeStartPOJO;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.BookBaseEntity;
 import com.fanok.audiobooks.room.BookmarkEntity;
+import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.room.FavoriteEntity;
 import com.fanok.audiobooks.room.HistoryEntity;
 import com.fanok.audiobooks.service.Checkpoint;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * What this device holds of the synced state, read as a {@link Snapshot} and changed to match a merged one: the
@@ -68,6 +72,7 @@ final class DeviceState {
             }
         }
         s.listened.putAll(ListenedMarks.entries(app));
+        readLengths(app, s);
         s.prefs = SyncedSettings.read(app);
         return s;
     }
@@ -83,12 +88,14 @@ final class DeviceState {
         Snapshot kept = merged.copy();
         boolean books = applyBooks(app, mine, merged, kept);
         boolean people = applyPeople(app, mine, merged, kept);
-        applyPlaces(app, mine, merged, kept);
+        boolean places = applyPlaces(app, mine, merged, kept);
         applyMarks(app, mine, merged);
         // a mark changed here since mine was read stays, and the next sync takes it up
         ListenedMarks.applySynced(app, mine.listened, merged.listened);
+        applyLengths(app, mine, merged, kept);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
-        if (books || people) {
+        // «Продолжить» (the home screen, the TV row) reads the history and the places again
+        if (books || people || places) {
             app.sendBroadcast(new Intent(BooksDBModel.ACTION_CHANGED).setPackage(app.getPackageName()));
         }
         return kept;
@@ -214,8 +221,11 @@ final class DeviceState {
         return true;
     }
 
-    /** The listening positions: the player's checkpoints, then the book lists' last chapter and its seconds. */
-    private static void applyPlaces(Context app, Snapshot mine, Snapshot merged, Snapshot kept) {
+    /**
+     * The listening positions: the player's checkpoints, then the book lists' last chapter and its seconds; whether
+     * any moved.
+     */
+    private static boolean applyPlaces(Context app, Snapshot mine, Snapshot merged, Snapshot kept) {
         SharedPreferences storage = storage(app);
         SharedPreferences.Editor places = storage.edit();
         // the database waits until the places are written: a place the player saves between this loop's check
@@ -248,6 +258,56 @@ final class DeviceState {
             if (title != null && !title.isEmpty()) {
                 audio.add(e.getKey(), title);
                 audio.setTime(e.getKey(), (int) (e.getValue().ms / 1000));
+            }
+        }
+        return !moved.isEmpty();
+    }
+
+    /** The chapter lengths of the listed books (favourites, history) that know any. */
+    private static void readLengths(Context app, Snapshot s) {
+        AudioListDBModel model = new AudioListDBModel(app);
+        Set<String> urls = new HashSet<>(s.fav.keySet());
+        urls.addAll(s.hist.keySet());
+        for (String url : urls) {
+            List<BooksAudioEntity> rows = model.getRows(url);
+            StringBuilder lengths = new StringBuilder();
+            boolean any = false;
+            for (BooksAudioEntity row : rows) {
+                if (lengths.length() > 0) {
+                    lengths.append(',');
+                }
+                lengths.append(Math.max(0, row.time));
+                any |= row.time > 0;
+            }
+            if (any) {
+                s.lengths.put(url, lengths.toString());
+            }
+        }
+    }
+
+    /**
+     * The lengths another device learned fill this one's unknown chapters (a known length is never changed); a book
+     * whose chapter list here differs, or is not stored, keeps this device's value for the next merge.
+     */
+    private static void applyLengths(Context app, Snapshot mine, Snapshot merged, Snapshot kept) {
+        AudioListDBModel model = new AudioListDBModel(app);
+        AppDatabase db = AppDatabase.getDatabase(app);
+        for (Map.Entry<String, String> e : merged.lengths.entrySet()) {
+            String url = e.getKey();
+            if (e.getValue().equals(mine.lengths.get(url))) {
+                continue;
+            }
+            List<BooksAudioEntity> rows = model.getRows(url);
+            String[] lengths = e.getValue().split(",", -1);
+            if (rows.size() != lengths.length) {
+                unapplied(kept.lengths, mine.lengths, url);
+                continue;
+            }
+            for (int i = 0; i < lengths.length; i++) {
+                int seconds = Snapshot.seconds(lengths[i]);
+                if (seconds > 0 && rows.get(i).time <= 0) {
+                    db.booksAudioDao().setTimeIfUnknown(rows.get(i).id, seconds);
+                }
             }
         }
     }

@@ -65,11 +65,13 @@ import com.fanok.audiobooks.service.Checkpoint;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.service.PlaybackSettings;
 import com.fanok.audiobooks.util.BookProgress;
+import com.fanok.audiobooks.util.ChapterLengths;
 import com.fanok.audiobooks.util.DownloadUtil;
 import com.fanok.audiobooks.util.ErrorReport;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import io.reactivex.Observer;
+import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.disposables.Disposable;
@@ -728,6 +730,28 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         return seconds;
     }
 
+    /**
+     * The time line counts every length it can know (ChapterLengths): those the player learned and those of the
+     * chapters held on the device fill the site's gaps, in the background; then it is fed again, for load
+     * {@code load} if still the current one.
+     */
+    private void completeLengths(int load) {
+        final String url = mBookPOJO.getUrl();
+        if (url == null || mAudioPOJO == null || mAudioPOJO.isEmpty()) {
+            return;
+        }
+        final List<AudioPOJO> playlist = new ArrayList<>(mAudioPOJO);
+        final int[] ordinals = mOrdinals;
+        mDisposables.add(Single.fromCallable(() -> ChapterLengths.complete(mContext, url, playlist, ordinals))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(seconds -> {
+                    if (load == mAudioLoadId) {
+                        feedChapters(seconds);
+                    }
+                }, e -> Log.w(TAG, "completeLengths", e)));
+    }
+
     /** The book's chapter lengths, in its full list's order, for the description's time line. */
     private void feedChapters(@NonNull int[] seconds) {
         if (seconds.length > 0 && mBookPOJO.getUrl() != null) {
@@ -808,6 +832,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 mAudioPOJO = audioPOJOS;
                 mOrdinals = null;
                 feedChapters(secondsOf(mAudioPOJO));
+                completeLengths(load);
                 getViewState().showData(mAudioPOJO, mBookPOJO.getUrl(), mAudioPOJO.size());
                 getViewState().showProgres(false);
                 error = false;
@@ -862,6 +887,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                             EmbeddedCover.fetch(mContext, mBookPOJO.getUrl(), bookPOJOS.get(0).getUrl());
                         }
                         feedChapters(secondsOf(mAudioPOJO));
+                        completeLengths(load);
                         getViewState().showData(mAudioPOJO, mBookPOJO.getUrl(), mAudioPOJO.size());
                         error = false;
                     }
@@ -988,6 +1014,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 mAudioPOJO = finalLocalAudio;
                 mOrdinals = finalOrdinals;
                 feedChapters(finalRowSeconds);
+                completeLengths(load);
                 // only the held chapters are listed: the book's status counts them against all its saved rows
                 getViewState().showData(mAudioPOJO, mBookPOJO.getUrl(), finalRowsTotal);
                 getViewState().showProgres(false);

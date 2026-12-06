@@ -291,6 +291,14 @@ public class App extends Application {
         // the marks load from disk in the background now, not on the first list's or book page's main-thread read
         com.fanok.audiobooks.model.ListenedMarks.preload(this);
         com.fanok.audiobooks.model.ListenedMarks.addListener(this, LISTENED_MARKS);
+        // the TV's «Продолжить» row follows what a cloud sync brought (books opened, places played elsewhere)
+        androidx.core.content.ContextCompat.registerReceiver(this, new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(android.content.Context context, android.content.Intent intent) {
+                LISTENED_MARKS.onSharedPreferenceChanged(null, null); // the same batched rewrite
+            }
+        }, new android.content.IntentFilter(com.fanok.audiobooks.model.BooksDBModel.ACTION_CHANGED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
