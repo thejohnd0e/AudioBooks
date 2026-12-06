@@ -112,11 +112,24 @@ public final class ListenedMarks {
         }
     }
 
+    /** Makes the marks exactly {@code marks} (a backup being restored): every other value is dropped. */
+    public static void replaceAll(@NonNull Context context, @NonNull Map<String, Long> marks) {
+        synchronized (LOCK) {
+            SharedPreferences.Editor editor = prefs(context).edit().clear();
+            for (Map.Entry<String, Long> e : marks.entrySet()) {
+                if (e.getKey() != null && !e.getKey().isEmpty() && e.getValue() != null && e.getValue() != 0) {
+                    editor.putLong(e.getKey(), e.getValue());
+                }
+            }
+            editor.commit();
+        }
+    }
+
     /**
      * Of two values of a book, the one that changed later (by their absolute times; 0 = none). A tie keeps
      * {@code mine}.
      */
-    static long later(long mine, long theirs) {
+    public static long later(long mine, long theirs) {
         return Math.abs(theirs) > Math.abs(mine) ? theirs : mine;
     }
 

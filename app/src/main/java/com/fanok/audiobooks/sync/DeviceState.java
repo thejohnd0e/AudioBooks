@@ -8,6 +8,7 @@ import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.model.Bookmarks;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.BookmarkPOJO;
 import com.fanok.audiobooks.pojo.FavoritePersonPOJO;
@@ -27,8 +28,8 @@ import java.util.Objects;
 
 /**
  * What this device holds of the synced state, read as a {@link Snapshot} and changed to match a merged one: the
- * favourite books, the history, the favourite people (Room), the listening positions (the player's checkpoints and
- * the book lists' last-chapter rows) and the {@link SyncedSettings}.
+ * favourite books, the history, the favourite people (Room), the books marked listened, the listening positions (the
+ * player's checkpoints and the book lists' last-chapter rows) and the {@link SyncedSettings}.
  */
 final class DeviceState {
 
@@ -66,6 +67,7 @@ final class DeviceState {
                 s.pos.put(c.bookUrl, new Snapshot.Pos(c.chapterIndex, c.positionMs, c.at, chapters.get(c.bookUrl)));
             }
         }
+        s.listened.putAll(ListenedMarks.entries(app));
         s.prefs = SyncedSettings.read(app);
         return s;
     }
@@ -83,6 +85,8 @@ final class DeviceState {
         boolean people = applyPeople(app, mine, merged, kept);
         applyPlaces(app, mine, merged, kept);
         applyMarks(app, mine, merged);
+        // only later values are taken: a mark changed here since mine was read stays, and the next sync takes it up
+        ListenedMarks.merge(app, merged.listened);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
         if (books || people) {
             app.sendBroadcast(new Intent(BooksDBModel.ACTION_CHANGED).setPackage(app.getPackageName()));

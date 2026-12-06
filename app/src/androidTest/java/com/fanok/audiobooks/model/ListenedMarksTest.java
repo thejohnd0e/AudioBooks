@@ -113,6 +113,17 @@ public class ListenedMarksTest {
     }
 
     @Test
+    public void replaceAllMakesTheMarksThoseOfTheBackup() {
+        ListenedMarks.mark(context, A);
+        Map<String, Long> backup = new HashMap<>();
+        backup.put(B, -5L);
+        ListenedMarks.replaceAll(context, backup);
+        assertFalse("a mark the backup lacks is gone", ListenedMarks.entries(context).containsKey(A));
+        assertEquals(Long.valueOf(-5), ListenedMarks.entries(context).get(B));
+        assertFalse(ListenedMarks.isMarked(context, B));
+    }
+
+    @Test
     public void aListenerHearsTheChangedBook() throws Exception {
         CountDownLatch heard = new CountDownLatch(1);
         AtomicReference<String> url = new AtomicReference<>();

@@ -106,6 +106,44 @@ public class SnapshotTest {
     }
 
     @Test
+    public void listened_theLaterChangeOfEachBookWinsWhateverTheBase() {
+        Snapshot base = new Snapshot(), mine = new Snapshot(), theirs = new Snapshot();
+        base.listened.put(A, 100L);
+        mine.listened.put(A, 100L);
+        theirs.listened.put(A, -200L); // taken off on the other device, later
+        mine.listened.put(B, 300L); // marked here, after it was taken off there
+        theirs.listened.put(B, -250L);
+        theirs.listened.put(C, 400L); // a book only the other device has
+        Snapshot merged = Snapshot.merge(base, mine, theirs);
+        assertEquals(Long.valueOf(-200), merged.listened.get(A));
+        assertEquals(Long.valueOf(300), merged.listened.get(B));
+        assertEquals(Long.valueOf(400), merged.listened.get(C));
+
+        // a value dropped on one side is no deletion: a mark is taken off by a later negative time, never removed
+        Snapshot dropped = Snapshot.merge(base, new Snapshot(), base);
+        assertEquals(Long.valueOf(100), dropped.listened.get(A));
+    }
+
+    @Test
+    public void listened_sameDataCopyAndRoundTripAndAFileWithoutThem() throws Exception {
+        Snapshot one = fav(A), other = fav(A);
+        one.listened.put(A, 5L);
+        assertFalse("a mark is data to upload", one.sameData(other));
+        other.listened.put(A, 5L);
+        assertTrue(one.sameData(other));
+        assertTrue(one.copy().sameData(one));
+        one.listened.put(B, -7L);
+        Snapshot back = Snapshot.parse(one.toBytes());
+        assertTrue(one.sameData(back));
+        assertEquals(Long.valueOf(-7), back.listened.get(B));
+        assertEquals("not kept twice as a newer version's member", 0, back.rest.size());
+
+        String json = "{\"v\":1,\"seq\":{},\"books\":{},\"fav\":{},\"hist\":{},\"people\":{},\"pos\":{},\"prefs\":{}}";
+        Snapshot old = Snapshot.parse(json.getBytes(StandardCharsets.UTF_8));
+        assertTrue(old.listened.isEmpty());
+    }
+
+    @Test
     public void unknownBase_isAUnion() {
         Snapshot merged = Snapshot.merge(new Snapshot(), fav(A), fav(B));
         assertEquals(2, merged.fav.size());
