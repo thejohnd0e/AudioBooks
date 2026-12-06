@@ -124,6 +124,13 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private View mTimeProgressRow;
     private ProgressBar mTimeProgress;
     private TextView mTimeNote;
+
+    /** Under the progress line of a started book: "прослушано 5 ч. 10 мин." and "осталось 50 мин. при 1,1×". */
+    private View mTimeSplit;
+
+    private TextView mTimePlayed;
+
+    private TextView mTimeLeft;
     private LinearLayout mSeriesConteiner;
     /** The book's site beside the cover, which opens its card; absent on TV. */
     @Nullable
@@ -422,12 +429,18 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         int state = line == null ? RemainingTime.TOTAL : line.state;
         String text = total;
         String note = null;
+        String played = null;
+        String left = null;
         switch (state) {
             case RemainingTime.LEFT:
-                text = getString(R.string.book_desc_time_left, RemainingTime.format(line.left));
-                if (Math.abs(speed - 1f) > 0.01f) {
-                    note = getString(R.string.book_desc_time_speed, RemainingTime.speed(speed));
-                }
+                // the chapters' sum, not the site's length: the time behind and the length are of one scale
+                text = RemainingTime.format(sum);
+                played = line.played < 60 ? getString(R.string.book_desc_time_played_short)
+                        : getString(R.string.book_desc_time_played, RemainingTime.format(line.played));
+                left = Math.abs(speed - 1f) > 0.01f
+                        ? getString(R.string.book_desc_time_left_speed, RemainingTime.format(line.left),
+                                RemainingTime.speed(speed))
+                        : getString(R.string.book_desc_time_left, RemainingTime.format(line.left));
                 break;
             case RemainingTime.DONE:
                 text = getString(R.string.listened_label);
@@ -443,13 +456,15 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             default:
                 break;
         }
-        String shown = state + text + '\n' + note;
+        String shown = state + text + '\n' + note + '\n' + played + '\n' + left;
         if (shown.equals(mTimeShown)) {
             return;
         }
         mTimeShown = shown;
         mTime.setText(text);
         mTime.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        mTime.setContentDescription(!text.isEmpty() && (state == RemainingTime.TOTAL || state == RemainingTime.LEFT)
+                ? getString(R.string.book_desc_time_total, text) : null);
         mTime.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 state == RemainingTime.DONE ? R.drawable.ic_book_listened : R.drawable.ic_clock, 0, 0, 0);
         boolean progress = line != null && state != RemainingTime.TOTAL && !text.isEmpty();
@@ -459,6 +474,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         mTimeNote.setText(note);
         mTimeNote.setVisibility(note == null ? View.GONE : View.VISIBLE);
+        mTimeSplit.setVisibility(played == null ? View.GONE : View.VISIBLE);
+        mTimePlayed.setText(played);
+        mTimeLeft.setText(left);
     }
 
     @Nullable
@@ -489,6 +507,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTimeProgressRow = view.findViewById(R.id.timeProgressRow);
         mTimeProgress = view.findViewById(R.id.timeProgress);
         mTimeNote = view.findViewById(R.id.timeNote);
+        mTimeSplit = view.findViewById(R.id.timeSplit);
+        mTimePlayed = view.findViewById(R.id.timePlayed);
+        mTimeLeft = view.findViewById(R.id.timeLeft);
         mSeriesConteiner = view.findViewById(R.id.seriesConteiner);
         mSource = view.findViewById(R.id.bookSource);
         mDesc = view.findViewById(R.id.desc);
@@ -737,6 +758,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTimeProgressRow = null;
         mTimeProgress = null;
         mTimeNote = null;
+        mTimeSplit = null;
+        mTimePlayed = null;
+        mTimeLeft = null;
         mSeriesConteiner = null;
         mSource = null;
         mDesc = null;

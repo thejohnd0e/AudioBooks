@@ -86,4 +86,34 @@ public class RemainingTimeTest {
         assertEquals("0,75×", RemainingTime.speed(0.75f));
         assertEquals("1,25×", RemainingTime.speed(1.25f));
     }
+
+    @Test
+    public void playedSumsWholeChaptersAndThePositionInTheCurrentOne() {
+        RemainingTime time = new RemainingTime(new int[] {600, 1200, 900});
+        assertEquals(900, time.at(1, 300_000, 1f).played);
+        assertEquals(2700, time.total());
+    }
+
+    @Test
+    public void playedDoesNotDependOnSpeed() {
+        RemainingTime time = new RemainingTime(new int[] {600, 1200, 900});
+        RemainingTime.Line normal = time.at(1, 300_000, 1f);
+        RemainingTime.Line fast = time.at(1, 300_000, 1.5f);
+        assertEquals(normal.played, fast.played);
+        assertEquals(1800, normal.left);
+        assertEquals(1200, fast.left);
+    }
+
+    @Test
+    public void playedPastTheEndOfAShorterListIsTheLastChapterStart() {
+        assertEquals(1800, new RemainingTime(new int[] {600, 1200, 900}).at(7, 50_000, 1f).played);
+    }
+
+    @Test
+    public void playedIsZeroWhereNothingIsKnown() {
+        RemainingTime time = new RemainingTime(new int[] {600, 1200, 900});
+        assertEquals(0, time.at(-1, 0, 1f).played);
+        assertEquals(0, time.at(0, RemainingTime.START_MS - 1, 1f).played);
+        assertEquals(0, new RemainingTime(new int[] {600, 0, 900}).at(1, 300_000, 1f).played);
+    }
 }

@@ -216,14 +216,15 @@
                     android:singleLine="true"
                     android:textColor="?attr/subTextColor"
                     android:textSize="@dimen/textSizeBookDescription"
-                    tools:text="осталось 5 ч. 12 мин." />
+                    tools:text="9 ч. 37 мин." />
 
-                <!-- under a started book's time: how much is behind, with the speed or the chapter beside it -->
+                <!-- under a started book's time: how much is behind, with the chapter or a listened book's length beside it -->
                 <LinearLayout
                     android:id="@+id/timeProgressRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/book_time_bar_inset"
+                    android:layout_marginEnd="16dp"
                     android:layout_marginTop="3dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -252,9 +253,40 @@
                         android:textColor="?attr/subTextColor"
                         android:textSize="@dimen/subTextSize"
                         android:visibility="gone"
-                        tools:text="при 1,5×"
+                        tools:text="гл. 3 из 12"
                         tools:visibility="visible" />
                 </LinearLayout>
+
+                <!-- under the line of a started book: the book's own time behind (at 1×) at the start, what is left at the
+                     current speed at the end; the second goes under the first when both do not fit -->
+                <com.fanok.audiobooks.view.SplitRow
+                    android:id="@+id/timeSplit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/book_time_bar_inset"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginTop="2dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/timePlayed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textColor="?attr/subTextColor"
+                        android:textSize="@dimen/subTextSize"
+                        tools:text="прослушано 5 ч. 10 мин." />
+
+                    <TextView
+                        android:id="@+id/timeLeft"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:textColor="?attr/subTextColor"
+                        android:textSize="@dimen/subTextSize"
+                        tools:text="осталось 50 мин. при 1,1×" />
+                </com.fanok.audiobooks.view.SplitRow>
 
                 <!-- the site's favourites counter (a heart: a star is MY favourite) and the rating, on one row -->
                 <LinearLayout
