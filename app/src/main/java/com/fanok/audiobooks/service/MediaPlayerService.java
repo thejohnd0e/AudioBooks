@@ -622,6 +622,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         storage = new StorageUtil(getApplicationContext());
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         mPreferences.registerOnSharedPreferenceChangeListener(prefListener);
+        //the hide marks load from disk in the background now, not on the first Play's main-thread read
+        ContinueVisibility.preload(this);
         mAudioDBModel = new AudioDBModel(this);
         createNotificationChannel();
         initMediaSession();
@@ -875,7 +877,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (ACTION_START.equals(action)) {
             Request request = pendingRequest.getAndSet(null);
             if (request != null) {
-                if (request.play) {
+                if (request.play && !request.chapters.isEmpty() && player != null) {
+                    //only a request apply() takes: one it drops must leave nothing waiting for a later start
                     armContinueReveal(request.bookUrl);
                 } else {
                     cancelContinueReveal();

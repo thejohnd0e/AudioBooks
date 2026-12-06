@@ -29,6 +29,14 @@ public final class ContinueVisibility {
         return context.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
+    /**
+     * Starts loading the file in the background (SharedPreferences loads it on its own thread), so a later read on the
+     * main thread does not wait for the disk.
+     */
+    public static void preload(@NonNull Context context) {
+        prefs(context);
+    }
+
     /** Hides the book and returns the new token of this hide; a later hide of the same book replaces it. */
     @NonNull
     public static String hide(@NonNull Context context, @NonNull String bookUrl) {

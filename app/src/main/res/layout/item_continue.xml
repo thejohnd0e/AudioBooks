@@ -88,7 +88,7 @@
         android:layout_height="56dp"
         android:layout_marginEnd="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/continue_actions"
+        android:contentDescription="@string/continue_actions_unbound"
         android:src="@drawable/ic_more_vert"
         android:tint="?attr/subTextColor"
         tools:ignore="UseAppTint" />
