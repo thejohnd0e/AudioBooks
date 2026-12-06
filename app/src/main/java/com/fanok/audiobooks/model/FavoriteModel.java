@@ -77,7 +77,10 @@ public class FavoriteModel implements
         });
     }
 
-    /** The status is the same percent the card's ring shows (ListeningProgress), whatever the ring's setting. */
+    /**
+     * The status is the same percent the card's ring shows (ListeningProgress, a book marked listened at 100), whatever
+     * the ring's setting.
+     */
     @Override
     public Observable<ArrayList<BookPOJO>> getHistory(int status, long since) {
         return Observable.fromCallable(() -> {
@@ -86,10 +89,11 @@ public class FavoriteModel implements
                 return books;
             }
             AudioDBModel position = new AudioDBModel(mContext);
+            java.util.Set<String> marked = ListenedMarks.marked(mContext);
             ArrayList<BookPOJO> matching = new ArrayList<>();
             try {
                 for (BookPOJO book : books) {
-                    int percent = ListeningProgress.of(mAudioListDBModel, position, book.getUrl());
+                    int percent = ListeningProgress.of(mAudioListDBModel, position, book.getUrl(), marked);
                     if (HistoryFilter.statusOf(percent) == status) {
                         matching.add(book);
                     }

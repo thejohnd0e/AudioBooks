@@ -441,7 +441,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             boolean keepOtherBook = pref.getBoolean("reproductionPref", true) && otherPlays;
             if (!keepOtherBook) {
                 //one command; autoplay decides the intent, nothing toggles afterwards
-                playAudio(curentTrack, checkpoint.positionMs, pref.getBoolean("autoPlayPref", false));
+                // the autoplay is the app's own start: a listened mark stays
+                playAudio(curentTrack, checkpoint.positionMs, pref.getBoolean("autoPlayPref", false), true);
             } else {
                 //play now toggles the other book: say once how to switch to this one
                 getViewState().showSwitchBookHint();
@@ -1068,7 +1069,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             broadcastIntent.putExtra("postion", (int) positionMs);
             getViewState().broadcastSend(broadcastIntent);
         } else {
-            playAudio(chapter, positionMs, MediaPlayerService.isPlay());
+            playAudio(chapter, positionMs, MediaPlayerService.isPlay(), true); // goes on as it was: no new start
         }
     }
 
@@ -1097,6 +1098,11 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     /** Hands the book to the player in one command: this chapter, this position, this intent. */
     private void playAudio(int audioIndex, long positionMs, boolean play) {
+        playAudio(audioIndex, positionMs, play, false);
+    }
+
+    /** @param auto the app plays on its own, not the user's Play ({@link MediaPlayerService.Request#auto}) */
+    private void playAudio(int audioIndex, long positionMs, boolean play, boolean auto) {
         if (mAudioPOJO == null || audioIndex < 0 || audioIndex >= mAudioPOJO.size()) {
             return;
         }
@@ -1107,7 +1113,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         }
         try {
             MediaPlayerService.start(mContext, new MediaPlayerService.Request(mBookPOJO, mBookPOJO.getUrl(),
-                    mAudioPOJO, mOrdinals, audioIndex, positionMs, play));
+                    mAudioPOJO, mOrdinals, audioIndex, positionMs, play, auto));
         } catch (RuntimeException e) {
             Log.e(TAG, "Failed to start the player", e);
             return;

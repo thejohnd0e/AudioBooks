@@ -38,6 +38,23 @@ public class BackupValidatorTest {
     }
 
     @Test
+    public void listenedMarksAreReadAndAbsentOnesLeftAlone() throws Exception {
+        BackupPOJO with = BackupPOJO.parse(
+                "{\"mVersion\":2,\"mListened\":{\"https://example.com/a\":5,\"https://example.com/b\":-7}}");
+        assertEquals(Long.valueOf(5), with.getListened().get("https://example.com/a"));
+        assertEquals("a taken-off mark is kept with its time", Long.valueOf(-7),
+                with.getListened().get("https://example.com/b"));
+        assertNull(BackupPOJO.parse("{\"mVersion\":2,\"mBooksFavorite\":[]}").getListened());
+    }
+
+    @Test
+    public void rejectsUnstorableListenedMarks() {
+        assertRejected("{\"mVersion\":2,\"mListened\":{\" \":5}}");
+        assertRejected("{\"mVersion\":2,\"mListened\":{\"u\":0}}");
+        assertRejected("{\"mVersion\":2,\"mListened\":{\"u\":null}}");
+    }
+
+    @Test
     public void statisticsAreReadAndAbsentOnesLeftAlone() throws Exception {
         BackupPOJO with = BackupPOJO.parse("{\"mVersion\":2,\"mListenDays\":[{\"day\":20000,\"listenedMs\":60000}],"
                 + "\"mFinished\":[{\"urlBook\":\"https://example.com/b\",\"finishedAt\":5}]}");

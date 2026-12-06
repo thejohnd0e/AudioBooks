@@ -975,6 +975,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             finished.add(new FinishedBookPOJO(book.urlBook, book.finishedAt));
         }
         backup.setFinished(finished);
+        backup.setListened(com.fanok.audiobooks.model.ListenedMarks.entries(context));
         backup.setSkippedRows(booksDBModel.getSkippedRows() + audioDBModel.getSkippedRows());
         if (backup.getSkippedRows() > 0) {
             Log.w("SettingsFragment", "Backup left out " + backup.getSkippedRows() + " unreadable rows");
@@ -1184,6 +1185,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             });
             if (backup.getPeopleFavorite() != null) {
                 FavoritePeople.get(context).reload();
+            }
+            if (backup.getListened() != null) {
+                com.fanok.audiobooks.model.ListenedMarks.restore(context, backup.getListened());
             }
             return true;
         } catch (RuntimeException e) {

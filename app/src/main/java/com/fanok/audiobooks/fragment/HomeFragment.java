@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -31,6 +32,7 @@ import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.ContinueListening;
 import com.fanok.audiobooks.model.ContinueModel;
 import com.fanok.audiobooks.model.ContinueVisibility;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.NewReleases;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -101,6 +103,7 @@ public class HomeFragment extends Fragment {
     private View mOpenCatalog;
     private View mUndoBar;
     private View mUndoButton;
+    private TextView mUndoText;
     private boolean mTv;
 
     /** Only the newest read is shown: an older one finishing later would bring back a book just taken out. */
@@ -110,6 +113,8 @@ public class HomeFragment extends Fragment {
     private String mUndoUrl;
     @Nullable
     private String mUndoToken;
+    /** The undo on offer takes off a listened mark ({@link ListenedMarks}), not a hide. */
+    private boolean mUndoListened;
     @Nullable
     private Snackbar mUndoSnackbar;
     /** On a TV: the card the remote goes to once the list shows this book again. */
@@ -123,17 +128,31 @@ public class HomeFragment extends Fragment {
         mContinue.playbackChanged();
     };
 
-    /** A mark changed (here, or the player took one off when the book started): the list and the undo follow. */
+    private final Runnable mLoadAfterMarks = () -> {
+        if (getView() != null) {
+            load();
+        }
+    };
+
+    /**
+     * A mark changed (here, or the player took one off when the book started): the list and the undo follow. It also
+     * hears the listened marks ({@link ListenedMarks}): a book marked listened leaves the list.
+     */
     private final SharedPreferences.OnSharedPreferenceChangeListener mHiddenListener = (prefs, url) -> {
         if (getView() == null) {
             return;
         }
-        if (mUndoUrl != null && mUndoUrl.equals(url)
-                && !Objects.equals(ContinueVisibility.hiddenToken(requireContext(), mUndoUrl), mUndoToken)) {
-            closeUndo(); //that hide is gone: nothing left to undo
+        if (mUndoUrl != null && mUndoUrl.equals(url) && (mUndoListened
+                ? !ListenedMarks.isMarked(requireContext(), mUndoUrl)
+                : !Objects.equals(ContinueVisibility.hiddenToken(requireContext(), mUndoUrl), mUndoToken))) {
+            closeUndo(); //that hide or mark is gone (the player took it off): nothing left to undo
         }
-        load();
+        //one read for a batch of changes (a cloud sync changes many marks at once)
+        View view = getView();
+        view.removeCallbacks(mLoadAfterMarks);
+        view.postDelayed(mLoadAfterMarks, 150);
     };
+
 
     @Nullable
     @Override
@@ -164,6 +183,7 @@ public class HomeFragment extends Fragment {
         });
         mUndoBar = view.findViewById(R.id.homeContinueUndoBar);
         mUndoButton = view.findViewById(R.id.homeContinueUndo);
+        mUndoText = view.findViewById(R.id.homeContinueUndoText);
         mUndoButton.setOnClickListener(v -> undoHideFromContinue());
         mUndoButton.setOnKeyListener((v, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_DPAD_UP) {
@@ -184,6 +204,7 @@ public class HomeFragment extends Fragment {
     public void onStart() {
         super.onStart();
         ContinueVisibility.addListener(requireContext(), mHiddenListener);
+        ListenedMarks.addListener(requireContext(), mHiddenListener);
         ContinuePlaybackState.addListener(mPlaybackListener);
     }
 
@@ -207,6 +228,10 @@ public class HomeFragment extends Fragment {
     public void onStop() {
         ContinuePlaybackState.removeListener(mPlaybackListener);
         ContinueVisibility.removeListener(requireContext(), mHiddenListener);
+        ListenedMarks.removeListener(requireContext(), mHiddenListener);
+        if (getView() != null) {
+            getView().removeCallbacks(mLoadAfterMarks);
+        }
         closeUndo(); //the undo belongs to this visit of the screen
         mFocusUrl = null; //nor may a focus waiting for a read take the remote on a later visit
         super.onStop();
@@ -329,27 +354,59 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    /** The row's ⋮: a popup menu on a phone, a one-item list the remote stands on on a TV. */
+    /**
+     * The row's ⋮: «Убрать из списка» and «Отметить как прослушанную»; a popup menu on a phone, a list the remote
+     * stands on (on its first item) on a TV.
+     */
     private void showActions(@NonNull View anchor, @NonNull BookPOJO book) {
         if (mTv) {
             //the palette's dialog draws the remote's ring and puts it on the list (TvFocus.attach, focusList);
             //Back closes it with nothing changed and the remote back on ⋮
             new PaletteDialogBuilder(requireContext())
                     .setTitle(book.getName())
-                    .setItems(new CharSequence[]{getString(R.string.continue_remove)}, (d, which) -> {
+                    .setItems(new CharSequence[]{getString(R.string.continue_remove),
+                            getString(R.string.book_mark_listened)}, (d, which) -> {
                         d.dismiss();
-                        hideFromContinue(book);
+                        if (which == 0) {
+                            hideFromContinue(book);
+                        } else {
+                            markListenedFromContinue(book);
+                        }
                     })
                     .show();
             return;
         }
         PopupMenu menu = new PopupMenu(requireContext(), anchor);
-        menu.getMenu().add(R.string.continue_remove);
+        menu.getMenu().add(Menu.NONE, 0, 0, R.string.continue_remove);
+        menu.getMenu().add(Menu.NONE, 1, 1, R.string.book_mark_listened);
         menu.setOnMenuItemClickListener(item -> {
-            hideFromContinue(book);
+            if (item.getItemId() == 0) {
+                hideFromContinue(book);
+            } else {
+                markListenedFromContinue(book);
+            }
             return true;
         });
         menu.show();
+    }
+
+    /**
+     * Marks the book listened ({@link ListenedMarks}): it leaves the list at once, with an undo that takes the mark
+     * off; its place in the book stays. The TV home screen's row follows the mark by itself (App's listener).
+     */
+    public void markListenedFromContinue(@NonNull BookPOJO book) {
+        String url = book.getUrl();
+        if (url == null || getView() == null) {
+            return;
+        }
+        ListenedMarks.mark(requireContext(), url); //tells mHiddenListener, which reads the list again
+        mUndoUrl = url;
+        mUndoToken = null;
+        mUndoListened = true;
+        //on a TV the remote leaves the row before it goes, as after a hide
+        offerUndo();
+        mContinue.remove(url);
+        showSections();
     }
 
     /** Takes the book out of the list at once, with an undo; its place, history and downloads stay. */
@@ -362,6 +419,7 @@ public class HomeFragment extends Fragment {
         String token = ContinueVisibility.hide(context, url); //tells mHiddenListener, which reads the list again
         mUndoUrl = url;
         mUndoToken = token;
+        mUndoListened = false;
         //on a TV the remote leaves the row before it goes: a scroll view resized around a focused view on its way
         //out of the list throws
         offerUndo();
@@ -370,16 +428,26 @@ public class HomeFragment extends Fragment {
         WatchNext.sync(context);
     }
 
-    /** Brings back the book of the undo on offer, if it is still hidden by that same hide. */
+    /**
+     * Brings back the book of the undo on offer: takes off its listened mark, or its hide if it is still hidden by
+     * that same hide.
+     */
     public void undoHideFromContinue() {
         String url = mUndoUrl;
         String token = mUndoToken;
+        boolean listened = mUndoListened;
         closeUndo();
         if (url == null || getView() == null) {
             return;
         }
         if (mTv) {
             mFocusUrl = url; //the remote goes to the book once it is back
+        }
+        if (listened) {
+            if (!ListenedMarks.unmark(requireContext(), url)) { //mHiddenListener reads the list that shows it
+                mFocusUrl = null;
+            }
+            return;
         }
         if (ContinueVisibility.reveal(requireContext(), url, token)) {
             WatchNext.sync(requireContext()); //mHiddenListener has already started the read that shows it
@@ -389,7 +457,9 @@ public class HomeFragment extends Fragment {
     }
 
     private void offerUndo() {
+        int text = mUndoListened ? R.string.book_marked_listened : R.string.continue_removed;
         if (mTv) {
+            mUndoText.setText(text);
             mUndoBar.setVisibility(View.VISIBLE);
             mUndoButton.requestFocus();
             //the ring is drawn only around a view with a size: once the bar is laid out, ring the focused button
@@ -411,7 +481,7 @@ public class HomeFragment extends Fragment {
             return;
         }
         Snackbar previous = mUndoSnackbar;
-        Snackbar snackbar = Snackbar.make(requireView(), R.string.continue_removed, Snackbar.LENGTH_LONG)
+        Snackbar snackbar = Snackbar.make(requireView(), text, Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> undoHideFromContinue());
         snackbar.addCallback(new Snackbar.Callback() {
             @Override
@@ -421,6 +491,7 @@ public class HomeFragment extends Fragment {
                     mUndoSnackbar = null;
                     mUndoUrl = null;
                     mUndoToken = null;
+                    mUndoListened = false;
                 }
             }
         });
@@ -435,6 +506,7 @@ public class HomeFragment extends Fragment {
     private void closeUndo() {
         mUndoUrl = null;
         mUndoToken = null;
+        mUndoListened = false;
         Snackbar snackbar = mUndoSnackbar;
         mUndoSnackbar = null;
         if (snackbar != null) {

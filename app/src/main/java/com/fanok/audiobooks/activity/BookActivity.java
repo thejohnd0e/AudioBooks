@@ -88,6 +88,7 @@ import com.fanok.audiobooks.adapter.SectionsPagerAdapter;
 import com.fanok.audiobooks.interface_pacatge.book_content.Activity;
 import com.fanok.audiobooks.fragment.BookmarksSheet;
 import com.fanok.audiobooks.model.Bookmarks;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.util.ChapterFilter;
 import com.fanok.audiobooks.util.Tv;
 import com.fanok.audiobooks.room.BookmarkEntity;
@@ -1040,6 +1041,72 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         bar.show();
     }
 
+    /** This book's mark changed (here, its undo, the player's start, a cloud sync): the ⋮ item follows. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mListenedMarks =
+            (prefs, url) -> {
+                if (mBookPOJO != null && url != null && url.equals(mBookPOJO.getUrl())) {
+                    invalidateOptionsMenu();
+                }
+            };
+
+    /** The mark was taken off on this page: its item stays, whether or not the book was played to its end. */
+    private boolean mUnmarkedHere;
+
+    /** The ⋮ item of the listened mark: its title by the mark, hidden for a book played to its end without one. */
+    private void bindListenedItem(@NonNull Menu menu) {
+        MenuItem item = menu.findItem(R.id.markListened);
+        String url = mBookPOJO == null ? null : mBookPOJO.getUrl();
+        if (item == null) {
+            return;
+        }
+        boolean playedToEnd = false;
+        for (Fragment fragment : getSupportFragmentManager().getFragments()) {
+            if (fragment instanceof com.fanok.audiobooks.fragment.DescriptionBookFragment) {
+                playedToEnd |= ((com.fanok.audiobooks.fragment.DescriptionBookFragment) fragment).playedToEnd();
+            }
+        }
+        int shown = url == null || url.isEmpty() ? ListenedMarks.MENU_NONE
+                : ListenedMarks.menuItem(ListenedMarks.isMarked(this, url), playedToEnd && !mUnmarkedHere);
+        item.setVisible(shown != ListenedMarks.MENU_NONE);
+        item.setTitle(shown == ListenedMarks.MENU_UNMARK ? R.string.book_mark_unlistened : R.string.book_mark_listened);
+    }
+
+    /**
+     * Marks the book listened or takes the mark off; the place in the book is not touched, nor is the playback: a
+     * playing book plays on and loses the mark at its next explicit start. The time line follows by its listener.
+     */
+    private void toggleListened() {
+        String url = mBookPOJO == null ? null : mBookPOJO.getUrl();
+        if (url == null || url.isEmpty()) {
+            return;
+        }
+        boolean marked = !ListenedMarks.isMarked(this, url);
+        // a book played to its end keeps the item after its mark comes off: on a TV it is the only undo
+        mUnmarkedHere = !marked;
+        if (marked) {
+            ListenedMarks.mark(this, url);
+        } else {
+            ListenedMarks.unmark(this, url);
+        }
+        Snackbar bar = Snackbar.make(snackbarHost(),
+                marked ? R.string.book_marked_listened : R.string.book_marked_unlistened, Snackbar.LENGTH_LONG);
+        if (!Tv.is(this)) {
+            // a remote cannot press a bar: on a TV the opposite item in the same menu is the undo
+            bar.setAction(R.string.undo, v -> {
+                if (marked) {
+                    ListenedMarks.unmark(this, url);
+                } else {
+                    ListenedMarks.mark(this, url);
+                }
+            });
+        }
+        //above the collapsed player, which is drawn over the screen's bottom
+        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
+            bar.setAnchorView(mPlayer);
+        }
+        bar.show();
+    }
+
     /** The speed item: "Скорость · 1,5×" in the overflow, the text "1,5×" on the toolbar; opens the speed dialog. */
     private void bindSpeedItem(@NonNull Menu menu) {
         MenuItem item = menu.findItem(R.id.playbackSpeed);
@@ -1113,6 +1180,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return true;
         } else if (id == R.id.bookmarks) {
             showBookmarks();
+            return true;
+        } else if (id == R.id.markListened) {
+            toggleListened();
             return true;
         } else if (id == R.id.playbackSpeed) {
             //the player's own speed button is the dialog's anchor: a view of this screen's theme, not the toolbar's
@@ -1280,6 +1350,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     @Override
     protected void onStart() {
         super.onStart();
+        ListenedMarks.addListener(this, mListenedMarks);
         registerInternalReceiver(setImage, Broadcast_SET_IMAGE);
         registerInternalReceiver(setProgress, Broadcast_SET_PROGRESS);
         registerInternalReceiver(setSelectionBroadcast, Broadcast_SET_SELECTION);
@@ -1294,6 +1365,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     @Override
     protected void onStop() {
+        ListenedMarks.removeListener(this, mListenedMarks);
         com.fanok.audiobooks.util.WatchNext.sync(this); // the TV home screen's «Продолжить»
         if (mAudioAdapter != null) mAudioAdapter.stopLive();
         unregisterReceiver(setImage);
@@ -1351,6 +1423,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             menu.findItem(R.id.addMainScreen).setVisible(false);
         }
         bindFavoriteItems(menu);
+        bindListenedItem(menu);
         bindSpeedItem(menu);
         View speed = menu.findItem(R.id.playbackSpeed).getActionView();
         if (mSpeedFocused && speed != null) {

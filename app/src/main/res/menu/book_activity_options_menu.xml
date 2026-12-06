@@ -90,6 +90,15 @@
             app:iconTint="?attr/colorItemMenu"
             app:showAsAction="never" />
 
+        <!-- «Отметить как прослушанную» / «…непрослушанную» (ListenedMarks.menuItem); hidden for a book played to its end -->
+        <item
+            android:id="@+id/markListened"
+            android:icon="@drawable/ic_book_listened"
+            android:title="@string/book_mark_listened"
+            android:visible="false"
+            app:iconTint="?attr/colorItemMenu"
+            app:showAsAction="never" />
+
         <item
             android:id="@+id/settings"
             android:icon="@drawable/ic_menu_settings"

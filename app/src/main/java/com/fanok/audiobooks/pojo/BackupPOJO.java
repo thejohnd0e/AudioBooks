@@ -15,7 +15,7 @@ public class BackupPOJO {
     private static final String KEY_VERSION = "mVersion";
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
-            "mListenDays", "mFinished"};
+            "mListenDays", "mFinished", "mListened"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -30,6 +30,11 @@ public class BackupPOJO {
     /** The statistics: the days listened and the books finished; absent in files written before them. */
     private ArrayList<ListenDayPOJO> mListenDays;
     private ArrayList<FinishedBookPOJO> mFinished;
+    /**
+     * Books marked listened by hand: URL → when the mark was put (positive) or taken off (negative), as
+     * {@link com.fanok.audiobooks.model.ListenedMarks} keeps them; absent in files written before them.
+     */
+    private java.util.Map<String, Long> mListened;
     /** Rows left out of this backup because they could not be read; not written to the file. */
     private transient int mSkippedRows;
 
@@ -123,6 +128,12 @@ public class BackupPOJO {
                 require(day != null && day.getListenedMs() >= 0, "mListenDays", i);
             }
         }
+        if (backup.mListened != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, Long> mark : backup.mListened.entrySet()) {
+                require(notBlank(mark.getKey()) && mark.getValue() != null && mark.getValue() != 0, "mListened", i++);
+            }
+        }
         if (backup.mFinished != null) {
             for (int i = 0; i < backup.mFinished.size(); i++) {
                 FinishedBookPOJO book = backup.mFinished.get(i);
@@ -202,6 +213,14 @@ public class BackupPOJO {
 
     public void setPeopleFavorite(ArrayList<FavoritePersonPOJO> peopleFavorite) {
         mPeopleFavorite = peopleFavorite;
+    }
+
+    public java.util.Map<String, Long> getListened() {
+        return mListened;
+    }
+
+    public void setListened(java.util.Map<String, Long> listened) {
+        mListened = listened;
     }
 
     public ArrayList<BookmarkPOJO> getBookmarks() {

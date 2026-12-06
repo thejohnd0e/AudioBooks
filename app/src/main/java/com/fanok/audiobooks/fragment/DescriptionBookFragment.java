@@ -80,6 +80,7 @@ import com.fanok.audiobooks.presenter.BookDescriptionPresenter;
 import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.service.Checkpoint;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.util.BookHeader;
@@ -188,6 +189,15 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     /** Where the book was left, read once per resume; the playing book's position comes from BookProgress. */
     @Nullable
     private Checkpoint mCheckpoint;
+    /** The time line shows the book played to its end, without a mark (the ⋮ menu offers no mark then). */
+    private boolean mPlayedToEnd;
+
+    /** This book marked listened or unmarked (the menu here, the player, a cloud sync): the time line follows. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks = (prefs, url) -> {
+        if (url != null && url.equals(mBookUrl)) {
+            showTime();
+        }
+    };
     @Nullable
     private RemainingTime mRemaining;
     @Nullable
@@ -404,9 +414,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
     /**
      * The time line: the book's length until it is started, then what is left at the current speed, with a progress
-     * line; a listened book, or the chapter when a chapter's length is unknown. It follows the progress the screen
-     * already receives for the playing book and is computed once from its checkpoint otherwise; views change only
-     * when the shown text does, about once a minute.
+     * line; a listened book (played to its end or marked listened by hand), or the chapter when a chapter's length is
+     * unknown. It follows the progress the screen already receives for the playing book and is computed once from its
+     * checkpoint otherwise; views change only when the shown text does, about once a minute.
      */
     private void showTime() {
         if (mTime == null) {
@@ -426,7 +436,15 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         long sum = mRemaining == null ? 0 : mRemaining.total();
         String total = mSiteTime != null && !mSiteTime.isEmpty() ? mSiteTime
                 : sum > 0 ? RemainingTime.format(sum) : "";
-        int state = line == null ? RemainingTime.TOTAL : line.state;
+        // a book marked by hand is listened whatever its place: the place stays for when the mark comes off
+        boolean marked = url != null && ListenedMarks.isMarked(requireContext(), url);
+        int state = marked ? RemainingTime.DONE : line == null ? RemainingTime.TOTAL : line.state;
+        int permille = marked ? 1000 : line == null ? 0 : line.permille;
+        boolean playedToEnd = !marked && line != null && line.state == RemainingTime.DONE;
+        if (playedToEnd != mPlayedToEnd) {
+            mPlayedToEnd = playedToEnd;
+            requireActivity().invalidateOptionsMenu(); // the ⋮ item «Отметить как прослушанную» follows
+        }
         String text = total;
         String note = null;
         String played = null;
@@ -467,10 +485,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 ? getString(R.string.book_desc_time_total, text) : null);
         mTime.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 state == RemainingTime.DONE ? R.drawable.ic_book_listened : R.drawable.ic_clock, 0, 0, 0);
-        boolean progress = line != null && state != RemainingTime.TOTAL && !text.isEmpty();
+        boolean progress = (line != null || marked) && state != RemainingTime.TOTAL && !text.isEmpty();
         mTimeProgressRow.setVisibility(progress ? View.VISIBLE : View.GONE);
         if (progress) {
-            mTimeProgress.setProgress(line.permille);
+            mTimeProgress.setProgress(permille);
         }
         mTimeNote.setText(note);
         mTimeNote.setVisibility(note == null ? View.GONE : View.VISIBLE);
@@ -656,6 +674,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         return view;
     }
 
+    /** The book was played to its end and is not marked: listened without a mark. */
+    public boolean playedToEnd() {
+        return mPlayedToEnd;
+    }
+
     @Override
     public void onStart() {
         super.onStart();
@@ -664,12 +687,14 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         filter.addAction(BookActivity.Broadcast_SET_SELECTION);
         ContextCompat.registerReceiver(requireContext(), mPlaybackReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         DownloadMonitor.get().addListener(this);
+        ListenedMarks.addListener(requireContext(), mMarks);
         bindDownloadButton();
     }
 
     @Override
     public void onStop() {
         DownloadMonitor.get().removeListener(this);
+        ListenedMarks.removeListener(requireContext(), mMarks);
         requireContext().unregisterReceiver(mPlaybackReceiver);
         super.onStop();
     }
