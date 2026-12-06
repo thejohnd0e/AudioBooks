@@ -138,7 +138,9 @@
         android:visibility="gone"
         tools:visibility="visible">
 
+        <!-- what was done: «Книга убрана…» or «Книга отмечена прослушанной» (HomeFragment.offerUndo) -->
         <TextView
+            android:id="@+id/homeContinueUndoText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

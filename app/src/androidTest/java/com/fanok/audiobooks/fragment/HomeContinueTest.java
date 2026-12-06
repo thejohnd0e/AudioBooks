@@ -42,6 +42,7 @@ import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.ContinueVisibility;
+import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.StorageUtil;
@@ -127,6 +128,7 @@ public class HomeContinueTest {
         AudioListDBModel chapters = new AudioListDBModel(context);
         for (String url : books) {
             ContinueVisibility.reveal(context, url, ContinueVisibility.hiddenToken(context, url));
+            context.getSharedPreferences("listened_marks", Context.MODE_PRIVATE).edit().remove(url).commit();
             BookPOJO book = new BookPOJO();
             book.setUrl(url);
             history.removeHistory(book);
@@ -214,6 +216,41 @@ public class HomeContinueTest {
         clickInRow("Книга Б", R.id.continuePlay);
         await("B goes on", 10_000, () -> MediaPlayerService.isPlay() && offersPause("Книга Б")
                 && b.equals(MediaPlayerService.currentBookUrl()));
+    }
+
+    /**
+     * The row's ⋮ «Отметить как прослушанную»: the book leaves the list at once with «Книга отмечена прослушанной» and
+     * an undo (on a TV the remote goes to it, as after a hide); the undo takes the mark off and the book comes back to
+     * its place.
+     */
+    @Test
+    public void markListenedViaMenuLeavesListAndUndoBringsItBack() throws Exception {
+        String a = seed("Книга А", true);
+        seed("Книга Б", true);
+        launch();
+        awaitRow("Книга А", true);
+        awaitRow("Книга Б", true);
+        int place = onMain(() -> list().getChildAdapterPosition(row("Книга А")));
+
+        markViaMenu("Книга А");
+        awaitRow("Книга А", false);
+        assertTrue(ListenedMarks.isMarked(context, a));
+        assertNull("marked, not hidden", ContinueVisibility.hiddenToken(context, a));
+        if (Tv.is(context)) {
+            await("the remote on «Отменить»", 5_000, () -> focusedId() == R.id.homeContinueUndo);
+            assertEquals(context.getString(R.string.book_marked_listened),
+                    onMain(() -> ((TextView) activity().findViewById(R.id.homeContinueUndoText)).getText().toString()));
+        } else {
+            onView(withId(com.google.android.material.R.id.snackbar_text))
+                    .check(matches(withText(R.string.book_marked_listened)));
+        }
+
+        pressUndo();
+        awaitRow("Книга А", true);
+        assertFalse(ListenedMarks.isMarked(context, a));
+        assertEquals("back to its place", place,
+                (int) onMain(() -> list().getChildAdapterPosition(row("Книга А"))));
+        awaitOffMain("the undo closed", 5_000, this::undoGone);
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -473,6 +510,18 @@ public class HomeContinueTest {
             return;
         }
         onView(withText(R.string.continue_remove)).inRoot(isPlatformPopup()).perform(click());
+    }
+
+    private void markViaMenu(String name) throws InterruptedException {
+        clickInRow(name, R.id.continueMore);
+        if (Tv.is(context)) {
+            //the remote stands on the first item, «Убрать из списка»; the mark is the next one
+            onView(withText(R.string.book_mark_listened)).inRoot(isDialog()).check(matches(isDisplayed()));
+            key(KeyEvent.KEYCODE_DPAD_DOWN);
+            key(KeyEvent.KEYCODE_DPAD_CENTER);
+            return;
+        }
+        onView(withText(R.string.book_mark_listened)).inRoot(isPlatformPopup()).perform(click());
     }
 
     private void removeWithRemote(String name) throws InterruptedException {
