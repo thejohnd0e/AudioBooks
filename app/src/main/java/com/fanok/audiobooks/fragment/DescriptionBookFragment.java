@@ -189,6 +189,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     /** Where the book was left, read once per resume; the playing book's position comes from BookProgress. */
     @Nullable
     private Checkpoint mCheckpoint;
+    /** The time line shows the book played to its end, without a mark (the ⋮ menu offers no mark then). */
+    private boolean mPlayedToEnd;
 
     /** This book marked listened or unmarked (the menu here, the player, a cloud sync): the time line follows. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks = (prefs, url) -> {
@@ -438,6 +440,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         boolean marked = url != null && ListenedMarks.isMarked(requireContext(), url);
         int state = marked ? RemainingTime.DONE : line == null ? RemainingTime.TOTAL : line.state;
         int permille = marked ? 1000 : line == null ? 0 : line.permille;
+        boolean playedToEnd = !marked && line != null && line.state == RemainingTime.DONE;
+        if (playedToEnd != mPlayedToEnd) {
+            mPlayedToEnd = playedToEnd;
+            requireActivity().invalidateOptionsMenu(); // the ⋮ item «Отметить как прослушанную» follows
+        }
         String text = total;
         String note = null;
         String played = null;
@@ -665,6 +672,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
 
         return view;
+    }
+
+    /** The book was played to its end and is not marked: listened without a mark. */
+    public boolean playedToEnd() {
+        return mPlayedToEnd;
     }
 
     @Override

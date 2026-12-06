@@ -15,6 +15,12 @@
     <string name="book_desc_time_played">прослушано %1$s</string>
     <string name="book_desc_time_played_short">прослушано меньше минуты</string>
 
+    <!-- the book screen's ⋮ item, and its snackbar -->
+    <string name="book_mark_listened">Отметить как прослушанную</string>
+    <string name="book_mark_unlistened">Отметить как непрослушанную</string>
+    <string name="book_marked_listened">Книга отмечена прослушанной</string>
+    <string name="book_marked_unlistened">Отметка снята</string>
+
     <!-- the Автор / Чтец label, which toggles that person -->
     <string name="book_desc_label_on">%1$s: в избранном</string>
     <string name="book_desc_label_off">%1$s: не в избранном</string>

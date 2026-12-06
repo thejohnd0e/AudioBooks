@@ -134,6 +134,24 @@ public final class ListenedMarks {
         prefs(context).unregisterOnSharedPreferenceChangeListener(listener);
     }
 
+    /** {@link #menuItem}: no item. */
+    public static final int MENU_NONE = 0;
+    /** {@link #menuItem}: «Отметить как прослушанную». */
+    public static final int MENU_MARK = 1;
+    /** {@link #menuItem}: «Отметить как непрослушанную». */
+    public static final int MENU_UNMARK = 2;
+
+    /**
+     * The book page's ⋮ item for a book: a marked one offers to take the mark off; an unmarked one played to its end
+     * offers nothing (it is listened already, and its place is not touched); any other offers the mark.
+     */
+    public static int menuItem(boolean marked, boolean playedToEnd) {
+        if (marked) {
+            return MENU_UNMARK;
+        }
+        return playedToEnd ? MENU_NONE : MENU_MARK;
+    }
+
     /** The time of a change: never 0, which stands for "no value". */
     private static long now() {
         return Math.max(1, System.currentTimeMillis());
