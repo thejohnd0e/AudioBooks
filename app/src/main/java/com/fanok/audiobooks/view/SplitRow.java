@@ -8,8 +8,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Two views on one line, the first at the start and the second at the end; when they do not fit side by side, the
- * second goes under the first, still at the end. The book page's "прослушано … · осталось …" under its progress line.
+ * Two views on one line, the first at the start and the second at the end; when they do not fit side by side, both
+ * are centred, the second under the first. The book page's "прослушано … · осталось …" under its progress line.
  */
 public class SplitRow extends ViewGroup {
 
@@ -64,20 +64,22 @@ public class SplitRow extends ViewGroup {
         View first = child(0);
         View second = child(1);
         if (first != null) {
-            place(first, rtl, true, width, top);
+            place(first, rtl, true, width, top, mStacked);
             if (mStacked) {
                 top += first.getMeasuredHeight();
             }
         }
         if (second != null) {
-            place(second, rtl, false, width, top);
+            place(second, rtl, false, width, top, mStacked);
         }
     }
 
-    private void place(View view, boolean rtl, boolean atStart, int width, int top) {
+    private void place(View view, boolean rtl, boolean atStart, int width, int top, boolean centred) {
         int w = view.getMeasuredWidth();
         boolean left = atStart != rtl;
-        int x = left ? getPaddingLeft() : width - getPaddingRight() - w;
+        int inner = width - getPaddingLeft() - getPaddingRight();
+        int x = centred ? getPaddingLeft() + (inner - w) / 2
+                : left ? getPaddingLeft() : width - getPaddingRight() - w;
         view.layout(x, top, x + w, top + view.getMeasuredHeight());
     }
 
