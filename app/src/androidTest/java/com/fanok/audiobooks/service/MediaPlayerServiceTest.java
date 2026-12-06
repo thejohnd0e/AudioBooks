@@ -33,6 +33,7 @@ import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.BookActivity;
 import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
+import com.fanok.audiobooks.model.ContinueVisibility;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -169,6 +170,7 @@ public class MediaPlayerServiceTest {
         for (String book : books) {
             legacy.remove(book);
             rows.remove(book);
+            ContinueVisibility.reveal(context, book, ContinueVisibility.hiddenToken(context, book));
         }
         assertFalse("the service did not stop", stillRunning);
     }
@@ -765,6 +767,92 @@ public class MediaPlayerServiceTest {
         assertEquals(before, onMain(() -> player(service).getVolume()), 0.01f);
     }
 
+    /**
+     * A book hidden from «Продолжить слушать» comes back only when the user's own Play really starts its audio: not
+     * when it is loaded paused, not while the audio is still held back; its place is kept.
+     */
+    @Test
+    public void hiddenBookReturnsOnlyWhenExplicitPlaybackStarts() throws Exception {
+        MediaPlayerService.Request request = book("reveal", 20);
+        String token = ContinueVisibility.hide(context, request.bookUrl);
+        headersDelayMs = 3_000;
+        MediaPlayerService service = start(request, 5_000, false);
+        await("the paused load asked for the audio", 5_000, () -> server.getRequestCount() >= 1);
+        assertEquals(token, ContinueVisibility.hiddenToken(context, request.bookUrl));
+
+        onMain(() -> {
+            service.play();
+            return null;
+        });
+        Thread.sleep(500);
+        assertFalse(describe(service), onMain(() -> player(service).isPlaying()));
+        assertEquals("held audio revealed the book", token,
+                ContinueVisibility.hiddenToken(context, request.bookUrl));
+
+        await("playing", 10_000, () -> player(service).isPlaying());
+        await("revealed", 3_000, () -> ContinueVisibility.hiddenToken(context, request.bookUrl) == null);
+        long position = onMain(() -> player(service).getCurrentPosition());
+        assertTrue("the place was lost: " + position, position >= 4_500);
+    }
+
+    /** Auto-advance of a book hidden while it plays keeps it hidden; a hide newer than a delayed start wins. */
+    @Test
+    public void autoAdvanceAndStaleStartDoNotRevealHiddenBook() throws Exception {
+        MediaPlayerService.Request playing = book("advance", 2, 20);
+        MediaPlayerService service = startAndBind(playing, true);
+        await("chapter 0 playing", 8_000, () -> service.getChapterIndex() == 0 && player(service).isPlaying());
+        String token = ContinueVisibility.hide(context, playing.bookUrl);
+        await("chapter 1 playing", 10_000, () -> service.getChapterIndex() == 1 && player(service).isPlaying());
+        Thread.sleep(500);
+        assertEquals(token, ContinueVisibility.hiddenToken(context, playing.bookUrl));
+
+        MediaPlayerService.Request delayed = book("stale-start", 20);
+        ContinueVisibility.hide(context, delayed.bookUrl);
+        headersDelayMs = 3_000;
+        int requests = server.getRequestCount();
+        send(delayed, true);
+        await("the delayed start asked for the audio", 5_000, () -> server.getRequestCount() > requests
+                && delayed.bookUrl.equals(MediaPlayerService.currentBookUrl()));
+        String newer = ContinueVisibility.hide(context, delayed.bookUrl);
+        await("the delayed book playing", 10_000, () -> player(service).isPlaying());
+        Thread.sleep(500);
+        assertEquals("the older start took off the newer hide", newer,
+                ContinueVisibility.hiddenToken(context, delayed.bookUrl));
+    }
+
+    /** A start replaced by another book's start reveals only that book; a start paused before its audio, none. */
+    @Test
+    public void cancelledStartDoesNotRevealWrongBook() throws Exception {
+        MediaPlayerService.Request a = book("cancel-a", 20);
+        MediaPlayerService.Request b = book("cancel-b", 20);
+        String tokenA = ContinueVisibility.hide(context, a.bookUrl);
+        String tokenB = ContinueVisibility.hide(context, b.bookUrl);
+        headersDelayMs = 3_000;
+        MediaPlayerService service = start(a, 0, true);
+        await("A asked for the audio", 5_000, () -> server.getRequestCount() >= 1);
+        headersDelayMs = 0;
+        send(b, true);
+        await("B playing", 10_000, () -> b.bookUrl.equals(MediaPlayerService.currentBookUrl())
+                && player(service).isPlaying());
+        await("B revealed", 3_000, () -> ContinueVisibility.hiddenToken(context, b.bookUrl) == null);
+        assertEquals("A's start revealed it through B", tokenA, ContinueVisibility.hiddenToken(context, a.bookUrl));
+        assertTrue(tokenB != null);
+
+        MediaPlayerService.Request c = book("cancel-c", 20);
+        String tokenC = ContinueVisibility.hide(context, c.bookUrl);
+        headersDelayMs = 3_000;
+        int requests = server.getRequestCount();
+        send(c, true);
+        await("C asked for the audio", 5_000, () -> server.getRequestCount() > requests
+                && c.bookUrl.equals(MediaPlayerService.currentBookUrl()));
+        sendAction(MediaPlayerService.ACTION_PAUSE);
+        await("C paused", 3_000, () -> !service.isWantPlaying());
+        await("C loaded paused", 8_000, () -> player(service).getPlaybackState() == Player.STATE_READY);
+        Thread.sleep(700);
+        assertFalse(describe(service), onMain(() -> player(service).isPlaying()));
+        assertEquals("a cancelled start revealed C", tokenC, ContinueVisibility.hiddenToken(context, c.bookUrl));
+    }
+
     private MockResponse respond(RecordedRequest request) {
         if (neverAnswer) {
             return new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);
@@ -860,6 +948,12 @@ public class MediaPlayerServiceTest {
         MediaPlayerService.start(context, new MediaPlayerService.Request(paused.book, paused.bookUrl,
                 paused.chapters, null, 0, positionMs, play));
         return bind();
+    }
+
+    /** Hands the running service another book without binding again (a second binding would outlive the test). */
+    private void send(MediaPlayerService.Request paused, boolean play) {
+        MediaPlayerService.start(context, new MediaPlayerService.Request(paused.book, paused.bookUrl,
+                paused.chapters, null, 0, 0, play));
     }
 
     private MediaPlayerService bind() throws Exception {

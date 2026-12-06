@@ -112,6 +112,7 @@ import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.AudioModel;
 import com.fanok.audiobooks.model.ContinueListening;
 import com.fanok.audiobooks.model.ContinueModel;
+import com.fanok.audiobooks.model.ContinueVisibility;
 import com.fanok.audiobooks.model.ListenStore;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
@@ -130,6 +131,7 @@ import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.util.DeletionPlanner;
 import com.fanok.audiobooks.util.DownloadStorageHelper;
 import com.fanok.audiobooks.util.DownloadUtil;
+import com.fanok.audiobooks.util.WatchNext;
 import com.squareup.picasso.Picasso;
 import com.squareup.picasso.Target;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -403,6 +405,14 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private Checkpoint adopted;
     /** The book was loaded paused and no command has moved or played it since. */
     private boolean untouched;
+    /**
+     * The book whose start the user asked for while it was hidden from «Продолжить слушать», with the token of that
+     * hide: when its audio really plays, that hide (and no newer one) is taken off. Null while nothing waits.
+     */
+    @Nullable
+    private String revealUrl;
+    @Nullable
+    private String revealToken;
     private int shownIcon;
     /** What the session was last given, handed to the {@link SessionListener} as one sample. */
     @Nullable
@@ -521,6 +531,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         public void onIsPlayingChanged(boolean isPlaying) {
             if (isPlaying) {
                 checkpointNow(false); //the book now really plays: it is the last played, however short the session
+                consumeContinueReveal();
                 startProgress();
                 onSleepTimerPlaying(true);
             } else {
@@ -536,6 +547,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             if (!playWhenReady && wantPlaying && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
                 //focus loss or unplugged headphones paused the player: from now on that is the intent
                 wantPlaying = false;
+                cancelContinueReveal();
                 pausedAt = SystemClock.elapsedRealtime();
                 checkpointNow(false);
             }
@@ -859,6 +871,11 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (ACTION_START.equals(action)) {
             Request request = pendingRequest.getAndSet(null);
             if (request != null) {
+                if (request.play) {
+                    armContinueReveal(request.bookUrl);
+                } else {
+                    cancelContinueReveal();
+                }
                 apply(request);
             }
         } else if (Intent.ACTION_MEDIA_BUTTON.equals(action)) {
@@ -885,6 +902,14 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
     /** Plays the loaded book; after an error re-prepares the chapter, after the end replays the book. */
     public void play() {
+        play(true);
+    }
+
+    /**
+     * @param explicit the user asked for this book to play (not a shake or a flip that resumes it, not a retry): when
+     *                 its audio really starts, the book comes back to «Продолжить слушать» if it was taken out
+     */
+    private void play(boolean explicit) {
         cancelSleepFadeOut();
         resumeOnSkip = false;
         wantPlaying = true;
@@ -892,10 +917,18 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (player == null) {
             return;
         }
+        if (explicit) {
+            if (restoring) {
+                armContinueReveal(restoringBookUrl);
+            } else if (hasBook() && !player.isPlaying()) {
+                //a duplicate Play of a book already playing leaves nothing waiting for a later start
+                armContinueReveal(bookUrl);
+            }
+        }
         if (!hasBook()) {
             //the book is read from the database; its arrival plays it unless a pause came first
             if (!restoring) {
-                restoreBook(null);
+                restoreBook(null, explicit);
             }
             publishState();
             return;
@@ -905,7 +938,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             //moved on elsewhere (listened to further on another device): the book is read again at that place, and
             //plays; tried once, so a book that cannot be read again plays on where it stands
             adopted = moved;
-            restoreBook(bookUrl);
+            restoreBook(bookUrl, false);
             publishState();
             return;
         }
@@ -961,6 +994,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         resumeOnSkip = false;
         resetFlip(); //a pause ends the face-down countdown and resume, even with the player already paused
         wantPlaying = false;
+        cancelContinueReveal();
         cancelRetry();
         if (pausedAt < 0) {
             pausedAt = SystemClock.elapsedRealtime();
@@ -1083,6 +1117,11 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         resumeOnSkip = false;
         wantPlaying = play;
+        if (play) {
+            armContinueReveal(bookUrl);
+        } else {
+            cancelContinueReveal();
+        }
         untouched = false;
         pausedAt = play ? -1 : 0;
         loadChapter(index, 0, true);
@@ -1092,6 +1131,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     public void stop() {
         cancelSleepFadeOut(); //the fire's fade must not outlive the service's teardown of the book
         wantPlaying = false;
+        cancelContinueReveal();
         resumeOnSkip = false;
         cancelRetry();
         gen++;
@@ -1175,6 +1215,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         //the outgoing book keeps where it was left
         checkpointNow(false);
+        if (!request.play || (revealUrl != null && !revealUrl.equals(request.bookUrl))) {
+            //a paused load, or another book replacing the one whose start was awaited
+            cancelContinueReveal();
+        }
         if (!Objects.equals(bookUrl, request.bookUrl)) {
             //a wake window belongs to the book the timer paused: a shake must not start another one
             closeWakeWindow();
@@ -1330,15 +1374,21 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     /**
      * A cold start (media button, browser client) loads the last book, or the given known one, from the database
      * with the intent as it is when the book arrives.
+     *
+     * @param explicit the user asked for this book to play: its start takes it back to «Продолжить слушать»
      */
-    private void restoreBook(@Nullable String requestedUrl) {
+    private void restoreBook(@Nullable String requestedUrl, boolean explicit) {
         Checkpoint last = storage.loadLastCheckpoint();
         final String url = requestedUrl != null ? requestedUrl : last != null ? last.bookUrl : null;
         if (url == null) {
             //nothing to play: the intent cannot be honoured
             wantPlaying = false;
+            cancelContinueReveal();
             publishState();
             return;
+        }
+        if (explicit) {
+            armContinueReveal(url);
         }
         //taken at request time, so the newest request wins and an older one still on its way is dropped
         final int generation = ++gen;
@@ -1374,6 +1424,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 if (restored != null && !ParentalControl.isAllowed(app, restored)) {
                     //a blocked book is never started by a command: the book screen asks for the PIN first
                     wantPlaying = false;
+                    cancelContinueReveal();
                     if (!hasBook()) {
                         stop();
                         return;
@@ -1387,6 +1438,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                     return;
                 }
                 if (list.isEmpty()) {
+                    if (url.equals(revealUrl)) {
+                        cancelContinueReveal(); //the unknown book never starts
+                    }
                     if (!hasBook()) {
                         stop();
                     } else if (resolving) {
@@ -1394,7 +1448,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                         loadChapter(chapterIndex, startPositionMs, false);
                     } else if (wantPlaying && player.getPlaybackState() == Player.STATE_IDLE) {
                         //the unknown book is ignored; this request dropped the loaded one's pending retry: retry now
-                        play();
+                        play(false);
                     } else {
                         //the unknown book is ignored; the loaded one follows the intent the request set
                         player.setPlayWhenReady(wantPlaying);
@@ -1447,10 +1501,38 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 play();
             } else {
                 wantPlaying = true;
-                restoreBook(mediaId);
+                restoreBook(mediaId, true);
             }
         } else {
             Log.w(TAG, "onPlayFromMediaId: ignoring invalid media id");
+        }
+    }
+
+    /**
+     * Waits for the start of {@code requestedBookUrl} to take off its current hide from «Продолжить слушать», or for
+     * nothing when it is not hidden; replaces whatever waited before.
+     */
+    private void armContinueReveal(@Nullable String requestedBookUrl) {
+        String token = requestedBookUrl != null ? ContinueVisibility.hiddenToken(this, requestedBookUrl) : null;
+        revealUrl = token != null ? requestedBookUrl : null;
+        revealToken = token;
+    }
+
+    private void cancelContinueReveal() {
+        revealUrl = null;
+        revealToken = null;
+    }
+
+    /** The awaited book really plays: its hide comes off, unless the user hid it again since the Play. */
+    private void consumeContinueReveal() {
+        String url = revealUrl;
+        String token = revealToken;
+        if (url == null || !url.equals(bookUrl)) {
+            return; //another book plays; the awaited one may still be on its way, or a replacing load drops it
+        }
+        cancelContinueReveal();
+        if (ContinueVisibility.reveal(this, url, token)) {
+            WatchNext.sync(this);
         }
     }
 
@@ -3090,7 +3172,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             if (!Objects.equals(wakeWindowBook, bookUrl)) {
                 return;
             }
-            play();
+            play(false); //resumes the book the timer paused: not a start the user chose
             armSleepTimer(clock ? SLEEP_CLOCK_EXTEND_MS : sleepDurationMs);
         } else if (sleepTimer != null && volumeBeforeWarning >= 0) {
             extendSleepTimer(clock ? SLEEP_CLOCK_EXTEND_MS : sleepDurationMs - sleepTimer.getTimeRemaining());
@@ -3239,7 +3321,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                     boolean same = flipBook.equals(bookUrl);
                     closeFlipWindow();
                     if (same && !wantPlaying) {
-                        play();
+                        play(false); //resumes the book the flip paused: not a start the user chose
                     }
                     updateFlip();
                 }
