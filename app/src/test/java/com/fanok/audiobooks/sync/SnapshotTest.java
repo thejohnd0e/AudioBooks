@@ -106,7 +106,7 @@ public class SnapshotTest {
     }
 
     @Test
-    public void listened_theLaterChangeOfEachBookWinsWhateverTheBase() {
+    public void listened_aOneSidedChangeWinsAndOnBothSidesTheLaterOne() {
         Snapshot base = new Snapshot(), mine = new Snapshot(), theirs = new Snapshot();
         base.listened.put(A, 100L);
         mine.listened.put(A, 100L);
@@ -119,9 +119,14 @@ public class SnapshotTest {
         assertEquals(Long.valueOf(300), merged.listened.get(B));
         assertEquals(Long.valueOf(400), merged.listened.get(C));
 
-        // a value dropped on one side is no deletion: a mark is taken off by a later negative time, never removed
-        Snapshot dropped = Snapshot.merge(base, new Snapshot(), base);
-        assertEquals(Long.valueOf(100), dropped.listened.get(A));
+        // clocks differ: the TV, 10 minutes fast, marked at its 1000; the phone took the mark off later, at its 900
+        Snapshot was = new Snapshot(), phone = new Snapshot(), tv = new Snapshot();
+        was.listened.put(A, 1000L);
+        tv.listened.put(A, 1000L);
+        phone.listened.put(A, -900L);
+        assertEquals("changed on one side only: that change, whatever the clocks", Long.valueOf(-900),
+                Snapshot.merge(was, phone, tv).listened.get(A));
+        assertEquals(Long.valueOf(-900), Snapshot.merge(was, tv, phone).listened.get(A));
     }
 
     @Test

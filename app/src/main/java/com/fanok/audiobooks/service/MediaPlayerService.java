@@ -173,6 +173,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
      */
     public static final String EXTRA_BOOK_URL = "audioBook.bookUrl";
 
+    /**
+     * Of {@link #ACTION_PLAY}: the app starts the book itself («Слушать последнюю книгу»), not the user's Play; the
+     * book's listened mark stays.
+     */
+    public static final String EXTRA_AUTO_START = "audioBook.autoStart";
+
     public static final String ACTION_PAUSE = "audioBook.ACTION_PAUSE";
 
     public static final String ACTION_PREVIOUS = "audioBook.ACTION_PREVIOUS";
@@ -308,13 +314,22 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         final int index;
         final long positionMs;
         final boolean play;
+        /** The app plays the book on its own (the book page's autoplay, the undo of a seek): not the user's Play. */
+        final boolean auto;
+
+        public Request(@Nullable BookPOJO book, @NonNull String bookUrl, @NonNull List<AudioPOJO> chapters,
+                @Nullable int[] ordinals, int index, long positionMs, boolean play) {
+            this(book, bookUrl, chapters, ordinals, index, positionMs, play, false);
+        }
 
         /**
          * @param ordinals each chapter's index in the book's full chapter list when {@code chapters} is a subset
          *                 (offline copies), else null; checkpoints always record the full-list index
+         * @param auto     {@link #auto}
          */
         public Request(@Nullable BookPOJO book, @NonNull String bookUrl, @NonNull List<AudioPOJO> chapters,
-                @Nullable int[] ordinals, int index, long positionMs, boolean play) {
+                @Nullable int[] ordinals, int index, long positionMs, boolean play, boolean auto) {
+            this.auto = auto;
             this.book = book;
             this.bookUrl = bookUrl;
             this.chapters = new ArrayList<>(chapters);
@@ -418,6 +433,13 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private String revealUrl;
     @Nullable
     private String revealToken;
+    /**
+     * The value of {@link #revealUrl}'s listened mark when its start was asked for, or 0 (the app's own start, or no
+     * mark): only that mark comes off, not one put since.
+     */
+    private long revealMark;
+    /** The start being handled now is the app's own ({@link #EXTRA_AUTO_START}, {@link Request#auto}). */
+    private boolean autoStart;
     private int shownIcon;
     /** What the session was last given, handed to the {@link SessionListener} as one sample. */
     @Nullable
@@ -882,7 +904,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             if (request != null) {
                 if (request.play && !request.chapters.isEmpty() && player != null) {
                     //only a request apply() takes: one it drops must leave nothing waiting for a later start
-                    armContinueReveal(request.bookUrl);
+                    autoStart = request.auto;
+                    try {
+                        armContinueReveal(request.bookUrl);
+                    } finally {
+                        autoStart = false;
+                    }
                 } else {
                     cancelContinueReveal();
                 }
@@ -896,7 +923,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         } else if (ACTION_EXIT.equals(action) && !EXIT_TOKEN.equals(intent.getStringExtra(EXTRA_EXIT_TOKEN))) {
             Log.w(TAG, "exit without the notification's token ignored");
         } else if (ACTION_PLAY.equals(action) && intent.getStringExtra(EXTRA_BOOK_URL) != null) {
-            playFromMediaId(intent.getStringExtra(EXTRA_BOOK_URL)); //that book, whatever was loaded last
+            autoStart = intent.getBooleanExtra(EXTRA_AUTO_START, false);
+            try {
+                playFromMediaId(intent.getStringExtra(EXTRA_BOOK_URL)); //that book, whatever was loaded last
+            } finally {
+                autoStart = false;
+            }
         } else if (ACTION_PAUSE.equals(action) && intent.getStringExtra(EXTRA_BOOK_URL) != null) {
             pauseBook(intent.getStringExtra(EXTRA_BOOK_URL));
         } else if (action != null) {
@@ -1539,26 +1571,29 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private void armContinueReveal(@Nullable String requestedBookUrl) {
         revealUrl = requestedBookUrl;
         revealToken = requestedBookUrl != null ? ContinueVisibility.hiddenToken(this, requestedBookUrl) : null;
+        revealMark = requestedBookUrl != null && !autoStart ? ListenedMarks.value(this, requestedBookUrl) : 0;
     }
 
     private void cancelContinueReveal() {
         revealUrl = null;
         revealToken = null;
+        revealMark = 0;
     }
 
     /**
      * The awaited book really plays: its hide comes off, unless the user hid it again since the Play, and so does its
-     * listened mark (whenever it was put: a played book is being listened to again).
+     * listened mark, unless the start was the app's own or the mark was put since the Play.
      */
     private void consumeContinueReveal() {
         String url = revealUrl;
         String token = revealToken;
+        long mark = revealMark;
         if (url == null || !url.equals(bookUrl)) {
             return; //another book plays; the awaited one may still be on its way, or a replacing load drops it
         }
         cancelContinueReveal();
         // the TV row follows the mark by itself (App's listener)
-        ListenedMarks.unmark(this, url);
+        ListenedMarks.unmarkIf(this, url, mark);
         if (token != null && ContinueVisibility.reveal(this, url, token)) {
             WatchNext.sync(this);
         }

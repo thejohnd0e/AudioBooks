@@ -75,7 +75,8 @@ final class Snapshot {
     Map<String, BookmarkPOJO> bookmarks = new LinkedHashMap<>();
     /**
      * Books marked listened by hand ({@link com.fanok.audiobooks.model.ListenedMarks}): when the mark was put
-     * (positive) or taken off (negative). Never dropped, so merged without the base: the later change wins.
+     * (positive) or taken off (negative). Merged against the base as the rest: a change made on one side only wins
+     * whatever the devices' clocks say; changed on both, the later one ({@link ListenedMarks#later}).
      */
     Map<String, Long> listened = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
@@ -153,7 +154,7 @@ final class Snapshot {
         // the key is the place, so only the note can differ: the cloud's note is kept unless it was cleared there
         out.bookmarks = merge(base.bookmarks, mine.bookmarks, theirs.bookmarks, Snapshot::sameMark,
                 (a, b) -> b.getNote() != null ? b : a);
-        out.listened = later(mine.listened, theirs.listened);
+        out.listened = merge(base.listened, mine.listened, theirs.listened, Long::equals, ListenedMarks::later);
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -182,16 +183,6 @@ final class Snapshot {
             if (v != null) {
                 out.put(key, v);
             }
-        }
-        return out;
-    }
-
-    /** Every book of either side, with the later of its two values ({@link ListenedMarks#later}). */
-    static Map<String, Long> later(Map<String, Long> mine, Map<String, Long> theirs) {
-        Map<String, Long> out = new TreeMap<>(mine);
-        for (Map.Entry<String, Long> e : theirs.entrySet()) {
-            Long m = out.get(e.getKey());
-            out.put(e.getKey(), ListenedMarks.later(m == null ? 0 : m, e.getValue()));
         }
         return out;
     }

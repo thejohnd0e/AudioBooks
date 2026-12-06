@@ -832,6 +832,46 @@ public class MediaPlayerServiceTest {
         assertTrue("the place was lost: " + position, position >= 4_500);
     }
 
+    /**
+     * The app's own starts are not the user's Play: «Слушать последнюю книгу» at launch (a cold start by URL) and the
+     * book page's autoplay (a request the app makes) leave the listened mark on.
+     */
+    @Test
+    public void autoStartsKeepTheListenedMark() throws Exception {
+        MediaPlayerService.Request last = knownBook("listened-last", 20);
+        ListenedMarks.mark(context, last.bookUrl);
+        MediaPlayerService service = bind();
+        context.startService(new Intent(context, MediaPlayerService.class).setAction(MediaPlayerService.ACTION_PLAY)
+                .putExtra(MediaPlayerService.EXTRA_BOOK_URL, last.bookUrl)
+                .putExtra(MediaPlayerService.EXTRA_AUTO_START, true));
+        await("the last book playing", 10_000, () -> last.bookUrl.equals(MediaPlayerService.currentBookUrl())
+                && player(service).isPlaying());
+        Thread.sleep(500);
+        assertTrue("«Слушать последнюю книгу» took the mark off", ListenedMarks.isMarked(context, last.bookUrl));
+
+        MediaPlayerService.Request page = book("listened-autoplay", 20);
+        ListenedMarks.mark(context, page.bookUrl);
+        MediaPlayerService.start(context, new MediaPlayerService.Request(page.book, page.bookUrl, page.chapters, null,
+                0, 0, true, true));
+        await("the opened book playing", 10_000, () -> page.bookUrl.equals(MediaPlayerService.currentBookUrl())
+                && player(service).isPlaying());
+        Thread.sleep(500);
+        assertTrue("the page's autoplay took the mark off", ListenedMarks.isMarked(context, page.bookUrl));
+    }
+
+    /** A mark put after the Play, while the audio is still on its way, is newer than the Play: it stays. */
+    @Test
+    public void aMarkPutWhileTheStartLoadsStays() throws Exception {
+        MediaPlayerService.Request request = book("listened-late", 20);
+        headersDelayMs = 3_000;
+        MediaPlayerService service = start(request, 0, true);
+        await("asked for the audio", 5_000, () -> server.getRequestCount() >= 1);
+        ListenedMarks.mark(context, request.bookUrl);
+        await("playing", 10_000, () -> player(service).isPlaying());
+        Thread.sleep(500);
+        assertTrue("the Play before the mark took it off", ListenedMarks.isMarked(context, request.bookUrl));
+    }
+
     /** Starting another book leaves this book's mark alone. */
     @Test
     public void anotherBooksStartKeepsTheListenedMark() throws Exception {

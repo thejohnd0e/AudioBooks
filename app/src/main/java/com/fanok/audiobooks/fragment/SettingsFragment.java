@@ -1187,7 +1187,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 FavoritePeople.get(context).reload();
             }
             if (backup.getListened() != null) {
-                com.fanok.audiobooks.model.ListenedMarks.replaceAll(context, backup.getListened());
+                com.fanok.audiobooks.model.ListenedMarks.restore(context, backup.getListened());
             }
             return true;
         } catch (RuntimeException e) {

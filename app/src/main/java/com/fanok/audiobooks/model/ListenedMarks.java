@@ -58,6 +58,26 @@ public final class ListenedMarks {
         }
     }
 
+    /** The book's stored value: when its mark was put (positive) or taken off (negative), 0 for none. */
+    public static long value(@NonNull Context context, @NonNull String bookUrl) {
+        return prefs(context).getLong(bookUrl, 0);
+    }
+
+    /**
+     * Takes the mark off, now, only if it is still the mark {@code expected} (a value of {@link #value}): one put or
+     * changed since stays. True when it was taken off.
+     */
+    public static boolean unmarkIf(@NonNull Context context, @NonNull String bookUrl, long expected) {
+        synchronized (LOCK) {
+            SharedPreferences prefs = prefs(context);
+            if (expected <= 0 || prefs.getLong(bookUrl, 0) != expected) {
+                return false;
+            }
+            prefs.edit().putLong(bookUrl, -now()).apply();
+            return true;
+        }
+    }
+
     public static boolean isMarked(@NonNull Context context, @NonNull String bookUrl) {
         return prefs(context).getLong(bookUrl, 0) > 0;
     }
@@ -86,42 +106,56 @@ public final class ListenedMarks {
         return out;
     }
 
-    /** Takes the values of another device where they are later than this one's; true when anything changed. */
-    public static boolean merge(@NonNull Context context, @NonNull Map<String, Long> theirs) {
+    /**
+     * Makes the marked books those of {@code backup} (a backup being restored). A book whose state changes is stamped
+     * now: the backup's old times would lose to newer ones in the cloud and the next sync would undo the restore.
+     */
+    public static void restore(@NonNull Context context, @NonNull Map<String, Long> backup) {
         synchronized (LOCK) {
             SharedPreferences prefs = prefs(context);
-            SharedPreferences.Editor editor = null;
-            for (Map.Entry<String, Long> e : theirs.entrySet()) {
-                Long value = e.getValue();
-                if (e.getKey() == null || e.getKey().isEmpty() || value == null || value == 0) {
+            Set<String> urls = new HashSet<>(backup.keySet());
+            urls.addAll(entries(context).keySet());
+            SharedPreferences.Editor editor = prefs.edit();
+            long now = now();
+            for (String url : urls) {
+                if (url == null || url.isEmpty()) {
                     continue;
                 }
-                long mine = prefs.getLong(e.getKey(), 0);
-                if (later(mine, value) != mine) {
-                    if (editor == null) {
-                        editor = prefs.edit();
-                    }
-                    editor.putLong(e.getKey(), value);
-                }
-            }
-            if (editor == null) {
-                return false;
-            }
-            editor.apply();
-            return true;
-        }
-    }
-
-    /** Makes the marks exactly {@code marks} (a backup being restored): every other value is dropped. */
-    public static void replaceAll(@NonNull Context context, @NonNull Map<String, Long> marks) {
-        synchronized (LOCK) {
-            SharedPreferences.Editor editor = prefs(context).edit().clear();
-            for (Map.Entry<String, Long> e : marks.entrySet()) {
-                if (e.getKey() != null && !e.getKey().isEmpty() && e.getValue() != null && e.getValue() != 0) {
-                    editor.putLong(e.getKey(), e.getValue());
+                Long wanted = backup.get(url);
+                boolean marked = wanted != null && wanted > 0;
+                if (marked != prefs.getLong(url, 0) > 0) {
+                    editor.putLong(url, marked ? now : -now);
                 }
             }
             editor.commit();
+        }
+    }
+
+    /**
+     * Takes a synced state: each book of {@code merged} whose value differs from {@code mine}, the values the sync
+     * read, unless it changed here since (then the change made here stays, for the next sync). Nothing is removed.
+     */
+    public static void applySynced(@NonNull Context context, @NonNull Map<String, Long> mine,
+            @NonNull Map<String, Long> merged) {
+        synchronized (LOCK) {
+            SharedPreferences prefs = prefs(context);
+            SharedPreferences.Editor editor = null;
+            for (Map.Entry<String, Long> e : merged.entrySet()) {
+                Long value = e.getValue();
+                Long was = mine.get(e.getKey());
+                long read = was == null ? 0 : was;
+                if (e.getKey() == null || e.getKey().isEmpty() || value == null || value == 0 || value == read
+                        || prefs.getLong(e.getKey(), 0) != read) {
+                    continue;
+                }
+                if (editor == null) {
+                    editor = prefs.edit();
+                }
+                editor.putLong(e.getKey(), value);
+            }
+            if (editor != null) {
+                editor.apply();
+            }
         }
     }
 

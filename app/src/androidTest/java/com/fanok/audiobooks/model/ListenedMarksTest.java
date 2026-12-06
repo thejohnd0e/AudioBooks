@@ -10,7 +10,6 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -84,43 +83,46 @@ public class ListenedMarksTest {
         assertTrue("a snapshot, not the live marks", marked.contains(A));
     }
 
+    /**
+     * A restore makes the marks those of the backup, stamped now where they change: the backup's old times would lose
+     * to the cloud's newer ones at the next sync and quietly undo the restore.
+     */
     @Test
-    public void mergeKeepsTheLaterChangeOfEachBook() {
+    public void restoreMakesTheMarksThoseOfTheBackupStampedNow() {
         ListenedMarks.mark(context, A);
-        long mine = ListenedMarks.entries(context).get(A);
-        Map<String, Long> theirs = new HashMap<>();
-        theirs.put(A, -(mine - 1_000)); // taken off on the other device before it was marked here
-        theirs.put(B, mine + 1_000); // marked on the other device only
-        assertTrue(ListenedMarks.merge(context, theirs));
-        assertTrue("the later mark stays", ListenedMarks.isMarked(context, A));
+        long before = System.currentTimeMillis();
+        Map<String, Long> backup = new HashMap<>();
+        backup.put(B, 5L); // marked long ago
+        ListenedMarks.restore(context, backup);
+        assertFalse("a mark the backup lacks is taken off", ListenedMarks.isMarked(context, A));
+        assertTrue(ListenedMarks.value(context, A) <= -before);
+        assertTrue(ListenedMarks.isMarked(context, B));
+        assertTrue("stamped now, not with the backup's time", ListenedMarks.value(context, B) >= before);
+
+        long kept = ListenedMarks.value(context, B);
+        ListenedMarks.restore(context, backup);
+        assertEquals("no change, no new time", kept, ListenedMarks.value(context, B));
+    }
+
+    /** A synced state is taken where the book's value is still the one the sync read; one changed since stays. */
+    @Test
+    public void applySyncedTakesOnlyWhatDidNotChangeMeanwhile() {
+        ListenedMarks.mark(context, A);
+        long read = ListenedMarks.value(context, A);
+        Map<String, Long> mine = new HashMap<>(), merged = new HashMap<>();
+        mine.put(A, read);
+        merged.put(A, -(read - 10)); // taken off elsewhere, by a clock behind this one
+        merged.put(B, 7L);
+        ListenedMarks.applySynced(context, mine, merged);
+        assertFalse(ListenedMarks.isMarked(context, A));
         assertTrue(ListenedMarks.isMarked(context, B));
 
-        theirs.clear();
-        theirs.put(A, -(mine + 2_000)); // then taken off there, later
-        assertTrue(ListenedMarks.merge(context, theirs));
-        assertFalse(ListenedMarks.isMarked(context, A));
-        assertFalse("nothing later: nothing changes", ListenedMarks.merge(context, theirs));
-    }
-
-    @Test
-    public void mergeIgnoresEmptyValues() {
-        Map<String, Long> theirs = new HashMap<>();
-        theirs.put(A, 0L);
-        theirs.put("", 5L);
-        assertFalse(ListenedMarks.merge(context, theirs));
-        assertFalse(ListenedMarks.merge(context, Collections.<String, Long>emptyMap()));
-        assertFalse(ListenedMarks.entries(context).containsKey(A));
-    }
-
-    @Test
-    public void replaceAllMakesTheMarksThoseOfTheBackup() {
-        ListenedMarks.mark(context, A);
-        Map<String, Long> backup = new HashMap<>();
-        backup.put(B, -5L);
-        ListenedMarks.replaceAll(context, backup);
-        assertFalse("a mark the backup lacks is gone", ListenedMarks.entries(context).containsKey(A));
-        assertEquals(Long.valueOf(-5), ListenedMarks.entries(context).get(B));
-        assertFalse(ListenedMarks.isMarked(context, B));
+        ListenedMarks.unmark(context, B); // changed here while the sync ran
+        Map<String, Long> seen = new HashMap<>(), stale = new HashMap<>();
+        seen.put(B, 7L);
+        stale.put(B, 9L);
+        ListenedMarks.applySynced(context, seen, stale);
+        assertFalse("the change made here meanwhile stays", ListenedMarks.isMarked(context, B));
     }
 
     @Test

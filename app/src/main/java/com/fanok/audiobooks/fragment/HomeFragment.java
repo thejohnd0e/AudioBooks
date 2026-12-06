@@ -128,6 +128,12 @@ public class HomeFragment extends Fragment {
         mContinue.playbackChanged();
     };
 
+    private final Runnable mLoadAfterMarks = () -> {
+        if (getView() != null) {
+            load();
+        }
+    };
+
     /**
      * A mark changed (here, or the player took one off when the book started): the list and the undo follow. It also
      * hears the listened marks ({@link ListenedMarks}): a book marked listened leaves the list.
@@ -141,8 +147,12 @@ public class HomeFragment extends Fragment {
                 : !Objects.equals(ContinueVisibility.hiddenToken(requireContext(), mUndoUrl), mUndoToken))) {
             closeUndo(); //that hide or mark is gone (the player took it off): nothing left to undo
         }
-        load();
+        //one read for a batch of changes (a cloud sync changes many marks at once)
+        View view = getView();
+        view.removeCallbacks(mLoadAfterMarks);
+        view.postDelayed(mLoadAfterMarks, 150);
     };
+
 
     @Nullable
     @Override
@@ -219,6 +229,9 @@ public class HomeFragment extends Fragment {
         ContinuePlaybackState.removeListener(mPlaybackListener);
         ContinueVisibility.removeListener(requireContext(), mHiddenListener);
         ListenedMarks.removeListener(requireContext(), mHiddenListener);
+        if (getView() != null) {
+            getView().removeCallbacks(mLoadAfterMarks);
+        }
         closeUndo(); //the undo belongs to this visit of the screen
         mFocusUrl = null; //nor may a focus waiting for a read take the remote on a later visit
         super.onStop();

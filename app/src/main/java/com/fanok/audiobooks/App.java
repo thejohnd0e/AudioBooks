@@ -251,9 +251,22 @@ public class App extends Application {
         return COOKIE_JAR;
     }
 
-    /** The TV home screen's «Продолжить» follows the listened marks; held here for as long as the app lives. */
+    /** Made with the first mark change: a static Handler would need Android's main looper when the class loads. */
+    private static android.os.Handler sMain;
+    private static final Runnable SYNC_WATCH_NEXT = () -> com.fanok.audiobooks.util.WatchNext.sync(getInstance());
+
+    /**
+     * The TV home screen's «Продолжить» follows the listened marks, once for a batch (a cloud sync changes many at
+     * once); held here for as long as the app lives.
+     */
     private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener LISTENED_MARKS =
-            (prefs, url) -> com.fanok.audiobooks.util.WatchNext.sync(getInstance());
+            (prefs, url) -> { // on the main thread
+                if (sMain == null) {
+                    sMain = new android.os.Handler(android.os.Looper.getMainLooper());
+                }
+                sMain.removeCallbacks(SYNC_WATCH_NEXT);
+                sMain.postDelayed(SYNC_WATCH_NEXT, 300);
+            };
 
     @OptIn(markerClass = UnstableApi.class)
     @Override

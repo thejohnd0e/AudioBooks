@@ -1044,7 +1044,8 @@ public class MainActivity extends MvpAppCompatActivity
         }
         try {
             ContextCompat.startForegroundService(this, new Intent(this, MediaPlayerService.class)
-                    .setAction(MediaPlayerService.ACTION_PLAY).putExtra(MediaPlayerService.EXTRA_BOOK_URL, url));
+                    .setAction(MediaPlayerService.ACTION_PLAY).putExtra(MediaPlayerService.EXTRA_BOOK_URL, url)
+                    .putExtra(MediaPlayerService.EXTRA_AUTO_START, true)); // not the user's Play: a mark stays
         } catch (RuntimeException e) { // ForegroundServiceStartNotAllowedException is an IllegalStateException
             Log.w(TAG, "playLastBook: the player cannot start", e);
         }

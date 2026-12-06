@@ -1049,6 +1049,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 }
             };
 
+    /** The mark was taken off on this page: its item stays, whether or not the book was played to its end. */
+    private boolean mUnmarkedHere;
+
     /** The ⋮ item of the listened mark: its title by the mark, hidden for a book played to its end without one. */
     private void bindListenedItem(@NonNull Menu menu) {
         MenuItem item = menu.findItem(R.id.markListened);
@@ -1063,7 +1066,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             }
         }
         int shown = url == null || url.isEmpty() ? ListenedMarks.MENU_NONE
-                : ListenedMarks.menuItem(ListenedMarks.isMarked(this, url), playedToEnd);
+                : ListenedMarks.menuItem(ListenedMarks.isMarked(this, url), playedToEnd && !mUnmarkedHere);
         item.setVisible(shown != ListenedMarks.MENU_NONE);
         item.setTitle(shown == ListenedMarks.MENU_UNMARK ? R.string.book_mark_unlistened : R.string.book_mark_listened);
     }
@@ -1078,6 +1081,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return;
         }
         boolean marked = !ListenedMarks.isMarked(this, url);
+        // a book played to its end keeps the item after its mark comes off: on a TV it is the only undo
+        mUnmarkedHere = !marked;
         if (marked) {
             ListenedMarks.mark(this, url);
         } else {

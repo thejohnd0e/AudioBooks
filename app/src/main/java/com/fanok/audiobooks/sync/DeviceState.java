@@ -85,8 +85,8 @@ final class DeviceState {
         boolean people = applyPeople(app, mine, merged, kept);
         applyPlaces(app, mine, merged, kept);
         applyMarks(app, mine, merged);
-        // only later values are taken: a mark changed here since mine was read stays, and the next sync takes it up
-        ListenedMarks.merge(app, merged.listened);
+        // a mark changed here since mine was read stays, and the next sync takes it up
+        ListenedMarks.applySynced(app, mine.listened, merged.listened);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
         if (books || people) {
             app.sendBroadcast(new Intent(BooksDBModel.ACTION_CHANGED).setPackage(app.getPackageName()));
