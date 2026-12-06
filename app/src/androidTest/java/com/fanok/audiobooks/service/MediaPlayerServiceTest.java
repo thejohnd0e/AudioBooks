@@ -853,6 +853,101 @@ public class MediaPlayerServiceTest {
         assertEquals("a cancelled start revealed C", tokenC, ContinueVisibility.hiddenToken(context, c.bookUrl));
     }
 
+    /** A row's Pause names its book: another book playing by then goes on; the book being restored does not start. */
+    @Test
+    public void targetedPauseCannotPauseDifferentBook() throws Exception {
+        MediaPlayerService.Request a = book("target-a", 20);
+        MediaPlayerService.Request b = book("target-b", 20);
+        MediaPlayerService service = startAndBind(a, true);
+        await("A playing", 8_000, () -> player(service).isPlaying());
+        send(b, true);
+        await("B playing", 10_000, () -> b.bookUrl.equals(MediaPlayerService.currentBookUrl())
+                && player(service).isPlaying());
+
+        sendPause(a.bookUrl);
+        Thread.sleep(1_000);
+        assertTrue("a pause of A stopped B: " + describe(service),
+                onMain(() -> player(service).isPlaying() && service.isWantPlaying()));
+        sendPause(b.bookUrl);
+        await("B paused by its own row", 3_000, () -> !service.isWantPlaying());
+
+        MediaPlayerService.Request c = knownBook("target-c", 20);
+        onMain(() -> {
+            service.playFromMediaId(c.bookUrl);
+            assertEquals(c.bookUrl, ContinuePlaybackState.current().bookUrl);
+            service.pauseBook(c.bookUrl); //the same main-thread turn: the database read cannot land in between
+            return null;
+        });
+        await("C restored", 8_000, () -> c.bookUrl.equals(MediaPlayerService.currentBookUrl())
+                && player(service).getPlaybackState() == Player.STATE_READY);
+        Thread.sleep(700);
+        assertFalse(describe(service), onMain(() -> player(service).isPlaying() || service.isWantPlaying()));
+    }
+
+    /**
+     * The sample the rows read follows the player's own button: loaded paused, playing, paused, another book,
+     * another app's transient focus, stopped.
+     */
+    @Test
+    public void continuePlaybackStateFollowsThePlayersButton() throws Exception {
+        List<ContinuePlaybackState> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        ContinuePlaybackState.Listener listener = seen::add;
+        onMain(() -> {
+            ContinuePlaybackState.addListener(listener);
+            return null;
+        });
+        android.media.AudioManager audio = context.getSystemService(android.media.AudioManager.class);
+        android.media.AudioManager.OnAudioFocusChangeListener focus = change -> { };
+        try {
+            assertEquals("told at once", 1, seen.size());
+            MediaPlayerService.Request a = book("state-a", 20);
+            MediaPlayerService.Request b = book("state-b", 20);
+            MediaPlayerService service = start(a, 0, false);
+            awaitState("A paused", a.bookUrl, false);
+            onMain(() -> {
+                service.play();
+                return null;
+            });
+            awaitState("A playing", a.bookUrl, true);
+            await("A audible", 8_000, () -> player(service).isPlaying());
+            sendAction(MediaPlayerService.ACTION_PAUSE);
+            awaitState("A paused from the notification", a.bookUrl, false);
+            send(b, true);
+            awaitState("B playing", b.bookUrl, true);
+            await("B audible", 10_000, () -> player(service).isPlaying());
+
+            //another app's transient focus silences the player: its button offers Play, so do the rows
+            assertEquals(android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED, audio.requestAudioFocus(focus,
+                    android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT));
+            awaitState("B silenced", b.bookUrl, false);
+            audio.abandonAudioFocus(focus);
+            awaitState("B back", b.bookUrl, true);
+
+            sendAction(MediaPlayerService.ACTION_STOP);
+            await("stopped: nothing to show", 5_000,
+                    () -> ContinuePlaybackState.EMPTY.equals(ContinuePlaybackState.current()));
+        } finally {
+            audio.abandonAudioFocus(focus);
+            onMain(() -> {
+                ContinuePlaybackState.removeListener(listener);
+                return null;
+            });
+        }
+        assertEquals(ContinuePlaybackState.EMPTY, seen.get(seen.size() - 1));
+    }
+
+    private void awaitState(String what, String url, boolean pause) throws InterruptedException {
+        await(what + " in " + ContinuePlaybackState.current(), 10_000, () -> {
+            ContinuePlaybackState state = ContinuePlaybackState.current();
+            return url.equals(state.bookUrl) && state.showsPause == pause;
+        });
+    }
+
+    private void sendPause(String bookUrl) {
+        context.startService(new Intent(context, MediaPlayerService.class).setAction(MediaPlayerService.ACTION_PAUSE)
+                .putExtra(MediaPlayerService.EXTRA_BOOK_URL, bookUrl));
+    }
+
     private MockResponse respond(RecordedRequest request) {
         if (neverAnswer) {
             return new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);

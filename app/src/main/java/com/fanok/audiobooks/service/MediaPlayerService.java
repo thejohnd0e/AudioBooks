@@ -166,7 +166,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
     public static final String ACTION_PLAY = "audioBook.ACTION_PLAY";
 
-    /** Of {@link #ACTION_PLAY}: the URL of a book the database knows, played from its checkpoint as a browser asks. */
+    /**
+     * Of {@link #ACTION_PLAY}: the URL of a book the database knows, played from its checkpoint as a browser asks. Of
+     * {@link #ACTION_PAUSE}: pause only that book; without it the pause is the notification's, of whatever plays.
+     */
     public static final String EXTRA_BOOK_URL = "audioBook.bookUrl";
 
     public static final String ACTION_PAUSE = "audioBook.ACTION_PAUSE";
@@ -688,6 +691,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         restoringBookUrl = null;
         currentBook = null;
         sendPlayIcon();
+        ContinuePlaybackState.publish(ContinuePlaybackState.EMPTY);
 
         //5. the executor goes last; every submit checks isShutdown()
         dbExecutor.shutdown();
@@ -887,6 +891,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             Log.w(TAG, "exit without the notification's token ignored");
         } else if (ACTION_PLAY.equals(action) && intent.getStringExtra(EXTRA_BOOK_URL) != null) {
             playFromMediaId(intent.getStringExtra(EXTRA_BOOK_URL)); //that book, whatever was loaded last
+        } else if (ACTION_PAUSE.equals(action) && intent.getStringExtra(EXTRA_BOOK_URL) != null) {
+            pauseBook(intent.getStringExtra(EXTRA_BOOK_URL));
         } else if (action != null) {
             handleIncomingAction(action);
         }
@@ -1004,6 +1010,18 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         checkpointNow(false);
         publishState();
+    }
+
+    /**
+     * Pauses only if {@code url} is the book the player holds, or the one it is reading to play (that start is then
+     * dropped): a Pause pressed on a row a moment before another book took over does nothing to that book.
+     */
+    @VisibleForTesting
+    void pauseBook(@NonNull String url) {
+        String target = restoring ? restoringBookUrl : bookUrl;
+        if (url.equals(target)) {
+            pause();
+        }
     }
 
     /**
@@ -2057,6 +2075,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         handler.removeCallbacks(notifyTask);
         handler.post(notifyTask);
         tellListener();
+        //the rows of «Продолжить слушать» show what the player's own button shows, for the book it holds or reads
+        ContinuePlaybackState.publish(new ContinuePlaybackState(restoring ? restoringBookUrl : bookUrl, showsPause()));
     }
 
     /** Waiting for data while it should play: a moment at a chapter start or a seek, or a network stall. */

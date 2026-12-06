@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A book to continue (fragment.HomeFragment): cover, title, the chapter and the time left, progress, play. -->
+<!-- A book to continue (fragment.HomeFragment): cover, title, the chapter and the time left, progress, play or
+     pause, and the menu that takes the book out of the list. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -79,5 +80,16 @@
         android:contentDescription="@string/play"
         android:src="@drawable/ic_play"
         android:tint="?attr/colorAccentPrimary"
+        tools:ignore="UseAppTint" />
+
+    <ImageButton
+        android:id="@+id/continueMore"
+        android:layout_width="48dp"
+        android:layout_height="56dp"
+        android:layout_marginEnd="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/continue_actions"
+        android:src="@drawable/ic_more_vert"
+        android:tint="?attr/subTextColor"
         tools:ignore="UseAppTint" />
 </LinearLayout>
