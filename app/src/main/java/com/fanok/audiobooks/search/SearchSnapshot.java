@@ -18,7 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The last search, as it was left (search-refactoring.md §8): the request, every card with its source, each source's
+ * The last search, as it was left (the search spec §8): the request, every card with its source, each source's
  * last answer and next page, and the screen's tab, order and grouping. Kept in memory for the life of the process (a
  * tap on an author's chip closes the search; coming back shows it at once) and in one JSON file in the app's files,
  * written whole to a temporary file and renamed, by one writer off the main thread. Groups and scores are not saved:

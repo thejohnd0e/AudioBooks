@@ -316,7 +316,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
 
     /**
      * A tap on a row: a single card opens; a work with one recording on one catalog opens its best card; otherwise
-     * the listener chooses the recording and the site (search-refactoring.md §14 p.3).
+     * the listener chooses the recording and the site (the search spec §14 p.3).
      */
     @Override
     public void onBookItemClick(BookPOJO book) {

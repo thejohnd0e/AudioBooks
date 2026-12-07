@@ -11,7 +11,7 @@ import com.fanok.audiobooks.search.SearchRequest.Field;
 import java.util.EnumSet;
 import org.junit.Test;
 
-/** The query corpus of search-refactoring.md, appendix B, for the matcher alone. */
+/** The query corpus of the search spec, appendix B, for the matcher alone. */
 public class SearchMatcherTest {
 
     private static final Card HEART = new Card("Собачье сердце", "Булгаков Михаил", null, "Клюквин Александр");

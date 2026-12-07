@@ -8,7 +8,7 @@ import java.util.Comparator;
 import java.util.Locale;
 
 /**
- * The orders of the result list (search-refactoring.md §6.5). Every comparator is a chain of plain comparisons of fixed
+ * The orders of the result list (the search spec §6.5). Every comparator is a chain of plain comparisons of fixed
  * keys ending in the URL, so it is transitive and the order is the same whatever the arrival; no fuzzy comparison here.
  * Names compare by the Russian collation, empty ones last; unknown lengths go last in both directions.
  */

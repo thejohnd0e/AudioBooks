@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * How well a card answers a query, field by field (search-refactoring.md §6.2, A.2). Every query word is matched to at
+ * How well a card answers a query, field by field (the search spec §6.2, A.2). Every query word is matched to at
  * most one word of the card and every card word serves one query word; the matching takes the most pairs, then the
  * best quality (Kuhn–Munkres on a matrix of at most 12 query words). A pair is exact (1.0), a prefix of four letters
  * or more (0.9: unfinished typing, case endings), one edit for five letters or more (0.8) or two for nine or more

@@ -32,7 +32,6 @@ CloudService` (id, название, `available`, `signIn`, `open`), строк�
 считается выключенной. **Убрать модуль**: удалить пакет `sync`, строку в `App`, пункт в `preferences.xml`,
 `strings_sync.xml`, `sync_preferences.xml`, зависимость `play-services-auth`, `YANDEX_CLIENT_ID` и keep-правила `sync`.
 
-Проект и решения: `tasks/cloud-sync.md`.
 
 ## Google Диск — разовая настройка владельцем
 
