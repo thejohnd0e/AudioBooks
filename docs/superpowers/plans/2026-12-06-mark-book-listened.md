@@ -129,3 +129,10 @@
 - **Длины синхронизацией.** Новый необязательный раздел `lengths` в `Snapshot`: книга → «120,300,0» для книг из избранного и истории. Слияние трёхстороннее, при изменении с обеих сторон `fillLengths` — известные длины только дополняют друг друга; другой список глав — облачный. `DeviceState.applyLengths` заполняет только неизвестные длины и только при совпадении числа глав, иначе значение устройства остаётся до следующей синхронизации. Тесты `SnapshotTest.lengths_*`, `DeviceStateTest.chapterLengthsTravelBothWays`.
 - Проверено на ТВ на «Глубоких водах»: «online 19 (read 19) … unknown 0», строка «прослушано 7 ч. 51 мин. · осталось 1 ч. 53 мин. при 1,1×».
 - Прогон: JVM, lint без ошибок; эмулятор 101/101; ТВ 100/101 (известный тест). Сборка `dist/ABooks++-8.6.19-chapter-lengths-test.apk`.
+
+## Книги, страницу которых только открыли, попадали в «Продолжить» (07.12.2026)
+
+Сообщение пользователя на форуме (8.6.18, телефон и ТВ). Причина: `MediaPlayerService.loadChapter` записывал главу (`recordChapter`: legacy `audio`, название первой главы и 0 с) уже при подготовке книги на паузе, а `ContinueListening.qualifies` считает книгу начатой по записанной главе. Ветка `fix/opened-not-continued`:
+- плеер откладывает `recordChapter` до настоящего воспроизведения (`pendingChapter`, `recordPendingChapter` в `onIsPlayingChanged(true)`); тест `MediaPlayerServiceTest.aBookPreparedPausedRecordsNoChapterUntilItPlays` (падал до исправления);
+- старые ложные записи убирает один раз `model/ContinueCleanup` при запуске: первая глава, 0 с, и место плеера (`Checkpoint`) в самом начале (`ContinueListening.begun`); место и история остаются, после очистки — `ACTION_CHANGED`. Тест `HomeContinueTest.aBookOnlyOpenedIsNotContinuedUntilItPlays`.
+- Постоянный фильтр в `ContinueModel` пробовали и отказались: книга, включённая и сразу поставленная на паузу (место 0 мс), пропадала из списка (`playPauseFollowsPlayerAndExternalCommands`), а исключение «книга в плеере» возвращало открытую на паузе книгу (поймано на ТВ).

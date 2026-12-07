@@ -54,6 +54,20 @@ public final class ContinueListening {
     }
 
     /**
+     * Whether listening began: not so at the very start of the book's first chapter, the place older versions
+     * recorded when the book's page was only opened (the player prepared it paused). The player's own place, to the
+     * millisecond ({@code placeChapter} its chapter index, -1 when there is none), tells a book played for a moment
+     * from one never played; without it the whole {@code seconds} of the stored chapter do. Unknown chapters: begun.
+     */
+    public static boolean begun(@NonNull List<AudioListPOJO> chapters, @NonNull String chapter, int seconds,
+            int placeChapter, long placeMs) {
+        if (placeChapter >= 0) {
+            return placeChapter > 0 || placeMs > 0;
+        }
+        return seconds > 0 || chapters.isEmpty() || !chapter.equals(chapters.get(0).getAudioName());
+    }
+
+    /**
      * Real seconds left in the book at the chapter named {@code chapter}, {@code seconds} into it, played at
      * {@code speed}; -1 when the chapter is not in the list or a chapter's length is unknown.
      */

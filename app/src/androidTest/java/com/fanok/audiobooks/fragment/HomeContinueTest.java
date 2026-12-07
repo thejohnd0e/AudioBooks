@@ -134,6 +134,8 @@ public class HomeContinueTest {
             history.removeHistory(book);
             chapters.remove(url);
             places.remove(url);
+            context.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE).edit()
+                    .remove(com.fanok.audiobooks.service.Checkpoint.key(url)).commit();
         }
         history.closeDB();
         places.closeDB();
@@ -142,6 +144,63 @@ public class HomeContinueTest {
 
     // ---------------------------------------------------------------------------------------------------------
     // Both platforms
+
+    /**
+     * A book older versions recorded as begun when its page was only opened (its first chapter at second 0, the
+     * player's place at its very start) leaves the list with the cleanup; a book with a real place stays. Loaded paused
+     * again by its page it stays out; once it plays, it is back.
+     */
+    @Test
+    public void aBookOnlyOpenedIsNotContinuedUntilItPlays() throws Exception {
+        startServer();
+        String opened = seed("Только открытая", true);
+        String begun = seed("Начатая", true);
+        // its chapters not stored on this device (opened elsewhere, synced): the player's place still tells
+        String openedElsewhere = seed("Открытая на другом устройстве", false);
+        context.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE).edit()
+                .putString(com.fanok.audiobooks.service.Checkpoint.key(openedElsewhere),
+                        new com.fanok.audiobooks.service.Checkpoint(openedElsewhere, 0, 0, 1).serialize()).commit();
+        AudioDBModel elsewhere = new AudioDBModel(context);
+        elsewhere.setTime(openedElsewhere, 0);
+        elsewhere.closeDB();
+        AudioDBModel places = new AudioDBModel(context);
+        places.setTime(opened, 0);
+        places.closeDB();
+        context.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE).edit()
+                .putString(com.fanok.audiobooks.service.Checkpoint.key(opened),
+                        new com.fanok.audiobooks.service.Checkpoint(opened, 0, 0, 1).serialize()).commit();
+        assertEquals("all offered before the cleanup", 3, continued().size());
+        assertEquals(2, com.fanok.audiobooks.model.ContinueCleanup.run(context));
+        assertEquals(java.util.Collections.singletonList(begun), continued());
+
+        com.fanok.audiobooks.pojo.AudioPOJO chapter = new com.fanok.audiobooks.pojo.AudioPOJO();
+        chapter.setName(CHAPTER);
+        chapter.setUrl(server.url("/opened.wav").toString());
+        BookPOJO book = new BookPOJO();
+        book.setUrl(opened);
+        book.setName("Только открытая");
+        MediaPlayerService.start(context, new MediaPlayerService.Request(book, opened,
+                java.util.Collections.singletonList(chapter), null, 0, 0, false));
+        await("the page's book in the player, paused", 10_000,
+                () -> opened.equals(MediaPlayerService.currentBookUrl()));
+        Thread.sleep(1_000);
+        assertEquals("loaded paused is not begun", java.util.Collections.singletonList(begun), continued());
+
+        context.startService(new Intent(context, MediaPlayerService.class).setAction(MediaPlayerService.ACTION_PLAY));
+        await("played, it is continued", 10_000, () -> continued().contains(opened));
+    }
+
+    /** The test's books «Продолжить» offers now, in its order. */
+    private List<String> continued() {
+        List<String> out = new ArrayList<>();
+        for (com.fanok.audiobooks.model.ContinueListening.Item item
+                : com.fanok.audiobooks.model.ContinueModel.load(context, 100)) {
+            if (books.contains(item.book.getUrl())) {
+                out.add(item.book.getUrl());
+            }
+        }
+        return out;
+    }
 
     @Test
     public void lastUndoRestoresOnlyLastHiddenBook() throws Exception {

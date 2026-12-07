@@ -26,6 +26,9 @@ public interface AudioDao {
     @Query("DELETE FROM audio")
     void deleteAll();
 
+    @Query("DELETE FROM audio WHERE url_book = :urlBook")
+    void deleteByUrl(String urlBook);
+
     @Query("SELECT COUNT(id) FROM audio WHERE url_book = :urlBook")
     int count(String urlBook);
 
