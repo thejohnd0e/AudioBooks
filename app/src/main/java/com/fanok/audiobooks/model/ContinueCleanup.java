@@ -19,7 +19,7 @@ import java.util.List;
  */
 public final class ContinueCleanup {
 
-    private static final String DONE = "continue_cleanup_opened_v1";
+    private static final String DONE = "continue_cleanup_opened_v2";
 
     private ContinueCleanup() {
     }
@@ -60,10 +60,10 @@ public final class ContinueCleanup {
                     continue;
                 }
                 List<AudioListPOJO> list = chapters.get(url);
-                if (list.isEmpty()) {
-                    continue; // which chapter is the first is unknown here: left as it is
-                }
                 Checkpoint place = Checkpoint.parse(places.getString(Checkpoint.key(url), null));
+                if (place == null && list.isEmpty()) {
+                    continue; // neither the player's place nor which chapter is the first is known: left as it is
+                }
                 boolean begun = place != null
                         ? ContinueListening.begun(list, chapter, record.getTime(), place.chapterIndex, place.positionMs)
                         : ContinueListening.begun(list, chapter, record.getTime(), -1, 0);

@@ -155,14 +155,22 @@ public class HomeContinueTest {
         startServer();
         String opened = seed("Только открытая", true);
         String begun = seed("Начатая", true);
+        // its chapters not stored on this device (opened elsewhere, synced): the player's place still tells
+        String openedElsewhere = seed("Открытая на другом устройстве", false);
+        context.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE).edit()
+                .putString(com.fanok.audiobooks.service.Checkpoint.key(openedElsewhere),
+                        new com.fanok.audiobooks.service.Checkpoint(openedElsewhere, 0, 0, 1).serialize()).commit();
+        AudioDBModel elsewhere = new AudioDBModel(context);
+        elsewhere.setTime(openedElsewhere, 0);
+        elsewhere.closeDB();
         AudioDBModel places = new AudioDBModel(context);
         places.setTime(opened, 0);
         places.closeDB();
         context.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE).edit()
                 .putString(com.fanok.audiobooks.service.Checkpoint.key(opened),
                         new com.fanok.audiobooks.service.Checkpoint(opened, 0, 0, 1).serialize()).commit();
-        assertEquals("both offered before the cleanup", 2, continued().size());
-        assertEquals(1, com.fanok.audiobooks.model.ContinueCleanup.run(context));
+        assertEquals("all offered before the cleanup", 3, continued().size());
+        assertEquals(2, com.fanok.audiobooks.model.ContinueCleanup.run(context));
         assertEquals(java.util.Collections.singletonList(begun), continued());
 
         com.fanok.audiobooks.pojo.AudioPOJO chapter = new com.fanok.audiobooks.pojo.AudioPOJO();
