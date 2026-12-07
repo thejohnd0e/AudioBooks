@@ -50,6 +50,11 @@ public final class FavoritePeoplePresenter {
         /** A reader's narrator card on fantlab.ru (search.Narrators), set by the screen as it loads; null for none. */
         @Nullable
         public String card;
+        /**
+         * Their new books not opened yet, as «Продолжить» shows them (NewReleases.unopened), set by the screen as it
+         * loads.
+         */
+        public int fresh;
 
         Row(FavoritePeople.Person person, int books, List<Provider> sites, Set<String> genres, int order) {
             this.person = person;

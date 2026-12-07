@@ -1,5 +1,7 @@
 package com.fanok.audiobooks.fragment;
 
+import java.util.HashSet;
+import com.fanok.audiobooks.room.PersonBookDao;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -281,10 +283,13 @@ public class HomeFragment extends Fragment {
                     }
                 }
                 List<BookPOJO> fresh = new ArrayList<>();
-                for (PersonBookEntity row : AppDatabase.getDatabase(app).personBookDao().getNew(
-                        System.currentTimeMillis() - NewReleases.FRESH_MS, FRESH_LIMIT)) {
+                PersonBookDao people = AppDatabase.getDatabase(app).personBookDao();
+                long since = System.currentTimeMillis() - NewReleases.FRESH_MS;
+                // as the marks in Избранное → Авторы / Чтецы count them: a book on two sites once, opened on one none
+                for (PersonBookEntity row : NewReleases.unopened(people.getFresh(-1, since),
+                        new HashSet<>(people.getOpenedFresh(since)))) {
                     BookPOJO book = row.toPojo();
-                    if (ParentalControl.isAllowed(app, book)) {
+                    if (fresh.size() < FRESH_LIMIT && ParentalControl.isAllowed(app, book)) {
                         fresh.add(book);
                     }
                 }

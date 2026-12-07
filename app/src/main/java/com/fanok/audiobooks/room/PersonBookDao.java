@@ -28,6 +28,19 @@ public interface PersonBookDao {
             + " AND kind = :kind AND person_key = :key AND url_book NOT IN (SELECT url_book FROM history)")
     int countNew(int kind, String key, long since);
 
+    /**
+     * Every book found as new since {@code since}, opened or not, newest first; of one kind of person when
+     * {@code kind} is not -1. {@code NewReleases.unopened} makes the news of them.
+     */
+    @Query("SELECT * FROM person_book WHERE is_new = 1 AND found_at >= :since AND (:kind = -1 OR kind = :kind)"
+            + " ORDER BY found_at DESC, id DESC")
+    List<PersonBookEntity> getFresh(int kind, long since);
+
+    /** Those of {@link #getFresh} that are in the history (opened, so seen). */
+    @Query("SELECT DISTINCT url_book FROM person_book WHERE is_new = 1 AND found_at >= :since"
+            + " AND url_book IN (SELECT url_book FROM history)")
+    List<String> getOpenedFresh(long since);
+
     /** A book found before {@code before} is no longer news; it stays known. */
     @Query("UPDATE person_book SET is_new = 0 WHERE found_at < :before")
     void expireNew(long before);
