@@ -591,7 +591,7 @@ public class MainActivity extends MvpAppCompatActivity
 
     private boolean shouldAskBatteryOptimization() {
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) {
+        if (batteryAsked || pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) {
             return false;
         }
         UiModeManager uiModeManager = (UiModeManager) getApplicationContext().getSystemService(UI_MODE_SERVICE);
@@ -632,7 +632,14 @@ public class MainActivity extends MvpAppCompatActivity
                 .show();
     }
 
+    /**
+     * Asked once per run of the app: «Отмена» means not now, so it does not come back with every new main screen
+     * (a change of source makes one). «Не показывать» is for good.
+     */
+    private static boolean batteryAsked;
+
     private void showBatteryDialog(@NonNull Runnable done) {
+        batteryAsked = true;
         new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(this)
                 .setTitle(R.string.app_name)
                 .setMessage(R.string.setIgnoredBatteryOptimyze)

@@ -335,7 +335,13 @@ public final class Otrub implements SourceParser {
 
         Elements desc = document.select("div[itemprop=description]");
         if (desc.size() > 0) {
-            descriptionPOJO.setDescription(desc.first().text());
+            // the block starts with its own heading; the page already shows the text as the description
+            Element block = desc.first().clone();
+            Element heading = block.children().first();
+            if (heading != null && heading.text().trim().equals("Описание")) {
+                heading.remove();
+            }
+            descriptionPOJO.setDescription(block.text());
         }
         return descriptionPOJO;
     }
