@@ -1359,6 +1359,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         registerInternalReceiver(updateAdapter, Broadcast_UPDATE_ADAPTER);
         registerInternalReceiver(showEqualizer, Broadcast_SHOW_EQUALIZER);
         registerInternalReceiver(bookmarkAdded, Broadcast_BOOKMARK_ADDED);
+        if (!MediaPlayerService.isPlay()) {
+            //stopped while away (the sleep timer with the screen off): no player is left to answer below
+            mPresenter.setImageDrawable(R.drawable.ic_play);
+        }
         broadcastSend(new Intent(Broadcast_SHOW_TITLE));
         if (mAudioAdapter != null) mAudioAdapter.startLive();
     }
