@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What the search screen shows, as a pure function of what the session knows (search-refactoring.md §9): one chip
+ * What the search screen shows, as a pure function of what the session knows (the search spec §9): one chip
  * per source with its state and count, the state of the pass, the rows of the list and why it is empty when it is.
  * No Android here: texts are chosen by the screen from the kinds and numbers below.
  * <p>

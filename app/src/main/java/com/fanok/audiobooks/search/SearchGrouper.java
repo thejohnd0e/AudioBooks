@@ -20,7 +20,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 /**
- * Cards of the same work from different sites as one group, its recordings as narrations (search-refactoring.md §6.4,
+ * Cards of the same work from different sites as one group, its recordings as narrations (the search spec §6.4,
  * A.3). The result depends only on the cards, never on their order of arrival: equal keys (title without edition +
  * the words of the authors) group; a card without an author joins the only group of its title that has one; with
  * {@code fuzzy}, groups of compatible authors whose titles are nearly equal (Dice ≥ 0.92 over bigrams, equal numbers)

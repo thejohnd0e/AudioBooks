@@ -167,6 +167,13 @@ public class OtrubSelectorsTest {
         assertEquals("Юлия Рудина", Otrub.parseBook(page, BASE + "ubijjca-v-domashnikh-tapochkakh.html").getArtist());
     }
 
+    /** The block's own heading «Описание» is not part of the text. */
+    @Test
+    public void theBooksDescriptionStartsWithItsText() throws IOException {
+        String text = Otrub.parseDescription(fixture("book.html")).getDescription();
+        assertTrue(text, text.startsWith("Перерождение малость не задалось"));
+    }
+
     /** The card's description is its own text block, not a people row or the title. */
     @Test
     public void aCardKeepsItsDescription() throws IOException {

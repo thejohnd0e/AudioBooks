@@ -32,7 +32,7 @@ import okhttp3.OkHttpClient;
 
 /**
  * Backup and sync of the library, the history, the listening positions and the settings through a file in the
- * user's cloud (tasks/cloud-sync.md). The module's facade; the app knows only {@link #install} and the settings
+ * user's cloud (docs/cloud-sync.md). The module's facade; the app knows only {@link #install} and the settings
  * screen ({@link SyncSettingsFragment}). It decides when to sync (the app comes to the foreground or goes to the
  * background, the player saved a place, the user asks), runs one {@link SyncRun} at a time on its own thread and
  * keeps the connection: which of the {@link #SERVICES}, which account, how the last sync went.

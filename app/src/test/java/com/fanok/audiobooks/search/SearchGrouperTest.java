@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.junit.Test;
 
-/** Grouping cases of search-refactoring.md, appendix B. */
+/** Grouping cases of the search spec, appendix B. */
 public class SearchGrouperTest {
 
     private static int next;
