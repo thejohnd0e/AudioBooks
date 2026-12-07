@@ -262,7 +262,7 @@ With the [GitHub CLI](https://cli.github.com/), `base64 -w 0 audiobooks-release.
 
 ### Publishing a release
 
-1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). Commit, push to `master`, and wait for the Build workflow to pass.
+1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. Commit, push to `master`, and wait for the Build workflow to pass.
 2. Tag the commit with `v` plus the exact `versionName` and push the tag:
 
 ```bash
