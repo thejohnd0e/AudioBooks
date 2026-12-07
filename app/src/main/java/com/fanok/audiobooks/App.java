@@ -290,6 +290,8 @@ public class App extends Application {
         com.fanok.audiobooks.sync.CloudSync.install(this); // the cloud sync module: its one entry point
         // the marks load from disk in the background now, not on the first list's or book page's main-thread read
         com.fanok.audiobooks.model.ListenedMarks.preload(this);
+        // once: older versions put books only opened into «Продолжить»
+        new Thread(() -> com.fanok.audiobooks.model.ContinueCleanup.once(this), "continue-cleanup").start();
         com.fanok.audiobooks.model.ListenedMarks.addListener(this, LISTENED_MARKS);
         // the TV's «Продолжить» row follows what a cloud sync brought (books opened, places played elsewhere)
         androidx.core.content.ContextCompat.registerReceiver(this, new android.content.BroadcastReceiver() {

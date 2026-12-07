@@ -1,17 +1,13 @@
 package com.fanok.audiobooks.model;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
-import com.fanok.audiobooks.pojo.StorageUtil;
 import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.HistoryEntity;
-import com.fanok.audiobooks.service.Checkpoint;
-import com.fanok.audiobooks.service.MediaPlayerService;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -42,20 +38,6 @@ public final class ContinueModel {
         return load(context, limit, Collections.<String>emptySet());
     }
 
-    /**
-     * {@link ContinueListening#begun}, by the player's own place of the book when it has one; the book in the player
-     * is begun (just started, its place is not written past its start yet).
-     */
-    private static boolean begun(SharedPreferences places, String url, List<AudioListPOJO> list, String chapter,
-            int seconds) {
-        if (url.equals(MediaPlayerService.currentBookUrl())) {
-            return true;
-        }
-        Checkpoint place = Checkpoint.parse(places.getString(Checkpoint.key(url), null));
-        return place != null ? ContinueListening.begun(list, chapter, seconds, place.chapterIndex, place.positionMs)
-                : ContinueListening.begun(list, chapter, seconds, -1, 0);
-    }
-
     @NonNull
     private static List<ContinueListening.Item> load(@NonNull Context context, int limit,
             @NonNull Set<String> hidden) {
@@ -67,7 +49,6 @@ public final class ContinueModel {
         float speed = BookPresenter.getSpeed();
         Set<String> marked = ListenedMarks.marked(app);
         List<ContinueListening.Item> items = new ArrayList<>();
-        SharedPreferences places = app.getSharedPreferences(StorageUtil.STORAGE, Context.MODE_PRIVATE);
         try {
             List<HistoryEntity> history = db.historyDao().getAll(); // oldest first
             for (int i = history.size() - 1; i >= 0 && items.size() < limit; i--) {
@@ -82,8 +63,7 @@ public final class ContinueModel {
                 List<AudioListPOJO> list = chapters.get(url);
                 int percent = ListeningProgress.withMark(
                         list.isEmpty() ? -1 : ListeningProgress.percent(list, chapter, seconds), marked.contains(url));
-                if (!ContinueListening.qualifies(chapter, percent)
-                        || !begun(places, url, list, chapter, seconds)) {
+                if (!ContinueListening.qualifies(chapter, percent)) {
                     continue;
                 }
                 long left = list.isEmpty() ? -1 : ContinueListening.leftSeconds(list, chapter, seconds, speed);
