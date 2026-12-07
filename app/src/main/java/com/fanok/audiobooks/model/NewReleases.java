@@ -2,9 +2,13 @@ package com.fanok.audiobooks.model;
 
 import androidx.annotation.NonNull;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.room.PersonBookEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -50,5 +54,53 @@ public final class NewReleases {
     @NonNull
     public static String marker(int kind, @NonNull String personKey, @NonNull String site) {
         return kind + "|" + personKey + "|" + site;
+    }
+
+    /**
+     * The news of {@code fresh} (rows found within {@link #FRESH_MS}, newest first): one row per title, the newest,
+     * so a book on two sites is one; none for a title of which a copy was opened ({@code openedUrls}, in the history).
+     * «Продолжить» and the marks in Избранное → Авторы / Чтецы both count by it.
+     */
+    @NonNull
+    public static List<PersonBookEntity> unopened(@NonNull List<PersonBookEntity> fresh,
+            @NonNull Set<String> openedUrls) {
+        Map<String, PersonBookEntity> first = new LinkedHashMap<>();
+        Set<String> opened = new HashSet<>();
+        for (PersonBookEntity row : fresh) {
+            String title = titleKey(row.name);
+            if (!first.containsKey(title)) {
+                first.put(title, row);
+            }
+            if (openedUrls.contains(row.urlBook)) {
+                opened.add(title);
+            }
+        }
+        List<PersonBookEntity> out = new ArrayList<>();
+        for (Map.Entry<String, PersonBookEntity> entry : first.entrySet()) {
+            if (!opened.contains(entry.getKey())) {
+                out.add(entry.getValue());
+            }
+        }
+        return out;
+    }
+
+    /** The rows of each person, by {@code personKey}, in their order. */
+    @NonNull
+    public static Map<String, List<PersonBookEntity>> byPerson(@NonNull List<PersonBookEntity> rows) {
+        Map<String, List<PersonBookEntity>> out = new LinkedHashMap<>();
+        for (PersonBookEntity row : rows) {
+            List<PersonBookEntity> of = out.get(row.personKey);
+            if (of == null) {
+                out.put(row.personKey, of = new ArrayList<>());
+            }
+            of.add(row);
+        }
+        return out;
+    }
+
+    /** A title as two sites may spell it: case, «ё» and spaces aside. */
+    @NonNull
+    static String titleKey(@NonNull String name) {
+        return name.trim().toLowerCase(Locale.ROOT).replace('ё', 'е').replaceAll("\\s+", " ");
     }
 }

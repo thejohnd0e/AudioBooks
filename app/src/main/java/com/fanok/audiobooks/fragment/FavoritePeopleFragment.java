@@ -1,5 +1,14 @@
 package com.fanok.audiobooks.fragment;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import androidx.annotation.WorkerThread;
+import com.fanok.audiobooks.room.AppDatabase;
+import com.fanok.audiobooks.room.PersonBookDao;
+import com.fanok.audiobooks.room.PersonBookEntity;
+import com.fanok.audiobooks.model.NewReleases;
+import com.fanok.audiobooks.policy.ParentalControl;
 import static com.fanok.audiobooks.Consts.getAttributeColor;
 import static com.fanok.audiobooks.Consts.setColorPrimeriTextInIconItemMenu;
 import static com.fanok.audiobooks.presenter.FavoritePeoplePresenter.FILTER_BOOKS;
@@ -307,6 +316,11 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
                     BooksDBModel db = new BooksDBModel(app);
                     ArrayList<Row> rows = FavoritePeoplePresenter.rows(k, FavoritePeople.get(app).all(k),
                             db.getAllFavorite(), db.getAllHistory());
+                    Map<String, Integer> fresh = freshOf(app, k);
+                    for (Row row : rows) {
+                        Integer n = fresh.get(row.person.key);
+                        row.fresh = n == null ? 0 : n;
+                    }
                     if (k == FavoritePeople.READER) { // a reader's card opens from the row, as in Исполнители
                         for (Row row : rows) {
                             row.card = Narrators.card(row.person.name);
@@ -326,6 +340,29 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
                     mAdapter.setItems(new ArrayList<>());
                     showPlaceholder(R.string.error_load_data, R.string.retry, this::load);
                 });
+    }
+
+    /** How many new books, not opened and allowed by the parental control, each person of {@code kind} has. */
+    @WorkerThread
+    @NonNull
+    static Map<String, Integer> freshOf(@NonNull Context app, int kind) {
+        PersonBookDao dao = AppDatabase.getDatabase(app).personBookDao();
+        long since = System.currentTimeMillis() - NewReleases.FRESH_MS;
+        Set<String> opened = new HashSet<>(dao.getOpenedFresh(since));
+        Map<String, Integer> out = new HashMap<>();
+        for (Map.Entry<String, List<PersonBookEntity>> person
+                : NewReleases.byPerson(dao.getFresh(kind, since)).entrySet()) {
+            int n = 0;
+            for (PersonBookEntity row : NewReleases.unopened(person.getValue(), opened)) {
+                if (ParentalControl.isAllowed(app, row.toPojo())) {
+                    n++;
+                }
+            }
+            if (n > 0) {
+                out.put(person.getKey(), n);
+            }
+        }
+        return out;
     }
 
     /** The rows that pass the search and the filter; an empty list says how to fill it. */
