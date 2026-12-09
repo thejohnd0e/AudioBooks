@@ -50,18 +50,18 @@
 
 ## What you can do
 
-- **Explore 29 audiobook catalogs.** Browse by genre, author, or narrator; search across up to 13 active sources simultaneously; explore series and recommendations where available.
-- **Cloud synchronization & backup.** Seamlessly sync your library between devices via **Google Drive** or **Yandex Disk** — syncs favorites, history, exact playback positions (chapter and second), favorite authors and narrators, and app settings. Offline local JSON backup and restore is also available.
-- **Listen online or offline.** Stream directly or download full audiobooks in one tap (or save specific chapters). Dedicated «Downloaded» section and offline filter to listen with zero internet connection.
+- **Explore 29 audiobook catalogs.** Browse by genre, author, or narrator; search across up to 13 active sources simultaneously; explore series, other narrations, mirrors, and recommendations where available.
+- **Book reviews from LitRes, FantLab & LiveLib.** Dedicated **Reviews** (`Рецензии`) tab on the book screen showing text-book reviews with matched book title, rating, collapsible long reviews, and pagination — kept separate from audiobook **Comments** (`Комментарии`). Configure source priority and toggles in **Settings → Sources & network → Book reviews**.
+- **Cloud synchronization & backup.** Seamlessly sync your library between devices via **Google Drive** or **Yandex Disk** — syncs favorites, history, exact playback positions (chapter and second), bookmarks, listened marks, favorite authors and narrators, chapter durations, and app settings. Offline local JSON backup and restore is also available.
+- **Listen online or offline.** Stream directly or download full audiobooks in one tap (or save specific chapters, with auto-export to MP3/M4A). Dedicated «Downloaded» section and offline filter to listen with zero internet connection.
+- **Continue listening, bookmarks & listening stats.** Track listened/remaining progress right on the book card, mark books as listened manually, save timestamped bookmarks, dismiss items from Continue Listening (including Android TV home channel), view listening statistics, and see new-release counts for favorite authors and narrators.
 - **Modern, polished interface.** Clean Material cards with duration and source badges directly on covers, toggle between 2-column grid and detailed list view, and minimal visual noise.
-- **Reworked book details & player.** Large cover with soft rounded corners and shadow, one-tap direct download button, prominent listen button, collapsible synopsis, and series cards.
-- **Comfortable playback bar.** Bottom player bar with enlarged touch targets (44×44dp and 48×48dp Play/Pause button with accent circle), top chapter progress indicator, playback speed control, and skip backward (10s) / forward (30s).
-- **Custom color palettes & themes.** Light, Dark, and Black themes, three calming natural palettes (**Muted Sage**, **Muted Umber**, **Muted Steel**), plus a full color wheel picker for completely custom background, surface, and accent colors.
-- **Personal library & favorites.** Save favorite books, authors, and narrators; filter favorites by downloaded books; pick up where you stopped with smart listening history and progress indicators.
-- **Sleep timer & equalizer.** Wind down comfortably with a sleep timer that smoothly pauses playback, and fine-tune sound with the built-in equalizer.
+- **Reworked book details & player.** Large cover with soft rounded corners and shadow, one-tap direct download button, prominent listen button, collapsible synopsis, «Ask AI» shortcut, and series cards.
+- **Comfortable playback bar & smart audio controls.** Bottom player bar (76dp) with enlarged touch targets (44×44dp and 48×48dp Play/Pause button with accent circle), top chapter progress indicator, playback speed control, configurable seek step (10 / 20 / 30 / 45 s), skip silence, volume boost, flip face-down to pause, sleep timer, and built-in equalizer.
+- **Custom color palettes & themes.** Light, Dark, and Black themes, four calming palettes (**Sage**, **Umber**, **Steel**, **Onyx**), plus a full color wheel picker for completely custom background, surface, and accent colors.
 - **Reach blocked catalogs.** Your own proxy for catalog pages, audio streaming, downloads, and book covers when sources are restricted in your country, complete with live latency and reachability status per source.
-- **Parental controls.** Protect settings and restrict 18+ or adult-themed books behind a secure PIN code.
-- **Big screens & Android TV.** Fully adapted for Android smartphones, tablets (portrait and landscape layouts), and Android TV.
+- **Updates, widgets & parental controls.** Direct GitHub updates with a concise «What's New» changelog, launcher widget support, and PIN-protected parental controls for settings and 18+ content.
+- **Big screens & Android TV.** Fully adapted for Android smartphones, tablets (portrait and landscape layouts), and Android TV with full D-pad remote navigation.
 
 ## Book sources
 
