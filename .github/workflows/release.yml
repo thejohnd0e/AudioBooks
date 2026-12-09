@@ -86,6 +86,9 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --console=plain
 
       - name: Build signed APK and App Bundle
+        env:
+          GOOGLE_TV_CLIENT_ID: ${{ secrets.GOOGLE_TV_CLIENT_ID }}
+          GOOGLE_TV_CLIENT_SECRET: ${{ secrets.GOOGLE_TV_CLIENT_SECRET }}
         run: ./gradlew :app:assembleRelease :app:bundleRelease --console=plain
 
       - name: Verify signature and collect files

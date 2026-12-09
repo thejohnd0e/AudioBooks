@@ -19,7 +19,7 @@
 | `CloudSync` | фасад: `install`, когда синхронизировать, подключение и статус, реестр облаков `SERVICES` |
 | `CloudService` | облако как фабрика: id, название, доступно ли, вход (`signIn`), файл аккаунта (`open` → `Cloud`) |
 | `Cloud`, `CloudAccount` | транспорт файла синхронизации; аккаунт (имя для статуса, токен) |
-| `GoogleDrive`, `YandexDisk` | облака: транспорт и вложенный `Service` с входом |
+| `GoogleDrive`, `GoogleDriveAuth` | Google Диск: транспорт и вложенный `Service` с входом (Play Services на телефоне/планшете, Device Flow на ТВ) |
 | `SyncRun` | одна синхронизация: облако, база, слияние, применение, загрузка |
 | `DeviceState` | книги, история, люди и позиции устройства: чтение и применение |
 | `SyncedSettings` | синхронизируемые настройки: белый список, типы, проверка |
@@ -35,21 +35,22 @@ CloudService` (id, название, `available`, `signIn`, `open`), строк�
 
 ## Google Диск — разовая настройка владельцем
 
-В коде идентификаторов нет: Google узнаёт приложение по имени пакета и SHA-1 ключа подписи.
+На телефонах и планшетах идентификаторов Android-клиента в коде нет: Google узнаёт приложение по имени пакета и SHA-1 ключа подписи. Для Android TV и устройств без Play Services используется отдельный клиент `TVs and Limited Input devices` (вход по коду через `google.com/device`).
 
-1. [Google Cloud Console](https://console.cloud.google.com/) → создать **один** проект. Он владеет скрытой папкой
-   приложения в Диске пользователей; новый проект её не увидит, менять его потом нельзя.
+1. [Google Cloud Console](https://console.cloud.google.com/) → создать **один** проект. Он владеет данными приложения в Диске пользователей; менять проект потом нельзя.
 2. APIs & Services → Library → **Google Drive API** → Enable.
 3. Google Auth Platform → **Branding**: название приложения, e-mail поддержки и разработчика.
 4. **Audience**: External. Для проверки до релиза — Testing и тестовые пользователи (до 100). Перед релизом —
-   **Publish app → In production**. Для `drive.appdata` проверка Google не требуется: область «не чувствительная».
-5. **Data Access** → Add scopes → `https://www.googleapis.com/auth/drive.appdata` (облачная синхронизация) и `https://www.googleapis.com/auth/drive.file` (опция автообновляемого списка прослушанных книг в папке `AudioBooks/`). Оба scope «не чувствительные», проверка Google не требуется.
+   **Publish app → In production**. Для `drive.file` и `drive.appdata` проверка Google не требуется: области «не чувствительные».
+5. **Data Access** → Add scopes → `https://www.googleapis.com/auth/drive.file` (облачная синхронизация и автообновляемый список прослушанных книг в папке `AudioBooks/`) и `https://www.googleapis.com/auth/drive.appdata` (автоперенос прежней скрытой синхронизации при обновлении). Оба scope «не чувствительные», проверка Google не требуется.
 6. **Clients → Create client → Android**, пакет `link.intertop.audiobooks`; по клиенту на каждый SHA-1:
    - ключ релиза: `keytool -list -v -keystore <файл из keystore.properties> -alias <alias>`;
    - если приложение в Google Play с Play App Signing — SHA-1 ключа подписи из Play Console (App integrity);
    - debug: `keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android`.
+7. **Clients → Create client → TVs and Limited Input devices** (в том же проекте Cloud):
+   - передать `GOOGLE_TV_CLIENT_ID` и `GOOGLE_TV_CLIENT_SECRET` через переменные окружения / секреты CI (`GOOGLE_TV_CLIENT_ID`, `GOOGLE_TV_CLIENT_SECRET`) или локально через `keystore.properties` / `local.properties` (`googleTvClientId`, `googleTvClientSecret`). В репозиторий секреты не записывать.
 
-Пункт «Google Диск» показывается только при наличии Google Play services.
+На устройствах с Google Play services телефоны/планшеты используют экран согласия Play Services (и при первой синхронизации автоматически переносят существующий файл из скрытой `appDataFolder` в `AudioBooks/`). Телевизоры (Android TV / Leanback) и устройства без Play services показывают окно входа по коду (`google.com/device`), если настроен ТВ-клиент.
 
 Ошибки: «ApiException 10» при подключении — пакет/SHA-1 не зарегистрированы или клиент в другом проекте;
 `Google Drive HTTP 403 … has not been used / is disabled` — не включён Drive API; «Доступ заблокирован» на экране
@@ -100,7 +101,7 @@ WebDAV не подходит: с 22.06.2026 он доступен только �
 
 ## Устройство
 
-- Файл `audiobooks-sync.json.gz` (Google: скрытая `appDataFolder`; Яндекс: `app:/`) — JSON в gzip: `v` (версия
+- Файл `audiobooks-sync.json.gz` (видимая папка `AudioBooks/` на Google Диске; прежняя скрытая `appDataFolder` автоматически переносится при первом обновлении) — JSON в gzip: `v` (версия
   формата), `seq` (векторные часы записей по устройствам), `books` (метаданные книг, без аннотации), `fav`, `hist`
   (url → время открытия), `people`, `pos` (url → глава, мс, время, название главы), `prefs` (настройки текстом).
   Неизвестные поля новой версии формата сохраняются при перезаписи; файл с большей версией приложение не перезаписывает.

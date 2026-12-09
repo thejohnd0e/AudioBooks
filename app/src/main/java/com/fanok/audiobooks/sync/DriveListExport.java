@@ -19,28 +19,18 @@ import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.model.ListenedExport;
-import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
-import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
-import com.google.android.gms.common.api.Scope;
-import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.io.InterruptedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -56,12 +46,13 @@ import okhttp3.Response;
  */
 final class DriveListExport {
 
-    static final String SCOPE = "https://www.googleapis.com/auth/drive.file";
+    static final String SCOPE = GoogleDriveAuth.SCOPE_FILE;
     static final String FOLDER_NAME = "AudioBooks";
 
     static final String PREF_ENABLED = CloudSync.PREF_PREFIX + "drive_export_enabled";
     static final String PREF_FORMAT = CloudSync.PREF_PREFIX + "drive_export_format";
     private static final String PREF_ACCOUNT = CloudSync.PREF_PREFIX + "drive_export_account";
+    private static final String PREF_TOKEN = CloudSync.PREF_PREFIX + "drive_export_token";
     private static final String PREF_FOLDER_ID = CloudSync.PREF_PREFIX + "drive_export_folder_id";
     private static final String PREF_FILE_ID = CloudSync.PREF_PREFIX + "drive_export_file_id";
     private static final String PREF_FILE_FORMAT = CloudSync.PREF_PREFIX + "drive_export_file_format";
@@ -105,6 +96,7 @@ final class DriveListExport {
     static void disable(@NonNull Context context) {
         prefs(context).edit()
                 .putBoolean(PREF_ENABLED, false)
+                .remove(PREF_TOKEN)
                 .remove(PREF_ERROR)
                 .putBoolean(PREF_DIRTY, false)
                 .apply();
@@ -138,7 +130,7 @@ final class DriveListExport {
     @NonNull
     static Runnable signIn(@NonNull Fragment host) {
         Context app = host.requireContext().getApplicationContext();
-        Consumer<Callable<String>> finish = finisher(app);
+        Consumer<Callable<CloudAccount>> finish = finisher(app);
         ActivityResultLauncher<IntentSenderRequest> consent = host.registerForActivityResult(
                 new ActivityResultContracts.StartIntentSenderForResult(), result -> {
                     Intent data = result.getData();
@@ -147,8 +139,18 @@ final class DriveListExport {
                     }
                 });
         return () -> {
+            Context context = host.requireContext();
+            if (GoogleDriveAuth.shouldUseDeviceFlow(context)) {
+                String syncToken = syncGoogleToken(app);
+                if (syncToken != null) {
+                    finish.accept(() -> new CloudAccount(preferredEmail(app), syncToken));
+                } else {
+                    GoogleDriveAuth.startDeviceFlowSignIn(host, CloudSync.http(), finish);
+                }
+                return;
+            }
             String hint = preferredEmail(app);
-            authorize(host.requireContext(), hint)
+            GoogleDriveAuth.authorizePlayServices(context, hint, SCOPE)
                     .addOnSuccessListener(result -> {
                         if (!result.hasResolution() || result.getPendingIntent() == null) {
                             finish.accept(() -> resolveAccount(app, result, hint));
@@ -163,19 +165,24 @@ final class DriveListExport {
     }
 
     @NonNull
-    private static Consumer<Callable<String>> finisher(@NonNull Context app) {
+    private static Consumer<Callable<CloudAccount>> finisher(@NonNull Context app) {
         return last -> CloudSync.execute(() -> {
             try {
-                String account = last.call();
+                CloudAccount account = last.call();
                 if (account == null) {
                     return; // consent dismissed
                 }
-                prefs(app).edit()
+                SharedPreferences.Editor edit = prefs(app).edit()
                         .putBoolean(PREF_ENABLED, true)
-                        .putString(PREF_ACCOUNT, account)
+                        .putString(PREF_ACCOUNT, account.name != null ? account.name : "")
                         .putString(PREF_ERROR, "")
-                        .putBoolean(PREF_DIRTY, true)
-                        .apply();
+                        .putBoolean(PREF_DIRTY, true);
+                if (nonEmpty(account.token) != null) {
+                    edit.putString(PREF_TOKEN, account.token);
+                } else {
+                    edit.remove(PREF_TOKEN);
+                }
+                edit.apply();
                 uploadIfEnabled(app);
             } catch (Exception e) {
                 Log.w(TAG, "Drive export sign-in failed", e);
@@ -227,7 +234,11 @@ final class DriveListExport {
                     .getBytes(StandardCharsets.UTF_8);
 
             String email = nonEmpty(p.getString(PREF_ACCOUNT, null));
-            TokenSession session = new TokenSession(app, email, CloudSync.http());
+            String refreshToken = nonEmpty(p.getString(PREF_TOKEN, null));
+            if (refreshToken == null) {
+                refreshToken = syncGoogleToken(app);
+            }
+            GoogleDriveAuth.Session session = new GoogleDriveAuth.Session(app, email, refreshToken, CloudSync.http());
             String folderId = ensureFolder(app, session);
             try {
                 upsertFile(app, session, folderId, fmt, data);
@@ -258,7 +269,7 @@ final class DriveListExport {
     }
 
     @NonNull
-    private static String ensureFolder(@NonNull Context app, @NonNull TokenSession session) throws IOException {
+    private static String ensureFolder(@NonNull Context app, @NonNull GoogleDriveAuth.Session session) throws IOException {
         SharedPreferences p = prefs(app);
         String cached = p.getString(PREF_FOLDER_ID, null);
         if (cached != null && !cached.isEmpty()) {
@@ -294,7 +305,7 @@ final class DriveListExport {
 
     private static void upsertFile(
             @NonNull Context app,
-            @NonNull TokenSession session,
+            @NonNull GoogleDriveAuth.Session session,
             @NonNull String folderId,
             @NonNull ListenedExport.Format fmt,
             @NonNull byte[] data) throws IOException, FolderNotFoundException {
@@ -342,7 +353,7 @@ final class DriveListExport {
 
     @Nullable
     private static String findFileInFolder(
-            @NonNull TokenSession session,
+            @NonNull GoogleDriveAuth.Session session,
             @NonNull String folderId,
             @NonNull String fileName) throws IOException, FolderNotFoundException {
         HttpUrl url = HttpUrl.get(API + "files").newBuilder()
@@ -365,17 +376,8 @@ final class DriveListExport {
         }
     }
 
-    private static Task<AuthorizationResult> authorize(@NonNull Context context, @Nullable String email) {
-        AuthorizationRequest.Builder request = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)));
-        if (email != null && !email.isEmpty()) {
-            request.setAccount(new Account(email, "com.google"));
-        }
-        return Identity.getAuthorizationClient(context).authorize(request.build());
-    }
-
     @Nullable
-    private static String grantedAccount(@NonNull Context app, @NonNull Intent data) throws IOException {
+    private static CloudAccount grantedAccount(@NonNull Context app, @NonNull Intent data) throws IOException {
         try {
             AuthorizationResult result = Identity.getAuthorizationClient(app).getAuthorizationResultFromIntent(data);
             return resolveAccount(app, result, preferredEmail(app));
@@ -388,7 +390,7 @@ final class DriveListExport {
     }
 
     @NonNull
-    private static String resolveAccount(
+    private static CloudAccount resolveAccount(
             @NonNull Context app,
             @NonNull AuthorizationResult result,
             @Nullable String hint) throws IOException {
@@ -396,11 +398,22 @@ final class DriveListExport {
         if (token == null) {
             throw new IOException("No access granted");
         }
+        String accountName;
         try {
-            return GoogleDrive.email(CloudSync.http(), token);
+            accountName = GoogleDrive.email(CloudSync.http(), token);
         } catch (IOException | RuntimeException ignored) {
-            return hint != null ? hint : "";
+            accountName = hint != null ? hint : "";
         }
+        return new CloudAccount(accountName, null);
+    }
+
+    @Nullable
+    private static String syncGoogleToken(@NonNull Context app) {
+        CloudService connected = CloudSync.connected(app);
+        if (connected != null && "google".equals(connected.id())) {
+            return nonEmpty(prefs(app).getString(CloudSync.PREF_PREFIX + "token", null));
+        }
+        return null;
     }
 
     @Nullable
@@ -461,70 +474,5 @@ final class DriveListExport {
     }
 
     private static final class FolderNotFoundException extends Exception {
-    }
-
-    private static final class TokenSession {
-        private final Context app;
-        @Nullable
-        private final String email;
-        private final OkHttpClient http;
-        @Nullable
-        private String token;
-
-        TokenSession(Context app, @Nullable String email, OkHttpClient http) {
-            this.app = app;
-            this.email = email;
-            this.http = http;
-        }
-
-        Response call(Request.Builder request) throws IOException {
-            String used = token();
-            Response response = Cloud.send(http, request.header("Authorization", "Bearer " + used).build());
-            if (response.code() != 401) {
-                return response;
-            }
-            response.close();
-            token = null;
-            try {
-                Tasks.await(Identity.getAuthorizationClient(app)
-                        .clearToken(ClearTokenRequest.builder().setToken(used).build()), 10, TimeUnit.SECONDS);
-            } catch (ExecutionException | TimeoutException ignored) {
-                // retry gets 401 again and turns into AuthException
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new InterruptedIOException("Interrupted");
-            }
-            return Cloud.send(http, request.header("Authorization", "Bearer " + token()).build());
-        }
-
-        private String token() throws IOException {
-            if (token != null) {
-                return token;
-            }
-            AuthorizationResult result;
-            try {
-                result = Tasks.await(authorize(app, email), 30, TimeUnit.SECONDS);
-            } catch (ExecutionException e) {
-                Throwable cause = e.getCause();
-                if (cause instanceof ApiException) {
-                    int status = ((ApiException) cause).getStatusCode();
-                    if (status == CommonStatusCodes.SIGN_IN_REQUIRED
-                            || status == CommonStatusCodes.INVALID_ACCOUNT) {
-                        throw new Cloud.AuthException("Google account is not available: connect again");
-                    }
-                }
-                throw new IOException("Google authorization failed: "
-                        + (cause != null ? cause.getMessage() : e.getMessage()), cause);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new InterruptedIOException("Interrupted");
-            } catch (TimeoutException e) {
-                throw new IOException("Google authorization timed out", e);
-            }
-            if (result.hasResolution() || result.getAccessToken() == null) {
-                throw new Cloud.AuthException("Google Drive access is withdrawn: connect again");
-            }
-            return token = result.getAccessToken();
-        }
     }
 }

@@ -22,6 +22,33 @@ if (!keystorePropertiesFile.exists() && signingConfigured) {
     keystoreProperties.setProperty('keyPassword', envPassword)
 }
 
+def localPropertiesFile = rootProject.file('local.properties')
+def localProperties = new Properties()
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
+def resolveBuildProperty = { String envName, String propName ->
+    def value = System.getenv(envName)
+    if (!value) {
+        value = project.findProperty(propName)
+    }
+    if (!value) {
+        value = keystoreProperties.getProperty(propName)
+    }
+    if (!value) {
+        value = localProperties.getProperty(propName)
+    }
+    return value ? value.toString().trim() : ""
+}
+def googleTvClientId = resolveBuildProperty('GOOGLE_TV_CLIENT_ID', 'googleTvClientId') ?:
+        (project.findProperty('GOOGLE_TV_CLIENT_ID') ?: '').toString().trim()
+def googleTvClientSecret = resolveBuildProperty('GOOGLE_TV_CLIENT_SECRET', 'googleTvClientSecret') ?:
+        (project.findProperty('GOOGLE_TV_CLIENT_SECRET') ?: '').toString().trim()
+def escapeBuildConfig = { String value ->
+    return value.replace('\\', '\\\\').replace('"', '\\"')
+}
+
 android {
     namespace "com.fanok.audiobooks"
 
@@ -64,8 +91,8 @@ android {
         resValue "string", "suggestion_authority", applicationId + ".MySuggestionProvider"
         minSdkVersion 24 // 24+: network_security_config trust anchors (ISRG Root X1) work without bundling Conscrypt
         targetSdkVersion 34
-        versionCode 161
-        versionName "8.6.27"
+        versionCode 162
+        versionName "8.6.28"
         // the app speaks Russian only: the libraries' other translations would be dead weight in every APK
         resourceConfigurations += ['ru']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -77,6 +104,9 @@ android {
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
         }
+
+        buildConfigField "String", "GOOGLE_TV_CLIENT_ID", "\"${escapeBuildConfig(googleTvClientId)}\""
+        buildConfigField "String", "GOOGLE_TV_CLIENT_SECRET", "\"${escapeBuildConfig(googleTvClientSecret)}\""
     }
     buildTypes {
         debug {
@@ -102,6 +132,9 @@ tasks.configureEach { task ->
         task.doFirst {
             assert signingConfigured: "Release signing is not configured: create ${keystorePropertiesFile} " +
                     "with storeFile, storePassword, keyAlias and keyPassword (see keystore.properties.example)"
+            if (!googleTvClientId || !googleTvClientSecret) {
+                println "WARNING: GOOGLE_TV_CLIENT_ID / GOOGLE_TV_CLIENT_SECRET not configured; Android TV Google Drive Device Flow will be unavailable"
+            }
         }
     }
 }
@@ -168,7 +201,7 @@ dependencies {
 
     implementation 'com.alimuzaffar.lib:pinentryedittext:2.0.6'
     implementation 'com.google.android.play:review:2.0.2'
-    // cloud sync with Google Drive: AuthorizationClient (drive.appdata), the Drive REST calls go through OkHttp
+    // cloud sync with Google Drive: AuthorizationClient and Device Flow (drive.file), Drive REST calls go through OkHttp
     implementation 'com.google.android.gms:play-services-auth:22.0.0'
 
     implementation 'com.github.lzyzsd:circleprogress:1.2.1'

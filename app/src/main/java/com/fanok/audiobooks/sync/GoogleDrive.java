@@ -1,36 +1,25 @@
 package com.fanok.audiobooks.sync;
 
-import android.accounts.Account;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.IntentSenderRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.Fragment;
 import com.fanok.audiobooks.R;
-import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
-import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.Identity;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
-import com.google.android.gms.common.api.Scope;
-import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.io.InterruptedIOException;
-import java.util.Collections;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -41,36 +30,70 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 /**
- * {@link Cloud} in the app's hidden Google Drive folder (appDataFolder), over the REST API with an access token from
- * Play services. No client id in code: Google matches the Android OAuth client by package name and signing key.
+ * {@link Cloud} in the visible {@code AudioBooks/} folder on Google Drive using {@code drive.file}
+ * (access limited to the folder and files created by this app). Supports Play Services on phones/tablets
+ * (including one-time migration from legacy {@code appDataFolder}) and OAuth Device Flow on Android TV.
  */
 final class GoogleDrive implements Cloud {
 
-    static final String SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+    static final String SCOPE = GoogleDriveAuth.SCOPE_FILE;
+    static final String FOLDER_NAME = DriveListExport.FOLDER_NAME;
 
-    private static final String API = "https://www.googleapis.com/drive/v3/";
-    private static final String UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
+    private static final String DEFAULT_API = "https://www.googleapis.com/drive/v3/";
+    private static final String DEFAULT_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
     private static final MediaType GZIP = MediaType.get("application/gzip");
     private static final MediaType JSON = MediaType.get("application/json; charset=UTF-8");
+    private static final String TAG = "GoogleDrive";
 
+    @Nullable
     private final Context app;
-    /** The account's email; null leaves the account to Play services (an empty name it would not take). */
-    @Nullable
-    private final String email;
     private final OkHttpClient http;
+    private final GoogleDriveAuth.Session session;
+    private final String apiBase;
+    private final String uploadUrl;
     @Nullable
-    private String token;
+    private final LegacyReader legacyReader;
+
+    @Nullable
+    private String folderId;
     /** The sync file, kept after a write: a list right after a create may not show the new file yet. */
     @Nullable
     private String id;
+    @Nullable
+    private String lastVersion;
 
-    GoogleDrive(Context context, @Nullable String email, OkHttpClient http) {
-        this.app = context.getApplicationContext();
-        this.email = email;
-        this.http = http;
+    @FunctionalInterface
+    interface LegacyReader {
+        @Nullable
+        byte[] readLegacy() throws IOException;
     }
 
-    /** Google Drive for the sync: offered with Google Play services; the user signs in on Google's consent screen. */
+    GoogleDrive(@NonNull Context context, @Nullable String email, @Nullable String refreshToken,
+            @NonNull OkHttpClient http) {
+        this.app = context.getApplicationContext();
+        this.http = http;
+        this.session = new GoogleDriveAuth.Session(this.app, email, refreshToken, http);
+        this.apiBase = DEFAULT_API;
+        this.uploadUrl = DEFAULT_UPLOAD;
+        this.legacyReader = session.isDeviceFlow() ? null : this::readLegacyAppData;
+    }
+
+    @VisibleForTesting
+    GoogleDrive(
+            @NonNull OkHttpClient http,
+            @NonNull GoogleDriveAuth.Session session,
+            @NonNull String apiBase,
+            @NonNull String uploadUrl,
+            @Nullable LegacyReader legacyReader) {
+        this.app = null;
+        this.http = http;
+        this.session = session;
+        this.apiBase = apiBase;
+        this.uploadUrl = uploadUrl;
+        this.legacyReader = legacyReader;
+    }
+
+    /** Google Drive for sync: native Play Services on phones/tablets, Device Flow on TV or without Play Services. */
     static final class Service implements CloudService {
 
         @NonNull
@@ -86,8 +109,7 @@ final class GoogleDrive implements Cloud {
 
         @Override
         public boolean available(@NonNull Context context) {
-            return GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
-                    == ConnectionResult.SUCCESS;
+            return GoogleDriveAuth.isAvailable(context);
         }
 
         @NonNull
@@ -102,8 +124,13 @@ final class GoogleDrive implements Cloud {
                         }
                     });
             return () -> {
-                Context app = host.requireContext().getApplicationContext();
-                authorize(host.requireContext(), null)
+                Context context = host.requireContext();
+                if (GoogleDriveAuth.shouldUseDeviceFlow(context)) {
+                    GoogleDriveAuth.startDeviceFlowSignIn(host, CloudSync.http(), finish);
+                    return;
+                }
+                Context app = context.getApplicationContext();
+                GoogleDriveAuth.authorizePlayServices(context, null, SCOPE)
                         .addOnSuccessListener(result -> {
                             if (!result.hasResolution() || result.getPendingIntent() == null) {
                                 finish.accept(() -> account(result)); // granted before
@@ -145,7 +172,7 @@ final class GoogleDrive implements Cloud {
         @NonNull
         @Override
         public Cloud open(@NonNull Context app, @NonNull CloudAccount account, @NonNull OkHttpClient http) {
-            return new GoogleDrive(app, account.name, http);
+            return new GoogleDrive(app, account.name, account.token, http);
         }
 
         /** The account of a grant: the grant does not name it, the Drive does. */
@@ -158,19 +185,9 @@ final class GoogleDrive implements Cloud {
         }
     }
 
-    /** Drive access for {@code email}, or for an account the user picks when it is null. */
-    static Task<AuthorizationResult> authorize(Context context, @Nullable String email) {
-        AuthorizationRequest.Builder request = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(new Scope(SCOPE)));
-        if (email != null && !email.isEmpty()) {
-            request.setAccount(new Account(email, "com.google"));
-        }
-        return Identity.getAuthorizationClient(context).authorize(request.build());
-    }
-
     /** The account the token belongs to: the authorization result does not name it. */
-    static String email(OkHttpClient http, String token) throws IOException {
-        Request request = new Request.Builder().url(API + "about?fields=user(emailAddress)")
+    static String email(@NonNull OkHttpClient http, @NonNull String token) throws IOException {
+        Request request = new Request.Builder().url(DEFAULT_API + "about?fields=user(emailAddress)")
                 .header("Authorization", "Bearer " + token).build();
         try (Response response = check(Cloud.send(http, request))) {
             return json(response).getAsJsonObject("user").get("emailAddress").getAsString();
@@ -181,18 +198,51 @@ final class GoogleDrive implements Cloud {
     @Override
     public Remote read() throws IOException {
         String tag = list();
-        if (tag == null) {
-            return null;
+        if (tag != null) {
+            try (Response response = session.call(new Request.Builder().url(apiBase + "files/" + id + "?alt=media"))) {
+                return response.code() == 404 ? null : new Remote(Cloud.bytes(check(response)), tag);
+            }
         }
-        try (Response response = call(new Request.Builder().url(API + "files/" + id + "?alt=media"))) {
-            return response.code() == 404 ? null : new Remote(Cloud.bytes(check(response)), tag);
+        if (legacyReader != null) {
+            byte[] legacy = readLegacySafe();
+            if (legacy != null) {
+                write(legacy);
+                if (id != null && lastVersion != null) {
+                    return new Remote(legacy, id + "/" + lastVersion);
+                }
+                String createdTag = tag();
+                if (createdTag != null) {
+                    return new Remote(legacy, createdTag);
+                }
+            }
         }
+        return null;
     }
 
     @Nullable
     @Override
     public String tag() throws IOException {
-        return list();
+        String tag = list();
+        if (tag != null) {
+            return tag;
+        }
+        if (id != null) {
+            Request.Builder meta = new Request.Builder().url(apiBase + "files/" + id + "?fields=id,version,trashed");
+            try (Response response = session.call(meta)) {
+                if (response.code() == 200) {
+                    JsonObject file = json(response);
+                    boolean trashed = file.has("trashed") && !file.get("trashed").isJsonNull()
+                            && file.get("trashed").getAsBoolean();
+                    if (!trashed && file.has("version") && !file.get("version").isJsonNull()) {
+                        lastVersion = file.get("version").getAsString();
+                        return id + "/" + lastVersion;
+                    }
+                }
+            }
+            id = null;
+            lastVersion = null;
+        }
+        return null;
     }
 
     @Override
@@ -201,96 +251,172 @@ final class GoogleDrive implements Cloud {
             list();
         }
         if (id != null) {
-            Request.Builder update = new Request.Builder().url(UPLOAD + "/" + id + "?uploadType=media&fields=id")
+            Request.Builder update = new Request.Builder()
+                    .url(uploadUrl + "/" + id + "?uploadType=media&fields=id,version")
                     .patch(RequestBody.create(data, GZIP));
-            try (Response response = call(update)) {
+            try (Response response = session.call(update)) {
                 if (response.code() != 404) {
                     check(response);
+                    JsonObject file = json(response);
+                    if (file.has("version") && !file.get("version").isJsonNull()) {
+                        lastVersion = file.get("version").getAsString();
+                    }
                     return;
                 }
             }
-            id = null; // deleted meanwhile (the user can delete the hidden data in Drive's settings)
+            id = null;
+            lastVersion = null;
         }
-        MultipartBody body = new MultipartBody.Builder().setType(MediaType.get("multipart/related"))
-                .addPart(RequestBody.create("{\"name\":\"" + FILE + "\",\"parents\":[\"appDataFolder\"]}", JSON))
-                .addPart(RequestBody.create(data, GZIP)).build();
-        try (Response response = check(call(new Request.Builder().url(UPLOAD + "?uploadType=multipart&fields=id")
-                .post(body)))) {
-            id = json(response).get("id").getAsString();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String parent = ensureFolder();
+            JsonObject meta = new JsonObject();
+            meta.addProperty("name", FILE);
+            JsonArray parents = new JsonArray();
+            parents.add(parent);
+            meta.add("parents", parents);
+            MultipartBody body = new MultipartBody.Builder().setType(MediaType.get("multipart/related"))
+                    .addPart(RequestBody.create(meta.toString(), JSON))
+                    .addPart(RequestBody.create(data, GZIP)).build();
+            Request.Builder create = new Request.Builder()
+                    .url(uploadUrl + "?uploadType=multipart&fields=id,version")
+                    .post(body);
+            try (Response response = session.call(create)) {
+                if (response.code() == 404 && attempt == 0) {
+                    folderId = null; // folder was deleted meanwhile
+                    continue;
+                }
+                check(response);
+                JsonObject file = json(response);
+                id = file.get("id").getAsString();
+                lastVersion = file.has("version") && !file.get("version").isJsonNull()
+                        ? file.get("version").getAsString() : "1";
+                return;
+            }
+        }
+    }
+
+    @Nullable
+    private String findFolder() throws IOException {
+        if (folderId != null) {
+            return folderId;
+        }
+        HttpUrl url = HttpUrl.get(apiBase + "files").newBuilder()
+                .addQueryParameter("q", "name = '" + escapeQuery(FOLDER_NAME)
+                        + "' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false")
+                .addQueryParameter("orderBy", "createdTime")
+                .addQueryParameter("pageSize", "1")
+                .addQueryParameter("fields", "files(id)").build();
+        try (Response response = check(session.call(new Request.Builder().url(url)))) {
+            JsonArray files = json(response).getAsJsonArray("files");
+            if (files != null && files.size() > 0) {
+                folderId = files.get(0).getAsJsonObject().get("id").getAsString();
+                return folderId;
+            }
+            return null;
+        }
+    }
+
+    @NonNull
+    private String ensureFolder() throws IOException {
+        String existing = findFolder();
+        if (existing != null) {
+            return existing;
+        }
+        JsonObject meta = new JsonObject();
+        meta.addProperty("name", FOLDER_NAME);
+        meta.addProperty("mimeType", "application/vnd.google-apps.folder");
+        Request.Builder create = new Request.Builder()
+                .url(apiBase + "files?fields=id")
+                .post(RequestBody.create(meta.toString(), JSON));
+        try (Response response = check(session.call(create))) {
+            folderId = json(response).get("id").getAsString();
+            return folderId;
         }
     }
 
     /**
-     * The tag of the sync file, or null when there is none. Always the oldest file: two devices creating it at once
-     * converge on the same one, and the others are left alone.
+     * The tag of the sync file inside {@code AudioBooks/}, or null when there is none.
+     * Always the oldest file: two devices creating it at once converge on the same one.
      */
     @Nullable
     private String list() throws IOException {
-        HttpUrl url = HttpUrl.get(API + "files").newBuilder()
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String parent = findFolder();
+            if (parent == null) {
+                id = null;
+                lastVersion = null;
+                return null;
+            }
+            HttpUrl url = HttpUrl.get(apiBase + "files").newBuilder()
+                    .addQueryParameter("q", "name = '" + escapeQuery(FILE) + "' and '"
+                            + escapeQuery(parent) + "' in parents and trashed = false")
+                    .addQueryParameter("orderBy", "createdTime")
+                    .addQueryParameter("pageSize", "10")
+                    .addQueryParameter("fields", "files(id,version)").build();
+            try (Response response = session.call(new Request.Builder().url(url))) {
+                if (response.code() == 404 && attempt == 0) {
+                    folderId = null;
+                    continue;
+                }
+                check(response);
+                JsonArray files = json(response).getAsJsonArray("files");
+                if (files == null || files.size() == 0) {
+                    return null;
+                }
+                JsonObject file = files.get(0).getAsJsonObject();
+                id = file.get("id").getAsString();
+                lastVersion = file.get("version").getAsString();
+                return id + "/" + lastVersion;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private byte[] readLegacySafe() {
+        try {
+            return legacyReader != null ? legacyReader.readLegacy() : null;
+        } catch (Exception e) {
+            Log.w(TAG, "Legacy appDataFolder migration skipped", e);
+            return null;
+        }
+    }
+
+    @Nullable
+    private byte[] readLegacyAppData() throws IOException {
+        if (app == null) {
+            return null;
+        }
+        String legacyToken = GoogleDriveAuth.silentLegacyAppDataToken(app, session.email());
+        if (legacyToken == null) {
+            return null;
+        }
+        HttpUrl url = HttpUrl.get(apiBase + "files").newBuilder()
                 .addQueryParameter("spaces", "appDataFolder")
-                .addQueryParameter("q", "name = '" + FILE + "'")
+                .addQueryParameter("q", "name = '" + escapeQuery(FILE) + "' and trashed = false")
                 .addQueryParameter("orderBy", "createdTime")
                 .addQueryParameter("pageSize", "10")
-                .addQueryParameter("fields", "files(id,version)").build();
-        try (Response response = check(call(new Request.Builder().url(url)))) {
+                .addQueryParameter("fields", "files(id)").build();
+        Request listRequest = new Request.Builder().url(url)
+                .header("Authorization", "Bearer " + legacyToken).build();
+        String legacyId;
+        try (Response response = check(Cloud.send(http, listRequest))) {
             JsonArray files = json(response).getAsJsonArray("files");
             if (files == null || files.size() == 0) {
                 return null;
             }
-            JsonObject file = files.get(0).getAsJsonObject();
-            id = file.get("id").getAsString();
-            return id + "/" + file.get("version").getAsString();
+            legacyId = files.get(0).getAsJsonObject().get("id").getAsString();
+        }
+        Request getRequest = new Request.Builder().url(apiBase + "files/" + legacyId + "?alt=media")
+                .header("Authorization", "Bearer " + legacyToken).build();
+        try (Response response = Cloud.send(http, getRequest)) {
+            return response.code() == 404 ? null : Cloud.bytes(check(response));
         }
     }
 
-    /** {@code request} with the access token; a rejected token is cleared and the call made once more. */
-    private Response call(Request.Builder request) throws IOException {
-        String used = token();
-        Response response = Cloud.send(http, request.header("Authorization", "Bearer " + used).build());
-        if (response.code() != 401) {
-            return response;
-        }
-        response.close();
-        token = null;
-        try {
-            Tasks.await(Identity.getAuthorizationClient(app)
-                    .clearToken(ClearTokenRequest.builder().setToken(used).build()), 10, TimeUnit.SECONDS);
-        } catch (ExecutionException | TimeoutException ignored) {
-            // authorize() may then return the same token: the retry gets 401 again and asks to reconnect
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new InterruptedIOException("Interrupted");
-        }
-        return Cloud.send(http, request.header("Authorization", "Bearer " + token()).build());
-    }
-
-    /** Silent authorization on the worker thread: consent or a removed account needs the user in Settings. */
-    private String token() throws IOException {
-        if (token != null) {
-            return token;
-        }
-        AuthorizationResult result;
-        try {
-            result = Tasks.await(authorize(app, email), 30, TimeUnit.SECONDS);
-        } catch (ExecutionException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof ApiException) {
-                int status = ((ApiException) cause).getStatusCode();
-                if (status == CommonStatusCodes.SIGN_IN_REQUIRED || status == CommonStatusCodes.INVALID_ACCOUNT) {
-                    throw new AuthException("Google account is not available: connect again");
-                }
-            }
-            throw new IOException("Google authorization failed: " + cause.getMessage(), cause);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new InterruptedIOException("Interrupted");
-        } catch (TimeoutException e) {
-            throw new IOException("Google authorization timed out", e);
-        }
-        if (result.hasResolution() || result.getAccessToken() == null) {
-            throw new AuthException("Google Drive access is withdrawn: connect again");
-        }
-        return token = result.getAccessToken();
+    @NonNull
+    private static String escapeQuery(@NonNull String value) {
+        return value.replace("\\", "\\\\").replace("'", "\\'");
     }
 
     /** The response if it succeeded; otherwise closes it and throws with the code and the server's message. */

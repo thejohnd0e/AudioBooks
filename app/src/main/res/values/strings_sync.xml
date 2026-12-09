@@ -27,4 +27,11 @@
     <string name="sync_drive_export_status">%1$s • обновлён %2$s</string>
     <string name="sync_drive_export_failed">Не удалось обновить файл на Диске: %1$s</string>
     <string name="sync_drive_export_reauth">доступ к Google Диску отозван: включите переключатель заново</string>
+    <string name="sync_google_tv_title">Вход в Google Диск</string>
+    <string name="sync_google_tv_connecting">Подключение к Google…</string>
+    <string name="sync_google_tv_step_url">Откройте на телефоне или компьютере:</string>
+    <string name="sync_google_tv_step_code">и введите код:</string>
+    <string name="sync_google_tv_waiting">Ожидание подтверждения…</string>
+    <string name="sync_google_tv_expired">время действия кода истекло, попробуйте ещё раз</string>
+    <string name="sync_google_tv_unconfigured">вход по коду для ТВ не настроен в этой сборке</string>
 </resources>
