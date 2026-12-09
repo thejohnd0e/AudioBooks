@@ -972,7 +972,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         backup.setListenDays(listenDays);
         ArrayList<FinishedBookPOJO> finished = new ArrayList<>();
         for (com.fanok.audiobooks.room.FinishedBookEntity book : stats.finishedBookDao().getAll()) {
-            finished.add(new FinishedBookPOJO(book.urlBook, book.finishedAt));
+            finished.add(new FinishedBookPOJO(book.urlBook, book.finishedAt, book.name, book.author,
+                    book.artist, book.series, book.time));
         }
         backup.setFinished(finished);
         backup.setListened(com.fanok.audiobooks.model.ListenedMarks.entries(context));
@@ -1170,6 +1171,11 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                                 new com.fanok.audiobooks.room.FinishedBookEntity();
                         row.urlBook = book.getUrlBook();
                         row.finishedAt = book.getFinishedAt();
+                        row.name = book.getName();
+                        row.author = book.getAuthor();
+                        row.artist = book.getArtist();
+                        row.series = book.getSeries();
+                        row.time = book.getTime();
                         database.finishedBookDao().insert(row);
                     }
                 }

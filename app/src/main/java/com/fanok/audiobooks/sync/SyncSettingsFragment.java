@@ -7,29 +7,37 @@ import android.view.View;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
+import androidx.preference.SwitchPreferenceCompat;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.adapter.ListFocus;
+import com.fanok.audiobooks.model.ListenedExport;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * «Облачная синхронизация»: the cloud to sync with, «Синхронизировать сейчас» and how the last sync went. Opened by
- * the app's settings from its preference's {@code android:fragment}; the clouds come from {@link CloudSync#SERVICES}.
+ * «Облачная синхронизация»: the cloud to sync with, «Синхронизировать сейчас», how the last sync went, and optional
+ * auto-export of finished books to {@code AudioBooks/} on Google Drive. Opened by the app's settings from its
+ * preference's {@code android:fragment}; the clouds come from {@link CloudSync#SERVICES}.
  */
 public class SyncSettingsFragment extends PreferenceFragmentCompat
         implements SharedPreferences.OnSharedPreferenceChangeListener {
 
     private static final String CLOUD = "cloud", NOW = "now";
+    private static final String DRIVE_EXPORT_CATEGORY = "drive_export_category";
+    private static final String DRIVE_EXPORT_ENABLED = "drive_export_enabled";
+    private static final String DRIVE_EXPORT_FORMAT = "drive_export_format";
 
     /** Each cloud's sign-in action, by its id. */
     private final Map<String, Runnable> signIns = new HashMap<>();
+    @Nullable
+    private Runnable driveExportSignIn;
 
     /** TV: the remote's row, kept across this screen's re-creations. */
     private final ListFocus listFocus = new ListFocus();
@@ -40,6 +48,7 @@ public class SyncSettingsFragment extends PreferenceFragmentCompat
         for (CloudService service : CloudSync.SERVICES) {
             signIns.put(service.id(), service.signIn(this, CloudSync.finisher(requireContext(), service)));
         }
+        driveExportSignIn = DriveListExport.signIn(this);
         super.onCreate(savedInstanceState);
     }
 
@@ -56,6 +65,39 @@ public class SyncSettingsFragment extends PreferenceFragmentCompat
             now.setOnPreferenceClickListener(preference -> {
                 CloudSync.now(requireContext());
                 Toast.makeText(requireContext(), R.string.sync_started, Toast.LENGTH_SHORT).show();
+                return true;
+            });
+        }
+
+        SwitchPreferenceCompat driveExport = findPreference(DRIVE_EXPORT_ENABLED);
+        ListPreference driveExportFormat = findPreference(DRIVE_EXPORT_FORMAT);
+        if (driveExport != null) {
+            driveExport.setOnPreferenceChangeListener((preference, value) -> {
+                boolean enable = Boolean.TRUE.equals(value);
+                if (enable) {
+                    if (driveExportSignIn != null) {
+                        driveExportSignIn.run();
+                    }
+                    return false; // flipped once consent/grant succeeds
+                } else {
+                    DriveListExport.disable(requireContext());
+                    return true;
+                }
+            });
+        }
+        if (driveExportFormat != null) {
+            driveExportFormat.setEntries(new CharSequence[]{
+                    getString(R.string.export_format_csv),
+                    getString(R.string.export_format_md),
+                    getString(R.string.export_format_txt)
+            });
+            driveExportFormat.setEntryValues(new CharSequence[]{
+                    ListenedExport.Format.CSV.key,
+                    ListenedExport.Format.MARKDOWN.key,
+                    ListenedExport.Format.TXT.key
+            });
+            driveExportFormat.setOnPreferenceChangeListener((preference, value) -> {
+                DriveListExport.setFormat(requireContext(), value.toString());
                 return true;
             });
         }
@@ -127,6 +169,24 @@ public class SyncSettingsFragment extends PreferenceFragmentCompat
         now.setEnabled(connected != null);
         now.setSummary(status != null ? status
                 : getString(ids.size() > 1 ? R.string.sync_summary : R.string.sync_unavailable));
+
+        PreferenceCategory driveCategory = findPreference(DRIVE_EXPORT_CATEGORY);
+        SwitchPreferenceCompat driveExport = findPreference(DRIVE_EXPORT_ENABLED);
+        ListPreference driveFormat = findPreference(DRIVE_EXPORT_FORMAT);
+        boolean googleAvailable = new GoogleDrive.Service().available(context);
+        boolean driveEnabled = DriveListExport.isEnabled(context);
+        if (driveCategory != null) {
+            driveCategory.setVisible(googleAvailable || driveEnabled);
+        }
+        if (driveExport != null) {
+            driveExport.setChecked(driveEnabled);
+            String exportStatus = DriveListExport.status(context);
+            driveExport.setSummary(exportStatus != null ? exportStatus : getString(R.string.sync_drive_export_desc));
+        }
+        if (driveFormat != null) {
+            driveFormat.setValue(DriveListExport.format(context).key);
+            driveFormat.setSummary(driveFormat.getEntry());
+        }
     }
 
     private void choose(String id) {

@@ -2,7 +2,9 @@ package com.fanok.audiobooks.model;
 
 import android.content.Context;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import com.fanok.audiobooks.room.AppDatabase;
+import com.fanok.audiobooks.room.BookBaseEntity;
 import com.fanok.audiobooks.room.FinishedBookEntity;
 import com.fanok.audiobooks.room.ListenDayEntity;
 import java.util.HashMap;
@@ -11,7 +13,14 @@ import java.util.Map;
 /** The statistics in the database: the listening time per day and the books listened to the end. */
 public final class ListenStore {
 
+    private static volatile Runnable finishedListener;
+
     private ListenStore() {
+    }
+
+    /** Called after a book is recorded as finished for the first time (on the caller's background thread). */
+    public static void setFinishedListener(@Nullable Runnable listener) {
+        finishedListener = listener;
     }
 
     /** Adds {@code ms} (by local day) to the days stored, in one transaction. */
@@ -32,10 +41,30 @@ public final class ListenStore {
 
     /** Notes the book as listened to its end; a book finished before keeps its first date. */
     public static void finished(@NonNull Context context, @NonNull String bookUrl, long now) {
+        AppDatabase db = AppDatabase.getDatabase(context);
         FinishedBookEntity row = new FinishedBookEntity();
         row.urlBook = bookUrl;
         row.finishedAt = now;
-        AppDatabase.getDatabase(context).finishedBookDao().insert(row);
+        BookBaseEntity meta = db.historyDao().getByUrl(bookUrl);
+        if (meta == null) {
+            meta = db.favoriteDao().getByUrl(bookUrl);
+        }
+        if (meta == null) {
+            meta = db.savedDao().getByUrl(bookUrl);
+        }
+        if (meta != null) {
+            row.name = meta.name;
+            row.author = meta.author;
+            row.artist = meta.artist;
+            row.series = meta.series;
+            row.time = meta.time;
+        }
+        if (db.finishedBookDao().insert(row) != -1L) {
+            Runnable listener = finishedListener;
+            if (listener != null) {
+                listener.run();
+            }
+        }
     }
 
     /** Every stored day: the local day → milliseconds. */

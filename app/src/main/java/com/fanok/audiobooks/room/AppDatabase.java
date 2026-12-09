@@ -23,7 +23,7 @@ import java.util.Set;
     PersonBookEntity.class,
     ListenDayEntity.class,
     FinishedBookEntity.class
-}, version = 23)
+}, version = 24)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract FavoriteDao favoriteDao();
     public abstract HistoryDao historyDao();
@@ -137,9 +137,37 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_23_24 = new Migration(23, 24) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // cache basic metadata on finished books so exports stay informative even if history is cleared later
+            database.execSQL("ALTER TABLE `finished_book` ADD COLUMN `name` TEXT");
+            database.execSQL("ALTER TABLE `finished_book` ADD COLUMN `author` TEXT");
+            database.execSQL("ALTER TABLE `finished_book` ADD COLUMN `artist` TEXT");
+            database.execSQL("ALTER TABLE `finished_book` ADD COLUMN `series` TEXT");
+            database.execSQL("ALTER TABLE `finished_book` ADD COLUMN `time` TEXT");
+            database.execSQL("UPDATE `finished_book` SET "
+                    + "`name` = COALESCE((SELECT `name` FROM `history` WHERE `history`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `name` FROM `favorite` WHERE `favorite`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `name` FROM `saved` WHERE `saved`.`url_book` = `finished_book`.`url_book` LIMIT 1)), "
+                    + "`author` = COALESCE((SELECT `author` FROM `history` WHERE `history`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `author` FROM `favorite` WHERE `favorite`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `author` FROM `saved` WHERE `saved`.`url_book` = `finished_book`.`url_book` LIMIT 1)), "
+                    + "`artist` = COALESCE((SELECT `artist` FROM `history` WHERE `history`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `artist` FROM `favorite` WHERE `favorite`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `artist` FROM `saved` WHERE `saved`.`url_book` = `finished_book`.`url_book` LIMIT 1)), "
+                    + "`series` = COALESCE((SELECT `series` FROM `history` WHERE `history`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `series` FROM `favorite` WHERE `favorite`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `series` FROM `saved` WHERE `saved`.`url_book` = `finished_book`.`url_book` LIMIT 1)), "
+                    + "`time` = COALESCE((SELECT `time` FROM `history` WHERE `history`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `time` FROM `favorite` WHERE `favorite`.`url_book` = `finished_book`.`url_book` LIMIT 1), "
+                    + "(SELECT `time` FROM `saved` WHERE `saved`.`url_book` = `finished_book`.`url_book` LIMIT 1))");
+        }
+    };
+
     /** Every upgrade path, chained; the builder and the migration tests use the same list. */
     static final Migration[] MIGRATIONS = {MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
-            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23};
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24};
 
     /**
      * Recreates {@code table} with {@code columns}. The new table is filled under a temporary name and gets

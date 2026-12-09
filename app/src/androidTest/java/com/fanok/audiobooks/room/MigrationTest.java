@@ -62,7 +62,7 @@ public class MigrationTest {
         AppDatabase room = openWithRoom();
         try {
             SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-            assertEquals(23, db.getVersion());
+            assertEquals(24, db.getVersion());
             assertEquals(2, count(db, "favorite"));
             assertEquals(1, count(db, "history"));
             assertEquals(1, count(db, "saved"));
@@ -223,6 +223,31 @@ public class MigrationTest {
         db.execSQL("INSERT INTO finished_book (url_book, finished_at) VALUES ('https://example.com/b1', 5)");
         db.execSQL("INSERT OR IGNORE INTO finished_book (url_book, finished_at) VALUES ('https://example.com/b1', 9)");
         assertEquals(1, count(db, "finished_book")); // a book finished twice is one row
+    }
+
+    @Test
+    public void migrate23To24AddsMetadataAndBackfills() throws Exception {
+        try (SupportSQLiteDatabase db = helper.createDatabase(DB, 23)) {
+            db.execSQL("INSERT INTO history (name, url_book, author, artist, series, time, coments, opened_at)"
+                    + " VALUES ('Книга 1', 'https://example.com/b1', 'Автор 1', 'Чтец 1', 'Цикл 1', '10:00', 0, 5)");
+            db.execSQL("INSERT INTO finished_book (url_book, finished_at) VALUES ('https://example.com/b1', 100)");
+            db.execSQL("INSERT INTO finished_book (url_book, finished_at) VALUES ('https://example.com/b2', 200)");
+        }
+
+        SupportSQLiteDatabase db = helper.runMigrationsAndValidate(DB, 24, true, AppDatabase.MIGRATION_23_24);
+        assertEquals(2, count(db, "finished_book"));
+        try (Cursor c = db.query("SELECT name, author, artist, series, time FROM finished_book WHERE url_book = 'https://example.com/b1'")) {
+            assertTrue(c.moveToFirst());
+            assertEquals("Книга 1", c.getString(0));
+            assertEquals("Автор 1", c.getString(1));
+            assertEquals("Чтец 1", c.getString(2));
+            assertEquals("Цикл 1", c.getString(3));
+            assertEquals("10:00", c.getString(4));
+        }
+        try (Cursor c = db.query("SELECT name FROM finished_book WHERE url_book = 'https://example.com/b2'")) {
+            assertTrue(c.moveToFirst());
+            assertNull(c.getString(0));
+        }
     }
 
     private SQLiteDatabase createVersion16() {

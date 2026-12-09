@@ -43,7 +43,7 @@ CloudService` (id, название, `available`, `signIn`, `open`), строк�
 3. Google Auth Platform → **Branding**: название приложения, e-mail поддержки и разработчика.
 4. **Audience**: External. Для проверки до релиза — Testing и тестовые пользователи (до 100). Перед релизом —
    **Publish app → In production**. Для `drive.appdata` проверка Google не требуется: область «не чувствительная».
-5. **Data Access** → Add scopes → `https://www.googleapis.com/auth/drive.appdata`.
+5. **Data Access** → Add scopes → `https://www.googleapis.com/auth/drive.appdata` (облачная синхронизация) и `https://www.googleapis.com/auth/drive.file` (опция автообновляемого списка прослушанных книг в папке `AudioBooks/`). Оба scope «не чувствительные», проверка Google не требуется.
 6. **Clients → Create client → Android**, пакет `link.intertop.audiobooks`; по клиенту на каждый SHA-1:
    - ключ релиза: `keytool -list -v -keystore <файл из keystore.properties> -alias <alias>`;
    - если приложение в Google Play с Play App Signing — SHA-1 ключа подписи из Play Console (App integrity);

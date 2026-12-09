@@ -134,7 +134,7 @@ final class GoogleDrive implements Cloud {
         }
 
         /** Why Google refused, in words: an unregistered app (10) is the developer's setup, not the user's. */
-        private static IOException refusal(Context app, ApiException e) {
+        static IOException refusal(Context app, ApiException e) {
             int code = e.getStatusCode();
             return new IOException(code == CommonStatusCodes.DEVELOPER_ERROR
                     ? app.getString(R.string.sync_google_unregistered)

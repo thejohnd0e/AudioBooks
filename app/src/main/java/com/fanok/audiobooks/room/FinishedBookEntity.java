@@ -18,4 +18,19 @@ public class FinishedBookEntity {
 
     @ColumnInfo(name = "finished_at")
     public long finishedAt;
+
+    @ColumnInfo(name = "name")
+    public String name;
+
+    @ColumnInfo(name = "author")
+    public String author;
+
+    @ColumnInfo(name = "artist")
+    public String artist;
+
+    @ColumnInfo(name = "series")
+    public String series;
+
+    @ColumnInfo(name = "time")
+    public String time;
 }

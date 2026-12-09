@@ -16,6 +16,9 @@ public interface FinishedBookDao {
     @Query("SELECT * FROM finished_book ORDER BY finished_at")
     List<FinishedBookEntity> getAll();
 
+    @Query("SELECT * FROM finished_book ORDER BY finished_at DESC, id DESC")
+    List<FinishedBookEntity> getAllNewestFirst();
+
     @Query("SELECT COUNT(id) FROM finished_book")
     int count();
 

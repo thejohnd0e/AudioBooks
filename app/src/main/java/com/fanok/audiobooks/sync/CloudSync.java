@@ -16,6 +16,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.model.ListenStore;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import java.net.Proxy;
 import java.util.Arrays;
@@ -86,6 +87,12 @@ public final class CloudSync {
         app.registerActivityLifecycleCallbacks(new Foreground());
         MediaPlayerService.setCheckpointListener((checkpoint, playing) ->
                 request(app, playing ? PLAYING_MS : PAUSED_MS));
+        ListenStore.setFinishedListener(() -> DriveListExport.onFinishedChanged(app));
+    }
+
+    /** Runs {@code task} on the sync module's single background worker. */
+    static void execute(@NonNull Runnable task) {
+        WORKER.execute(task);
     }
 
     // ---- when ----
@@ -149,6 +156,7 @@ public final class CloudSync {
             CloudAccount account = new CloudAccount(prefs.getString(PREF_ACCOUNT, null),
                     prefs.getString(PREF_TOKEN, null));
             SyncRun.run(app, service.open(app, account, http()));
+            DriveListExport.flushIfDirty(app);
             return "";
         } catch (Cloud.AuthException e) {
             return app.getString(R.string.sync_sign_in_again);
@@ -172,6 +180,7 @@ public final class CloudSync {
         public void onActivityStarted(@NonNull Activity activity) {
             if (started++ == 0 && !recreating) {
                 request(activity, 0);
+                DriveListExport.flushIfDirty(activity);
             }
             recreating = false;
         }

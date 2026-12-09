@@ -13,4 +13,23 @@
         android:key="now"
         android:title="@string/sync_now" />
 
+    <PreferenceCategory
+        android:key="drive_export_category"
+        android:title="@string/sync_drive_export_category">
+
+        <SwitchPreferenceCompat
+            android:icon="@drawable/ic_share"
+            android:key="drive_export_enabled"
+            android:persistent="false"
+            android:summary="@string/sync_drive_export_desc"
+            android:title="@string/sync_drive_export_title" />
+
+        <ListPreference
+            android:icon="@drawable/ic_list"
+            android:key="drive_export_format"
+            android:persistent="false"
+            android:title="@string/sync_drive_export_format" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

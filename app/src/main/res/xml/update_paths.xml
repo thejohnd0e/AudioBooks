@@ -4,4 +4,7 @@
     <cache-path
         name="update"
         path="update/" />
+    <cache-path
+        name="export"
+        path="export/" />
 </paths>

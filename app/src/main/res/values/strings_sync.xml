@@ -19,4 +19,12 @@
     <string name="sync_update_app">файл в облаке записан более новой версией приложения, обновите приложение</string>
     <string name="sync_sign_in_failed">Не удалось подключить облако: %1$s</string>
     <string name="sync_off_confirm">Отключить облачную синхронизацию? Данные в облаке останутся.</string>
+    <string name="sync_drive_export_category">Список прослушанных книг</string>
+    <string name="sync_drive_export_title">Обновлять на Google Диске</string>
+    <string name="sync_drive_export_desc">При дослушивании книги обновлять файл в папке AudioBooks на Google Диске</string>
+    <string name="sync_drive_export_format">Формат файла на Диске</string>
+    <string name="sync_drive_export_pending">%1$s • ожидает загрузки</string>
+    <string name="sync_drive_export_status">%1$s • обновлён %2$s</string>
+    <string name="sync_drive_export_failed">Не удалось обновить файл на Диске: %1$s</string>
+    <string name="sync_drive_export_reauth">доступ к Google Диску отозван: включите переключатель заново</string>
 </resources>
