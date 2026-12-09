@@ -194,6 +194,38 @@
             android:summary="@string/proxy_custom_summary"
             android:title="@string/proxy_custom_title" />
 
+        <PreferenceScreen
+            android:icon="@drawable/ic_coments"
+            android:key="group_book_reviews"
+            android:summary="@string/settings_book_reviews_summary"
+            android:title="@string/settings_book_reviews">
+
+            <ListPreference
+                android:defaultValue="litres"
+                android:dialogTitle="@string/settings_review_priority"
+                android:entries="@array/review_priority_titles"
+                android:entryValues="@array/review_priority_values"
+                android:key="review_source_priority"
+                android:title="@string/settings_review_priority" />
+
+            <PreferenceCategory android:title="@string/settings_review_sources_category">
+                <CheckBoxPreference
+                    android:defaultValue="true"
+                    android:key="review_source_litres"
+                    android:title="@string/review_source_litres" />
+
+                <CheckBoxPreference
+                    android:defaultValue="true"
+                    android:key="review_source_fantlab"
+                    android:title="@string/review_source_fantlab" />
+
+                <CheckBoxPreference
+                    android:defaultValue="true"
+                    android:key="review_source_livelib"
+                    android:title="@string/review_source_livelib" />
+            </PreferenceCategory>
+        </PreferenceScreen>
+
     </PreferenceScreen>
 
     <!-- a TV only (SettingsFragment hides it elsewhere): util/ScreenOff -->

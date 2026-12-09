@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.MaterialComponents.Chip.Choice"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textColor="?attr/colorPrimaryText"
+    android:textSize="13sp"
+    app:chipBackgroundColor="@color/review_chip_background"
+    app:chipMinHeight="32dp"
+    app:chipStrokeColor="?attr/subTextColor"
+    app:chipStrokeWidth="1dp"
+    app:ensureMinTouchTargetSize="false" />

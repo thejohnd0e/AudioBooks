@@ -4,8 +4,10 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
+import androidx.preference.PreferenceManager;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.fragment.BookReviewsFragment;
 import com.fanok.audiobooks.fragment.ComentsBookFragment;
 import com.fanok.audiobooks.fragment.DescriptionBookFragment;
 import com.fanok.audiobooks.fragment.FavoritesTabFragment;
@@ -14,6 +16,7 @@ import com.fanok.audiobooks.fragment.OtherSourceFragment;
 import com.fanok.audiobooks.fragment.SeriesBookFragment;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
+import com.fanok.audiobooks.reviews.ReviewSettings;
 import java.util.ArrayList;
 import java.util.Arrays;
 
@@ -28,10 +31,11 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
 
     public static final int DESCRIPTION = 0;
     public static final int COMMENTS = 1;
-    public static final int SERIES = 2;
-    public static final int OTHER_ARTIST = 3;
-    public static final int OTHER_SOURCE = 4;
-    public static final int FAVORITES = 5;
+    public static final int BOOK_REVIEWS = 2;
+    public static final int SERIES = 3;
+    public static final int OTHER_ARTIST = 4;
+    public static final int OTHER_SOURCE = 5;
+    public static final int FAVORITES = 6;
 
     private static final long OTHER_SOURCE_VERSION_STEP = 100;
 
@@ -72,12 +76,16 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
         knownTabs = new String[]{
                 mContext.getResources().getString(R.string.tab_text_1),
                 mContext.getResources().getString(R.string.tab_text_2),
+                mContext.getResources().getString(R.string.tab_text_book_reviews),
                 mContext.getResources().getString(R.string.tab_text_3),
                 mContext.getResources().getString(R.string.tab_text_4),
                 mContext.getResources().getString(R.string.tab_text_5),
                 ""};
         tabItems = new ArrayList<>();
         tabItems.add(DESCRIPTION);
+        if (ReviewSettings.isAnyEnabled(PreferenceManager.getDefaultSharedPreferences(activity))) {
+            tabItems.add(BOOK_REVIEWS);
+        }
         tabItems.add(FAVORITES);
     }
 
@@ -114,6 +122,9 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
                 return new FavoritesTabFragment();
             case COMMENTS:
                 return ComentsBookFragment.newInstance(mBookPOJO.getUrl());
+            case BOOK_REVIEWS:
+                return BookReviewsFragment.newInstance(
+                        mBookPOJO.getName(), mBookPOJO.getAutor(), mBookPOJO.getUrl());
             case SERIES:
                 return SeriesBookFragment.newInstance(mBookPOJO.getUrl());
             case OTHER_ARTIST:

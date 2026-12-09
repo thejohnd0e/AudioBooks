@@ -159,4 +159,15 @@
         <item>grok</item>
         <item>perplexity</item>
     </string-array>
+
+    <string-array name="review_priority_titles">
+        <item>@string/review_source_litres</item>
+        <item>@string/review_source_fantlab</item>
+        <item>@string/review_source_livelib</item>
+    </string-array>
+    <string-array name="review_priority_values" translatable="false">
+        <item>litres</item>
+        <item>fantlab</item>
+        <item>livelib</item>
+    </string-array>
 </resources>

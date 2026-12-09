@@ -27,6 +27,7 @@ import com.fanok.audiobooks.databinding.ActivityCookiesBinding;
 import com.fanok.audiobooks.model.BookPages;
 import com.fanok.audiobooks.net.AppProxy;
 import com.fanok.audiobooks.net.SiteHttp;
+import com.fanok.audiobooks.reviews.LivelibReviewSource;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.source.Audioboo;
 import com.r0adkll.slidr.Slidr;
@@ -67,6 +68,8 @@ public class ActivityCookies extends AppCompatActivity {
     private static final String EXTRA_URL = "url";
     /** With {@link #EXTRA_URL}, a book's page: the copy this browser shows serves if the app is still refused. */
     private static final String EXTRA_BOOK = "book";
+    /** Opens the check for LiveLib reviews instead of an audiobook Provider. */
+    private static final String EXTRA_LIVELIB = "livelib";
 
     private static final String TAG = "ActivityCookies";
     private static final String SESSION_COOKIE = "PHPSESSID";
@@ -77,6 +80,7 @@ public class ActivityCookies extends AppCompatActivity {
     private boolean verified;
     /** audioboo: the clearance and the browser's User-Agent, not baza-knig's session. */
     private boolean clearance;
+    private boolean livelib;
     private String server;
     /** What is checked: {@link #EXTRA_URL} when it is the site's, else {@link #server}. */
     private String page;
@@ -101,6 +105,16 @@ public class ActivityCookies extends AppCompatActivity {
         return intent(context, provider).putExtra(EXTRA_URL, url).putExtra(EXTRA_BOOK, book);
     }
 
+    /** Opens LiveLib browser check at {@code url} and returns {@link #RESULT_OK} once cookies/page are ready. */
+    @NonNull
+    public static Intent forLivelib(@NonNull Context context, @Nullable String url) {
+        Intent intent = new Intent(context, ActivityCookies.class).putExtra(EXTRA_LIVELIB, true);
+        if (url != null && !url.isEmpty()) {
+            intent.putExtra(EXTRA_URL, url);
+        }
+        return intent;
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,8 +126,10 @@ public class ActivityCookies extends AppCompatActivity {
         setContentView(view);
         Slidr.attach(this);
 
-        clearance = Provider.AUDIOBOO.name().equals(getIntent().getStringExtra(EXTRA_PROVIDER));
-        server = clearance ? Audioboo.SERVER + "/" : Url.SERVER_BAZA_KNIG;
+        livelib = getIntent().getBooleanExtra(EXTRA_LIVELIB, false);
+        clearance = !livelib && Provider.AUDIOBOO.name().equals(getIntent().getStringExtra(EXTRA_PROVIDER));
+        server = livelib ? LivelibReviewSource.SITE_BASE + "/"
+                : (clearance ? Audioboo.SERVER + "/" : Url.SERVER_BAZA_KNIG);
         String asked = getIntent().getStringExtra(EXTRA_URL);
         page = asked != null && Url.isHost(Url.canonical(asked), server) ? Url.canonical(asked) : server;
         book = clearance && !page.equals(server) && getIntent().getBooleanExtra(EXTRA_BOOK, false);
@@ -130,16 +146,18 @@ public class ActivityCookies extends AppCompatActivity {
         binding.webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (!verifyCurrentSession() && (verification == null || verification.isDisposed())) {
+                if (livelib) {
+                    verifyLivelibSession(view);
+                } else if (!verifyCurrentSession() && (verification == null || verification.isDisposed())) {
                     takePageIfShown(); // no clearance to try or being tried, yet the browser has the book's page
                 }
             }
         });
         binding.webView.getSettings().setLoadsImagesAutomatically(true);
         binding.webView.getSettings().setJavaScriptEnabled(true);
-        if (!clearance) {
+        if (!clearance && !livelib) {
             binding.webView.getSettings().setUserAgentString(Consts.USER_AGENT);
-        } // audioboo: the browser as it is; the app takes its User-Agent, to which the clearance is bound
+        } // audioboo/livelib: the browser as it is; the app takes its User-Agent, to which the clearance is bound
         binding.webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
         binding.webView.loadUrl(page);
     }
@@ -175,6 +193,68 @@ public class ActivityCookies extends AppCompatActivity {
             }
             BookPages.offer(page, doc);
             verified = true;
+            setResult(RESULT_OK);
+            finish();
+        });
+    }
+
+    private void verifyLivelibSession(@NonNull WebView view) {
+        if (verified || isDestroyed() || binding == null
+                || SiteHttp.isChallenge(null, view.getTitle())) {
+            return;
+        }
+        String shown = view.getUrl();
+        if (shown == null || !Url.isHost(Url.canonical(shown), server)) {
+            return;
+        }
+        final String cookieHeader = CookieManager.getInstance().getCookie(server);
+        final String agent = view.getSettings().getUserAgentString();
+        takeLivelibPageIfShown(view, cookieHeader, agent);
+    }
+
+    private void takeLivelibPageIfShown(
+            @NonNull WebView view,
+            @Nullable String cookieHeader,
+            @NonNull String agent) {
+        String shown = binding == null ? null : view.getUrl();
+        if (taken || verified || shown == null || isDestroyed()
+                || !Url.isHost(Url.canonical(shown), server)
+                || SiteHttp.isChallenge(null, view.getTitle())) {
+            return;
+        }
+        taken = true;
+        view.evaluateJavascript("[location.href, document.documentElement.outerHTML]", json -> {
+            Document doc = null;
+            String href = null;
+            try {
+                JsonArray got = JsonParser.parseString(json).getAsJsonArray();
+                href = got.get(0).getAsString();
+                Document parsed = Jsoup.parse(got.get(1).getAsString(), href);
+                boolean isReviewsUrl = href.contains("/reviews");
+                boolean hasLivelibContent = isReviewsUrl
+                        ? (LivelibReviewSource.hasReviewCardWithText(parsed)
+                        || LivelibReviewSource.hasConfirmedNoReviews(parsed))
+                        : parsed.selectFirst(".object-edition, a[href^=\"/book/\"]") != null;
+                if (!SiteHttp.isChallenge(null, parsed.title())
+                        && parsed.selectFirst("#ddg-l10n-title") == null
+                        && hasLivelibContent) {
+                    doc = parsed;
+                }
+            } catch (RuntimeException e) {
+                Log.i(TAG, "LiveLib page not ready: " + e);
+            }
+            if (doc == null || isFinishing() || isDestroyed()) {
+                taken = false;
+                return;
+            }
+            LivelibReviewSource.saveClearance(this, cookieHeader, agent);
+            if (Url.samePage(href, page)) {
+                LivelibReviewSource.offerPage(page, doc);
+            } else if (href != null) {
+                LivelibReviewSource.offerPage(href, doc);
+            }
+            verified = true;
+            Toast.makeText(this, R.string.cookies_loaded, Toast.LENGTH_SHORT).show();
             setResult(RESULT_OK);
             finish();
         });

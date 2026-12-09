@@ -44,8 +44,9 @@
     <string name="remove">Удалить</string>
     <string name="title_activity_book" translatable="false">BookActivity</string>
     <string name="tab_text_1">Обзор</string>
-    <string name="tab_text_2">Отзывы</string>
-    <string name="tab_text_2_count">Отзывы (%d)</string>
+    <string name="tab_text_2">Комментарии</string>
+    <string name="tab_text_2_count">Комментарии (%d)</string>
+    <string name="tab_text_book_reviews">Рецензии</string>
     <string name="tab_text_3">Серия</string>
     <string name="tab_text_5">Зеркала</string>
     <string name="time_zero" translatable="false">00:00</string>
@@ -893,4 +894,24 @@
     <string name="selection_clear_all">Снять выбор</string>
     <string name="selection_close">Закрыть выбор</string>
     <string name="selection_shared_file">Эти главы — один файл: они скачиваются и удаляются вместе</string>
+
+    <!-- Text-book reviews -->
+    <string name="review_source_litres">ЛитРес</string>
+    <string name="review_source_fantlab">Фантлаб</string>
+    <string name="review_source_livelib">LiveLib</string>
+    <string name="reviews_matched_book">Найдено: %1$s — %2$s</string>
+    <string name="reviews_matched_title_only">Найдено: %1$s</string>
+    <string name="reviews_rating_with_count">★ %1$.2f / %2$d (%3$d)</string>
+    <string name="reviews_rating_simple">★ %1$.1f / %2$d</string>
+    <string name="reviews_review_rating">★ %1$s / %2$d</string>
+    <string name="reviews_not_found">Книга не найдена на %1$s</string>
+    <string name="reviews_empty">Отзывов на %1$s пока нет</string>
+    <string name="reviews_blocked">%1$s запросил проверку браузера. Пройдите её один раз или откройте отзывы на сайте.</string>
+    <string name="reviews_pass_check">Пройти проверку</string>
+    <string name="reviews_load_error">Не удалось загрузить отзывы с %1$s</string>
+    <string name="reviews_load_more">Загрузить ещё</string>
+    <string name="settings_book_reviews">Отзывы о книгах</string>
+    <string name="settings_book_reviews_summary">Источники рецензий и приоритет</string>
+    <string name="settings_review_priority">Приоритетный источник</string>
+    <string name="settings_review_sources_category">Активные источники</string>
 </resources>
