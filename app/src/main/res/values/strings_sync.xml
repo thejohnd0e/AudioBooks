@@ -34,4 +34,8 @@
     <string name="sync_google_tv_waiting">Ожидание подтверждения…</string>
     <string name="sync_google_tv_expired">время действия кода истекло, попробуйте ещё раз</string>
     <string name="sync_google_tv_unconfigured">вход по коду для ТВ не настроен в этой сборке</string>
+    <string name="sync_google_device_step_touch">Скопируйте код и подтвердите вход на сайте Google:</string>
+    <string name="sync_google_device_open_browser">Скопировать код и открыть сайт</string>
+    <string name="sync_google_device_code_copied">Код скопирован: %1$s</string>
+    <string name="sync_google_device_no_browser">Откройте в браузере: %1$s</string>
 </resources>

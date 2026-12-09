@@ -287,6 +287,7 @@ public class App extends Application {
         com.fanok.audiobooks.search.ReleaseCheck.checkIfDue(this); // new books of favourite people: same terms
         com.fanok.audiobooks.util.AppShortcuts.install(this); // the icon's long-press shortcuts, once
         com.fanok.audiobooks.util.TvFocus.install(this); // a TV remote's cursor on every screen
+        com.fanok.audiobooks.service.MediaPlayerService.ensureEnabled(this);
         com.fanok.audiobooks.sync.CloudSync.install(this); // the cloud sync module: its one entry point
         // the marks load from disk in the background now, not on the first list's or book page's main-thread read
         com.fanok.audiobooks.model.ListenedMarks.preload(this);

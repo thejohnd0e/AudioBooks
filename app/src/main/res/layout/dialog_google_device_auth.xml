@@ -39,6 +39,7 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/device_auth_step_url"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center"
@@ -77,6 +78,16 @@
             android:textIsSelectable="true"
             android:textSize="32sp"
             android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/device_auth_open_button"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/sync_google_device_open_browser"
+            android:textColor="?attr/colorPrimaryText"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="wrap_content"

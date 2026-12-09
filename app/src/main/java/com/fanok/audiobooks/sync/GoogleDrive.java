@@ -75,7 +75,8 @@ final class GoogleDrive implements Cloud {
         this.session = new GoogleDriveAuth.Session(this.app, email, refreshToken, http);
         this.apiBase = DEFAULT_API;
         this.uploadUrl = DEFAULT_UPLOAD;
-        this.legacyReader = session.isDeviceFlow() ? null : this::readLegacyAppData;
+        this.legacyReader = (!GoogleDriveAuth.isTelevision(this.app) && GoogleDriveAuth.hasPlayServices(this.app))
+                ? this::readLegacyAppData : null;
     }
 
     @VisibleForTesting

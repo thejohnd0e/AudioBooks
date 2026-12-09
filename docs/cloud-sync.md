@@ -50,7 +50,7 @@ CloudService` (id, название, `available`, `signIn`, `open`), строк�
 7. **Clients → Create client → TVs and Limited Input devices** (в том же проекте Cloud):
    - передать `GOOGLE_TV_CLIENT_ID` и `GOOGLE_TV_CLIENT_SECRET` через переменные окружения / секреты CI (`GOOGLE_TV_CLIENT_ID`, `GOOGLE_TV_CLIENT_SECRET`) или локально через `keystore.properties` / `local.properties` (`googleTvClientId`, `googleTvClientSecret`). В репозиторий секреты не записывать.
 
-На устройствах с Google Play services телефоны/планшеты используют экран согласия Play Services (и при первой синхронизации автоматически переносят существующий файл из скрытой `appDataFolder` в `AudioBooks/`). Телевизоры (Android TV / Leanback) и устройства без Play services показывают окно входа по коду (`google.com/device`), если настроен ТВ-клиент.
+Когда настроен этот общий OAuth-клиент (`GOOGLE_TV_CLIENT_ID` / `GOOGLE_TV_CLIENT_SECRET`), все устройства — телефоны, планшеты и телевизоры — входят через него: тогда `drive.file` видит одну и ту же общую папку `AudioBooks/` на всех устройствах (на телефонах и планшетах в окне входа есть кнопка «Скопировать код и открыть сайт», а прежняя скрытая `appDataFolder` переносится автоматически при первом обновлении с Play Services). Если ТВ-клиент не задан, на телефонах и планшетах используется экран согласия Play Services.
 
 Ошибки: «ApiException 10» при подключении — пакет/SHA-1 не зарегистрированы или клиент в другом проекте;
 `Google Drive HTTP 403 … has not been used / is disabled` — не включён Drive API; «Доступ заблокирован» на экране

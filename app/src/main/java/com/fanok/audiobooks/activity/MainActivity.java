@@ -1050,6 +1050,7 @@ public class MainActivity extends MvpAppCompatActivity
             return;
         }
         try {
+            MediaPlayerService.ensureEnabled(this);
             ContextCompat.startForegroundService(this, new Intent(this, MediaPlayerService.class)
                     .setAction(MediaPlayerService.ACTION_PLAY).putExtra(MediaPlayerService.EXTRA_BOOK_URL, url)
                     .putExtra(MediaPlayerService.EXTRA_AUTO_START, true)); // not the user's Play: a mark stays

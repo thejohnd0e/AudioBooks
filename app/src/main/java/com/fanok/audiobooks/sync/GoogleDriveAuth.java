@@ -2,15 +2,21 @@ package com.fanok.audiobooks.sync;
 
 import android.accounts.Account;
 import android.app.UiModeManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -95,13 +101,11 @@ final class GoogleDriveAuth {
     }
 
     static boolean shouldUseDeviceFlow(@NonNull Context context) {
-        return hasDeviceFlowConfig() && (isTelevision(context) || !hasPlayServices(context));
+        return hasDeviceFlowConfig();
     }
 
     static boolean isAvailable(@NonNull Context context) {
-        return isTelevision(context)
-                ? hasDeviceFlowConfig()
-                : (hasPlayServices(context) || hasDeviceFlowConfig());
+        return hasDeviceFlowConfig() || (!isTelevision(context) && hasPlayServices(context));
     }
 
     @NonNull
@@ -160,9 +164,15 @@ final class GoogleDriveAuth {
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_google_device_auth, null);
         View loadingView = view.findViewById(R.id.device_auth_loading);
         View contentView = view.findViewById(R.id.device_auth_content);
+        TextView stepUrlView = view.findViewById(R.id.device_auth_step_url);
         TextView urlView = view.findViewById(R.id.device_auth_url);
         urlView.setTextColor(PaletteBinder.accent(context));
         TextView codeView = view.findViewById(R.id.device_auth_code);
+        Button openButton = view.findViewById(R.id.device_auth_open_button);
+        boolean tv = isTelevision(context);
+        if (!tv && stepUrlView != null) {
+            stepUrlView.setText(R.string.sync_google_device_step_touch);
+        }
 
         AtomicBoolean cancelled = new AtomicBoolean(false);
         AtomicBoolean finished = new AtomicBoolean(false);
@@ -220,8 +230,32 @@ final class GoogleDriveAuth {
                     if (cancelled.get() || !host.isAdded()) {
                         return;
                     }
-                    urlView.setText(formatVerificationUrl(deviceCode.verificationUrl));
+                    String displayUrl = formatVerificationUrl(deviceCode.verificationUrl);
+                    urlView.setText(displayUrl);
                     codeView.setText(deviceCode.userCode);
+                    if (!tv && openButton != null) {
+                        openButton.setVisibility(View.VISIBLE);
+                        openButton.setOnClickListener(v -> {
+                            ClipboardManager clipboard =
+                                    (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+                            if (clipboard != null) {
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Google Drive code", deviceCode.userCode));
+                            }
+                            Toast.makeText(app,
+                                    app.getString(R.string.sync_google_device_code_copied, deviceCode.userCode),
+                                    Toast.LENGTH_SHORT).show();
+                            if (!host.isAdded()) {
+                                return;
+                            }
+                            try {
+                                host.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(deviceCode.verificationUrl)));
+                            } catch (RuntimeException e) {
+                                Toast.makeText(app,
+                                        app.getString(R.string.sync_google_device_no_browser, displayUrl),
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
                     loadingView.setVisibility(View.GONE);
                     contentView.setVisibility(View.VISIBLE);
                 }),
@@ -611,6 +645,9 @@ final class GoogleDriveAuth {
         private String accessToken() throws IOException {
             if (refreshToken != null) {
                 return getDeviceAccessToken(http, tokenUrl, clientId, clientSecret, refreshToken, clockMs);
+            }
+            if (app != null && shouldUseDeviceFlow(app)) {
+                throw new Cloud.AuthException("Google Drive requires unified sign-in: connect again");
             }
             if (playServicesToken != null) {
                 return playServicesToken;

@@ -352,6 +352,7 @@ public class HomeFragment extends Fragment {
             return;
         }
         try {
+            MediaPlayerService.ensureEnabled(requireContext());
             ContextCompat.startForegroundService(requireContext(),
                     new Intent(requireContext(), MediaPlayerService.class).setAction(MediaPlayerService.ACTION_PLAY)
                             .putExtra(MediaPlayerService.EXTRA_BOOK_URL, url));

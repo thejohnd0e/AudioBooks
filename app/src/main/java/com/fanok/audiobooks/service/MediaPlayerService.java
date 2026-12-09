@@ -33,10 +33,12 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
@@ -456,8 +458,35 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private Equalizer mEqualizer;
     private PresetReverb presetReverb;
 
+    /**
+     * Re-enables {@link MediaPlayerService} if an OEM auto-start/power manager (such as Lenovo ZUI
+     * SafeCenter) disabled the component in PackageManager.
+     */
+    public static void ensureEnabled(@NonNull Context context) {
+        Context app = context.getApplicationContext();
+        PackageManager pm = app.getPackageManager();
+        if (pm == null) {
+            return;
+        }
+        ComponentName component = new ComponentName(app, MediaPlayerService.class);
+        int state = pm.getComponentEnabledSetting(component);
+        if (state != PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                && state != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+            try {
+                pm.setComponentEnabledSetting(
+                        component,
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        PackageManager.DONT_KILL_APP);
+                Log.w(TAG, "Re-enabled MediaPlayerService (was state=" + state + ")");
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Failed to re-enable MediaPlayerService", e);
+            }
+        }
+    }
+
     /** Starts (or reaches the running) service and makes it play {@code request}. */
     public static void start(@NonNull Context context, @NonNull Request request) {
+        ensureEnabled(context);
         pendingRequest.set(request);
         try {
             ContextCompat.startForegroundService(context,
