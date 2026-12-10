@@ -152,6 +152,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private View mOtherBookLine;
     @Nullable
     private MaterialButton mBtnListen;
+    /** The text and icon the listen button shows: set again only when they change, since every set lays the page
+     *  out anew and, on a TV, nudges its scroll each second while the book plays. */
+    private long mListenShown;
     @Nullable
     private MaterialButton mBtnFavorite;
     @Nullable
@@ -555,6 +558,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mOtherBookLine = view.findViewById(R.id.otherBookLine);
 
         mBtnListen = view.findViewById(R.id.btnListenBook);
+        mListenShown = 0;
         if (mBtnListen != null) {
             mBtnListen.setOnClickListener(v -> {
                 if (getActivity() instanceof BookActivity) {
@@ -1351,6 +1355,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         long livePos = mBookUrl == null ? 0 : BookProgress.positionMs(mBookUrl);
         ListenAction state = listenAction(mBookUrl, MediaPlayerService.currentBookUrl(),
                 MediaPlayerService.isPlay(), mCheckpoint, liveChapter, livePos);
+        long shown = ((long) state.textRes << 32) | (state.iconRes & 0xffffffffL);
+        if (shown == mListenShown) {
+            return;
+        }
+        mListenShown = shown;
         mBtnListen.setText(state.textRes);
         mBtnListen.setIconResource(state.iconRes);
         mBtnListen.setContentDescription(getString(state.textRes));
