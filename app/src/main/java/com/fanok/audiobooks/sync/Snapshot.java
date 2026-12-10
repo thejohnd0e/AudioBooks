@@ -125,6 +125,12 @@ final class Snapshot {
         public int hashCode() {
             return 31 * c + Long.hashCode(ms);
         }
+
+        @NonNull
+        @Override
+        public String toString() {
+            return c + ":" + ms + "@" + t;
+        }
     }
 
     /** The cloud file wrote a newer format than this app reads: it must not be overwritten. */

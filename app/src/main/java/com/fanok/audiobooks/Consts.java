@@ -259,11 +259,27 @@ public class Consts {
     private static final String NOT_AFTER_WORD = "(?<![\\p{L}\\p{N}])";
     private static final String NOT_BEFORE_WORD = "(?![\\p{L}\\p{N}])";
 
+    private static final Pattern HMS = Pattern.compile("^\\d+:\\d{2}:\\d{2}$");
+    private static final Pattern MS = Pattern.compile("^\\d+:\\d{2}$");
+    private static final Pattern HOURS = Pattern.compile(
+            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:часов|часа|час|ч)" + NOT_BEFORE_WORD + "\\.?");
+    private static final Pattern MINUTES = Pattern.compile(
+            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:минуты|минут|минута|мин)" + NOT_BEFORE_WORD + "\\.?");
+    private static final Pattern SECONDS = Pattern.compile(
+            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:секунды|секунд|секунда|сек)" + NOT_BEFORE_WORD + "\\.?");
+    private static final Pattern BARE_HOURS = Pattern.compile("(\\d+)\\s*ч(?!\\.)");
+    private static final Pattern BARE_MINUTES = Pattern.compile("(\\d+)\\s*мин(?!\\.)");
+    private static final Pattern SPACES = Pattern.compile("\\s+");
+
+    /**
+     * The book's length as the lists show it ("5 ч. 4 мин."). Called for every book a list binds or a sync reads, so
+     * its patterns are compiled once: compiling them on each call cost a slow TV tens of milliseconds a book.
+     */
     public static String formatTimeDisplay(String timeStr) {
         if (timeStr == null || timeStr.trim().isEmpty()) return "";
         timeStr = timeStr.trim();
 
-        if (timeStr.matches("^\\d+:\\d{2}:\\d{2}$")) {
+        if (HMS.matcher(timeStr).matches()) {
             String[] parts = timeStr.split(":");
             try {
                 int h = Integer.parseInt(parts[0]);
@@ -273,7 +289,7 @@ public class Consts {
                 if (h > 0) return h + " ч.";
                 return m + " мин.";
             } catch (Exception ignored) {}
-        } else if (timeStr.matches("^\\d+:\\d{2}$")) {
+        } else if (MS.matcher(timeStr).matches()) {
             String[] parts = timeStr.split(":");
             try {
                 int m = Integer.parseInt(parts[0]);
@@ -283,12 +299,9 @@ public class Consts {
 
         String result = timeStr;
         //word edges spelled out: \b is ASCII-only on Java 19+ (JVM tests), it would cut "минуты" after "мин"
-        result = result.replaceAll("(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:часов|часа|час|ч)" + NOT_BEFORE_WORD
-                + "\\.?", "$1 ч.");
-        result = result.replaceAll("(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:минуты|минут|минута|мин)"
-                + NOT_BEFORE_WORD + "\\.?", "$1 мин.");
-        result = result.replaceAll("(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:секунды|секунд|секунда|сек)"
-                + NOT_BEFORE_WORD + "\\.?", "");
+        result = HOURS.matcher(result).replaceAll("$1 ч.");
+        result = MINUTES.matcher(result).replaceAll("$1 мин.");
+        result = SECONDS.matcher(result).replaceAll("");
 
         result = result.replace("часов", "ч.")
                        .replace("часа", "ч.")
@@ -297,10 +310,10 @@ public class Consts {
                        .replace("минуты", "мин.")
                        .replace("минута", "мин.");
 
-        result = result.replaceAll("(\\d+)\\s*ч(?!\\.)", "$1 ч.");
-        result = result.replaceAll("(\\d+)\\s*мин(?!\\.)", "$1 мин.");
+        result = BARE_HOURS.matcher(result).replaceAll("$1 ч.");
+        result = BARE_MINUTES.matcher(result).replaceAll("$1 мин.");
 
-        result = result.replaceAll("\\s+", " ").trim();
+        result = SPACES.matcher(result).replaceAll(" ").trim();
         return result;
     }
     /**

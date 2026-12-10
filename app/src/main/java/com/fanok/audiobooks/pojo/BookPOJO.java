@@ -13,11 +13,15 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import io.reactivex.Observable;
 import java.io.IOException;
+import java.util.regex.Pattern;
 
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
 public class BookPOJO {
+
+    /** A site's link after the author's name, "(https://…)": compiled once, every book of a list sets its author. */
+    private static final Pattern AUTHOR_LINK = Pattern.compile("\\s*\\(https?://[^)]+\\)");
 
     private String photo;
     private String autor;
@@ -141,7 +145,7 @@ public class BookPOJO {
         if (autor == null || autor.isEmpty()) {
             return;
         }
-        this.autor = autor.replaceAll("\\s*\\(https?://[^)]+\\)", "");
+        this.autor = AUTHOR_LINK.matcher(autor).replaceAll("");
     }
 
     public void setPhoto(String photo) {

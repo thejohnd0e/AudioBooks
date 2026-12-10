@@ -56,6 +56,14 @@ final class GoogleDrive implements Cloud {
 
     @Nullable
     private String folderId;
+    /**
+     * The account's {@code AudioBooks/} folder found by an earlier sync of this process, by account: each sync opens
+     * a new instance, and finding the folder again costs a round trip before every read.
+     */
+    private static final java.util.Map<String, String> FOLDERS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The key of {@link #FOLDERS}; null: not kept (an instance of the tests). */
+    @Nullable
+    private final String account;
     /** The sync file, kept after a write: a list right after a create may not show the new file yet. */
     @Nullable
     private String id;
@@ -73,6 +81,8 @@ final class GoogleDrive implements Cloud {
         this.app = context.getApplicationContext();
         this.http = http;
         this.session = new GoogleDriveAuth.Session(this.app, email, refreshToken, http);
+        this.account = email;
+        this.folderId = email == null ? null : FOLDERS.get(email);
         this.apiBase = DEFAULT_API;
         this.uploadUrl = DEFAULT_UPLOAD;
         this.legacyReader = (!GoogleDriveAuth.isTelevision(this.app) && GoogleDriveAuth.hasPlayServices(this.app))
@@ -87,6 +97,7 @@ final class GoogleDrive implements Cloud {
             @NonNull String uploadUrl,
             @Nullable LegacyReader legacyReader) {
         this.app = null;
+        this.account = null;
         this.http = http;
         this.session = session;
         this.apiBase = apiBase;
@@ -283,7 +294,7 @@ final class GoogleDrive implements Cloud {
                     .post(body);
             try (Response response = session.call(create)) {
                 if (response.code() == 404 && attempt == 0) {
-                    folderId = null; // folder was deleted meanwhile
+                    setFolder(null); // folder was deleted meanwhile
                     continue;
                 }
                 check(response);
@@ -292,6 +303,17 @@ final class GoogleDrive implements Cloud {
                 lastVersion = file.has("version") && !file.get("version").isJsonNull()
                         ? file.get("version").getAsString() : "1";
                 return;
+            }
+        }
+    }
+
+    private void setFolder(@Nullable String id) {
+        folderId = id;
+        if (account != null) {
+            if (id != null) {
+                FOLDERS.put(account, id);
+            } else {
+                FOLDERS.remove(account);
             }
         }
     }
@@ -310,7 +332,7 @@ final class GoogleDrive implements Cloud {
         try (Response response = check(session.call(new Request.Builder().url(url)))) {
             JsonArray files = json(response).getAsJsonArray("files");
             if (files != null && files.size() > 0) {
-                folderId = files.get(0).getAsJsonObject().get("id").getAsString();
+                setFolder(files.get(0).getAsJsonObject().get("id").getAsString());
                 return folderId;
             }
             return null;
@@ -330,7 +352,7 @@ final class GoogleDrive implements Cloud {
                 .url(apiBase + "files?fields=id")
                 .post(RequestBody.create(meta.toString(), JSON));
         try (Response response = check(session.call(create))) {
-            folderId = json(response).get("id").getAsString();
+            setFolder(json(response).get("id").getAsString());
             return folderId;
         }
     }
@@ -356,7 +378,7 @@ final class GoogleDrive implements Cloud {
                     .addQueryParameter("fields", "files(id,version)").build();
             try (Response response = session.call(new Request.Builder().url(url))) {
                 if (response.code() == 404 && attempt == 0) {
-                    folderId = null;
+                    setFolder(null);
                     continue;
                 }
                 check(response);
