@@ -535,22 +535,37 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
         context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
         if (indexSelected != i) {
             viewHolder.mView.setBackgroundResource(outValue.resourceId);
-            viewHolder.mTitle.setTextColor(viewHolder.mTitleColors);
             setBold(viewHolder.mTitle, false);
+            viewHolder.mTitle.setCompoundDrawablesRelative(null, null, null, null);
             viewHolder.mTime.setTextColor(viewHolder.mTimeColors);
         } else {
-            // the playing chapter: a tint of the theme's accent under the usual press/focus layer and the accent's
-            // text, so it stands out on dark themes too (the card colour alone is barely lighter than black there)
+            // the playing chapter, plain on any theme and font: ▶ before its name in bold, a bar of the theme's accent
+            // at the row's start over a tint of it, under the usual press/focus layer; the row keeps its height
             int accent = Consts.getAttributeColor(context, R.attr.colorAccentPrimary);
+            float density = context.getResources().getDisplayMetrics().density;
             android.graphics.drawable.Drawable press =
                     androidx.core.content.ContextCompat.getDrawable(context, outValue.resourceId);
             android.graphics.drawable.Drawable tint = new android.graphics.drawable.ColorDrawable(
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x40));
-            viewHolder.mView.setBackground(press == null ? tint
-                    : new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {tint, press}));
-            viewHolder.mTitle.setTextColor(accent);
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x4D));
+            android.graphics.drawable.Drawable bar = new android.graphics.drawable.ColorDrawable(accent);
+            android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                    press == null ? new android.graphics.drawable.Drawable[] {tint, bar}
+                            : new android.graphics.drawable.Drawable[] {tint, bar, press});
+            layers.setLayerGravity(1, android.view.Gravity.START | android.view.Gravity.FILL_VERTICAL);
+            layers.setLayerWidth(1, Math.round(4 * density));
+            viewHolder.mView.setBackground(layers);
             setBold(viewHolder.mTitle, true);
-            viewHolder.mTime.setTextColor(accent);
+            android.graphics.drawable.Drawable play =
+                    androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_play);
+            if (play != null) {
+                play = play.mutate();
+                play.setTint(accent);
+                int size = Math.round(viewHolder.mTitle.getTextSize() * 1.15f);
+                play.setBounds(0, 0, size, size);
+            }
+            viewHolder.mTitle.setCompoundDrawablesRelative(play, null, null, null);
+            viewHolder.mTitle.setCompoundDrawablePadding(Math.round(4 * density));
+            viewHolder.mTime.setTextColor(viewHolder.mTitleColors);
         }
 
         viewHolder.mRadioButton.setVisibility(mSelecting ? View.VISIBLE : View.GONE);
