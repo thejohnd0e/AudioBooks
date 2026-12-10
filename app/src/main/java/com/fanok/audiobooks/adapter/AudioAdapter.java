@@ -539,32 +539,30 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
             viewHolder.mTitle.setCompoundDrawablesRelative(null, null, null, null);
             viewHolder.mTime.setTextColor(viewHolder.mTimeColors);
         } else {
-            // the playing chapter, plain on any theme and font: ▶ before its name in bold, a bar of the theme's accent
-            // at the row's start over a tint of it, under the usual press/focus layer; the row keeps its height
+            // the playing chapter, plain on any theme and font: a ▶ of the theme's accent before its name in bold, on
+            // a rounded tint of the accent (the player's buttons and the TV focus ring are round too), under the
+            // usual press/focus layer; the row keeps its height
             int accent = Consts.getAttributeColor(context, R.attr.colorAccentPrimary);
             float density = context.getResources().getDisplayMetrics().density;
             android.graphics.drawable.Drawable press =
                     androidx.core.content.ContextCompat.getDrawable(context, outValue.resourceId);
-            android.graphics.drawable.Drawable tint = new android.graphics.drawable.ColorDrawable(
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x4D));
-            android.graphics.drawable.Drawable bar = new android.graphics.drawable.ColorDrawable(accent);
-            android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
-                    press == null ? new android.graphics.drawable.Drawable[] {tint, bar}
-                            : new android.graphics.drawable.Drawable[] {tint, bar, press});
-            layers.setLayerGravity(1, android.view.Gravity.START | android.view.Gravity.FILL_VERTICAL);
-            layers.setLayerWidth(1, Math.round(4 * density));
-            viewHolder.mView.setBackground(layers);
+            android.graphics.drawable.GradientDrawable tint = new android.graphics.drawable.GradientDrawable();
+            tint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x4D));
+            tint.setCornerRadius(12 * density);
+            viewHolder.mView.setBackground(press == null ? tint
+                    : new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {tint, press}));
             setBold(viewHolder.mTitle, true);
             android.graphics.drawable.Drawable play =
-                    androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_play);
+                    androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_play_chapter);
             if (play != null) {
                 play = play.mutate();
                 play.setTint(accent);
-                int size = Math.round(viewHolder.mTitle.getTextSize() * 1.15f);
-                play.setBounds(0, 0, size, size);
+                // as tall as the capitals and a little more: big enough to see, short of the line, so the row stays
+                int height = Math.round(viewHolder.mTitle.getTextSize() * 0.85f);
+                play.setBounds(0, 0, Math.round(height * 11f / 14f), height);
             }
             viewHolder.mTitle.setCompoundDrawablesRelative(play, null, null, null);
-            viewHolder.mTitle.setCompoundDrawablePadding(Math.round(4 * density));
+            viewHolder.mTitle.setCompoundDrawablePadding(Math.round(8 * density));
             viewHolder.mTime.setTextColor(viewHolder.mTitleColors);
         }
 
