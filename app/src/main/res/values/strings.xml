@@ -6,6 +6,7 @@
 
     <!-- NavigetionMenu!-->
     <string name="menu_audiobooks">Аудиокниги</string>
+    <string name="menu_top">В топе</string>
     <string name="menu_genre">Жанры</string>
     <string name="menu_artist">Исполнители</string>
     <string name="menu_autor">Авторы</string>
@@ -22,7 +23,7 @@
     <string name="error_display_data">Ошибка отображения данных</string>
     <string name="search">Поиск</string>
     <string name="order">Сортировка</string>
-    <string name="site_sections">Разделы сайта</string>
+    <string name="site_sections">Топы и сортировка</string>
     <string name="new_data">Новое</string>
     <string name="reting">Рейтинг</string>
     <string name="all_time">За все время</string>
@@ -615,6 +616,23 @@
     <string name="ask_ai">Спросить AI</string>
     <string name="ask_ai_question">Расскажи о книге «%1$s», автор: %2$s. О чём она, чем известна и стоит ли её слушать? Без спойлеров.</string>
     <string name="ask_ai_failed">Не удалось открыть приложение AI. Проверьте выбор в Настройки → Основные</string>
+    <string name="recommend_ai_button">Что ещё послушать или почитать?</string>
+    <string name="recommend_ai_title">Что ещё послушать или почитать?</string>
+    <string name="recommend_ai_source_favorites">Избранное (%1$d)</string>
+    <string name="recommend_ai_source_finished">Дослушанные (%1$d)</string>
+    <string name="recommend_ai_tag_favorite">Избранное</string>
+    <string name="recommend_ai_tag_finished">Дослушана</string>
+    <string name="recommend_ai_selected_count">Выбрано: %1$d из %2$d</string>
+    <string name="recommend_ai_select_all">Выбрать все</string>
+    <string name="recommend_ai_clear_all">Снять все</string>
+    <string name="recommend_ai_privacy_note">В запрос попадут только названия, авторы и пометка списка — без дат, прогресса и ссылок.</string>
+    <string name="recommend_ai_empty">В избранном и дослушанных пока нет книг. Для начала добавьте хотя бы одну книгу в избранное или отметьте как прослушанную.</string>
+    <string name="recommend_ai_ask_service">Спросить AI (%1$s)</string>
+    <string name="recommend_ai_not_installed_title">Приложение %1$s не установлено</string>
+    <string name="recommend_ai_not_installed_message">Чтобы не передавать список книг в адресе страницы, скопируйте вопрос и вставьте его в чат на сайте %1$s.</string>
+    <string name="recommend_ai_copy_and_open">Скопировать и открыть сайт</string>
+    <string name="recommend_ai_copy_only">Скопировать</string>
+    <string name="recommend_ai_copied">Вопрос скопирован</string>
     <string name="setting_ai_app">Приложение для «Спросить AI»</string>
     <string name="setting_ai_app_desc">Кнопка на странице книги откроет его с готовым вопросом о книге. Передаются только название и автор</string>
     <string name="stats_today">Сегодня</string>

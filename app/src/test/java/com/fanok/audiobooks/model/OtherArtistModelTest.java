@@ -13,10 +13,12 @@ import com.fanok.audiobooks.source.Knigavuhe;
 import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.model.OtherSourceModel.Hit;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.pojo.DescriptionPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
 import java.io.IOException;
 import java.util.List;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.Test;
 
 public class OtherArtistModelTest {
@@ -116,6 +118,42 @@ public class OtherArtistModelTest {
         assertEquals("Иван Петров", readers.get(0).getName());
         assertEquals("https://baza-knig.top/a/31-x.html?sorce=3", readers.get(1).getUrl());
         assertEquals("Анна Смирнова", readers.get(1).getName());
+    }
+
+    @Test
+    public void bazaKnigActiveTabTwoCanSwitchBackToFirstVoiceAndHigherTabs() {
+        String html = "<ul class='reset full-items'>"
+                + "<li>Автор: <a href='/xfsearch/autor/a/'>Автор</a></li>"
+                + "<li>Читает: <a href='/xfsearch/ispolnitel/v1/'>Первый Чтец</a></li>"
+                + "</ul>"
+                + "<h1>Книга - Автор</h1>"
+                + "<section id='content-tab1'></section>"
+                + "<section id='content-tab2'>Озвучивает: <a href='/xfsearch/ispolnitel/v2/'>Второй Чтец</a></section>"
+                + "<section id='content-tab4'>Озвучивает: <a href='/xfsearch/ispolnitel/v4/'>Четвёртый Чтец</a></section>";
+        String url2 = "https://baza-knig.top/a/31-x.html?sorce=2";
+        Document doc = Jsoup.parse(html, url2);
+
+        List<OtherArtistPOJO> readers = BazaKnig.parseAltReaders(doc, url2, "Второй Чтец");
+        assertEquals(2, readers.size());
+        assertEquals("https://baza-knig.top/a/31-x.html", readers.get(0).getUrl());
+        assertEquals("Первый Чтец", readers.get(0).getName());
+        assertEquals("https://baza-knig.top/a/31-x.html?sorce=4", readers.get(1).getUrl());
+        assertEquals("Четвёртый Чтец", readers.get(1).getName());
+
+        DescriptionPOJO desc1 = BazaKnig.parseDescription(doc, "https://baza-knig.top/a/31-x.html");
+        assertTrue(desc1.isOtherReader());
+        assertEquals(2, desc1.getOtherReaders().size());
+        assertEquals("Второй Чтец", desc1.getOtherReaders().get(0).getName());
+        assertEquals("Четвёртый Чтец", desc1.getOtherReaders().get(1).getName());
+
+        String url4 = "https://baza-knig.top/a/31-x.html?sorce=4";
+        DescriptionPOJO desc4 = BazaKnig.parseDescription(doc, url4);
+        assertEquals("Четвёртый Чтец", desc4.getArtist());
+        assertEquals("https://baza-knig.top/xfsearch/ispolnitel/v4/page/", desc4.getArtistUrl());
+
+        BookPOJO book4 = BazaKnig.parseBook(doc, url4);
+        assertEquals("Четвёртый Чтец", book4.getArtist());
+        assertEquals("https://baza-knig.top/xfsearch/ispolnitel/v4/page/", book4.getUrlArtist());
     }
 
     @Test

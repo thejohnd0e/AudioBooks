@@ -26,6 +26,7 @@ import androidx.annotation.Nullable;
 
 import com.fanok.audiobooks.Consts;
 import com.fanok.audiobooks.Url;
+import com.fanok.audiobooks.model.BookPages;
 import com.fanok.audiobooks.model.ComentsModel;
 import com.fanok.audiobooks.model.OtherArtistModel;
 import com.fanok.audiobooks.model.OtherSourceModel;
@@ -66,9 +67,11 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -337,19 +340,46 @@ public final class BazaKnig implements SourceParser {
         return true;
     }
 
-    /** The search by title and author, plus the alternative voice-overs (tabs) of the pages of this book. */
+    /** Alternative voice-overs on the current page, plus a title search for other pages and their tabs. */
     @Override
     public ArrayList<OtherArtistPOJO> otherReaders(String bookUrl, String title, String author, String reader)
             throws IOException {
-        if (OtherSourceModel.isBlank(title)) {
-            return new ArrayList<>();
+        ArrayList<OtherArtistPOJO> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        String baseUrl = withoutVoice(bookUrl);
+        String canonicalBase = Url.canonical(baseUrl);
+
+        Document currentPage = BookPages.get(bookUrl, this::fetch);
+        for (OtherArtistPOJO alt : parseAltReaders(currentPage, bookUrl, reader)) {
+            if (seen.add(Url.canonical(alt.getUrl()))) {
+                result.add(alt);
+            }
         }
-        String terms = OtherSourceModel.query(title, author);
-        List<OtherSourceModel.Hit> hits = parseSearch(fetch(otherSourceSearchUrl(terms, 1)));
-        ArrayList<OtherArtistPOJO> result = OtherArtistModel.otherReaders(hits, title, author, bookUrl, reader);
-        for (OtherSourceModel.Hit hit : hits) {
-            if (hit.altVoices && OtherSourceModel.sameBook(hit, title, author)) {
-                result.addAll(parseAltReaders(fetch(hit.url), hit.url, reader));
+
+        if (OtherSourceModel.isBlank(title)) {
+            return result;
+        }
+        try {
+            String terms = OtherSourceModel.query(title);
+            List<OtherSourceModel.Hit> hits = parseSearch(fetch(otherSourceSearchUrl(terms, 1)));
+            for (OtherArtistPOJO found : OtherArtistModel.otherReaders(hits, title, author, baseUrl, reader)) {
+                if (seen.add(Url.canonical(found.getUrl()))) {
+                    result.add(found);
+                }
+            }
+            for (OtherSourceModel.Hit hit : hits) {
+                if (hit.altVoices && OtherSourceModel.sameBook(hit, title, author)
+                        && !Url.canonical(hit.url).equals(canonicalBase)) {
+                    for (OtherArtistPOJO alt : parseAltReaders(fetch(hit.url), hit.url, reader)) {
+                        if (seen.add(Url.canonical(alt.getUrl()))) {
+                            result.add(alt);
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            if (result.isEmpty()) {
+                throw e;
             }
         }
         return result;
@@ -532,12 +562,7 @@ public final class BazaKnig implements SourceParser {
 
     public static DescriptionPOJO parseDescription(Document document, String bookUrl) {
 
-        int indexSorce = bookUrl.indexOf("?sorce");
-        int sorce = 1;
-        if (indexSorce != -1) {
-            String substring = bookUrl.substring(indexSorce).replace("?sorce=", "");
-            sorce = Integer.parseInt(substring);
-        }
+        int sorce = voice(bookUrl);
 
         DescriptionPOJO descriptionPOJO = new DescriptionPOJO();
 
@@ -552,21 +577,9 @@ public final class BazaKnig implements SourceParser {
                     descriptionPOJO.setAutor(a.text());
                 }
 
-                if (liText.contains("Читает")) {
-                    if (sorce == 1) {
-                        if (a != null) {
-                            descriptionPOJO.setArtistUrl(absUrl(a, "href", "page/"));
-                            descriptionPOJO.setArtist(a.text());
-                        }
-                    } else if (sorce == 2 || sorce == 3) {
-                        Element otherReader = document.getElementById("content-tab" + sorce);
-                        if (otherReader != null) {
-                            String text = otherReader.ownText();
-                            if (text.contains("Озвучивает:")) {
-                                descriptionPOJO.setArtist(text.replace("Озвучивает:", "").trim());
-                            }
-                        }
-                    }
+                if (liText.contains("Читает") && sorce == 1 && a != null) {
+                    descriptionPOJO.setArtistUrl(absUrl(a, "href", "page/"));
+                    descriptionPOJO.setArtist(a.text());
                 }
 
                 if (liText.contains("Длительность")) {
@@ -584,6 +597,20 @@ public final class BazaKnig implements SourceParser {
                 if (liText.contains("Жанр") && a != null && !a.text().isEmpty()) {
                     descriptionPOJO.setGenre(a.text());
                     descriptionPOJO.setGenreUrl(absUrl(a, "href", "page/"));
+                }
+            }
+        }
+
+        if (sorce >= 2) {
+            Element otherReader = document.getElementById("content-tab" + sorce);
+            if (otherReader != null) {
+                String name = tabReaderName(otherReader);
+                if (!name.isEmpty()) {
+                    descriptionPOJO.setArtist(name);
+                }
+                String readerUrl = tabReaderUrl(otherReader);
+                if (!readerUrl.isEmpty()) {
+                    descriptionPOJO.setArtistUrl(readerUrl);
                 }
             }
         }
@@ -617,18 +644,18 @@ public final class BazaKnig implements SourceParser {
             }
         }
 
+        ArrayList<OtherArtistPOJO> alts = parseAltReaders(document, bookUrl, descriptionPOJO.getArtist());
+        if (!alts.isEmpty()) {
+            descriptionPOJO.setOtherReaders(alts);
+        }
+
         return descriptionPOJO;
     }
 
     /** A book opened by its link. */
     public static BookPOJO parseBook(Document document, String url) {
 
-        int indexSorce = url.indexOf("?sorce");
-        int sorce = 1;
-        if (indexSorce != -1) {
-            String substring = url.substring(indexSorce).replace("?sorce=", "");
-            sorce = Integer.parseInt(substring);
-        }
+        int sorce = voice(url);
 
         BookPOJO bookPOJO = new BookPOJO();
 
@@ -656,38 +683,17 @@ public final class BazaKnig implements SourceParser {
                             }
                         }
 
-                        if (liText.contains("Читает")) {
-
-                            if (sorce == 1) {
-                                Elements aTag = li.getElementsByTag("a");
-                                if (aTag != null && aTag.size() > 0) {
-                                    String aHref = aTag.first().absUrl("href");
-                                    if (!aHref.isEmpty()) {
-                                        bookPOJO.setUrlArtist(aHref + "page/");
-                                    }
-                                    String artistName = aTag.first().text();
-                                    if (artistName != null && !artistName.isEmpty()) {
-                                        bookPOJO.setArtist(artistName);
-
-                                    }
+                        if (liText.contains("Читает") && sorce == 1) {
+                            Elements aTag = li.getElementsByTag("a");
+                            if (aTag != null && aTag.size() > 0) {
+                                String aHref = aTag.first().absUrl("href");
+                                if (!aHref.isEmpty()) {
+                                    bookPOJO.setUrlArtist(aHref + "page/");
                                 }
-                            } else if (sorce == 2) {
-                                Element otherReader = document.getElementById("content-tab2");
-                                if (otherReader != null) {
-                                    String text = otherReader.ownText();
-                                    if (text != null && text.contains("Озвучивает:")) {
-                                        String name = text.replace("Озвучивает:", "").trim();
-                                        bookPOJO.setArtist(name);
-                                    }
-                                }
-                            } else if (sorce == 3) {
-                                Element otherReader = document.getElementById("content-tab3");
-                                if (otherReader != null) {
-                                    String text = otherReader.ownText();
-                                    if (text != null && text.contains("Озвучивает:")) {
-                                        String name = text.replace("Озвучивает:", "").trim();
-                                        bookPOJO.setArtist(name);
-                                    }
+                                String artistName = aTag.first().text();
+                                if (artistName != null && !artistName.isEmpty()) {
+                                    bookPOJO.setArtist(artistName);
+
                                 }
                             }
                         }
@@ -731,6 +737,20 @@ public final class BazaKnig implements SourceParser {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        if (sorce >= 2) {
+            Element otherReader = document.getElementById("content-tab" + sorce);
+            if (otherReader != null) {
+                String name = tabReaderName(otherReader);
+                if (!name.isEmpty()) {
+                    bookPOJO.setArtist(name);
+                }
+                String readerUrl = tabReaderUrl(otherReader);
+                if (!readerUrl.isEmpty()) {
+                    bookPOJO.setUrlArtist(readerUrl);
                 }
             }
         }
@@ -840,8 +860,47 @@ public final class BazaKnig implements SourceParser {
     }
 
     private static int voice(String bookUrl) {
+        if (bookUrl == null) {
+            return 1;
+        }
         Matcher m = VOICE.matcher(bookUrl);
         return m.find() ? Integer.parseInt(m.group(1)) : 1;
+    }
+
+    static String withoutVoice(String bookUrl) {
+        if (bookUrl == null) {
+            return "";
+        }
+        HttpUrl parsed = HttpUrl.parse(bookUrl);
+        return parsed == null ? bookUrl : parsed.newBuilder().removeAllQueryParameters("sorce").build().toString();
+    }
+
+    private static String tabReaderName(Element tab) {
+        Element link = tab.selectFirst("a[href*=/ispolnitel/]");
+        if (link != null) {
+            String linked = link.text().trim();
+            if (!linked.isEmpty()) {
+                return linked;
+            }
+        }
+        String own = tab.ownText();
+        int at = own.indexOf("Озвучивает:");
+        return at < 0 ? "" : own.substring(at + "Озвучивает:".length()).trim();
+    }
+
+    private static String tabReaderUrl(Element tab) {
+        Element link = tab.selectFirst("a[href*=/ispolnitel/]");
+        return link == null ? "" : absUrl(link, "href", "page/");
+    }
+
+    private static String firstVoiceReader(Document doc) {
+        for (Element li : doc.select(".full-items li")) {
+            if (li.text().contains("Читает")) {
+                String aText = text(li, "a");
+                return aText.isEmpty() ? text(li, "b") : aText;
+            }
+        }
+        return "";
     }
 
     private static Chapters scripts(Document doc, Element scope, String bookUrl) {
@@ -1147,25 +1206,30 @@ public final class BazaKnig implements SourceParser {
         });
     }
 
-    /** Alternative voice-overs are tabs 2, 3, … of one page; each opens as {@code ?sorce=N}. */
+    /** Alternative voice-overs are tabs of one page; each opens as {@code ?sorce=N} (tab 1 is the base URL). */
     public static ArrayList<OtherArtistPOJO> parseAltReaders(Document doc, String bookUrl, @Nullable String reader) {
+        int active = voice(bookUrl);
+        String base = withoutVoice(bookUrl);
         return each(doc.select("section[id^=content-tab]"), tab -> {
             String number = tab.id().substring("content-tab".length());
-            if (!number.matches("\\d+") || Integer.parseInt(number) < 2) {
+            if (!number.matches("\\d+")) {
                 return null;
             }
-            String name = text(tab, "a[href*=/ispolnitel/]");
-            if (name.isEmpty()) {
-                String own = tab.ownText();
-                int at = own.indexOf("Озвучивает:");
-                name = at < 0 ? "" : own.substring(at + "Озвучивает:".length()).trim();
+            int tabNo = Integer.parseInt(number);
+            if (tabNo < 1 || tabNo == active) {
+                return null;
+            }
+            String name = tabReaderName(tab);
+            if (tabNo == 1 && name.isEmpty()) {
+                name = firstVoiceReader(doc);
             }
             if (name.isEmpty() || (!OtherSourceModel.isBlank(reader) && OtherSourceModel.samePerson(name, reader))) {
                 return null;
             }
             OtherArtistPOJO pojo = new OtherArtistPOJO();
             pojo.setName(name);
-            pojo.setUrl(HttpUrl.get(bookUrl).newBuilder().setQueryParameter("sorce", number).build().toString());
+            pojo.setUrl(tabNo == 1 ? base
+                    : HttpUrl.get(base).newBuilder().setQueryParameter("sorce", number).build().toString());
             return pojo;
         });
     }

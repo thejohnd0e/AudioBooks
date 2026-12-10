@@ -22,6 +22,10 @@
             android:icon="@drawable/ic_menu_audiobooks"
             android:title="@string/menu_audiobooks" />
         <item
+            android:id="@+id/nav_top"
+            android:icon="@drawable/ic_menu_top"
+            android:title="@string/menu_top" />
+        <item
             android:id="@+id/nav_genre"
             android:icon="@drawable/ic_menu_genre"
             android:title="@string/menu_genre" />

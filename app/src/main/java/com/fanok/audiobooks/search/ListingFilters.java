@@ -1,5 +1,6 @@
 package com.fanok.audiobooks.search;
 
+import androidx.annotation.Nullable;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.source.Sort;
 
@@ -7,8 +8,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -457,6 +460,41 @@ public final class ListingFilters {
             return null;
         }
         return sorted.equals(url) ? sorted : inGenre(provider, sorted, genreOf(provider, url));
+    }
+
+    private static final Sort[] TOP_PRIORITY = {
+            Sort.POPULAR, Sort.POPULAR_MONTH, Sort.POPULAR_WEEK, Sort.TOP_100,
+            Sort.POPULAR_ALL_TIME, Sort.RATING, Sort.TRENDING, Sort.TODAY
+    };
+
+    /**
+     * The provider's primary "top / popular" sort for its catalog, or null when the site has no ranking listing.
+     */
+    @Nullable
+    public static Sort topSort(@Nullable Provider provider) {
+        if (provider == null || provider.index == null) {
+            return null;
+        }
+        Set<Sort> available = EnumSet.noneOf(Sort.class);
+        for (Sort.Entry entry : provider.parser.sorts(provider.index)) {
+            if (entry.sort != null) {
+                available.add(entry.sort);
+            }
+            available.addAll(entry.items);
+        }
+        for (Sort candidate : TOP_PRIORITY) {
+            if (available.contains(candidate) && sorted(provider, candidate, provider.index) != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /** The URL of {@link #topSort} for {@code provider}'s catalog, or null when the site has none. */
+    @Nullable
+    public static String topUrl(@Nullable Provider provider) {
+        Sort sort = topSort(provider);
+        return sort == null ? null : sorted(provider, sort, provider.index);
     }
 
     /**

@@ -93,6 +93,8 @@ public class Consts {
     /** "Продолжить": the books to continue; the app's start screen unless another is chosen. */
     public static final int FRAGMENT_HOME = 9;
 
+    public static final int FRAGMENT_TOP = 10;
+
     public static final int IMPORT_SITE_KNIGA_V_UHE = 0;
 
     public static final int IMPORT_SITE_ABOOK = 1;

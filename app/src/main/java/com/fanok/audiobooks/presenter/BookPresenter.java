@@ -177,6 +177,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     /** The other narrators are being loaded or were loaded; the description asks on every show. */
     private boolean mOtherArtistsRequested = false;
+    private int mOtherArtistsCount = 0;
 
     private int state = BottomSheetBehavior.STATE_COLLAPSED;
 
@@ -229,6 +230,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(artists -> {
                     if (!artists.isEmpty()) {
+                        mOtherArtistsCount = artists.size();
                         getViewState().showOtherArtist(artists);
                     }
                 }, e -> {
@@ -237,12 +239,13 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 }));
     }
 
-    /** Other narrations found elsewhere (the description's own search): shown once, no load repeats them. */
+    /** Other narrations found elsewhere (the description's own search): shown once, updated if a larger list arrives. */
     public void otherArtistsLoaded(@NonNull ArrayList<OtherArtistPOJO> artists) {
-        if (mOtherArtistsRequested || artists.isEmpty()) {
+        if (artists.isEmpty() || (mOtherArtistsRequested && artists.size() <= mOtherArtistsCount)) {
             return;
         }
         mOtherArtistsRequested = true;
+        mOtherArtistsCount = artists.size();
         getViewState().showOtherArtist(artists);
     }
 

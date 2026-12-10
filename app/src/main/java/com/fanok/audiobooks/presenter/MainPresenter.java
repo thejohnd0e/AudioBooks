@@ -24,8 +24,10 @@ import com.fanok.audiobooks.fragment.StatsFragment;
 import com.fanok.audiobooks.interface_pacatge.main.MainView;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.search.ListingFilters;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.service.MediaPlayerService;
+import com.fanok.audiobooks.source.Sort;
 
 @InjectViewState
 public class MainPresenter extends MvpPresenter<MainView> implements
@@ -62,6 +64,22 @@ public class MainPresenter extends MvpPresenter<MainView> implements
         openSection(source.index, R.string.menu_audiobooks, Consts.MODEL_BOOKS, "audioBook");
     }
 
+    private void openTop(Provider source, boolean fallbackToCatalog) {
+        Sort top = ListingFilters.topSort(source);
+        String url = top == null ? null : ListingFilters.sorted(source, top, source.index);
+        if (url == null) {
+            if (fallbackToCatalog) {
+                openAudiobooks(source);
+            } else {
+                getViewState().showToast(R.string.section_not_available);
+            }
+            return;
+        }
+        getViewState().showFragment(
+                BooksFragment.newInstance(url, R.string.menu_top, top.label, Consts.MODEL_BOOKS),
+                "topBooks");
+    }
+
     @Override
     public void onItemSelected(int id) {
         if (id == R.id.nav_home || id == R.id.layout_nav_home) {
@@ -90,6 +108,8 @@ public class MainPresenter extends MvpPresenter<MainView> implements
             getViewState().showFragment(catalog, "audioBook");
         } else if (id == R.id.nav_audiobooks || id == R.id.layout_nav_audiobooks) {
             openAudiobooks(source);
+        } else if (id == R.id.nav_top || id == R.id.layout_nav_top) {
+            openTop(source, false);
         } else if (id == R.id.nav_genre || id == R.id.layout_nav_genre) {
             openSection(source.sections, R.string.menu_genre, Consts.MODEL_GENRE, "genre");
         } else if (id == R.id.nav_autor || id == R.id.layout_nav_autor) {
@@ -188,6 +208,10 @@ public class MainPresenter extends MvpPresenter<MainView> implements
         } else if (fragmentID == Consts.FRAGMENT_AUDIOBOOK) {
             if (source != null) {
                 openAudiobooks(source);
+            }
+        } else if (fragmentID == Consts.FRAGMENT_TOP) {
+            if (source != null) {
+                openTop(source, true);
             }
         } else if (fragmentID == Consts.FRAGMENT_GENRE) {
             startSection(source, source == null ? null : source.sections, R.string.menu_genre, Consts.MODEL_GENRE,

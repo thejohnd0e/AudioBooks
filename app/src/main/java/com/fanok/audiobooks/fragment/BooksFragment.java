@@ -475,9 +475,12 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
     @Override
     public void recreate() {
         if (getActivity() == null) return;
-        MainActivity.restartOnCatalog(getActivity(), modelID == Consts.MODEL_GENRE ? Consts.FRAGMENT_GENRE
+        int section = modelID == Consts.MODEL_GENRE ? Consts.FRAGMENT_GENRE
                 : modelID == Consts.MODEL_AUTOR ? Consts.FRAGMENT_AUTOR
-                : modelID == Consts.MODEL_ARTIST ? Consts.FRAGMENT_ARTIST : Consts.FRAGMENT_AUDIOBOOK);
+                : modelID == Consts.MODEL_ARTIST ? Consts.FRAGMENT_ARTIST
+                : titleId == R.string.menu_top ? Consts.FRAGMENT_TOP
+                : Consts.FRAGMENT_AUDIOBOOK;
+        MainActivity.restartOnCatalog(getActivity(), section);
     }
 
     @Override
@@ -1109,10 +1112,11 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             NavigationView navigationView = activity.getNavigationView();
             switch (modelID) {
                 case MODEL_BOOKS:
+                    boolean isTop = titleId == R.string.menu_top;
                     if (navigationView != null) {
-                        navigationView.setCheckedItem(R.id.nav_audiobooks);
+                        navigationView.setCheckedItem(isTop ? R.id.nav_top : R.id.nav_audiobooks);
                     } else {
-                        activity.highlightNav(R.id.layout_nav_audiobooks);
+                        activity.highlightNav(isTop ? R.id.layout_nav_top : R.id.layout_nav_audiobooks);
                     }
                     break;
                 case MODEL_GENRE:

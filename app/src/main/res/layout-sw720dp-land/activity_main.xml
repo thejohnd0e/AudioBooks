@@ -67,6 +67,21 @@
                 tools:textColor="" />
 
             <TextView
+                android:id="@+id/layout_nav_top"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?android:selectableItemBackground"
+                android:drawablePadding="20dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_top"
+                android:textColor="?attr/prefIconColor"
+                app:drawableStartCompat="@drawable/ic_menu_top"
+                tools:textColor="" />
+
+            <TextView
                 android:id="@+id/layout_nav_genre"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"

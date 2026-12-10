@@ -570,10 +570,16 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     @Override
     public void onOptionItemSelected(int itemId) {
         // the label of the sort the listing was opened with is replaced, not appended to
-        String subTitle = mSubTitle;
+        String subTitle = mSubTitle == null ? "" : mSubTitle;
         for (Sort label : Sort.values()) {
-            subTitle = subTitle.replace(" " + getStringById(label.label), "");
+            String text = getStringById(label.label);
+            if (subTitle.equals(text)) {
+                subTitle = "";
+            } else {
+                subTitle = subTitle.replace(" " + text, "");
+            }
         }
+        subTitle = subTitle.trim();
         Sort sort = Sort.ofMenuId(itemId);
 
         Provider source = BooksFragment.sourceOf(itemId);
@@ -602,8 +608,10 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
                 getViewState().showSearchActivity(mModelId);
             }
         } else if (sort != null) {
+            String nextSubTitle = subTitle.isEmpty() ? getStringById(sort.label)
+                    : subTitle + " " + getStringById(sort.label);
             getViewState().showFragment(BooksFragment.newInstance(url, R.string.menu_audiobooks,
-                    subTitle + " " + getStringById(sort.label), Consts.MODEL_BOOKS), sort.tag);
+                    nextSubTitle, Consts.MODEL_BOOKS), sort.tag);
         }
     }
 

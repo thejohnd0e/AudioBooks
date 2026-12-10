@@ -31,6 +31,15 @@ public class AskAiTest {
     }
 
     @Test
+    public void everyAppHasDisplayLabelAndPlainSiteUrl() {
+        for (AskAi.App app : AskAi.App.values()) {
+            assertTrue(app.label != null && !app.label.trim().isEmpty());
+            assertTrue(app.siteUrl, app.siteUrl.startsWith("https://"));
+            assertTrue(app.siteUrl, !app.siteUrl.contains("?q="));
+        }
+    }
+
+    @Test
     public void theSiteAddressCarriesTheEncodedQuestion() {
         String address = AskAi.webAddress(AskAi.App.CLAUDE, "О чём? А&Б");
         assertTrue(address, address.startsWith("https://claude.ai/new?q="));

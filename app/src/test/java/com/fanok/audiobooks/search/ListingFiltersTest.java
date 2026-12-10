@@ -2,6 +2,7 @@ package com.fanok.audiobooks.search;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -9,6 +10,7 @@ import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.search.ListingFilters.Duration;
 import com.fanok.audiobooks.search.ListingFilters.Period;
+import com.fanok.audiobooks.source.Sort;
 
 import org.junit.Test;
 
@@ -379,5 +381,22 @@ public class ListingFiltersTest {
         ListingFilters.Bar bar = ListingFilters.bar(true, Provider.OTRUB, ranking, Duration.ANY, Period.WEEK, 1, 3, false, false);
         assertTrue(bar.isFiltering());
         assertTrue(bar.canSearchMore);
+    }
+
+    @Test
+    public void topSortResolvesARankingForEverySourceThatHasOne() {
+        for (Provider provider : Provider.values()) {
+            Sort top = ListingFilters.topSort(provider);
+            if (provider == Provider.BAZA_KNIG_INFO || provider == Provider.GOLOSOM) {
+                assertNull(top);
+                assertNull(ListingFilters.topUrl(provider));
+            } else {
+                assertNotNull(provider.name(), top);
+                assertNotNull(provider.name(), ListingFilters.sorted(provider, top, provider.index));
+                assertNotNull(provider.name(), ListingFilters.topUrl(provider));
+            }
+        }
+        assertNull(ListingFilters.topSort(null));
+        assertNull(ListingFilters.topUrl(null));
     }
 }

@@ -164,6 +164,11 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
             Bundle savedInstanceState) {
         binding = FragmentFavoriteBinding.inflate(inflater, container, false);
+        if (table == TABLE_FAVORITE && !com.fanok.audiobooks.util.Tv.is(requireContext())) {
+            binding.btnRecommendAi.setVisibility(View.VISIBLE);
+            binding.btnRecommendAi.setOnClickListener(v ->
+                    RecommendAiDialogFragment.show(getParentFragmentManager()));
+        }
         mListFocus.attach(ListFocus.isTv(requireContext()), savedInstanceState);
 
         MenuHost menuHost = requireActivity();
