@@ -536,7 +536,7 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
         if (indexSelected != i) {
             viewHolder.mView.setBackgroundResource(outValue.resourceId);
             viewHolder.mTitle.setTextColor(viewHolder.mTitleColors);
-            viewHolder.mTitle.setTypeface(android.graphics.Typeface.DEFAULT);
+            setBold(viewHolder.mTitle, false);
             viewHolder.mTime.setTextColor(viewHolder.mTimeColors);
         } else {
             // the playing chapter: a tint of the theme's accent under the usual press/focus layer and the accent's
@@ -549,12 +549,43 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
             viewHolder.mView.setBackground(press == null ? tint
                     : new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {tint, press}));
             viewHolder.mTitle.setTextColor(accent);
-            viewHolder.mTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            setBold(viewHolder.mTitle, true);
             viewHolder.mTime.setTextColor(accent);
         }
 
         viewHolder.mRadioButton.setVisibility(mSelecting ? View.VISIBLE : View.GONE);
         viewHolder.mRadioButton.setChecked(url != null && mSelectedItems.contains(url));
+    }
+
+    /** Whether the bold face of the rows' font is a real one; null until first asked. */
+    @androidx.annotation.Nullable
+    private static Boolean sRealBold;
+
+    /**
+     * The playing chapter in bold: the font's bold face where it has one, else its regular face drawn thicker. A
+     * system font set by the vendor's theme (ZUI's on Lenovo tablets) answers for bold with its regular face, which
+     * shows as no bold at all; a real bold face sets its letters wider, which tells the two apart.
+     */
+    private static void setBold(@NonNull TextView view, boolean bold) {
+        if (sRealBold == null) {
+            android.graphics.Paint regular = new android.graphics.Paint(view.getPaint());
+            regular.setFakeBoldText(false);
+            regular.setTypeface(android.graphics.Typeface.create(view.getTypeface(), android.graphics.Typeface.NORMAL));
+            android.graphics.Paint heavy = new android.graphics.Paint(regular);
+            heavy.setTypeface(android.graphics.Typeface.create(view.getTypeface(), android.graphics.Typeface.BOLD));
+            String sample = "Глава 0123456789 Chapter";
+            sRealBold = heavy.measureText(sample) > regular.measureText(sample) + 0.5f;
+        }
+        android.graphics.Typeface face = android.graphics.Typeface.create(view.getTypeface(),
+                bold && sRealBold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        if (face != view.getTypeface()) {
+            view.setTypeface(face);
+        }
+        boolean thicker = bold && !sRealBold;
+        if (view.getPaint().isFakeBoldText() != thicker) {
+            view.getPaint().setFakeBoldText(thicker);
+            view.invalidate();
+        }
     }
 
     @Override
