@@ -45,7 +45,7 @@ final class SyncedSettings {
             "toolbar_favorite", "toolbar_favorite_author", "toolbar_favorite_reader", "toolbar_share",
             "toolbar_speed", "toolbar_download", "toolbar_sleep_timer", "toolbar_car_mode", "toolbar_equalizer", "toolbar_settings",
             "toolbar_open_site", "toolbar_main_screen", "toolbar_refresh", "autoPlayPref", "reproductionPref",
-            "seekButtonsPref", "seekToPausePref", "rewind_back", "safeNavigationPref", "scrollToSelectedPref",
+            "seekButtonsPref", "seekToPausePref", "rewind_back", "safeNavigationPref",
             "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF));
     /** Settings of the {@link StorageUtil#STORAGE} file: a float and a JSON text. */
     private static final String SPEED = "speed", EQUALIZER = "equalizer";

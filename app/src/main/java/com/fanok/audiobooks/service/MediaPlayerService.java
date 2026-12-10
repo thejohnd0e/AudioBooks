@@ -303,6 +303,32 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         checkpointListener = listener;
     }
 
+    @Nullable
+    private static volatile PlayGate playGate;
+
+    /**
+     * Asked on the main thread before the user's Play of a book that stands paused, for an in-process follower such
+     * as a cloud sync that may first bring the place reached on another device. The service names no follower.
+     */
+    public interface PlayGate {
+
+        /**
+         * @return whether the Play waits: {@code resume} is then run once, on any thread, when it may go on (the
+         * place the follower stored is taken up by it); false plays at once and {@code resume} is never run
+         */
+        boolean hold(@NonNull String bookUrl, @NonNull Runnable resume);
+    }
+
+    /** The one gate; null removes it. */
+    public static void setPlayGate(@Nullable PlayGate gate) {
+        playGate = gate;
+    }
+
+    /** A Play right after a pause on this device: nobody listened on elsewhere meanwhile, it does not wait. */
+    private static final long RECENT_PAUSE_MS = 30_000;
+    /** How far a paused player may stand from its last stored place and still count as not moved: {@link #stoodStill}. */
+    private static final long STILL_MS = 1_000;
+
     /** What to play. Handed to the service in-process by {@link #start}, never through preferences. */
     public static final class Request {
         @Nullable
@@ -426,6 +452,11 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private Checkpoint adopted;
     /** The book was loaded paused and no command has moved or played it since. */
     private boolean untouched;
+    /** The number of the Play waiting for the {@link PlayGate}; 0 while none waits. */
+    private int heldPlay;
+    private int holds;
+    /** A held Play goes on: it must not wait again. */
+    private boolean passGate;
     /**
      * The book whose start the user asked for, with the token of its hide from «Продолжить слушать» (null when it was
      * not hidden): when its audio really plays, that hide (and no newer one) and its listened mark are taken off. Null
@@ -984,6 +1015,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
      *                 its audio really starts, the book comes back to «Продолжить слушать» if it was taken out
      */
     private void play(boolean explicit) {
+        if (explicit && hasBook() && holdForSync(bookUrl, () -> play(true))) {
+            return;
+        }
+        heldPlay = 0; //a Play that goes on drops one still waiting
         cancelSleepFadeOut();
         resumeOnSkip = false;
         wantPlaying = true;
@@ -1009,6 +1044,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         Checkpoint moved = resolving || restoring ? null : movedByOther(snapshot());
         if (moved != null && !moved.equals(adopted)) {
+            Log.i(TAG, "play: the place moved elsewhere, from " + snapshot() + " to " + moved);
             //moved on elsewhere (listened to further on another device): the book is read again at that place, and
             //plays; tried once, so a book that cannot be read again plays on where it stands
             adopted = moved;
@@ -1067,6 +1103,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         //also before the book or the player exists: a pending restore or resolution reads this when it lands
         resumeOnSkip = false;
         resetFlip(); //a pause ends the face-down countdown and resume, even with the player already paused
+        heldPlay = 0; //a Play still waiting for the sync never starts
         wantPlaying = false;
         cancelContinueReveal();
         cancelRetry();
@@ -1216,6 +1253,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     /** Ends playback: checkpoint, release the media, remove the notification, stop the service. */
     public void stop() {
         cancelSleepFadeOut(); //the fire's fade must not outlive the service's teardown of the book
+        heldPlay = 0;
         wantPlaying = false;
         cancelContinueReveal();
         resumeOnSkip = false;
@@ -1301,6 +1339,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         //the outgoing book keeps where it was left
         checkpointNow(false);
+        heldPlay = 0; //this command decides the intent, a Play still waiting for the sync no longer does
         if (!request.play || (revealUrl != null && !revealUrl.equals(request.bookUrl))) {
             //a paused load, or another book replacing the one whose start was awaited
             cancelContinueReveal();
@@ -1587,7 +1626,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             //a book this app knows: restoreBook ignores URLs without chapters in the database
             if (mediaId.equals(bookUrl)) {
                 play();
-            } else {
+            } else if (!holdForSync(mediaId, () -> playFromMediaId(mediaId))) {
+                heldPlay = 0;
                 wantPlaying = true;
                 restoreBook(mediaId, true);
             }
@@ -2027,11 +2067,80 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
      */
     @Nullable
     private Checkpoint movedByOther(@Nullable Checkpoint here) {
-        if (here == null || !here.equals(written)) {
+        if (here == null || !stoodStill(here, written)) {
             return null;
         }
         Checkpoint stored = storage.loadCheckpoint(here.bookUrl);
-        return stored != null && !stored.equals(here) ? stored : null;
+        return stored != null && !stored.equals(written) && !stored.equals(here) ? stored : null;
+    }
+
+    /**
+     * Whether the player at {@code here} still stands where it stored {@code written}: the position a pause reads
+     * can move on by a few milliseconds after it (the audio drains), which must not count as listening here.
+     */
+    private static boolean stoodStill(@NonNull Checkpoint here, @Nullable Checkpoint written) {
+        return written != null && here.bookUrl.equals(written.bookUrl) && here.chapterIndex == written.chapterIndex
+                && Math.abs(here.positionMs - written.positionMs) <= STILL_MS;
+    }
+
+    /**
+     * The user's Play of {@code url} waits for the {@link PlayGate} (a cloud sync bringing the place reached on
+     * another device), then runs {@code then}; false: it does not wait. Not while something plays or is meant to,
+     * nor right after a pause here; a pause, a stop or another book dropped meanwhile cancels the wait.
+     */
+    private boolean holdForSync(@NonNull String url, @NonNull Runnable then) {
+        PlayGate gate = playGate;
+        if (gate == null || passGate || heldPlay != 0 || player == null || wantPlaying || restoring
+                || player.isPlaying()) {
+            return false;
+        }
+        if (url.equals(bookUrl) && pausedAt > 0 && SystemClock.elapsedRealtime() - pausedAt < RECENT_PAUSE_MS) {
+            return false;
+        }
+        final int token = ++holds;
+        heldPlay = token;
+        boolean held = gate.hold(url, () -> handler.post(() -> {
+            if (heldPlay != token || player == null) {
+                return;
+            }
+            heldPlay = 0;
+            passGate = true;
+            try {
+                then.run();
+            } finally {
+                passGate = false;
+            }
+        }));
+        if (!held) {
+            heldPlay = 0;
+        }
+        return held;
+    }
+
+    /**
+     * A cloud sync moved the stored place of the book this player holds paused (it was listened on further on another
+     * device): the screen and the notification show that place at once, and Play goes on from it.
+     */
+    private void adoptSyncedPlace() {
+        if (player == null || !hasBook() || restoring || resolving || wantPlaying || heldPlay != 0) {
+            return;
+        }
+        Checkpoint moved = movedByOther(snapshot());
+        if (moved == null || moved.equals(adopted)) {
+            return;
+        }
+        Log.i(TAG, "synced place: from " + snapshot() + " to " + moved);
+        adopted = moved;
+        if (moved.chapterIndex == ordinalOf(chapterIndex) && player.getMediaItemCount() > 0) {
+            player.seekTo(moved.positionMs);
+            //the player now stands where the store does: that is no longer another writer's place
+            written = snapshot();
+            sendProgress();
+            publishState();
+        } else {
+            //another chapter: the book is read again at that place, paused
+            restoreBook(bookUrl, false);
+        }
     }
 
     /** Where the chapter is: the pending start while it loads or after it failed to load. */
@@ -2830,7 +2939,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 Broadcast_PLAY_PREVIOUS,
                 Broadcast_SEEK_TO, Broadcast_SEEK_NEXT_30, Broadcast_SEEK_PREVIOUS_10, Broadcast_SET_SPEED,
                 Broadcast_SHOW_TITLE, Broadcast_SleepTimer, Broadcast_UPDATE_TIMER_START, Broadcast_Equalizer,
-                Broadcast_EqualizerEnabled, Broadcast_ReverbChanged, Broadcast_ADD_BOOKMARK}) {
+                Broadcast_EqualizerEnabled, Broadcast_ReverbChanged, Broadcast_ADD_BOOKMARK,
+                BooksDBModel.ACTION_CHANGED}) {
             filter.addAction(action);
         }
         ContextCompat.registerReceiver(this, commandReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
@@ -2897,6 +3007,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 break;
             case Broadcast_ADD_BOOKMARK:
                 addBookmark();
+                break;
+            case BooksDBModel.ACTION_CHANGED:
+                //among others, a cloud sync that brought a place reached on another device
+                adoptSyncedPlace();
                 break;
             case Broadcast_ReverbChanged:
                 applyReverb();

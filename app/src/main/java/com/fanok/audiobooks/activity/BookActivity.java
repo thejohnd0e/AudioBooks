@@ -104,6 +104,7 @@ import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.service.SeekStep;
 import com.fanok.audiobooks.util.BookProgress;
+import com.fanok.audiobooks.util.RemainingTime;
 import com.fanok.audiobooks.android_equalizer.DialogEqualizerFragment;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -249,6 +250,27 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private TextView mTimeStart;
     private AppCompatSeekBar mSeekBar;
     private TextView mTimeEnd;
+    /** The whole book's progress under the chapter's: {@link #showBookProgress}. */
+    private View mBookProgress;
+    private ProgressBar mBookProgressBar;
+    private TextView mBookProgressText;
+    /** The chapter lengths {@link #mBookRemaining} was made of, and the text last shown. */
+    @Nullable
+    private int[] mBookProgressOf;
+    @Nullable
+    private RemainingTime mBookRemaining;
+    @Nullable
+    private String mBookProgressShown;
+    private final BookProgress.Listener mBookProgressListener = url -> {
+        BookPOJO book = BookActivity.this.mBookPOJO; // declared further down
+        if (book != null && url.equals(book.getUrl())) {
+            showBookProgress();
+        }
+    };
+    /** When the user last scrolled the chapters by hand (uptimeMillis): the list then stays where it was put. */
+    private long mListScrolledAt = -LIST_QUIET_MS;
+    /** How long after the user's own scroll a chapter change leaves the list alone. */
+    private static final long LIST_QUIET_MS = 15_000;
     private ImageButton mRewind;
     private ImageButton mPreviousBottom;
     private ImageButton mPlayBottom;
@@ -545,6 +567,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mTimeStart = findViewById(R.id.timeStart);
         mSeekBar = findViewById(R.id.seekBar);
         mTimeEnd = findViewById(R.id.timeEnd);
+        mBookProgress = findViewById(R.id.bookProgress);
+        mBookProgressBar = findViewById(R.id.bookProgressBar);
+        mBookProgressText = findViewById(R.id.bookProgressText);
         mRewind = findViewById(R.id.rewind);
         mPreviousBottom = findViewById(R.id.previousBottom);
         mPlayBottom = findViewById(R.id.playBottom);
@@ -725,6 +750,14 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mList.setAdapter(mAudioAdapter);
         mLinearLayoutManager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
         mList.setLayoutManager(mLinearLayoutManager);
+        mList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                    mListScrolledAt = SystemClock.uptimeMillis();
+                }
+            }
+        });
         mAudioAdapter.setSelectedListner(() -> bindSelectionBar(bottomSheetBehavior == null
                 || bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED));
 
@@ -941,10 +974,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         bindSelectionBar(true);
 
+        // the opened player shows the playing chapter first, wherever the list was left
         int selected = mAudioAdapter.getIndexSelected();
-        boolean b = pref.getBoolean("scrollToSelectedPref", false);
         int row = selected == -1 ? -1 : mAudioAdapter.displayOf(selected);
-        if (row != -1 && b) {
+        if (row != -1 && !mAudioAdapter.isSelecting()) {
             mLinearLayoutManager.scrollToPositionWithOffset(row, 0);
         }
 
@@ -1351,6 +1384,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     protected void onStart() {
         super.onStart();
         ListenedMarks.addListener(this, mListenedMarks);
+        BookProgress.addListener(mBookProgressListener);
+        showBookProgress();
         registerInternalReceiver(setImage, Broadcast_SET_IMAGE);
         registerInternalReceiver(setProgress, Broadcast_SET_PROGRESS);
         registerInternalReceiver(setSelectionBroadcast, Broadcast_SET_SELECTION);
@@ -1370,6 +1405,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     @Override
     protected void onStop() {
         ListenedMarks.removeListener(this, mListenedMarks);
+        BookProgress.removeListener(mBookProgressListener);
         com.fanok.audiobooks.util.WatchNext.sync(this); // the TV home screen's «Продолжить»
         if (mAudioAdapter != null) mAudioAdapter.stopLive();
         unregisterReceiver(setImage);
@@ -1880,6 +1916,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     mBookPOJO == null ? null : mBookPOJO.getName(),
                     mBookPOJO == null ? null : mBookPOJO.getUrl(), chapter);
             mNameCurent.setText(shown == null ? "" : shown);
+            // the TV player shows the book on its left and marks the playing chapter in the list right below: a
+            // chapter title above the list would read as the same line twice, so the row there holds only the count
+            if (com.fanok.audiobooks.util.Tv.is(this)) {
+                mNameCurent.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -1925,6 +1966,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         int total = mAudioAdapter.getItemCount();
         mShowingCount = true;
         mNameCurent.setText(getString(R.string.selection_count, chosen, total));
+        mNameCurent.setVisibility(View.VISIBLE);
         boolean all = total > 0 && chosen == total;
         mRadioAll.setCompoundDrawablesRelativeWithIntrinsicBounds(all ? R.drawable.ic_check_circle_outline
                 : chosen == 0 ? R.drawable.ic_checkbox_blank_circle_outline : R.drawable.ic_selection_partial, 0, 0, 0);
@@ -2061,9 +2103,85 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mAudioAdapter != null) {
             if (id >= 0 && id < mAudioAdapter.getDataCount()) {
                 if (mAudioAdapter.getData(id).getName().equals(name)) {
+                    int was = mAudioAdapter.getIndexSelected();
                     mAudioAdapter.setIndexSelected(id);
+                    if (was != id) {
+                        followPlayingChapter();
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * The playing chapter changed (the next one began, the book opened at its place): the list shows it first. Not
+     * while the user scrolls the list or chooses chapters, nor while a remote moves through it.
+     */
+    private void followPlayingChapter() {
+        if (mList == null || mLinearLayoutManager == null || mAudioAdapter.isSelecting() || mList.getScrollState() != RecyclerView.SCROLL_STATE_IDLE
+                || SystemClock.uptimeMillis() - mListScrolledAt < LIST_QUIET_MS
+                || (mTvPlayerShown && mList.hasFocus())) {
+            return;
+        }
+        int row = mAudioAdapter.displayOf(mAudioAdapter.getIndexSelected());
+        if (row >= 0) {
+            mLinearLayoutManager.scrollToPositionWithOffset(row, 0);
+        }
+    }
+
+    /**
+     * The whole book under the chapter's progress: how much is behind, what is left at the speed, as the book's
+     * description shows it. Only while this book plays: its chapter lengths and place come from {@link BookProgress}.
+     */
+    private void showBookProgress() {
+        if (mBookProgress == null || mBookPOJO == null || mBookPOJO.getUrl() == null) {
+            return;
+        }
+        String url = mBookPOJO.getUrl();
+        int[] seconds = BookProgress.seconds(url);
+        if (seconds != null && seconds != mBookProgressOf) {
+            mBookProgressOf = seconds;
+            mBookRemaining = new RemainingTime(seconds);
+        }
+        int chapter = BookProgress.chapter(url);
+        boolean live = chapter >= 0 && url.equals(MediaPlayerService.currentBookUrl());
+        float speed = BookPresenter.getSpeed();
+        RemainingTime.Line line = !live || mBookRemaining == null ? null
+                : mBookRemaining.at(chapter, BookProgress.positionMs(url), speed);
+        String text = null;
+        int permille = 0;
+        if (line != null) {
+            permille = line.permille;
+            switch (line.state) {
+                case RemainingTime.LEFT:
+                    String played = line.played < 60 ? getString(R.string.book_desc_time_played_short)
+                            : getString(R.string.book_desc_time_played, RemainingTime.format(line.played));
+                    String left = Math.abs(speed - 1f) > 0.01f
+                            ? getString(R.string.book_desc_time_left_speed, RemainingTime.format(line.left),
+                                    RemainingTime.speed(speed))
+                            : getString(R.string.book_desc_time_left, RemainingTime.format(line.left));
+                    text = getString(R.string.player_book_progress, permille / 10, played, left);
+                    break;
+                case RemainingTime.DONE:
+                    text = getString(R.string.player_book_done);
+                    break;
+                case RemainingTime.CHAPTER:
+                    text = getString(R.string.player_book_chapter,
+                            getString(R.string.book_desc_time_chapter, line.chapter, line.chapters));
+                    break;
+                default:
+                    break;
+            }
+        }
+        String shown = text == null ? null : permille + text;
+        if (Objects.equals(shown, mBookProgressShown)) {
+            return;
+        }
+        mBookProgressShown = shown;
+        mBookProgress.setVisibility(text == null ? View.GONE : View.VISIBLE);
+        if (text != null) {
+            mBookProgressText.setText(text);
+            mBookProgressBar.setProgress(permille);
         }
     }
 

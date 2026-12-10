@@ -110,11 +110,17 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
 
         private final View mView;
 
+        /** The row's own text colours, back on a row that no longer plays. */
+        private final android.content.res.ColorStateList mTitleColors;
+        private final android.content.res.ColorStateList mTimeColors;
+
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             mView = itemView;
             mTitle = itemView.findViewById(R.id.title);
             mTime = itemView.findViewById(R.id.time);
+            mTitleColors = mTitle.getTextColors();
+            mTimeColors = mTime.getTextColors();
             mRadioButton = itemView.findViewById(R.id.radio);
             mImageView = itemView.findViewById(R.id.is_download);
             mProgressBar = itemView.findViewById(R.id.progressBar);
@@ -524,18 +530,75 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
         }
 
 
+        android.content.Context context = viewHolder.mView.getContext();
+        TypedValue outValue = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
         if (indexSelected != i) {
-            TypedValue outValue = new TypedValue();
-            viewHolder.mView.getContext().getTheme().resolveAttribute(
-                    android.R.attr.selectableItemBackground, outValue, true);
             viewHolder.mView.setBackgroundResource(outValue.resourceId);
+            setBold(viewHolder.mTitle, false);
+            viewHolder.mTitle.setCompoundDrawablesRelative(null, null, null, null);
+            viewHolder.mTime.setTextColor(viewHolder.mTimeColors);
         } else {
-            viewHolder.mView.setBackgroundColor(
-                    Consts.getAttributeColor(viewHolder.mView.getContext(), R.attr.backgroundItem));
+            // the playing chapter, plain on any theme and font: a ▶ of the theme's accent before its name in bold, on
+            // a rounded tint of the accent (the player's buttons and the TV focus ring are round too), under the
+            // usual press/focus layer; the row keeps its height
+            int accent = Consts.getAttributeColor(context, R.attr.colorAccentPrimary);
+            float density = context.getResources().getDisplayMetrics().density;
+            android.graphics.drawable.Drawable press =
+                    androidx.core.content.ContextCompat.getDrawable(context, outValue.resourceId);
+            android.graphics.drawable.GradientDrawable tint = new android.graphics.drawable.GradientDrawable();
+            tint.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x4D));
+            tint.setCornerRadius(12 * density);
+            viewHolder.mView.setBackground(press == null ? tint
+                    : new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {tint, press}));
+            setBold(viewHolder.mTitle, true);
+            android.graphics.drawable.Drawable play =
+                    androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_play_chapter);
+            if (play != null) {
+                play = play.mutate();
+                play.setTint(accent);
+                // as tall as the capitals and a little more: big enough to see, short of the line, so the row stays
+                int height = Math.round(viewHolder.mTitle.getTextSize() * 0.85f);
+                play.setBounds(0, 0, Math.round(height * 11f / 14f), height);
+            }
+            viewHolder.mTitle.setCompoundDrawablesRelative(play, null, null, null);
+            viewHolder.mTitle.setCompoundDrawablePadding(Math.round(8 * density));
+            viewHolder.mTime.setTextColor(viewHolder.mTitleColors);
         }
 
         viewHolder.mRadioButton.setVisibility(mSelecting ? View.VISIBLE : View.GONE);
         viewHolder.mRadioButton.setChecked(url != null && mSelectedItems.contains(url));
+    }
+
+    /** Whether the bold face of the rows' font is a real one; null until first asked. */
+    @androidx.annotation.Nullable
+    private static Boolean sRealBold;
+
+    /**
+     * The playing chapter in bold: the font's bold face where it has one, else its regular face drawn thicker. A
+     * system font set by the vendor's theme (ZUI's on Lenovo tablets) answers for bold with its regular face, which
+     * shows as no bold at all; a real bold face sets its letters wider, which tells the two apart.
+     */
+    private static void setBold(@NonNull TextView view, boolean bold) {
+        if (sRealBold == null) {
+            android.graphics.Paint regular = new android.graphics.Paint(view.getPaint());
+            regular.setFakeBoldText(false);
+            regular.setTypeface(android.graphics.Typeface.create(view.getTypeface(), android.graphics.Typeface.NORMAL));
+            android.graphics.Paint heavy = new android.graphics.Paint(regular);
+            heavy.setTypeface(android.graphics.Typeface.create(view.getTypeface(), android.graphics.Typeface.BOLD));
+            String sample = "Глава 0123456789 Chapter";
+            sRealBold = heavy.measureText(sample) > regular.measureText(sample) + 0.5f;
+        }
+        android.graphics.Typeface face = android.graphics.Typeface.create(view.getTypeface(),
+                bold && sRealBold ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        if (face != view.getTypeface()) {
+            view.setTypeface(face);
+        }
+        boolean thicker = bold && !sRealBold;
+        if (view.getPaint().isFakeBoldText() != thicker) {
+            view.getPaint().setFakeBoldText(thicker);
+            view.invalidate();
+        }
     }
 
     @Override

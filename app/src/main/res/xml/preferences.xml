@@ -115,13 +115,6 @@
             android:summary="@string/safe_navigation_desc"
             android:title="@string/safe_navigation" />
 
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:icon="@drawable/ic_scroll_to"
-            android:key="scrollToSelectedPref"
-            android:summary="@string/scrollToSelectedDesc"
-            android:title="@string/scrollToSelected" />
-
         <!-- SkipSilenceProcessor.PREF / PREF_LEVEL: applied by the player at once -->
         <CheckBoxPreference
             android:defaultValue="false"

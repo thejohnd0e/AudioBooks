@@ -2,7 +2,9 @@ package com.fanok.audiobooks.sync;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.SystemClock;
 import android.util.AtomicFile;
+import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 import java.io.File;
@@ -20,6 +22,7 @@ final class SyncRun {
 
     /** This installation's name in {@link Snapshot#seq}; out of backups, as all of the sync's preferences. */
     private static final String PREF_DEVICE = CloudSync.PREF_PREFIX + "device";
+    private static final String TAG = "CloudSync";
 
     private SyncRun() {
     }
@@ -28,31 +31,57 @@ final class SyncRun {
         AtomicFile file = baseFile(app);
         Snapshot base = load(file);
         for (int attempt = 0; ; attempt++) {
+            long t0 = SystemClock.elapsedRealtime();
             Cloud.Remote remote = cloud.read();
+            long t1 = SystemClock.elapsedRealtime();
             // an unreadable cloud file is overwritten: what it held is lost anyway
             Snapshot theirs = remote == null ? null : Snapshot.parse(remote.data);
+            long t1b = SystemClock.elapsedRealtime();
             Snapshot mine = DeviceState.read(app);
+            Log.i(TAG, "read cloud " + (t1 - t0) + " ms (" + (remote == null ? 0 : remote.data.length)
+                    + " bytes), parse " + (t1b - t1) + " ms, read device " + (SystemClock.elapsedRealtime() - t1b)
+                    + " ms");
             Snapshot merged = Snapshot.merge(theirs != null && base != null && theirs.descends(base) ? base
                     : new Snapshot(), mine, theirs != null ? theirs : new Snapshot());
             // a torn clock is written anew, from what this device and the file saw
             boolean upload = theirs == null || theirs.torn || !merged.sameData(theirs);
-            if (upload && !Objects.equals(remote == null ? null : remote.tag, cloud.tag())) {
+            long t2 = SystemClock.elapsedRealtime();
+            boolean changed = upload && !Objects.equals(remote == null ? null : remote.tag, cloud.tag());
+            if (upload) {
+                Log.i(TAG, "check cloud tag " + (SystemClock.elapsedRealtime() - t2) + " ms");
+            }
+            if (changed) {
                 if (attempt == 2) {
                     throw new IOException("Sync file keeps changing: another device is syncing");
                 }
                 continue; // another device wrote meanwhile: merge that instead of overwriting it
             }
+            logPlaces(base, mine, theirs, merged);
             Snapshot kept = DeviceState.apply(app, mine, merged);
             if (upload) {
                 merged.count(device(app), theirs, base);
                 merged.at = System.currentTimeMillis();
+                long t3 = SystemClock.elapsedRealtime();
                 cloud.write(merged.toBytes());
+                Log.i(TAG, "uploaded in " + (SystemClock.elapsedRealtime() - t3) + " ms");
                 kept.seq = merged.seq;
             } else {
                 kept.seq = theirs.seq;
             }
             save(file, kept);
             return;
+        }
+    }
+
+    /** The places of this device that differ from the cloud's, for the log: what the merge chose and from what. */
+    private static void logPlaces(@Nullable Snapshot base, Snapshot mine, @Nullable Snapshot theirs, Snapshot merged) {
+        for (java.util.Map.Entry<String, Snapshot.Pos> e : merged.pos.entrySet()) {
+            String url = e.getKey();
+            Snapshot.Pos m = mine.pos.get(url), t = theirs == null ? null : theirs.pos.get(url);
+            Snapshot.Pos b = base == null ? null : base.pos.get(url);
+            if (m != null && (!Objects.equals(m, t) || !Objects.equals(m, e.getValue()))) {
+                Log.i(TAG, "place " + url + " base=" + b + " mine=" + m + " cloud=" + t + " merged=" + e.getValue());
+            }
         }
     }
 

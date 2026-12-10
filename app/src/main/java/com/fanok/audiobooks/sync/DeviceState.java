@@ -244,8 +244,11 @@ final class DeviceState {
                 continue;
             }
             Checkpoint now = Checkpoint.parse(storage.getString(Checkpoint.key(url), null));
-            if (Objects.equals(now == null ? null : new Snapshot.Pos(now.chapterIndex, now.positionMs, 0, null),
-                    was)) {
+            boolean same = Objects.equals(now == null ? null
+                    : new Snapshot.Pos(now.chapterIndex, now.positionMs, 0, null), was);
+            android.util.Log.i("CloudSync", "apply place " + url + " " + was + " -> " + to
+                    + (same ? "" : ", kept: changed here meanwhile (" + now + ")"));
+            if (same) {
                 // a player holding this book takes the place up at its next Play
                 places.putString(Checkpoint.key(url), new Checkpoint(url, to.c, to.ms, to.t).serialize());
                 moved.put(url, to);

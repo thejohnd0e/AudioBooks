@@ -265,6 +265,42 @@
 
     </LinearLayout>
 
+    <!-- the whole book: where it stands, what is behind and left at the speed (BookActivity.showBookProgress);
+         gone until this book plays -->
+    <LinearLayout
+        android:id="@+id/bookProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/text_margin"
+        android:paddingTop="2dp"
+        android:paddingEnd="@dimen/text_margin"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ProgressBar
+            android:id="@+id/bookProgressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="1000"
+            android:progressBackgroundTint="?attr/colorTextMuted"
+            android:progressTint="?attr/colorAccentPrimary"
+            tools:progress="200" />
+
+        <TextView
+            android:id="@+id/bookProgressText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center_horizontal"
+            android:maxLines="2"
+            android:textColor="?attr/subTextColor"
+            android:textSize="@dimen/subTextSize"
+            tools:text="Книга: 20% · прослушано 4 ч. 22 мин. · осталось 15 ч. 48 мин. при 1,1×" />
+    </LinearLayout>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="68dp"

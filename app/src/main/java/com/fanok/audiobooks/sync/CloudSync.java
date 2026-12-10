@@ -5,6 +5,9 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,6 +30,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import okhttp3.CookieJar;
 import okhttp3.OkHttpClient;
@@ -58,9 +62,20 @@ public final class CloudSync {
     private static final String TAG = "CloudSync";
 
     /** Automatic syncs start at least this long apart; a manual one at once. */
-    private static final long GAP_MS = 20_000;
-    /** After the player saved a place: soon once it pauses, now and then while it plays. */
-    private static final long PAUSED_MS = 30_000, PLAYING_MS = 5 * 60_000;
+    private static final long GAP_MS = 5_000;
+    /**
+     * After the player saved a place: at once when it pauses (the user may go on on another device), now and then
+     * while it plays.
+     */
+    private static final long PAUSED_MS = 0, PLAYING_MS = 5 * 60_000;
+    /** A Play waits at most this long for the sync that brings the place reached on another device. */
+    private static final long PLAY_WAIT_MS = 8_000;
+    /** A wait longer than this is told on the screen, so that Play does not look ignored. */
+    private static final long PLAY_WAIT_NOTICE_MS = 700;
+    /** A sync that went through this recently needs no other one before a Play. */
+    private static final long FRESH_MS = 10_000;
+    /** A sync that found no working network this recently: a Play does not wait for another one to fail. */
+    private static final long FAILED_MS = 60_000;
 
     private static final ScheduledExecutorService WORKER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "cloud-sync");
@@ -76,6 +91,16 @@ public final class CloudSync {
     private static long dueAt;
     /** When the last sync started (elapsedRealtime); guarded by the class. */
     private static long lastRun = -GAP_MS;
+    /** When the last sync went through (elapsedRealtime), or 0. */
+    private static volatile long lastDone;
+    /** When the last sync failed for want of a working network (elapsedRealtime); 0 after one went through. */
+    private static volatile long lastFailed;
+    /**
+     * The last sync failed for want of a working network (what was done here, a place listened to in the metro, is
+     * not in the cloud yet): the next network that works runs it again. Also set while a sync runs, which may fail so.
+     */
+    private static volatile boolean retryOnNetwork;
+    private static volatile boolean running;
 
     private static OkHttpClient http;
 
@@ -87,7 +112,69 @@ public final class CloudSync {
         app.registerActivityLifecycleCallbacks(new Foreground());
         MediaPlayerService.setCheckpointListener((checkpoint, playing) ->
                 request(app, playing ? PLAYING_MS : PAUSED_MS));
+        MediaPlayerService.setPlayGate((bookUrl, resume) -> beforePlay(app, resume));
         ListenStore.setFinishedListener(() -> DriveListExport.onFinishedChanged(app));
+        ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
+        if (network != null) {
+            try {
+                // a builder's request is NOT_VPN already: a VPN can stay "validated" with nothing under it
+                network.registerNetworkCallback(new NetworkRequest.Builder()
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED).build(), new NetworkReturn(app));
+            } catch (RuntimeException e) { // too many callbacks of the app: syncs still run on their other occasions
+                Log.w(TAG, "Cannot follow the network", e);
+            }
+        }
+    }
+
+    /**
+     * A network starts to work, after none did (a Wi-Fi, a mobile or a wired network that Android checked reaches the
+     * internet; not a VPN): a sync that failed without one, or that is failing now, runs again, also with the app in
+     * the background.
+     */
+    private static final class NetworkReturn extends ConnectivityManager.NetworkCallback {
+        private final Context app;
+        /** The networks that work now; guarded by this callback's thread. */
+        private final java.util.Set<Network> working = new java.util.HashSet<>();
+
+        NetworkReturn(Context app) {
+            this.app = app;
+        }
+
+        @Override
+        public void onAvailable(@NonNull Network network) {
+            boolean none = working.isEmpty();
+            working.add(network);
+            if (none && (retryOnNetwork || running)) {
+                Log.i(TAG, "the network works again: sync");
+                request(app, 0);
+            }
+        }
+
+        @Override
+        public void onLost(@NonNull Network network) {
+            working.remove(network);
+        }
+    }
+
+    /**
+     * Whether a network reaches the internet, as Android checked it: a Wi-Fi, a mobile or a wired one. Not a metro's
+     * network without internet, nor a VPN, which can stay "validated" when nothing is under it.
+     */
+    private static boolean networkWorks(Context app) {
+        ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
+        if (network == null) {
+            return false;
+        }
+        for (Network n : network.getAllNetworks()) {
+            NetworkCapabilities caps = network.getNetworkCapabilities(n);
+            if (caps != null && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Runs {@code task} on the sync module's single background worker. */
@@ -124,6 +211,51 @@ public final class CloudSync {
         request(context, 0);
     }
 
+    /**
+     * The user's Play of a paused book: a sync first, so that a place reached on another device is taken up (the
+     * player follows the stored place it moves), waited for at most {@link #PLAY_WAIT_MS}. False when there is none to
+     * wait for: no cloud, no network, or one just went through.
+     */
+    private static boolean beforePlay(Context app, Runnable resume) {
+        if (connected(app) == null || SystemClock.elapsedRealtime() - lastDone < FRESH_MS) {
+            Log.i(TAG, "play: no wait (" + (connected(app) == null ? "not connected" : "synced just now") + ")");
+            return false;
+        }
+        if (!networkWorks(app)) {
+            Log.i(TAG, "play: no wait (no working network)");
+            return false;
+        }
+        long failed = lastFailed;
+        if (failed != 0 && SystemClock.elapsedRealtime() - failed < FAILED_MS) {
+            Log.i(TAG, "play: no wait (the last sync found no working network)");
+            return false;
+        }
+        AtomicBoolean once = new AtomicBoolean();
+        Runnable go = () -> {
+            if (once.compareAndSet(false, true)) {
+                resume.run();
+            }
+        };
+        MAIN.postDelayed(go, PLAY_WAIT_MS);
+        Runnable notice = () -> {
+            if (!once.get()) {
+                Toast.makeText(app, R.string.sync_before_play, Toast.LENGTH_SHORT).show();
+            }
+        };
+        MAIN.postDelayed(notice, PLAY_WAIT_NOTICE_MS);
+        Log.i(TAG, "play: waits for a sync");
+        WORKER.execute(() -> {
+            try {
+                run(app, -1); // unnumbered: a planned sync stays planned
+            } finally {
+                MAIN.removeCallbacks(go);
+                MAIN.removeCallbacks(notice);
+                go.run();
+            }
+        });
+        return true;
+    }
+
     private static void run(Context app, int number) {
         synchronized (CloudSync.class) {
             if (number == planned) { // a cancelled run that had already started must not forget the next one
@@ -136,11 +268,22 @@ public final class CloudSync {
         if (service == null) {
             return;
         }
-        String error = sync(app, service, prefs);
+        long started = SystemClock.elapsedRealtime();
+        Log.i(TAG, "sync #" + number);
+        running = true;
+        String error;
+        try {
+            error = sync(app, service, prefs);
+        } finally {
+            running = false;
+        }
+        Log.i(TAG, "sync #" + number + " done in " + (SystemClock.elapsedRealtime() - started) + " ms"
+                + (error.isEmpty() ? "" : ": " + error));
         if (connected(app) == service) { // not disconnected meanwhile
             SharedPreferences.Editor edit = prefs.edit().putString(PREF_ERROR, error);
             if (error.isEmpty()) {
                 edit.putLong(PREF_AT, System.currentTimeMillis());
+                lastDone = SystemClock.elapsedRealtime();
             }
             edit.apply();
         }
@@ -150,6 +293,7 @@ public final class CloudSync {
     private static String sync(Context app, CloudService service, SharedPreferences prefs) {
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network == null || network.getActiveNetwork() == null) {
+            failedForNetwork(true);
             return app.getString(R.string.sync_offline);
         }
         try {
@@ -157,15 +301,26 @@ public final class CloudSync {
                     prefs.getString(PREF_TOKEN, null));
             SyncRun.run(app, service.open(app, account, http()));
             DriveListExport.flushIfDirty(app);
+            lastFailed = 0;
+            retryOnNetwork = false;
             return "";
         } catch (Cloud.AuthException e) {
+            failedForNetwork(false); // a new network does not mend it: the user signs in again
             return app.getString(R.string.sync_sign_in_again);
         } catch (Snapshot.NewerException e) {
+            failedForNetwork(false);
             return app.getString(R.string.sync_update_app);
         } catch (Exception e) {
             Log.w(TAG, "Sync failed", e);
+            // a timeout or a refused connection, as a network without internet gives: tried again when one works
+            failedForNetwork(true);
             return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         }
+    }
+
+    private static void failedForNetwork(boolean network) {
+        retryOnNetwork = network;
+        lastFailed = network ? SystemClock.elapsedRealtime() : 0;
     }
 
     /**
