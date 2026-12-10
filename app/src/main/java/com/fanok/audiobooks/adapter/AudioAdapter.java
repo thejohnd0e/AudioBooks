@@ -110,11 +110,17 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
 
         private final View mView;
 
+        /** The row's own text colours, back on a row that no longer plays. */
+        private final android.content.res.ColorStateList mTitleColors;
+        private final android.content.res.ColorStateList mTimeColors;
+
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             mView = itemView;
             mTitle = itemView.findViewById(R.id.title);
             mTime = itemView.findViewById(R.id.time);
+            mTitleColors = mTitle.getTextColors();
+            mTimeColors = mTime.getTextColors();
             mRadioButton = itemView.findViewById(R.id.radio);
             mImageView = itemView.findViewById(R.id.is_download);
             mProgressBar = itemView.findViewById(R.id.progressBar);
@@ -524,14 +530,27 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
         }
 
 
+        android.content.Context context = viewHolder.mView.getContext();
+        TypedValue outValue = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
         if (indexSelected != i) {
-            TypedValue outValue = new TypedValue();
-            viewHolder.mView.getContext().getTheme().resolveAttribute(
-                    android.R.attr.selectableItemBackground, outValue, true);
             viewHolder.mView.setBackgroundResource(outValue.resourceId);
+            viewHolder.mTitle.setTextColor(viewHolder.mTitleColors);
+            viewHolder.mTitle.setTypeface(android.graphics.Typeface.DEFAULT);
+            viewHolder.mTime.setTextColor(viewHolder.mTimeColors);
         } else {
-            viewHolder.mView.setBackgroundColor(
-                    Consts.getAttributeColor(viewHolder.mView.getContext(), R.attr.backgroundItem));
+            // the playing chapter: a tint of the theme's accent under the usual press/focus layer and the accent's
+            // text, so it stands out on dark themes too (the card colour alone is barely lighter than black there)
+            int accent = Consts.getAttributeColor(context, R.attr.colorAccentPrimary);
+            android.graphics.drawable.Drawable press =
+                    androidx.core.content.ContextCompat.getDrawable(context, outValue.resourceId);
+            android.graphics.drawable.Drawable tint = new android.graphics.drawable.ColorDrawable(
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x40));
+            viewHolder.mView.setBackground(press == null ? tint
+                    : new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {tint, press}));
+            viewHolder.mTitle.setTextColor(accent);
+            viewHolder.mTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            viewHolder.mTime.setTextColor(accent);
         }
 
         viewHolder.mRadioButton.setVisibility(mSelecting ? View.VISIBLE : View.GONE);

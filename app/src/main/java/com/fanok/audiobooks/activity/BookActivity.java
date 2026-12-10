@@ -1916,6 +1916,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     mBookPOJO == null ? null : mBookPOJO.getName(),
                     mBookPOJO == null ? null : mBookPOJO.getUrl(), chapter);
             mNameCurent.setText(shown == null ? "" : shown);
+            // the TV player shows the book on its left and marks the playing chapter in the list right below: a
+            // chapter title above the list would read as the same line twice, so the row there holds only the count
+            if (com.fanok.audiobooks.util.Tv.is(this)) {
+                mNameCurent.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -1961,6 +1966,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         int total = mAudioAdapter.getItemCount();
         mShowingCount = true;
         mNameCurent.setText(getString(R.string.selection_count, chosen, total));
+        mNameCurent.setVisibility(View.VISIBLE);
         boolean all = total > 0 && chosen == total;
         mRadioAll.setCompoundDrawablesRelativeWithIntrinsicBounds(all ? R.drawable.ic_check_circle_outline
                 : chosen == 0 ? R.drawable.ic_checkbox_blank_circle_outline : R.drawable.ic_selection_partial, 0, 0, 0);
