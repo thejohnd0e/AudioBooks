@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import com.fanok.audiobooks.Consts;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.Url;
+import com.fanok.audiobooks.activity.ClearSavedActivity;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import com.fanok.audiobooks.model.AudioListDBModel;
@@ -171,7 +172,7 @@ public final class SeriesDownloader {
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .doFinally(() -> asking = false)
-                .subscribe(plan -> confirm(activity, plan),
+                .subscribe(plan -> confirm(activity, plan, series == null),
                         error -> toast(app, app.getString(BookDescriptionPresenter.errorMessage(cause(error)))));
     }
 
@@ -207,7 +208,8 @@ public final class SeriesDownloader {
         return !chapters.isEmpty() && DownloadUtil.exportedChapters(app, url, chapters).size() == chapters.size();
     }
 
-    private static void confirm(Activity activity, Plan plan) {
+    /** {@code openDownloads}: asked from a book's menu, where nothing shows the progress; «Загрузки» does. */
+    private static void confirm(Activity activity, Plan plan, boolean openDownloads) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
@@ -232,7 +234,12 @@ public final class SeriesDownloader {
         new PaletteDialogBuilder(activity)
                 .setTitle(R.string.download_series_title)
                 .setMessage(text)
-                .setPositiveButton(R.string.action_download, (dialog, which) -> start(activity, plan))
+                .setPositiveButton(R.string.action_download, (dialog, which) -> {
+                    start(activity, plan);
+                    if (openDownloads) {
+                        ClearSavedActivity.startActivity(activity);
+                    }
+                })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -248,6 +255,7 @@ public final class SeriesDownloader {
         final Run run = new Run(plan.books, plan.missing.size());
         running = run;
         changed();
+        toast(app, app.getString(R.string.download_series_started));
         Single.fromCallable(() -> queueAll(plan.missing, new Steps() {
                     @Override
                     public int queue(String url) throws Exception {

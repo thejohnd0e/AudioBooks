@@ -841,6 +841,11 @@
     <string name="download_series_explain">Книги встанут в очередь и скачаются по порядку, одна за другой.</string>
     <string name="download_series_reading">Получаем список книг цикла…</string>
     <string name="download_series_progress">Добавляем в очередь: %1$d из %2$d · Остановить</string>
+    <string name="download_series_started">Добавляем книги цикла в очередь. Первая начнёт скачиваться через несколько секунд</string>
+    <string name="download_series_pause">Приостановить</string>
+    <string name="download_series_resume">Продолжить скачивание</string>
+    <string name="download_series_status">скачано книг: %1$d из %2$d · %3$d%%</string>
+    <string name="download_series_complete">Цикл скачан полностью</string>
     <string name="download_series_busy">Уже добавляется другой цикл. Дождитесь окончания</string>
     <string name="download_series_empty">Список книг цикла не найден</string>
     <string name="download_series_held">Все книги цикла уже скачаны</string>

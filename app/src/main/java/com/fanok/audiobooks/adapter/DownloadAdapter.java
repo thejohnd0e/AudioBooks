@@ -347,7 +347,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.ViewHo
             binding.textStatus.setText(line);
             binding.textStatus.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
             binding.progressDownload.setIndeterminate(false);
-            binding.progressDownload.setProgress(status.percent());
+            binding.progressDownload.setProgress(com.fanok.audiobooks.download.SeriesProgress.percentOf(status));
             // A book is complete only when every chapter is; otherwise the bar shows how much of it is.
             boolean barHidden = status.state == DownloadStatus.NONE
                     || (status.state == DownloadStatus.COMPLETE && item.isComplete());
