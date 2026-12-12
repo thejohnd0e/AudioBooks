@@ -15,6 +15,7 @@ import com.fanok.audiobooks.download.DownloadIds;
 import com.fanok.audiobooks.download.DownloadMonitor;
 import com.fanok.audiobooks.download.DownloadStatus;
 import com.fanok.audiobooks.download.DownloadStatusText;
+import com.fanok.audiobooks.download.SeriesDownloader;
 import com.fanok.audiobooks.pojo.BookPOJO;
 
 /**
@@ -32,6 +33,7 @@ public final class BookSheetDownload {
         com.fanok.audiobooks.PaletteBinder.bindBottomSheet(sheet, dialog);
         TextView row = sheet.findViewById(R.id.download);
         Context context = sheet.getContext();
+        bindSeries(sheet, book, dialog);
         if (!BookDownloader.canDownload(context, book)) {
             row.setVisibility(View.GONE);
             return;
@@ -48,6 +50,20 @@ public final class BookSheetDownload {
             } else {
                 BookDownloader.downloadAll(context, book);
             }
+        });
+    }
+
+    /** «Скачать весь цикл», for a book its site lists in a series. */
+    private static void bindSeries(View sheet, BookPOJO book, Dialog dialog) {
+        Context context = sheet.getContext();
+        Activity activity = activityOf(context);
+        boolean offered = activity != null && book.getSeries() != null && book.getUrlSeries() != null
+                && BookDownloader.canDownload(context, book);
+        View row = sheet.findViewById(R.id.downloadSeries);
+        row.setVisibility(offered ? View.VISIBLE : View.GONE);
+        row.setOnClickListener(v -> {
+            dialog.dismiss();
+            SeriesDownloader.ask(activity, book.getUrl(), null);
         });
     }
 

@@ -108,6 +108,28 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <!-- every book of its series (SeriesDownloader) -->
+            <TextView
+                android:id="@+id/downloadSeries"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:drawableStart="@drawable/ic_download"
+                android:drawablePadding="30dp"
+                android:drawableTint="?attr/prefIconColor"
+                android:focusable="true"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp"
+                android:text="@string/download_series"
+                android:textColor="?attr/colorPrimaryText"
+                android:textSize="16sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
             <TextView
                 android:id="@+id/addFavorite"
                 android:layout_width="match_parent"

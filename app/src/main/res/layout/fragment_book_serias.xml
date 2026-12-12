@@ -1,36 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     tools:context=".activity.BookActivity">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/list"
+    <!-- every book of the series; hidden until there is one to download (SeriesDownloader) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/downloadSeries"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        tools:listitem="@layout/series_recyler_item" />
-
-    <TextView
-        android:id="@+id/placeholder"
-        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="@string/error_load_books"
-        android:textColor="?attr/subTextColor"
-        android:textSize="@dimen/titleSize"
+        android:layout_marginStart="@dimen/text_margin_book_description"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="@dimen/text_margin_book_description"
+        android:layout_marginBottom="4dp"
+        android:minHeight="48dp"
+        android:text="@string/download_series"
+        android:letterSpacing="0"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorPrimaryText"
         android:visibility="gone"
-        app:layout_anchor="@+id/list"
-        app:layout_anchorGravity="center|center" />
+        app:cornerRadius="24dp"
+        app:icon="@drawable/ic_download"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorAccentPrimary"
+        app:strokeColor="?attr/colorTextMuted"
+        tools:visibility="visible" />
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            tools:listitem="@layout/series_recyler_item" />
+
+        <TextView
+            android:id="@+id/placeholder"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/error_load_books"
+            android:textColor="?attr/subTextColor"
+            android:textSize="@dimen/titleSize"
+            android:visibility="gone"
+            app:layout_anchor="@+id/list"
+            app:layout_anchorGravity="center|center" />
 
 
-    <ProgressBar
-        android:id="@+id/progressBar"
-        style="?android:attr/progressBarStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        app:layout_anchor="@+id/list"
-        app:layout_anchorGravity="center|center" />
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:layout_anchor="@+id/list"
+            app:layout_anchorGravity="center|center" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+</LinearLayout>

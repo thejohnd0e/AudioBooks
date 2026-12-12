@@ -19,6 +19,8 @@ import com.fanok.audiobooks.activity.BookActivity;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.adapter.SeriesListAddapter;
 import com.fanok.audiobooks.databinding.FragmentBookSeriasBinding;
+import com.fanok.audiobooks.download.BookDownloader;
+import com.fanok.audiobooks.download.SeriesDownloader;
 import com.fanok.audiobooks.interface_pacatge.book_content.Series;
 import com.fanok.audiobooks.pojo.SeriesPOJO;
 import com.fanok.audiobooks.presenter.BookSeriesPresenter;
@@ -48,6 +50,10 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series {
     private String mUrl;
 
     private SeriesListAddapter mSeriesListAddapter;
+
+    private ArrayList<SeriesPOJO> mSeries = new ArrayList<>();
+
+    private final Runnable mDownloadChanged = this::showDownload;
 
 
     public static SeriesBookFragment newInstance(@NonNull String url) {
@@ -93,7 +99,44 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series {
         binding.list.addItemDecoration(
                 new DividerItemDecoration(binding.list.getContext(), DividerItemDecoration.VERTICAL));
 
+        binding.downloadSeries.setOnClickListener(v -> {
+            SeriesDownloader.Run run = SeriesDownloader.runningFor(mUrl);
+            if (run != null) {
+                SeriesDownloader.stop(run);
+                showDownload();
+            } else {
+                SeriesDownloader.ask(requireActivity(), mUrl, mSeries);
+            }
+        });
+
         return binding.getRoot();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        SeriesDownloader.setListener(mDownloadChanged);
+        showDownload();
+    }
+
+    @Override
+    public void onStop() {
+        SeriesDownloader.clearListener(mDownloadChanged);
+        super.onStop();
+    }
+
+    /** The button over the list: downloads the series, or tells how far its queueing is and stops it. */
+    private void showDownload() {
+        if (binding == null) {
+            return;
+        }
+        SeriesDownloader.Run run = SeriesDownloader.runningFor(mUrl);
+        boolean offered = BookDownloader.available(requireContext())
+                && SeriesDownloader.books(mUrl, mSeries).size() > 1;
+        binding.downloadSeries.setVisibility(offered ? View.VISIBLE : View.GONE);
+        binding.downloadSeries.setEnabled(run == null || !run.isStopped()); // until the book being read is done with
+        binding.downloadSeries.setText(run == null ? getString(R.string.download_series)
+                : getString(R.string.download_series_progress, Math.min(run.done + 1, run.total), run.total));
     }
 
     @Override
@@ -140,6 +183,8 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series {
             binding.placeholder.setVisibility(View.GONE);
         }
         mSeriesListAddapter.setItem(data);
+        mSeries = new ArrayList<>(data);
+        showDownload();
     }
 
 }

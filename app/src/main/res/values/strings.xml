@@ -832,6 +832,27 @@
     <string name="download_book_started">Скачивание началось: «%1$s»</string>
     <string name="download_book_nothing">Все главы уже скачаны</string>
     <string name="download_book_background">Скачивание не началось: приложение было свёрнуто. Повторите</string>
+    <!-- the whole series (SeriesDownloader) -->
+    <string name="download_series">Скачать весь цикл</string>
+    <string name="download_series_title">Скачать весь цикл?</string>
+    <string name="download_series_count">Книг в цикле: %1$d</string>
+    <string name="download_series_count_held">Уже скачано: %1$d</string>
+    <string name="download_series_free">Свободно на диске: %1$s</string>
+    <string name="download_series_explain">Книги встанут в очередь и скачаются по порядку, одна за другой.</string>
+    <string name="download_series_reading">Получаем список книг цикла…</string>
+    <string name="download_series_progress">Добавляем в очередь: %1$d из %2$d · Остановить</string>
+    <string name="download_series_busy">Уже добавляется другой цикл. Дождитесь окончания</string>
+    <string name="download_series_empty">Список книг цикла не найден</string>
+    <string name="download_series_held">Все книги цикла уже скачаны</string>
+    <string name="download_series_nothing_new">Новых глав для скачивания нет</string>
+    <string name="download_series_none">Книги цикла не добавлены в очередь</string>
+    <string name="download_series_failed">Не удалось добавить книг: %1$d</string>
+    <plurals name="download_series_queued">
+        <item quantity="one">%d книга цикла добавлена в очередь на скачивание</item>
+        <item quantity="few">%d книги цикла добавлены в очередь на скачивание</item>
+        <item quantity="many">%d книг цикла добавлено в очередь на скачивание</item>
+        <item quantity="other">%d книги цикла добавлено в очередь на скачивание</item>
+    </plurals>
     <string name="download_chapter_queued">В очереди на скачивание</string>
     <string name="download_chapter_progress">Скачивается</string>
     <string name="listened_label">прослушано</string>

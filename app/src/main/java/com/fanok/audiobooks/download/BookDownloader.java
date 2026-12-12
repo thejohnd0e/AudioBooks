@@ -5,6 +5,7 @@ import android.content.Context;
 import android.widget.Toast;
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
+import androidx.annotation.WorkerThread;
 import com.fanok.audiobooks.Consts;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.LoadBook;
@@ -83,8 +84,34 @@ public final class BookDownloader {
                                 ? error.getMessage() : app.getString(BookDescriptionPresenter.errorMessage(error))));
     }
 
+    /**
+     * On a worker: reads the book at {@code url} and queues its chapters not held yet; the number queued. Unlike
+     * {@link #downloadAll} it goes on when the app has left the screen (a series takes minutes to read).
+     */
+    @WorkerThread
+    static int queueByUrl(@NonNull Context app, @NonNull String url) throws Exception {
+        BookPOJO book = BookPOJO.getDescription(url).blockingFirst();
+        if (!canDownload(app, book)) {
+            throw new Refusal(null);
+        }
+        List<AudioPOJO> chapters = new AudioModel(app).getAudio(book.getUrl()).lastOrError().blockingGet();
+        return DownloadUtil.addDownloadsAnywhere(app, book, chapters, keep(app, book, chapters));
+    }
+
     /** On a worker: the chapters as the book screen keeps them, then their downloads; the number queued. */
     private static int queue(Context app, BookPOJO book, List<AudioPOJO> chapters) throws Refusal {
+        List<String> urls = keep(app, book, chapters);
+        try {
+            // in the foreground: an app sent to the background meanwhile is refused here, not by a service that
+            // could no longer go to the foreground (a crash on Android 12+)
+            return DownloadUtil.addDownloads(app, book, chapters, urls, true);
+        } catch (IllegalStateException background) {
+            throw new Refusal(app.getString(R.string.download_book_background));
+        }
+    }
+
+    /** Keeps the chapters as the book's rows; their links. */
+    private static List<String> keep(Context app, BookPOJO book, List<AudioPOJO> chapters) throws Refusal {
         if (chapters.isEmpty()) {
             throw new Refusal(null);
         }
@@ -97,13 +124,7 @@ public final class BookDownloader {
         for (AudioPOJO chapter : chapters) {
             urls.add(chapter.getUrl());
         }
-        try {
-            // in the foreground: an app sent to the background meanwhile is refused here, not by a service that
-            // could no longer go to the foreground (a crash on Android 12+)
-            return DownloadUtil.addDownloads(app, book, chapters, urls, true);
-        } catch (IllegalStateException background) {
-            throw new Refusal(app.getString(R.string.download_book_background));
-        }
+        return urls;
     }
 
     private static void toast(Context app, CharSequence text) {
@@ -111,7 +132,7 @@ public final class BookDownloader {
     }
 
     /** Nothing was queued, and why: the site's word on a book with no chapter, or the app gone to the background. */
-    private static final class Refusal extends Exception {
+    static final class Refusal extends Exception {
 
         Refusal(String message) {
             super(message);
