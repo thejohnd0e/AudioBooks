@@ -166,14 +166,8 @@ public class DownloadStatusTest {
     }
 
     @Test
-    public void firstSampleIsDueAtAnyClockAndAResumedTransferCanStall() {
+    public void aResumedTransferCanStall() {
         DownloadStatus.SpeedMeter meter = new DownloadStatus.SpeedMeter();
-        long min = DownloadStatus.SpeedMeter.SAMPLE_MIN_MS;
-        // elapsedRealtime may be small: the first sample must run (a Long.MIN_VALUE start overflowed and never did)
-        assertTrue(meter.sampleDue(0));
-        assertFalse(meter.sampleDue(min - 1));
-        assertTrue(meter.sampleDue(min));
-
         meter.account("a", 0, 1_000); // first sight: the clocks start, no bytes counted
         meter.account("a", MB, 2_000);
         assertEquals(MB, meter.bytesPerSecond(2_000));

@@ -34,6 +34,7 @@ import androidx.media3.exoplayer.offline.DownloaderFactory;
 import com.fanok.audiobooks.App;
 import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.download.DownloadIds;
+import com.fanok.audiobooks.download.RefusalAwareDownloader;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -168,10 +169,10 @@ public class DownloadUtil {
     public static DownloaderFactory downloaderFactory(@NonNull Context context, @NonNull Cache cache,
                                                       @NonNull Executor executor) {
         final Context app = context.getApplicationContext();
-        return request -> new DefaultDownloaderFactory(
+        return request -> new RefusalAwareDownloader(new DefaultDownloaderFactory(
                 new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(
                         upstreamFor(app, bookUrlOf(request), App.getDownloadHttpClient())),
-                executor).createDownloader(request);
+                executor).createDownloader(request));
     }
 
     /** The URI without the legacy {@code __ref} parameter; other parameters stay byte-identical, no dangling '?'. */

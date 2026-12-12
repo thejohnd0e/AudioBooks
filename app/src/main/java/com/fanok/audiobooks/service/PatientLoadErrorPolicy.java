@@ -61,6 +61,6 @@ final class PatientLoadErrorPolicy extends DefaultLoadErrorHandlingPolicy {
 
     /** A 4xx answer will not change by asking again, except a timeout, "too early" and "too many requests". */
     static boolean isPermanentHttpStatus(int status) {
-        return status >= 400 && status <= 499 && status != 408 && status != 425 && status != 429;
+        return com.fanok.audiobooks.download.RefusalAwareDownloader.isRefusal(status);
     }
 }
