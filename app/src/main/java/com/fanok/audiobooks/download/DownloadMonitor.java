@@ -42,6 +42,7 @@ import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -101,7 +102,11 @@ public final class DownloadMonitor implements DownloadManager.Listener {
 
     private final DownloadManager manager;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final DownloadStatus.SpeedMeter meter = new DownloadStatus.SpeedMeter();
+    /** The running transfers are sampled at most this often. */
+    private static final long SAMPLE_MIN_MS = 200;
+    private long sampledAt = -SAMPLE_MIN_MS;
+    /** One per book ({@link #bookKeyOf}): the last chapters of a book and the first of the next run together. */
+    private final Map<String, DownloadStatus.SpeedMeter> meters = new HashMap<>();
     private final Map<String, String> failures = new HashMap<>();
     /** Book key by download id: a request's data (the whole book as JSON) is parsed once, not every second. */
     private final Map<String, String> keyOfId = new HashMap<>();
@@ -190,30 +195,44 @@ public final class DownloadMonitor implements DownloadManager.Listener {
     /** Accounts the bytes of the running transfers; cheap, so callers may ask often. */
     private void sample() {
         long now = SystemClock.elapsedRealtime();
-        if (!meter.sampleDue(now)) return;
-        boolean running = false;
-        boolean next = false;
-        for (Download d : manager.getCurrentDownloads()) {
-            if (d.state == Download.STATE_QUEUED) next = true;
-            if (!isRunning(d.state)) continue;
-            running = true;
-            meter.account(d.request.id, d.getBytesDownloaded(), now);
-        }
+        if (now - sampledAt < SAMPLE_MIN_MS) return;
+        sampledAt = now;
         // between two chapters the next one is queued for a moment: the window goes on; a pause or a wait for the
         // network starts clean, so a resumed transfer is not read as stalled
-        if (!running && !(next && !manager.getDownloadsPaused() && manager.getNotMetRequirements() == 0)) {
-            meter.reset();
+        boolean goes = !manager.getDownloadsPaused() && manager.getNotMetRequirements() == 0;
+        Set<String> measured = new HashSet<>();
+        for (Download d : manager.getCurrentDownloads()) {
+            if (isRunning(d.state)) {
+                String key = bookKeyOf(d);
+                measured.add(key);
+                meterOf(key).account(d.request.id, d.getBytesDownloaded(), now);
+            } else if (goes && d.state == Download.STATE_QUEUED) {
+                measured.add(bookKeyOf(d));
+            }
         }
+        meters.keySet().retainAll(measured);
     }
 
     @NonNull
-    public DownloadStatus.Live live() {
+    private DownloadStatus.SpeedMeter meterOf(@NonNull String key) {
+        DownloadStatus.SpeedMeter meter = meters.get(key);
+        if (meter == null) {
+            meter = new DownloadStatus.SpeedMeter();
+            meters.put(key, meter);
+        }
+        return meter;
+    }
+
+    /** The manager's facts, with the speed of the book {@code key} ({@link #bookKeyOf}). */
+    @NonNull
+    private DownloadStatus.Live live(@NonNull String key) {
         sample();
+        DownloadStatus.SpeedMeter meter = meters.get(key);
         long now = SystemClock.elapsedRealtime();
         int notMet = manager.getNotMetRequirements();
         boolean networkMissing = (notMet & (Requirements.NETWORK | Requirements.NETWORK_UNMETERED)) != 0;
-        return new DownloadStatus.Live(networkMissing, manager.getDownloadsPaused(), meter.bytesPerSecond(now),
-                meter.msSinceLastByte(now));
+        return new DownloadStatus.Live(networkMissing, manager.getDownloadsPaused(),
+                meter == null ? 0 : meter.bytesPerSecond(now), meter == null ? 0 : meter.msSinceLastByte(now));
     }
 
     /** The manager's current (not completed, not failed) transfers by id. */
@@ -227,7 +246,7 @@ public final class DownloadMonitor implements DownloadManager.Listener {
 
     /** The transfer as the manager has it now, else null (completed, failed or unknown). */
     @Nullable
-    public Download live(@NonNull String id) {
+    private Download inHand(@NonNull String id) {
         return currentById().get(id);
     }
 
@@ -247,8 +266,13 @@ public final class DownloadMonitor implements DownloadManager.Listener {
     @NonNull
     public DownloadStatus statusOf(@NonNull List<DownloadStatus.Part> parts, int chaptersDone, int chaptersSelected,
                                    int chaptersTotal) {
+        String key = null;
+        if (!parts.isEmpty()) {
+            key = keyOfId.get(parts.get(0).id);
+            if (key == null) key = DownloadIds.bookKeyOfId(parts.get(0).id);
+        }
         return DownloadStatus.compute(refresh(parts, currentById()), chaptersDone, chaptersSelected, chaptersTotal,
-                live());
+                live(key != null ? key : ""));
     }
 
     /** The parts as the manager has them now, else as they ended in this process, else as given. */
@@ -274,7 +298,7 @@ public final class DownloadMonitor implements DownloadManager.Listener {
      */
     @NonNull
     public Download refresh(@NonNull Download download) {
-        Download live = live(download.request.id);
+        Download live = inHand(download.request.id);
         if (live != null) return live;
         Download last = ended.get(download.request.id);
         return last != null ? last : download;
@@ -340,7 +364,7 @@ public final class DownloadMonitor implements DownloadManager.Listener {
             if (DownloadIds.isStreamId(p.id)) streams = true;
         }
         int chapters = streams ? 0 : parts.size();
-        return DownloadStatus.compute(new ArrayList<>(parts.values()), done, chapters, chapters, live());
+        return DownloadStatus.compute(new ArrayList<>(parts.values()), done, chapters, chapters, live(key));
     }
 
     /** The name of the book {@code key} as its downloads carry it, or null. */
@@ -554,15 +578,15 @@ public final class DownloadMonitor implements DownloadManager.Listener {
         boolean running = isRunning(download.state);
         if (running) {
             runKey = key;
-            meter.account(id, download.getBytesDownloaded(), now);
+            meterOf(key).account(id, download.getBytesDownloaded(), now);
             ended.remove(id);
         } else if (download.state == Download.STATE_COMPLETED) {
-            meter.account(id, download.getBytesDownloaded(), now); // the last delta counts
-            meter.forget(id);
+            meterOf(key).account(id, download.getBytesDownloaded(), now); // the last delta counts
+            meterOf(key).forget(id);
             failures.remove(id);
             ended.put(id, download);
         } else if (download.state == Download.STATE_FAILED) {
-            meter.forget(id);
+            meterOf(key).forget(id);
             if (finalException != null) failures.put(id, describe(finalException)); // not a stop reason set on it
             ended.put(id, download);
         } else {
@@ -588,7 +612,7 @@ public final class DownloadMonitor implements DownloadManager.Listener {
     @Override
     public void onDownloadRemoved(@NonNull DownloadManager downloadManager, @NonNull Download download) {
         DownloadStorageHelper.forgetReleased(download.request.id);
-        meter.forget(download.request.id);
+        meterOf(bookKeyOf(download)).forget(download.request.id);
         failures.remove(download.request.id);
         keyOfId.remove(download.request.id);
         ended.remove(download.request.id);

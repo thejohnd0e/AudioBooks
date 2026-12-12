@@ -3,6 +3,7 @@ package com.fanok.audiobooks.util;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.Handler;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -33,6 +34,7 @@ import androidx.media3.exoplayer.offline.DownloaderFactory;
 import com.fanok.audiobooks.App;
 import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.download.DownloadIds;
+import com.fanok.audiobooks.download.RefusalAwareDownloader;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -167,10 +169,10 @@ public class DownloadUtil {
     public static DownloaderFactory downloaderFactory(@NonNull Context context, @NonNull Cache cache,
                                                       @NonNull Executor executor) {
         final Context app = context.getApplicationContext();
-        return request -> new DefaultDownloaderFactory(
+        return request -> new RefusalAwareDownloader(new DefaultDownloaderFactory(
                 new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(
                         upstreamFor(app, bookUrlOf(request), App.getDownloadHttpClient())),
-                executor).createDownloader(request);
+                executor).createDownloader(request));
     }
 
     /** The URI without the legacy {@code __ref} parameter; other parameters stay byte-identical, no dangling '?'. */
@@ -431,6 +433,33 @@ public class DownloadUtil {
      */
     public static int addDownloads(@NonNull Context context, @NonNull BookPOJO book, @NonNull List<AudioPOJO> chapters,
                                    @NonNull Collection<String> chosenUrls, boolean foreground) {
+        return addDownloads(context, book, chapters, chosenUrls, (Sender) request ->
+                DownloadService.sendAddDownload(context, ExoDownloadService.class, request, foreground));
+    }
+
+    /**
+     * As above, for a caller that may have outlived its screen: where Android no longer allows the service to start
+     * in the foreground the manager takes the download itself, and the service joins it when it next may.
+     */
+    public static int addDownloadsAnywhere(@NonNull Context context, @NonNull BookPOJO book,
+                                           @NonNull List<AudioPOJO> chapters, @NonNull Collection<String> chosenUrls) {
+        return addDownloads(context, book, chapters, chosenUrls, (Sender) request -> {
+            try {
+                DownloadService.sendAddDownload(context, ExoDownloadService.class, request, true);
+            } catch (IllegalStateException background) {
+                DownloadManager manager = getDownloadManager();
+                new Handler(manager.getApplicationLooper()).post(() -> manager.addDownload(request));
+            }
+        });
+    }
+
+    /** Hands a chapter's request to the downloads. */
+    private interface Sender {
+        void send(DownloadRequest request);
+    }
+
+    private static int addDownloads(@NonNull Context context, @NonNull BookPOJO book, @NonNull List<AudioPOJO> chapters,
+                                    @NonNull Collection<String> chosenUrls, @NonNull Sender sender) {
         if (book.getUrl() == null || book.getUrl().isEmpty()) return 0;
         List<String> urls = new ArrayList<>(chapters.size());
         for (AudioPOJO chapter : chapters) urls.add(chapter.getUrl());
@@ -457,7 +486,7 @@ public class DownloadUtil {
                     .setMimeType(entry.hls ? MimeTypes.APPLICATION_M3U8 : null)
                     .setData(data)
                     .build();
-            DownloadService.sendAddDownload(context, ExoDownloadService.class, request, foreground);
+            sender.send(request);
             added++;
         }
         return added;

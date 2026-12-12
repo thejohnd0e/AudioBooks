@@ -22,11 +22,19 @@ import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.pojo.SeriesPOJO;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** @noinspection ClassEscapesDefinedScope*/
 public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.MyHolder> {
 
+    /** Payload: only the download's status of the row changed. */
+    private static final Object STATUS = new Object();
+
     private ArrayList<SeriesPOJO> mModel;
+    /** By entry (identity): the download's words of each row. */
+    private final Map<SeriesPOJO, String> mStatuses = new IdentityHashMap<>();
     class MyHolder extends RecyclerView.ViewHolder {
 
 
@@ -36,6 +44,8 @@ public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.
         private final LinearLayout mLinearLayout;
 
         private final TextView mText;
+
+        private final TextView mStatus;
 
         /** The row's own background (the theme's touch feedback), restored when a recycled row is not the book. */
         private final int mDefaultBackground;
@@ -47,6 +57,7 @@ public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.
             mLine = itemView.findViewById(R.id.line);
             mImage = itemView.findViewById(R.id.image);
             mText = itemView.findViewById(R.id.text);
+            mStatus = itemView.findViewById(R.id.status);
             mLinearLayout = itemView.findViewById(R.id.item);
             TypedValue value = new TypedValue();
             itemView.getContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, value, true);
@@ -88,7 +99,15 @@ public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.
             return nonWhite == 0;
         }
 
+        /** What the book's download does; gone when there is none. */
+        void bindStatus(SeriesPOJO book) {
+            String status = mStatuses.getOrDefault(book, "");
+            mStatus.setText(status);
+            mStatus.setVisibility(status.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+
         void bind(SeriesPOJO book) {
+            bindStatus(book);
             boolean current = isCurrent(book.getUrl(), carentUrl);
             mLinearLayout.setBackgroundResource(current ? R.drawable.bg_series_current : mDefaultBackground);
             mLine.setTypeface(null, current ? Typeface.BOLD : Typeface.NORMAL);
@@ -190,6 +209,32 @@ public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.
     @Override
     public void onBindViewHolder(@NonNull MyHolder myHolder, int i) {
         myHolder.bind(mModel.get(i));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull MyHolder holder, int position, @NonNull List<Object> payloads) {
+        if (payloads.contains(STATUS)) {
+            holder.bindStatus(mModel.get(position));
+        } else {
+            super.onBindViewHolder(holder, position, payloads);
+        }
+    }
+
+    /** The words on a book's download; "" for none. */
+    public interface Statuses {
+        @NonNull
+        String of(@NonNull SeriesPOJO book);
+    }
+
+    /** Takes every row's status anew and redraws only the ones that changed. */
+    public void setStatuses(@NonNull Statuses statuses) {
+        for (int i = 0; i < getItemCount(); i++) {
+            SeriesPOJO book = mModel.get(i);
+            String status = statuses.of(book);
+            if (!status.equals(mStatuses.put(book, status))) {
+                notifyItemChanged(i, STATUS);
+            }
+        }
     }
 
     @NonNull

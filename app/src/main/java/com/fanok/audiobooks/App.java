@@ -578,8 +578,9 @@ public class App extends Application {
         ExecutorService executor = Executors.newFixedThreadPool(DOWNLOAD_THREADS);
         DownloadManager dm = new DownloadManager(this, new DefaultDownloadIndex(getDatabaseProvider()),
                 DownloadUtil.downloaderFactory(this, cache, executor));
-        dm.setMaxParallelDownloads(1);
+        dm.setMaxParallelDownloads(PARALLEL_DOWNLOADS);
         dm.setRequirements(new Requirements(Requirements.NETWORK));
+        dm.addListener(new com.fanok.audiobooks.download.DownloadAwake(this));
         followNetworkForDownloads(dm);
         downloadCacheDir = dir;
         downloadExecutor = executor;
@@ -587,7 +588,13 @@ public class App extends Application {
         downloadManager = dm;
     }
 
-    /** Parallel segment requests of one HLS download, each on its own connection (see {@link #getDownloadHttpClient}). */
+    /** Chapters downloaded at a time: servers limit the speed of a connection; more of them may be refused. */
+    private static final int PARALLEL_DOWNLOADS = 3;
+
+    /**
+     * Requests of all downloads at a time, each on its own connection (see {@link #getDownloadHttpClient}): one per
+     * progressive chapter, the rest for HLS segments. Never fewer than {@link #PARALLEL_DOWNLOADS}.
+     */
     private static final int DOWNLOAD_THREADS = 4;
 
     /**

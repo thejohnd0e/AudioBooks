@@ -273,22 +273,11 @@ public final class DownloadStatus {
      */
     public static final class SpeedMeter {
         public static final long WINDOW_MS = 6_000;
-        /** The running transfers are sampled at most this often. */
-        public static final long SAMPLE_MIN_MS = 200;
         private final ArrayDeque<long[]> samples = new ArrayDeque<>();
         /** Bytes of each transfer when it was last accounted. */
         private final Map<String, Long> bytesSeen = new HashMap<>();
         private long baselineAt = -1;
         private long lastByteAt = -1;
-        /** So that the first sample is due at any clock, 0 included (no overflow of {@code now - sampledAt}). */
-        private long sampledAt = -SAMPLE_MIN_MS;
-
-        /** True, and remembered, when the last sample is at least {@link #SAMPLE_MIN_MS} old; the first is due. */
-        public boolean sampleDue(long nowMs) {
-            if (nowMs - sampledAt < SAMPLE_MIN_MS) return false;
-            sampledAt = nowMs;
-            return true;
-        }
 
         /**
          * A running transfer has {@code bytes} now: the delta since it was last accounted counts. The clocks start

@@ -77,6 +77,49 @@ public final class DownloadStatusText {
                 : s.percent() + "%");
     }
 
+    /** A book in the list of its series: "Скачивается · 12/40 глав · 31% · 950 КБ/с"; as {@link #line} at rest. */
+    @NonNull
+    public static String seriesBook(@NonNull Context context, @NonNull DownloadStatus s) {
+        if (s.state == DownloadStatus.NONE || s.state == DownloadStatus.COMPLETE || s.chaptersTotal <= 0) {
+            return line(context, s);
+        }
+        Resources res = RussianResources.of(context);
+        List<String> parts = new ArrayList<>(4);
+        parts.add(stateLabel(res, s));
+        parts.add(res.getQuantityString(R.plurals.download_chapters_of, s.chaptersTotal, s.chaptersDone, s.chaptersTotal));
+        int percent = SeriesProgress.percentOf(s);
+        if (percent > 0) {
+            parts.add(percent + "%");
+        }
+        if (s.speedBps > 0) {
+            parts.add(res.getString(R.string.download_speed, bytes(res, s.speedBps)));
+        }
+        return join(parts);
+    }
+
+    /** A series not held whole: "Скачивается · скачано книг: 2 из 9 · 34%", without a state when nothing is queued. */
+    @NonNull
+    public static String series(@NonNull Context context, @NonNull SeriesProgress p) {
+        Resources res = RussianResources.of(context);
+        String books = res.getString(R.string.download_series_status, p.booksDone, p.books, p.percent);
+        switch (p.state) {
+            case DownloadStatus.DOWNLOADING:
+                return res.getString(R.string.download_status_downloading) + SEP + books;
+            case DownloadStatus.STALLED:
+                return res.getString(R.string.download_status_stalled) + SEP + books;
+            case DownloadStatus.WAITING_NETWORK:
+                return res.getString(R.string.download_status_waiting_network) + SEP + books;
+            case DownloadStatus.PAUSED:
+                return res.getString(R.string.download_status_paused) + SEP + books;
+            case DownloadStatus.QUEUED:
+                return res.getString(R.string.download_status_queued) + SEP + books;
+            case DownloadStatus.FAILED:
+                return res.getString(R.string.download_status_failed) + SEP + books;
+            default:
+                return books;
+        }
+    }
+
     @Nullable
     private static String stateLabel(Resources res, DownloadStatus s) {
         switch (s.state) {
