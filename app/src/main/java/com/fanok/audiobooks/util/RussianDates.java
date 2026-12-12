@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
@@ -34,5 +35,27 @@ public final class RussianDates {
     @NonNull
     public static String dayAndTime(long at) {
         return new SimpleDateFormat("d MMM, HH:mm", RUSSIAN).format(new Date(at));
+    }
+
+    /** When something happened, seen from {@code now}: «сегодня в 11:20», «вчера в 11:20», «12 дек. 2026, 11:20». */
+    @NonNull
+    public static String moment(long at, long now) {
+        Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(now);
+        if (sameDay(at, day)) {
+            return "сегодня в " + time(at);
+        }
+        day.add(Calendar.DAY_OF_YEAR, -1);
+        if (sameDay(at, day)) {
+            return "вчера в " + time(at);
+        }
+        return new SimpleDateFormat("d MMM yyyy, HH:mm", RUSSIAN).format(new Date(at));
+    }
+
+    private static boolean sameDay(long at, @NonNull Calendar day) {
+        Calendar other = Calendar.getInstance();
+        other.setTimeInMillis(at);
+        return other.get(Calendar.YEAR) == day.get(Calendar.YEAR)
+                && other.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR);
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A mark in the list of fragment.BookmarksSheet: chapter, time and date, the note; "Заметка" and the bin. -->
+<!-- A mark in the list of fragment.BookmarksSheet: chapter, place in it and when it was made, the note; "Заметка" and the bin. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:textColor="@color/sources_text_secondary"
             android:textSize="13sp"
-            tools:text="7:05 · 13 нояб. 2026 г." />
+            tools:text="Место в главе 7:05 · создана 13 нояб. 2026, 11:20" />
 
         <TextView
             android:id="@+id/bookmarkNote"

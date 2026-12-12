@@ -1,6 +1,7 @@
 package com.fanok.audiobooks.fragment;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.LayoutInflater;
@@ -11,6 +12,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
@@ -18,17 +20,17 @@ import com.fanok.audiobooks.model.Bookmarks;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.BookmarkDao;
 import com.fanok.audiobooks.room.BookmarkEntity;
+import com.fanok.audiobooks.util.RussianDates;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.snackbar.Snackbar;
-import java.text.DateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 /**
- * "Закладки": the marks of one book in book order. A tap on a mark goes there, "Заметка" edits its note, the bin
+ * "Закладки": the marks of one book, the last made first or in book order (a button switches, the choice is
+ * remembered). A tap on a mark goes there, "Заметка" edits its note, the bin
  * removes it (with an undo); "Добавить закладку здесь" marks the place the player is at. Everything is a button:
  * no gesture is the only way to anything.
  */
@@ -36,6 +38,8 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
 
     public static final String TAG = "BookmarksSheet";
     private static final String ARG_URL = "url";
+    /** True: in book order; false, the default: the last made first. */
+    private static final String PREF_BOOK_ORDER = "bookmarks_book_order";
 
     /** The screen that opened the sheet: where a mark leads and where a new one is made. */
     public interface Host {
@@ -62,6 +66,7 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
     private final List<BookmarkEntity> mMarks = new ArrayList<>();
     private Adapter mAdapter;
     private TextView mEmpty;
+    private TextView mSort;
 
     @Nullable
     @Override
@@ -74,6 +79,12 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
         RecyclerView list = view.findViewById(R.id.bookmarksList);
         mAdapter = new Adapter();
         list.setAdapter(mAdapter);
+        mSort = view.findViewById(R.id.bookmarksSort);
+        mSort.setOnClickListener(v -> {
+            prefs().edit().putBoolean(PREF_BOOK_ORDER, !bookOrder()).apply();
+            reload();
+            list.scrollToPosition(0);
+        });
         view.findViewById(R.id.bookmarkHere).setOnClickListener(v -> {
             Host host = host();
             if (host != null) {
@@ -103,10 +114,24 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
         return AppDatabase.getDatabase(requireContext()).bookmarkDao();
     }
 
+    private SharedPreferences prefs() {
+        return PreferenceManager.getDefaultSharedPreferences(requireContext());
+    }
+
+    private boolean bookOrder() {
+        return prefs().getBoolean(PREF_BOOK_ORDER, false);
+    }
+
     private void reload() {
+        boolean bookOrder = bookOrder();
         mMarks.clear();
         mMarks.addAll(dao().getByBook(mBookUrl));
+        if (!bookOrder) {
+            Bookmarks.sortNewestFirst(mMarks);
+        }
         mAdapter.notifyDataSetChanged();
+        mSort.setText(bookOrder ? R.string.bookmarks_sort_book : R.string.bookmarks_sort_newest);
+        mSort.setVisibility(mMarks.size() > 1 ? View.VISIBLE : View.GONE);
         mEmpty.setVisibility(mMarks.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -186,8 +211,9 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
             String name = mark.chapterName;
             chapter.setText(!name.isEmpty() && android.text.TextUtils.isDigitsOnly(name)
                     ? getString(R.string.player_chapter_number, name) : name);
-            meta.setText(Bookmarks.time(mark.positionMs) + " · "
-                    + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(mark.createdAt)));
+            // the moment is kept in one piece: a narrow screen wraps before «создана», not before the hour
+            meta.setText(getString(R.string.bookmark_meta, Bookmarks.time(mark.positionMs),
+                    RussianDates.moment(mark.createdAt, System.currentTimeMillis()).replace(' ', '\u00A0')));
             note.setText(mark.note);
             note.setVisibility(mark.note == null ? View.GONE : View.VISIBLE);
             itemView.findViewById(R.id.bookmarkRow).setOnClickListener(v -> {

@@ -700,6 +700,9 @@
     <string name="bookmark_removed">Закладка удалена</string>
     <string name="bookmark_here">Добавить закладку здесь</string>
     <string name="bookmarks_empty">Закладок пока нет. Нажмите значок закладки в плеере, и это место сохранится.</string>
+    <string name="bookmark_meta">Место в главе %1$s · создана\u00A0%2$s</string>
+    <string name="bookmarks_sort_newest">Сортировка: сначала новые</string>
+    <string name="bookmarks_sort_book">Сортировка: по порядку в книге</string>
     <string name="bookmark_none_playing">Сначала запустите книгу</string>
     <string name="bookmark_chapter_gone">Этой главы в списке больше нет</string>
     <string name="bookmark_not_loaded">Список глав ещё не загружен</string>

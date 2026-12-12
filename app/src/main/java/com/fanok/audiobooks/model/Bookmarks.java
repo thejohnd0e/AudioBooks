@@ -3,6 +3,7 @@ package com.fanok.audiobooks.model;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.fanok.audiobooks.room.BookmarkEntity;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -80,6 +81,14 @@ public final class Bookmarks {
             }
         }
         return null;
+    }
+
+    /** Puts {@code marks} in the order they were made in, the last made first. */
+    public static void sortNewestFirst(@NonNull List<BookmarkEntity> marks) {
+        Collections.sort(marks, (a, b) -> {
+            int byTime = Long.compare(b.createdAt, a.createdAt);
+            return byTime != 0 ? byTime : Integer.compare(b.id, a.id);
+        });
     }
 
     /** {@code 7:05} or, from an hour, {@code 1:07:05}. */
