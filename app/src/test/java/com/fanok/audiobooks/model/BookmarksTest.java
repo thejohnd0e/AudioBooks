@@ -94,6 +94,16 @@ public class BookmarksTest {
     }
 
     @Test
+    public void newestFirstIgnoresThePlaceInTheBook() {
+        BookmarkEntity old = Bookmarks.create("u", 1, "A", 0, null, 10L);
+        BookmarkEntity last = Bookmarks.create("u", 2, "B", 0, null, 30L);
+        BookmarkEntity middle = Bookmarks.create("u", 3, "C", 0, null, 20L);
+        List<BookmarkEntity> all = Arrays.asList(old, last, middle);
+        Bookmarks.sortNewestFirst(all);
+        assertEquals(Arrays.asList(last, middle, old), all);
+    }
+
+    @Test
     public void timeIsMinutesThenHours() {
         assertEquals("0:00", Bookmarks.time(0));
         assertEquals("7:05", Bookmarks.time(425_900));

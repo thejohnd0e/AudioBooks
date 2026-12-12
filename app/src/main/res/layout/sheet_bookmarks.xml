@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «Закладки» (fragment.BookmarksSheet): the marks of a book in book order, "add here" on top. -->
+<!-- «Закладки» (fragment.BookmarksSheet): the marks of a book, "add here" and the order on top. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -37,6 +37,21 @@
         app:iconTint="?attr/colorAccentPrimary"
         app:strokeColor="?attr/colorTextMuted"
         app:strokeWidth="1dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/bookmarksSort"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:paddingStart="0dp"
+        android:paddingEnd="8dp"
+        android:textAllCaps="false"
+        android:visibility="gone"
+        app:icon="@drawable/ic_sort"
+        app:iconTint="?attr/colorAccentPrimary"
+        tools:text="@string/bookmarks_sort_newest"
+        tools:visibility="visible" />
 
     <TextView
         android:id="@+id/bookmarksEmpty"
