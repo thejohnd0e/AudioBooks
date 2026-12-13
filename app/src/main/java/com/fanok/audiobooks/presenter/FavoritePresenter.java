@@ -26,6 +26,8 @@ import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.search.SourceLibrary;
+import com.fanok.audiobooks.service.MediaPlayerService;
+import com.fanok.audiobooks.util.DeletionPlanner;
 import com.fanok.audiobooks.util.DownloadStorageHelper;
 import io.reactivex.Observable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
@@ -36,6 +38,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
@@ -96,6 +101,9 @@ public class FavoritePresenter
     /** The source filter's last offer: each value shown, with its site. */
     private final Map<String, Provider> sourceChoices = new HashMap<>();
 
+    /** Books being deleted ({@link #removeAll}): a list read meanwhile still has them. */
+    private final Set<String> removing = new HashSet<>();
+
     /** The book hidden by the last swipe, until the undo offer ends. */
     @Nullable
     private BookPOJO pendingRemoval;
@@ -155,6 +163,7 @@ public class FavoritePresenter
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(bookPOJOS -> {
+                    bookPOJOS.removeIf(book -> removing.contains(book.getUrl()));
                     books = bookPOJOS;
                     if (table == Consts.TABLE_SAVED && mContext != null) {
                         hasOwnBooks = SavedFilter.hasOwn(books);
@@ -290,7 +299,7 @@ public class FavoritePresenter
     }
 
     @Nullable
-    private BookPOJO bookAt(int position) {
+    public BookPOJO bookAt(int position) {
         List<BookPOJO> list = shown;
         if (list == null || position < 0 || position >= list.size()) {
             return null;
@@ -487,6 +496,66 @@ public class FavoritePresenter
             if (mContext != null) {
                 loadBooks();
             }
+        });
+    }
+
+    /**
+     * Removes the books the user chose and confirmed. From Загруженные with their files, the user's own ones too;
+     * a book whose file could not be deleted comes back.
+     */
+    public void removeAll(@NonNull List<BookPOJO> chosen) {
+        if (mContext == null || books == null) {
+            return;
+        }
+        commitRemove();
+        final Set<String> urls = new LinkedHashSet<>();
+        for (BookPOJO book : chosen) {
+            urls.add(book.getUrl());
+        }
+        removing.addAll(urls);
+        books.removeIf(book -> urls.contains(book.getUrl()));
+        if (flter != null) {
+            flter.removeIf(book -> urls.contains(book.getUrl()));
+        }
+        onSearch(mQuery);
+        final Context app = mContext.getApplicationContext();
+        final Runnable done = () -> {
+            removing.removeAll(urls);
+            if (mContext != null) {
+                disposables.clear(); // a read begun before the end may have the books still
+                isLoading = false;
+                loadBooksInternal();
+            }
+        };
+        if (table == Consts.TABLE_SAVED) {
+            String playing = MediaPlayerService.currentBookUrl();
+            if (DeletionPlanner.isImportedBook(playing) && urls.contains(playing)) {
+                MediaPlayerService.stopPlayback(app); // its files go; a downloaded book plays on from its site
+            }
+            DownloadStorageHelper.removeBooks(app, urls, true, (removed, total, failed) -> {
+                if (failed > 0) {
+                    android.widget.Toast.makeText(app, app.getString(R.string.remove_partial, removed, total, failed),
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+                done.run();
+            });
+            return;
+        }
+        final List<BookPOJO> gone = new ArrayList<>(chosen);
+        Schedulers.io().scheduleDirect(() -> {
+            BooksDBModel booksDBModel = new BooksDBModel(app);
+            AudioDBModel audioDBModel = new AudioDBModel(app);
+            for (BookPOJO book : gone) {
+                if (table == Consts.TABLE_FAVORITE) {
+                    booksDBModel.removeFavorite(book);
+                } else {
+                    booksDBModel.removeHistory(book);
+                    audioDBModel.remove(book.getUrl());
+                }
+            }
+            audioDBModel.closeDB();
+            booksDBModel.closeDB();
+            new Handler(Looper.getMainLooper()).post(done);
         });
     }
 

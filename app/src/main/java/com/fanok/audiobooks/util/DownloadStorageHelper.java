@@ -1269,6 +1269,15 @@ public class DownloadStorageHelper {
      */
     public static void removeBooks(@NonNull Context context, @NonNull Collection<String> bookUrls,
                                    @Nullable RemoveCallback callback) {
+        removeBooks(context, bookUrls, false, callback);
+    }
+
+    /**
+     * {@code ownFiles}: the user chose these books and confirmed that the files of their own ones are erased too
+     * ({@link #eraseOwnBook}); otherwise such books leave the list only.
+     */
+    public static void removeBooks(@NonNull Context context, @NonNull Collection<String> bookUrls, boolean ownFiles,
+                                   @Nullable RemoveCallback callback) {
         final Context app = context.getApplicationContext();
         final List<String> urls = new ArrayList<>(bookUrls);
         STORAGE.execute(() -> {
@@ -1278,8 +1287,16 @@ public class DownloadStorageHelper {
             int failedChapters = 0;
             for (String url : urls) {
                 try {
-                    List<BooksAudioEntity> rows = model.getRows(url);
-                    Outcome outcome = applyPlan(app, model, url, rows, rows, false, new HashSet<>());
+                    if (ownFiles && DeletionPlanner.isImportedBook(url)) {
+                        eraseOwnBook(app, model, books.getSaved(url), url);
+                    }
+                    List<BooksAudioEntity> rows = model.getRows(url); // of an own book, those not erased
+                    Outcome outcome = new Outcome();
+                    if (ownFiles && DeletionPlanner.isImportedBook(url)) {
+                        outcome.failed = rows.size();
+                    } else {
+                        outcome = applyPlan(app, model, url, rows, rows, false, new HashSet<>());
+                    }
                     failedChapters += outcome.failed;
                     if (outcome.failed == 0) {
                         books.removeSavedByUrl(url);
@@ -1303,6 +1320,75 @@ public class DownloadStorageHelper {
                         .post(() -> callback.onRemoved(removedBooks, urls.size(), failed));
             }
         });
+    }
+
+    /**
+     * Erases the files of a book of the user's own: exactly its chapters and, with the last of them, the cover beside
+     * them; then its folder if nothing else is in it. The row of a file that could not be deleted stays. A file
+     * outside the download folder (another one was chosen since) is left alone, its row goes.
+     */
+    private static void eraseOwnBook(@NonNull Context context, @NonNull AudioListDBModel model,
+                                     @Nullable BookPOJO saved, @NonNull String bookUrl) {
+        List<String> roots = downloadRoots(context);
+        List<String> rootPaths = rootPaths(context, roots);
+        boolean failed = false;
+        String last = null;
+        for (BooksAudioEntity row : model.getRows(bookUrl)) {
+            String uri = row.urlAudio;
+            if (uri != null && !DeletionPlanner.isRemote(uri)
+                    && DeletionPlanner.enclosingRoot(pathOfCopy(uri), rootPaths) != null) {
+                if (!deleteFile(context, uri)) {
+                    failed = true;
+                    continue;
+                }
+                last = uri;
+            }
+            model.getDatabase().booksAudioDao().deleteById(row.id);
+        }
+        if (failed || last == null) return;
+        String cover = saved == null ? null : saved.getPhoto();
+        if (cover != null && !cover.isEmpty() && !DeletionPlanner.isRemote(cover)
+                && java.util.Objects.equals(new File(pathOfCopy(cover)).getParent(),
+                        new File(pathOfCopy(last)).getParent())) {
+            deleteFile(context, cover);
+        }
+        pruneAbove(context, last, rootPaths);
+    }
+
+    private static boolean deleteFile(@NonNull Context context, @NonNull String uri) {
+        try {
+            if (uri.startsWith("content://")) {
+                DocumentFile doc = DocumentFile.fromSingleUri(context, Uri.parse(uri));
+                if (doc == null) return false;
+                // a document the app may not open reads as a missing one: without the access it is not "gone"
+                return doc.delete() || (context.checkCallingOrSelfUriPermission(Uri.parse(uri),
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED && !doc.exists());
+            }
+            File file = new File(uri);
+            return file.delete() || !file.exists();
+        } catch (Exception e) {
+            android.util.Log.w("DownloadStorageHelper", "Error deleting a file", e);
+            return false;
+        }
+    }
+
+    /** Deletes the folder that held the deleted file {@code uri}, and those above it below a root, while empty. */
+    private static void pruneAbove(@NonNull Context context, @NonNull String uri, @NonNull List<String> rootPaths) {
+        if (!uri.startsWith("content://")) {
+            pruneEmptyFolders(new File(uri), rootPaths);
+            return;
+        }
+        Uri doc = Uri.parse(uri);
+        String id = DocumentsContract.getDocumentId(doc);
+        List<String> folders = new ArrayList<>();
+        // a deleted document has no path to ask for: the folders are read off its id ("volume:a/b/file")
+        for (int slash = id.lastIndexOf('/'); slash > 0; slash = id.lastIndexOf('/', slash - 1)) {
+            String folder = id.substring(0, slash);
+            if (DeletionPlanner.enclosingRoot(pathOfDocumentId(folder), rootPaths) == null) break;
+            folders.add(0, folder);
+        }
+        pruneEmptySafFolders(context, doc, folders, rootPaths);
     }
 
     /** What a deletion did to its chosen rows. */

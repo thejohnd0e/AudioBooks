@@ -6,4 +6,15 @@
 
     <!-- Загруженные: the toolbar's switcher (FavoriteFragment.installSavedSwitcher) -->
     <string name="saved_switcher_desc">%1$s. Выбрать список</string>
+    <!-- choosing several books of a list -->
+    <string name="select_several">Выбрать несколько</string>
+    <string name="selected_books">Выбрано: %1$d</string>
+    <string name="book_selected">Выбрана</string>
+    <string name="book_not_selected">Не выбрана</string>
+    <string name="remove_books">Удалить книги: %1$d?</string>
+    <string name="remove_books_favorite">Убрать из избранного книги: %1$d?</string>
+    <string name="remove_books_history">Убрать из истории книги: %1$d?</string>
+    <string name="remove_books_downloaded">Скачанные файлы будут удалены с устройства.</string>
+    <string name="remove_books_own">Это ваши файлы. Они будут стёрты с устройства, вернуть их нельзя.</string>
+    <string name="remove_books_mixed">Файлы будут стёрты с устройства. Ваших книг среди них: %1$d, вернуть их нельзя.</string>
 </resources>
