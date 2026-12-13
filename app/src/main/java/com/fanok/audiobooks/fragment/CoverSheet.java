@@ -22,7 +22,9 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.fanok.audiobooks.App;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.activity.CoverWebActivity;
 import com.fanok.audiobooks.model.CoverSearch;
+import com.fanok.audiobooks.model.WebCovers;
 import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -41,7 +43,8 @@ import java.util.Set;
 
 /**
  * «Сменить обложку»: the covers of the book on the other sites as they come ({@link CoverSearch}), a tap puts one in
- * place of the book's ({@link CustomCover}); or a picture of the device; or the way back to the site's own.
+ * place of the book's ({@link CustomCover}); or one found in the internet ({@link CoverWebActivity}); or a picture of
+ * the device; or the way back to the site's own.
  */
 public class CoverSheet extends BottomSheetDialogFragment {
 
@@ -135,11 +138,14 @@ public class CoverSheet extends BottomSheetDialogFragment {
     private Adapter mAdapter;
     private TextView mStatus;
     private View mProgress;
+    private View mWeb;
     private View mGallery;
     private View mReset;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> mPick = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(), this::picked);
+    private final ActivityResultLauncher<String> mFind = registerForActivityResult(new CoverWebActivity.Pick(),
+            this::found);
 
     @Override
     public int getTheme() {
@@ -161,6 +167,9 @@ public class CoverSheet extends BottomSheetDialogFragment {
         View view = inflater.inflate(R.layout.sheet_cover, container, false);
         mStatus = view.findViewById(R.id.coverStatus);
         mProgress = view.findViewById(R.id.coverProgress);
+        mWeb = view.findViewById(R.id.coverWebSearch);
+        mWeb.setOnClickListener(v -> mFind.launch(WebCovers.query(requireArguments().getString(ARG_AUTHOR),
+                requireArguments().getString(ARG_NAME))));
         mGallery = view.findViewById(R.id.coverGallery);
         mGallery.setOnClickListener(v -> {
             try {
@@ -222,6 +231,7 @@ public class CoverSheet extends BottomSheetDialogFragment {
         mAdapter = null;
         mStatus = null;
         mProgress = null;
+        mWeb = null;
         mGallery = null;
         mReset = null;
         super.onDestroyView();
@@ -241,11 +251,19 @@ public class CoverSheet extends BottomSheetDialogFragment {
         mProgress.setVisibility(mState.saving || mState.searching ? View.VISIBLE : View.INVISIBLE);
         mStatus.setText(mState.saving ? R.string.cover_saving : !mState.covers.isEmpty() ? R.string.cover_choose
                 : mState.searching ? R.string.cover_searching : R.string.cover_none);
+        mWeb.setEnabled(!mState.saving);
         mGallery.setEnabled(!mState.saving);
         mReset.setEnabled(!mState.saving);
     }
 
     private void picked(@Nullable Uri picture) {
+        if (picture != null) {
+            String url = mBookUrl;
+            mState.save(() -> CustomCover.choose(App.getInstance(), url, picture));
+        }
+    }
+
+    private void found(@Nullable String picture) {
         if (picture != null) {
             String url = mBookUrl;
             mState.save(() -> CustomCover.choose(App.getInstance(), url, picture));

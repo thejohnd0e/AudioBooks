@@ -24,11 +24,26 @@
         tools:ignore="UnusedAttribute" />
 
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/coverGallery"
+        android:id="@+id/coverWebSearch"
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:minHeight="48dp"
+        android:text="@string/cover_web"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorPrimaryText"
+        app:icon="@drawable/ic_cover_web"
+        app:iconTint="?attr/colorAccentPrimary"
+        app:strokeColor="?attr/colorTextMuted"
+        app:strokeWidth="1dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/coverGallery"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp"
         android:minHeight="48dp"
         android:text="@string/cover_gallery"
         android:textAllCaps="false"
