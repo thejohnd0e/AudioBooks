@@ -50,13 +50,16 @@
 
 ## What you can do
 
-- **Explore 29 audiobook catalogs.** Browse by genre, author, or narrator; search across up to 13 active sources simultaneously; explore series, other narrations, mirrors, and recommendations where available.
+- **Explore 29 audiobook catalogs.** Browse by genre, author, or narrator; search across as many of them as you like at once (13 are on by default); explore series, other narrations, mirrors, and recommendations where available.
+- **Recordings that still play.** The list of recordings in search checks its sites by itself: the ones that work get a check mark and a chapter count, removed ones move down. When a book has been taken down by the rights holder, **Find on other sites** (`Найти на других сайтах`) looks for it elsewhere in one tap, from favorites too.
+- **Whole series.** Download a series in one tap, with progress, pause, and resume. When a book of a series ends, the player offers the next one (on sites that number the books of a series); it never starts by itself.
 - **Book reviews from LitRes, FantLab & LiveLib.** Dedicated **Reviews** (`Рецензии`) tab on the book screen showing text-book reviews with matched book title, rating, collapsible long reviews, and pagination — kept separate from audiobook **Comments** (`Комментарии`). Configure source priority and toggles in **Settings → Sources & network → Book reviews**.
 - **Cloud synchronization & backup.** Seamlessly sync your library between devices via **Google Drive** or **Yandex Disk** — syncs favorites, history, exact playback positions (chapter and second), bookmarks, listened marks, favorite authors and narrators, chapter durations, and app settings. You can also enable an auto-updating visible list of finished books in `AudioBooks/` on Google Drive (CSV, Markdown, or TXT), plus offline local JSON backup and restore.
 - **Listen online or offline.** Stream directly or download full audiobooks in one tap (or save specific chapters, with auto-export to MP3/M4A). Dedicated «Downloaded» section and offline filter to listen with zero internet connection.
+- **Your own audiobooks.** Put each book in its own folder inside the download folder (**Settings → Downloads**) and it appears in the «Downloaded» section with the cover from that folder; chapter titles, author, and narrator come from the file tags when there are any.
 - **Continue listening, bookmarks & listening stats.** Track listened/remaining progress right on the book card, mark books as listened manually, save timestamped bookmarks, dismiss items from Continue Listening (including Android TV home channel), see new-release counts for favorite authors and narrators, and view listening statistics with a clickable list of finished books (including completion dates) and manual export (finished books or full history) to CSV, Markdown (`.md`), or TXT via Save or Share.
 - **Modern, polished interface.** Clean Material cards with duration and source badges directly on covers, toggle between 2-column grid and detailed list view, and minimal visual noise.
-- **Reworked book details & player.** Large cover with soft rounded corners and shadow, one-tap direct download button, prominent listen button, collapsible synopsis, «Ask AI» shortcut, and series cards.
+- **Reworked book details & player.** Large cover with soft rounded corners and shadow, one-tap direct download button, prominent listen button, collapsible synopsis, a chapter list that folds away (no accidental chapter changes, a larger cover), «Ask AI» shortcut, and series cards.
 - **Comfortable playback bar & smart audio controls.** Bottom player bar (76dp) with enlarged touch targets (44×44dp and 48×48dp Play/Pause button with accent circle), top chapter progress indicator, playback speed control, configurable seek step (10 / 20 / 30 / 45 s), skip silence, volume boost, flip face-down to pause, sleep timer, and built-in equalizer.
 - **Custom color palettes & themes.** Light, Dark, and Black themes, four calming palettes (**Sage**, **Umber**, **Steel**, **Onyx**), plus a full color wheel picker for completely custom background, surface, and accent colors.
 - **Reach blocked catalogs.** Your own proxy for catalog pages, audio streaming, downloads, and book covers when sources are restricted in your country, complete with live latency and reachability status per source.
@@ -70,7 +73,7 @@ The app connects to **29 audiobook catalogs**:
 > **Akniga**, **Книга в ухе**, **ИзиБук**, **AudioBook-mp3**, **База Книг**, **Книгоблуд**, **Audioboo**, **Отрубин**, **Полекниг**, **уКниг**, **Аудиокниги.fun**, **Aknig.xyz**, **Аудиокнига Life**, **Aknigi24**, **Lis10book**, **Audiokniga.one**, **Библус**, **Audiokniga-online**, **Slushat-knigi**, **Audioknigi.pro**, **Bookish**, **Golosknig**, **Голосом**, **ЯКнига**, **BookInfo**, **Audio-kniga.biz**, **База Книг (info)**, **4Read (укр)**, and **Akniga.me**.
 
 - Switch the browsing catalog in **Drawer → Sources** (`Источники`) or **Settings → Sources & network** (`Настройки → Источники и сеть`).
-- Enable up to 13 sources for simultaneous search in **Search sources** (`Источники поиска`).
+- Choose and order the sources for simultaneous search in **Settings → Sources & network → Manage sources** (`Управление источниками`): 13 are on by default, and you can turn on all 29.
 - Check catalog response times and server health in the **Sources** screen.
 
 ## Requirements
