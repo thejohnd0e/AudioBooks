@@ -2290,6 +2290,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mPlayBottom.setContentDescription(label);
         boolean started = id == R.drawable.ic_pause && !mPlayingShown;
         mPlayingShown = id == R.drawable.ic_pause;
+        if (mScreenOff != null) {
+            mScreenOff.refresh();
+        }
         if (started && mTvPlayerShown) {
             followPlayingChapter(); // play was pressed: the list may have been left elsewhere, the chapter is the same
         }
