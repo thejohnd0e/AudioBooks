@@ -32,6 +32,7 @@ import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.GenrePOJO;
 import com.fanok.audiobooks.pojo.SearcheblPOJO;
 import com.fanok.audiobooks.pojo.SearchebleArrayPOJO;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.search.Genre;
@@ -1287,11 +1288,11 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         }
         if (mask != null) {
             imageView.setImageDrawable(mask);
-        } else if (DefaultCover.replaces(bookPOJO.getPhoto())) {
+        } else if (DefaultCover.replaces(CustomCover.of(bookPOJO))) {
             imageView.setImageDrawable(DefaultCover.drawable(imageView.getContext(), bookPOJO.getUrl()));
         } else {
             Picasso.get()
-                    .load(bookPOJO.getPhoto())
+                    .load(CustomCover.of(bookPOJO))
                     .error(android.R.drawable.ic_menu_gallery)
                     .placeholder(android.R.drawable.ic_menu_gallery)
                     .into(imageView);

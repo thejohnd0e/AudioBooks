@@ -46,6 +46,7 @@ import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.ListeningProgress;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.search.Provider;
@@ -123,6 +124,15 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         }
     };
 
+    /** A cover the user chose for a book, here or on another device, shows at once in its rows. */
+    private final CustomCover.Listener mCustomCovers = key -> {
+        for (int i = 0; mModel != null && i < mModel.size(); i++) {
+            if (CustomCover.isOf(key, mModel.get(i).getUrl())) {
+                notifyItemChanged(i, COVER);
+            }
+        }
+    };
+
     /** A book marked listened or unmarked (its page, «Продолжить», another device): its ring follows. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks =
             (prefs, url) -> refreshProgress(url);
@@ -157,6 +167,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         @Override
         public void onViewAttachedToWindow(@NonNull View view) {
             EmbeddedCover.listen(mCovers);
+            CustomCover.listen(mCustomCovers);
             ListenedMarks.addListener(view.getContext(), mMarks);
             watch((RecyclerView) view);
             notifyItemRangeChanged(0, getItemCount(), COVER); // what was read while it was away; asks again
@@ -165,6 +176,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         @Override
         public void onViewDetachedFromWindow(@NonNull View view) {
             EmbeddedCover.unlisten(mCovers);
+            CustomCover.unlisten(mCustomCovers);
             ListenedMarks.removeListener(view.getContext(), mMarks);
             watch(null);
             rows((RecyclerView) view, false);
@@ -403,7 +415,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
          */
         void bindCover(BookPOJO book) {
             String wanted = null;
-            String photo = book.getPhoto();
+            String photo = CustomCover.of(book);
             Drawable mask = com.fanok.audiobooks.policy.ParentalControl.coverMask(mImageView.getContext(), book);
             if (mask != null) {
                 Glide.with(mImageView).load(mask).into(mImageView);
@@ -984,6 +996,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         recyclerView.addOnAttachStateChangeListener(mWindow);
         if (recyclerView.isAttachedToWindow()) {
             EmbeddedCover.listen(mCovers);
+            CustomCover.listen(mCustomCovers);
             ListenedMarks.addListener(recyclerView.getContext(), mMarks);
             watch(recyclerView);
         }
@@ -994,6 +1007,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         super.onDetachedFromRecyclerView(recyclerView);
         recyclerView.removeOnAttachStateChangeListener(mWindow);
         EmbeddedCover.unlisten(mCovers);
+        CustomCover.unlisten(mCustomCovers);
         ListenedMarks.removeListener(recyclerView.getContext(), mMarks);
         watch(null);
         rows(recyclerView, false);

@@ -15,7 +15,7 @@ public class BackupPOJO {
     private static final String KEY_VERSION = "mVersion";
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
-            "mListenDays", "mFinished", "mListened"};
+            "mListenDays", "mFinished", "mListened", "mCovers"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -35,6 +35,8 @@ public class BackupPOJO {
      * {@link com.fanok.audiobooks.model.ListenedMarks} keeps them; absent in files written before them.
      */
     private java.util.Map<String, Long> mListened;
+    /** The covers the user chose: book → the picture's URL; absent in files written before them. */
+    private java.util.Map<String, String> mCovers;
     /** Rows left out of this backup because they could not be read; not written to the file. */
     private transient int mSkippedRows;
 
@@ -134,6 +136,12 @@ public class BackupPOJO {
                 require(notBlank(mark.getKey()) && mark.getValue() != null && mark.getValue() != 0, "mListened", i++);
             }
         }
+        if (backup.mCovers != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String> cover : backup.mCovers.entrySet()) {
+                require(notBlank(cover.getKey()) && notBlank(cover.getValue()), "mCovers", i++);
+            }
+        }
         if (backup.mFinished != null) {
             for (int i = 0; i < backup.mFinished.size(); i++) {
                 FinishedBookPOJO book = backup.mFinished.get(i);
@@ -221,6 +229,14 @@ public class BackupPOJO {
 
     public void setListened(java.util.Map<String, Long> listened) {
         mListened = listened;
+    }
+
+    public java.util.Map<String, String> getCovers() {
+        return mCovers;
+    }
+
+    public void setCovers(java.util.Map<String, String> covers) {
+        mCovers = covers;
     }
 
     public ArrayList<BookmarkPOJO> getBookmarks() {

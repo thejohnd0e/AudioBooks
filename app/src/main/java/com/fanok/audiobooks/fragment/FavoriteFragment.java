@@ -68,6 +68,7 @@ import com.fanok.audiobooks.model.HistoryFilter;
 import com.fanok.audiobooks.model.SavedFilter;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.util.DeletionPlanner;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.presenter.FavoritePresenter;
@@ -762,11 +763,11 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         Drawable mask = ParentalControl.coverMask(imageView.getContext(), book);
         if (mask != null) {
             imageView.setImageDrawable(mask);
-        } else if (DefaultCover.replaces(book.getPhoto())) {
+        } else if (DefaultCover.replaces(CustomCover.of(book))) {
             imageView.setImageDrawable(DefaultCover.drawable(imageView.getContext(), book.getUrl()));
         } else {
             Picasso.get()
-                    .load(book.getPhoto())
+                    .load(CustomCover.of(book))
                     .error(android.R.drawable.ic_menu_gallery)
                     .placeholder(android.R.drawable.ic_menu_gallery)
                     .into(imageView);

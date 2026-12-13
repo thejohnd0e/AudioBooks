@@ -27,6 +27,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import com.fanok.audiobooks.AppThemes;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -61,6 +62,14 @@ public class CarModeActivity extends AppCompatActivity {
     private final EmbeddedCover.Listener mEmbeddedCover = (key, cover) -> {
         BookPOJO book = MediaPlayerService.currentBook();
         if (book != null && EmbeddedCover.isOf(key, mCoverOf)) {
+            mCoverOf = null;
+            showCover(book);
+        }
+    };
+
+    private final CustomCover.Listener mCustomCover = key -> {
+        BookPOJO book = MediaPlayerService.currentBook();
+        if (book != null && CustomCover.isOf(key, mCoverOf)) {
             mCoverOf = null;
             showCover(book);
         }
@@ -123,6 +132,7 @@ public class CarModeActivity extends AppCompatActivity {
         filter.addAction(Broadcast_SET_SELECTION);
         ContextCompat.registerReceiver(this, mPlayer, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         EmbeddedCover.listen(mEmbeddedCover);
+        CustomCover.listen(mCustomCover);
         BookPOJO book = MediaPlayerService.currentBook();
         if (book == null) {
             finish(); // the player was stopped meanwhile
@@ -137,6 +147,7 @@ public class CarModeActivity extends AppCompatActivity {
     protected void onStop() {
         unregisterReceiver(mPlayer);
         EmbeddedCover.unlisten(mEmbeddedCover);
+        CustomCover.unlisten(mCustomCover);
         super.onStop();
     }
 
@@ -183,7 +194,7 @@ public class CarModeActivity extends AppCompatActivity {
         }
         mCoverOf = book.getUrl();
         Drawable fallback = DefaultCover.drawable(this, book.getUrl());
-        String photo = book.getPhoto();
+        String photo = CustomCover.of(book);
         if (photo == null || photo.trim().isEmpty() || DefaultCover.replaces(photo)) {
             mCover.setImageDrawable(fallback); // a site whose covers are never requested: the one from its audio
             fitCover();

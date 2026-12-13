@@ -69,8 +69,9 @@ public final class WatchNext {
                     TvContract.WatchNextPrograms.WATCH_NEXT_TYPE_CONTINUE);
             row.put(TvContract.WatchNextPrograms.COLUMN_TITLE, book.getName());
             row.put(TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION, item.chapter);
-            if (book.getPhoto() != null && !book.getPhoto().isEmpty()) {
-                row.put(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI, Uri.parse(book.getPhoto()).toString());
+            String photo = com.fanok.audiobooks.policy.CustomCover.shared(book.getUrl(), book.getPhoto());
+            if (photo != null && !photo.isEmpty()) {
+                row.put(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI, Uri.parse(photo).toString());
                 row.put(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_ASPECT_RATIO,
                         TvContract.WatchNextPrograms.ASPECT_RATIO_2_3);
             }

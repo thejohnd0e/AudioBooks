@@ -74,6 +74,7 @@ import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.DescriptionPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
 import com.fanok.audiobooks.pojo.StorageUtil;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.presenter.BookDescriptionPresenter;
@@ -106,6 +107,16 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private ImageView mImageView;
     /** The default cover is shown: the one read from the book's audio replaces it when it comes. */
     private boolean mDefaultCoverShown;
+    /** The site's cover and title, as the description gave them. */
+    @Nullable
+    private String mSitePoster;
+    @Nullable
+    private String mSiteTitle;
+    private final CustomCover.Listener mCustomCover = key -> {
+        if (CustomCover.isOf(key, bookUrl())) {
+            bindCover();
+        }
+    };
     private final EmbeddedCover.Listener mEmbeddedCover = (key, cover) -> {
         if (mDefaultCoverShown && mImageView != null && EmbeddedCover.isOf(key, bookUrl())) {
             mImageView.setImageBitmap(cover);
@@ -515,6 +526,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTitle = view.findViewById(R.id.title);
         mImageView = view.findViewById(R.id.imageView);
         EmbeddedCover.listen(mEmbeddedCover);
+        CustomCover.listen(mCustomCover);
         mReting = view.findViewById(R.id.reting);
         mGenre = view.findViewById(R.id.genre);
         mTime = view.findViewById(R.id.time);
@@ -772,6 +784,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             Picasso.get().cancelRequest(mImageView);
         }
         EmbeddedCover.unlisten(mEmbeddedCover);
+        CustomCover.unlisten(mCustomCover);
         mDefaultCoverShown = false;
         mTitle = null;
         mImageView = null;
@@ -865,6 +878,38 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         view.setPadding(left, top, right, bottom);
     }
 
+    /** The book's cover and the tap that opens it: the one the user chose, else the saved book's file, else the site's. */
+    private void bindCover() {
+        if (mImageView == null) {
+            return;
+        }
+        String chosen = CustomCover.of(bookUrl(), null);
+        String localCover = chosen != null ? chosen : getLocalCoverFallback();
+        String poster = localCover != null && !localCover.isEmpty() ? localCover : mSitePoster;
+        mDefaultCoverShown = poster != null && DefaultCover.replaces(poster);
+        Picasso.get().cancelRequest(mImageView);
+        if (poster == null || poster.trim().isEmpty()) {
+            Picasso.get().load(android.R.drawable.ic_menu_gallery).into(mImageView);
+        } else if (mDefaultCoverShown) {
+            mImageView.setImageDrawable(DefaultCover.drawable(mImageView.getContext(), coverKey(poster)));
+        } else {
+            (poster.startsWith("/") || poster.contains(":\\") ? Picasso.get().load(new java.io.File(poster))
+                    : Picasso.get().load(poster))
+                    .placeholder(android.R.drawable.ic_menu_gallery)
+                    .error(android.R.drawable.ic_menu_gallery)
+                    .into(mImageView);
+        }
+        BookActivity activity = (BookActivity) getActivity();
+        String full = chosen != null ? chosen : mSitePoster;
+        if (activity != null && full != null && !full.trim().isEmpty()) {
+            mImageView.setOnClickListener(view ->
+                    ImageFullScreenActivity.start(activity, full, mSiteTitle, mImageView, coverKey(full)));
+        } else {
+            mImageView.setOnClickListener(null);
+            mImageView.setClickable(false);
+        }
+    }
+
     @Override
     public void showDescription(@NonNull DescriptionPOJO description) {
         if (mTitle == null) {
@@ -897,49 +942,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mHeaderTitle = BookHeader.title(mHeaderAuthor, description.getTitle());
             bindFavorites();
 
-            String poster = description.getPoster();
-            String localCover = getLocalCoverFallback();
-            if (localCover != null && !localCover.isEmpty()) {
-                poster = localCover;
-            }
-            mDefaultCoverShown = poster != null && DefaultCover.replaces(poster);
-            if (poster != null && !poster.trim().isEmpty()) {
-                if (DefaultCover.replaces(poster)) {
-                    Picasso.get().cancelRequest(mImageView);
-                    mImageView.setImageDrawable(DefaultCover.drawable(mImageView.getContext(), coverKey(poster)));
-                } else if (poster.startsWith("content://")) {
-                    Picasso.get()
-                            .load(android.net.Uri.parse(poster))
-                            .placeholder(android.R.drawable.ic_menu_gallery)
-                            .error(android.R.drawable.ic_menu_gallery)
-                            .into(mImageView);
-                } else if (poster.startsWith("/") || poster.contains(":\\")) {
-                    Picasso.get()
-                            .load(new java.io.File(poster))
-                            .placeholder(android.R.drawable.ic_menu_gallery)
-                            .error(android.R.drawable.ic_menu_gallery)
-                            .into(mImageView);
-                } else {
-                    Picasso.get()
-                            .load(poster)
-                            .placeholder(android.R.drawable.ic_menu_gallery)
-                            .error(android.R.drawable.ic_menu_gallery)
-                            .into(mImageView);
-                }
-            } else {
-                Picasso.get().load(android.R.drawable.ic_menu_gallery)
-                        .into(mImageView);
-            }
-
+            mSitePoster = description.getPoster();
+            mSiteTitle = description.getTitle();
+            bindCover();
             BookActivity activity = (BookActivity) getActivity();
-
-            String remotePoster = description.getPoster();
-            if (activity != null && remotePoster != null && !remotePoster.trim().isEmpty()) {
-                mImageView.setOnClickListener(view ->
-                        ImageFullScreenActivity.start(activity,
-                                remotePoster, description.getTitle(),
-                                mImageView, coverKey(remotePoster)));
-            }
             if (mTv) {
                 // the cover and the words «Автор», «Чтец», «Серия» are not stops for the remote: the names are
                 mImageView.setFocusable(false);

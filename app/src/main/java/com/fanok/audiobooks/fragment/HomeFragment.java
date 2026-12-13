@@ -144,6 +144,15 @@ public class HomeFragment extends Fragment {
         }
     };
 
+    /** A cover chosen here or on another device. */
+    private final com.fanok.audiobooks.policy.CustomCover.Listener mCustomCover = key -> {
+        View view = getView();
+        if (view != null) {
+            view.removeCallbacks(this.mLoadAfterMarks);
+            view.postDelayed(this.mLoadAfterMarks, 150);
+        }
+    };
+
     private final Runnable mLoadAfterMarks = () -> {
         if (getView() != null) {
             load();
@@ -221,6 +230,7 @@ public class HomeFragment extends Fragment {
         super.onStart();
         ContinueVisibility.addListener(requireContext(), mHiddenListener);
         ListenedMarks.addListener(requireContext(), mHiddenListener);
+        com.fanok.audiobooks.policy.CustomCover.listen(mCustomCover);
         ContinuePlaybackState.addListener(mPlaybackListener);
         // a cloud sync brings books opened and places played on other devices after this screen read its list
         ContextCompat.registerReceiver(requireContext(), mListsChanged, new IntentFilter(BooksDBModel.ACTION_CHANGED),
@@ -249,6 +259,7 @@ public class HomeFragment extends Fragment {
         ContinuePlaybackState.removeListener(mPlaybackListener);
         ContinueVisibility.removeListener(requireContext(), mHiddenListener);
         ListenedMarks.removeListener(requireContext(), mHiddenListener);
+        com.fanok.audiobooks.policy.CustomCover.unlisten(mCustomCover);
         if (getView() != null) {
             getView().removeCallbacks(mLoadAfterMarks);
         }

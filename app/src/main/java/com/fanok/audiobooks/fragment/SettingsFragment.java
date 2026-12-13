@@ -982,6 +982,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
         backup.setFinished(finished);
         backup.setListened(com.fanok.audiobooks.model.ListenedMarks.entries(context));
+        backup.setCovers(com.fanok.audiobooks.policy.CustomCover.entries());
         backup.setSkippedRows(booksDBModel.getSkippedRows() + audioDBModel.getSkippedRows());
         if (backup.getSkippedRows() > 0) {
             Log.w("SettingsFragment", "Backup left out " + backup.getSkippedRows() + " unreadable rows");
@@ -1199,6 +1200,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             }
             if (backup.getListened() != null) {
                 com.fanok.audiobooks.model.ListenedMarks.restore(context, backup.getListened());
+            }
+            if (backup.getCovers() != null) {
+                com.fanok.audiobooks.policy.CustomCover.restore(backup.getCovers());
             }
             return true;
         } catch (RuntimeException e) {

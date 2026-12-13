@@ -130,6 +130,22 @@ public class SnapshotTest {
     }
 
     @Test
+    public void covers_aChoiceAndItsReturnSpreadAndRoundTrip() throws Exception {
+        Snapshot base = fav(A), mine = fav(A), theirs = fav(A);
+        base.covers.put(A, "https://x.org/1.jpg");
+        theirs.covers.put(A, "https://x.org/1.jpg"); // taken back here: gone for both
+        mine.covers.put(B, "https://x.org/2.jpg");
+        Snapshot merged = Snapshot.merge(base, mine, theirs);
+        assertFalse(merged.covers.containsKey(A));
+        assertEquals("https://x.org/2.jpg", merged.covers.get(B));
+        assertFalse("a cover is data to upload", merged.sameData(theirs));
+        assertTrue(merged.copy().sameData(merged));
+        Snapshot back = Snapshot.parse(merged.toBytes());
+        assertEquals(merged.covers, back.covers);
+        assertEquals(0, back.rest.size());
+    }
+
+    @Test
     public void listened_sameDataCopyAndRoundTripAndAFileWithoutThem() throws Exception {
         Snapshot one = fav(A), other = fav(A);
         one.listened.put(A, 5L);

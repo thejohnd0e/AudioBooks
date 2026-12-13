@@ -406,6 +406,7 @@ public class App extends Application {
             builder.proxyAuthenticator(AppProxy::proxyLogin);
             builder.addNetworkInterceptor(AppProxy::keepProxyLoginToProxy);
             okHttpClientInstance = builder.build();
+            com.fanok.audiobooks.policy.CustomCover.downloadMissing(); // chosen on another device, not downloaded yet
 
             com.squareup.picasso.Picasso picasso = new com.squareup.picasso.Picasso.Builder(this)
                     .downloader(new com.squareup.picasso.OkHttp3Downloader(okHttpClientInstance))
