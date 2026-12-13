@@ -55,6 +55,9 @@ public final class CustomCover {
 
     private static final Object LOCK = new Object();
     private static final Set<Listener> LISTENERS = new CopyOnWriteArraySet<>();
+    /** Told when the user chose a cover or took it back on this device, not when a sync brought one. */
+    @Nullable
+    private static volatile Runnable userListener;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
     private CustomCover() {
@@ -127,12 +130,25 @@ public final class CustomCover {
         LISTENERS.remove(listener);
     }
 
+    /** The one follower of the user's own choices (the sync, which sends them); called on the choosing thread. */
+    public static void setUserListener(@Nullable Runnable listener) {
+        userListener = listener;
+    }
+
+    private static void userChose() {
+        Runnable listener = userListener;
+        if (listener != null) {
+            listener.run();
+        }
+    }
+
     // ---------------------------------------------------------------- choosing; worker thread only
 
     /** Downloads the picture at {@code url} and makes it the book's cover. Blocks. */
     public static void choose(@NonNull Context context, @NonNull String bookUrl, @NonNull String url)
             throws IOException {
         put(Url.canonical(bookUrl), url, save(context, download(url)), null);
+        userChose();
     }
 
     /** Makes a copy of the device's own picture {@code picture} the book's cover. Blocks. */
@@ -156,6 +172,7 @@ public final class CustomCover {
             throw new IOException(e);
         }
         put(Url.canonical(bookUrl), "", save(context, data), null);
+        userChose();
     }
 
     /** Takes the choice back: the book shows its own cover again. */
@@ -167,6 +184,7 @@ public final class CustomCover {
             delete(was);
         }
         tell(key);
+        userChose();
     }
 
     /**
