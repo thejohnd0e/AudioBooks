@@ -200,7 +200,7 @@ public final class SeriesDownloader {
     }
 
     /** Every chapter the app knows of the book has its file; a book never opened has none known. Worker only. */
-    private static boolean isHeld(Context app, String url) {
+    public static boolean isHeld(Context app, String url) {
         List<String> chapters = new ArrayList<>();
         for (BooksAudioEntity row : new AudioListDBModel(app).getRows(url)) {
             chapters.add(row.urlAudio);

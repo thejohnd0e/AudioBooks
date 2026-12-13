@@ -37,6 +37,11 @@ public interface FavoriteDao {
     @Query("SELECT url_book FROM favorite")
     List<String> getUrls();
 
+    /** Returns how many rows changed. */
+    @Query("UPDATE favorite SET author = :author, artist = :artist WHERE url_book = :url"
+            + " AND (IFNULL(author, '') <> :author OR IFNULL(artist, '') <> :artist)")
+    int setPeople(String url, String author, String artist);
+
     @Query("SELECT genre FROM favorite WHERE genre <> '' GROUP BY genre ORDER BY genre ASC")
     List<String> getGenres();
 

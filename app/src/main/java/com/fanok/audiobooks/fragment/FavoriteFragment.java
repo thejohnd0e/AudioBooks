@@ -33,6 +33,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.SearchView;
@@ -64,7 +65,9 @@ import com.fanok.audiobooks.databinding.FragmentFavoriteBinding;
 import com.fanok.audiobooks.interface_pacatge.favorite.FavoriteView;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.HistoryFilter;
+import com.fanok.audiobooks.model.SavedFilter;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.util.DeletionPlanner;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.presenter.FavoritePresenter;
@@ -76,6 +79,8 @@ import com.google.android.material.snackbar.Snackbar;
 import com.squareup.picasso.Picasso;
 import it.xabaras.android.recyclerview.swipedecorator.RecyclerViewSwipeDecorator;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 
@@ -107,6 +112,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
     private FragmentFavoriteBinding binding;
 
     private BottomSheetDialog bookMenu;
+
+    /** Choosing several books; made with the list, gone with it. */
+    @Nullable
+    private BookSelection selection;
 
     /**
      * The toolbar's title is a switcher: the lists of the whole favorites (not a site's part of them), the
@@ -309,14 +318,19 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
         mAddapterBooks = new BooksListAddapter(pref.getBoolean("history_procent", true));
         binding.list.setAdapter(mAddapterBooks);
+        selection = new BookSelection((MainActivity) requireActivity(), mAddapterBooks, this::confirmRemove);
         mAddapterBooks.setListener((view, position) -> {
-            if (position != RecyclerView.NO_POSITION) {
+            if (selection != null && selection.isActive()) {
+                selection.toggle(position);
+            } else if (position != RecyclerView.NO_POSITION) {
                 mPresenter.onBookItemClick(position);
             }
         });
 
         mAddapterBooks.setLongListener((view, position) -> {
-            if (position != RecyclerView.NO_POSITION) {
+            if (selection != null && selection.isActive()) {
+                selection.toggle(position);
+            } else if (position != RecyclerView.NO_POSITION) {
                 mPresenter.onBookItemLongClick(position);
             }
         });
@@ -334,10 +348,21 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             }
 
             @Override
+            public int getSwipeDirs(@NonNull RecyclerView recyclerView,
+                    @NonNull RecyclerView.ViewHolder viewHolder) {
+                return selection != null && selection.isActive() ? 0
+                        : super.getSwipeDirs(recyclerView, viewHolder);
+            }
+
+            @Override
             public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                 int position = viewHolder.getBindingAdapterPosition();
-                if (position != RecyclerView.NO_POSITION) {
-                    mPresenter.onRemove(position);
+                BookPOJO book = mPresenter.bookAt(position);
+                if (book != null && isOwnFiles(book)) {
+                    mAddapterBooks.notifyItemChanged(position); // back in its place until the answer
+                    confirmRemove(Collections.singletonList(book));
+                } else if (book != null) {
+                    mPresenter.onRemove(book);
                 }
             }
 
@@ -395,6 +420,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             bookMenu.dismiss();
             bookMenu = null;
         }
+        if (selection != null) {
+            selection.finish();
+            selection = null;
+        }
         if (mAddapterBooks != null) {
             mAddapterBooks.close();
         }
@@ -429,6 +458,9 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         if (binding != null) {
             showPlaceholder(bookPOJOS.isEmpty() ? R.string.list_empty : 0, false);
         }
+        if (selection != null) {
+            selection.refresh();
+        }
     }
 
     /** The centred message instead of the list; {@code 0} hides it. */
@@ -456,6 +488,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
     @Override
     public void updateFilter() {
+        if (table == TABLE_SAVED) {
+            installSavedSwitcher(); // whether there are own files to tell apart is known once the list is read
+            setSubTitle(lastSubtitle);
+        }
         if (searchView != null) {
             mPresenter.onSearch(searchView.getQuery().toString());
         }
@@ -534,19 +570,35 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
                         }));
     }
 
-    /** The title of Загруженные: "⬇ Загруженные ⌄", a menu of this list and «Скачанные книги» (ClearSavedActivity). */
+    /**
+     * The title of Загруженные: "⬇ Загруженные ⌄", a menu of all books, the app's downloads and the user's own (only
+     * while there are some), and the progress of the downloads (ClearSavedActivity).
+     */
     private void installSavedSwitcher() {
         Context context = requireContext();
-        String[] names = {context.getString(R.string.menu_saved), context.getString(R.string.downloads_manager)};
-        FavoritesSwitcher.install(this, R.drawable.ic_menu_saved, names[0],
-                context.getString(R.string.saved_switcher_desc),
-                (activity, anchor, arrow) -> FavoritesSwitcher.choose(activity, anchor, arrow, names, 0, chosen -> {
-                    if (chosen == 1 && binding != null) {
-                        ClearSavedActivity.startActivity(activity); // as Settings → Загрузки → Скачанные книги does
+        int kind = mPresenter.savedFilter();
+        int kinds = mPresenter.offersSavedFilter() ? SavedFilter.TITLES.length : 1;
+        String[] names = new String[kinds + 1];
+        for (int i = 0; i < kinds; i++) {
+            names[i] = context.getString(SavedFilter.TITLES[i]);
+        }
+        names[kinds] = context.getString(R.string.downloads_manager);
+        String title = context.getString(kind == SavedFilter.ALL ? R.string.menu_saved : SavedFilter.TITLES[kind]);
+        FavoritesSwitcher.install(this, R.drawable.ic_menu_saved, title,
+                context.getString(R.string.saved_switcher_desc, title),
+                (activity, anchor, arrow) -> FavoritesSwitcher.choose(activity, anchor, arrow, names, kind, chosen -> {
+                    if (binding == null || chosen == kind) {
+                        return;
                     }
+                    if (chosen == kinds) {
+                        ClearSavedActivity.startActivity(activity); // as Settings → Загрузки → Ход загрузок does
+                        return;
+                    }
+                    SavedFilter.set(context, chosen);
+                    installSavedSwitcher();
+                    mPresenter.reloadSaved();
                 }));
     }
-
 
     @Override
     public void showFragment(@NonNull Fragment fragment, @NonNull String tag) {
@@ -569,6 +621,11 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
      * pressed, so a stray tap on the toolbar icon clears nothing.
      */
     static void confirmClear(@NonNull Context context, int title, int message, @NonNull Runnable clear) {
+        confirmClear(context, context.getString(title), context.getString(message), clear);
+    }
+
+    private static void confirmClear(@NonNull Context context, @NonNull String title, @NonNull String message,
+            @NonNull Runnable clear) {
         final String yes = context.getString(R.string.yes);
         final AlertDialog dialog = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(context)
                 .setTitle(title)
@@ -596,6 +653,46 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
                 }
             }
         });
+    }
+
+    /** In Загруженные: removing the book erases the user's own files, which nothing brings back. */
+    private boolean isOwnFiles(@NonNull BookPOJO book) {
+        return table == TABLE_SAVED && DeletionPlanner.isImportedBook(book.getUrl());
+    }
+
+    /** Asks once for all of {@code books}; the user's own files take the delayed "Yes" of emptying a list. */
+    private void confirmRemove(@NonNull List<BookPOJO> books) {
+        if (books.isEmpty()) {
+            return;
+        }
+        int own = 0;
+        for (BookPOJO book : books) {
+            own += isOwnFiles(book) ? 1 : 0;
+        }
+        String title = getString(table == TABLE_FAVORITE ? R.string.remove_books_favorite
+                : table == TABLE_HISTORY ? R.string.remove_books_history : R.string.remove_books, books.size());
+        String message = table != TABLE_SAVED ? "" : own == 0 ? getString(R.string.remove_books_downloaded)
+                : own == books.size() ? getString(R.string.remove_books_own)
+                : getString(R.string.remove_books_mixed, own);
+        if (books.size() == 1) {
+            message = message.isEmpty() ? books.get(0).getName() : books.get(0).getName() + "\n\n" + message;
+        }
+        final Runnable remove = () -> {
+            if (selection != null) {
+                selection.finish();
+            }
+            mPresenter.removeAll(books);
+        };
+        if (own > 0) {
+            confirmClear(requireContext(), title, message, remove);
+            return;
+        }
+        new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(requireContext())
+                .setTitle(title)
+                .setMessage(message.isEmpty() ? null : message)
+                .setPositiveButton(R.string.remove, (d, which) -> remove.run())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     /** The swiped book is gone from the list; it is deleted unless "undo" is tapped before the bar leaves (UI-10). */
@@ -698,7 +795,20 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
         remove.setOnClickListener(view1 -> {
             dialog.dismiss();
-            mPresenter.onRemove(book);
+            if (isOwnFiles(book)) {
+                confirmRemove(Collections.singletonList(book));
+            } else {
+                mPresenter.onRemove(book);
+            }
+        });
+
+        TextView several = layout.findViewById(R.id.selectSeveral);
+        several.setVisibility(View.VISIBLE);
+        several.setOnClickListener(view1 -> {
+            dialog.dismiss();
+            if (selection != null) {
+                selection.start(book);
+            }
         });
 
         genre.setVisibility(book.getUrlGenre() != null ? View.VISIBLE : View.GONE);

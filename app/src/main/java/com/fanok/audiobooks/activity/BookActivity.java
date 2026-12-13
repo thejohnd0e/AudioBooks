@@ -93,7 +93,6 @@ import com.fanok.audiobooks.util.ChapterFilter;
 import com.fanok.audiobooks.util.Tv;
 import com.fanok.audiobooks.room.BookmarkEntity;
 import com.fanok.audiobooks.model.FavoritePeople;
-import com.fanok.audiobooks.net.Covers;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
@@ -146,6 +145,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** A mark was stored: extras id, url, bookName, name (the chapter) and time (as text). */
     public static final String Broadcast_BOOKMARK_ADDED = "BookmarkAdded";
     /** On a TV: open on the player, not on the book's page. */
+    /** A book was finished, or a finished one plays again: the offer of the next one changed (model.NextBook). */
+    public static final String Broadcast_NEXT_BOOK = "NextBook";
+
     private static final String EXTRA_TV_PLAYER = "tvPlayer";
 
     public static final String Broadcast_SHOW_EQUALIZER = "ShowEqualizer";
@@ -165,6 +167,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** A TV only: the black cover of «Погасить экран». */
     private com.fanok.audiobooks.util.ScreenOff mScreenOff;
     private ImageView mPlayerCover;
+    /** The notice that the site removed the book, while it is shown ({@link #showLongToast}). */
+    private android.app.AlertDialog mRemovedNotice;
     private TextView mRadioAll;
     private ImageButton mSelectionClose;
     /** The top row shows how many chapters are chosen, not the playing chapter (bindSelectionBar). */
@@ -220,6 +224,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** Below this width left by the icons the title and author are not shown at all. */
     private static final int TOOLBAR_TITLE_MIN_DP = 120;
     /** Set once the hint on holding play and the seek buttons was shown; it is shown only once. */
+    /** The player's chapter list is folded away (the touch layouts); this device's own, not synced. */
+    private static final String PREF_CHAPTERS_HIDDEN = "player_chapters_hidden";
     private static final String PREF_HINT_SWITCH_BOOK = "hint_switch_book_shown";
     /** The toolbar's height from the layout, for when title and author are shown. */
     private int mToolbarHeight;
@@ -745,7 +751,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
         mAudioAdapter = new AudioAdapter();
         mAudioAdapter.setBookUrl(mBookPOJO.getUrl());
-        mAudioAdapter.setListener((view, position) -> mPresenter.onItemSelected(view, position));
+        mAudioAdapter.setListener((view, position) -> {
+            bindChapterList(); // the chapter's number
+            mPresenter.onItemSelected(view, position);
+        });
         mAudioAdapter.setStatusListener(this::showDownloadStatus);
         mList.setAdapter(mAudioAdapter);
         mLinearLayoutManager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
@@ -758,8 +767,19 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 }
             }
         });
-        mAudioAdapter.setSelectedListner(() -> bindSelectionBar(bottomSheetBehavior == null
-                || bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED));
+        mAudioAdapter.setSelectedListner(() -> {
+            bindSelectionBar(bottomSheetBehavior == null
+                    || bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED);
+            bindChapterList(); // chapters are chosen in the list: it is open meanwhile
+        });
+        View chaptersToggle = findViewById(R.id.chaptersToggle);
+        if (chaptersToggle != null) {
+            chaptersToggle.setOnClickListener(view -> toggleChapterList());
+            if (mPlayerCover != null) {
+                mPlayerCover.setOnClickListener(view -> toggleChapterList());
+            }
+        }
+        bindChapterList();
 
 
         mSeekBar.setMax(100);
@@ -873,6 +893,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     mAudioAdapter.endSelection();
                     return;
                 }
+                View nextBook = findViewById(R.id.nextBook);
+                if (mTvPlayerShown && nextBook != null && nextBook.hasFocus()) {
+                    mPresenter.answerNextBook(); // Back on the card closes the card
+                    return;
+                }
                 if (mTvPlayerShown) {
                     showTvPlayer(false);
                     return;
@@ -922,15 +947,19 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return;
         }
         mPlayerCover.setVisibility(View.VISIBLE);
+        // decoded for the largest the cover gets, with the chapters folded away: the view's own size grows later
+        int size = Math.min(getResources().getDisplayMetrics().widthPixels,
+                getResources().getDisplayMetrics().heightPixels);
         Drawable mask = ParentalControl.coverMask(this, mBookPOJO);
         if (mask != null) {
             Glide.with(this).load(mask).into(mPlayerCover);
         } else if (photo.startsWith("content://")) {
-            Glide.with(this).load(Uri.parse(photo)).into(mPlayerCover);
+            Glide.with(this).load(Uri.parse(photo)).override(size).into(mPlayerCover);
         } else if (photo.startsWith("/") || photo.contains(":\\")) {
-            Glide.with(this).load(new java.io.File(photo)).into(mPlayerCover);
+            Glide.with(this).load(new java.io.File(photo)).override(size).into(mPlayerCover);
         } else {
-            Glide.with(this).load(Covers.glide(photo)).into(mPlayerCover);
+            // through the app's own network, as the book's page: Glide has its own, which gives up where this one gets in
+            Picasso.get().load(photo).resize(size, size).centerInside().onlyScaleDown().into(mPlayerCover);
         }
     }
 
@@ -1104,6 +1133,18 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         item.setTitle(shown == ListenedMarks.MENU_UNMARK ? R.string.book_mark_unlistened : R.string.book_mark_listened);
     }
 
+    /** The mark and, with it, the offer of the next book in the player. */
+    private void setListened(@NonNull String url, boolean listened) {
+        if (listened) {
+            ListenedMarks.mark(this, url);
+            com.fanok.audiobooks.model.NextBook.offerAfter(this, url);
+        } else {
+            ListenedMarks.unmark(this, url);
+            com.fanok.audiobooks.model.NextBook.withdraw(this, url);
+        }
+        mPresenter.refreshNextBook();
+    }
+
     /**
      * Marks the book listened or takes the mark off; the place in the book is not touched, nor is the playback: a
      * playing book plays on and loses the mark at its next explicit start. The time line follows by its listener.
@@ -1116,22 +1157,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         boolean marked = !ListenedMarks.isMarked(this, url);
         // a book played to its end keeps the item after its mark comes off: on a TV it is the only undo
         mUnmarkedHere = !marked;
-        if (marked) {
-            ListenedMarks.mark(this, url);
-        } else {
-            ListenedMarks.unmark(this, url);
-        }
+        setListened(url, marked);
         Snackbar bar = Snackbar.make(snackbarHost(),
                 marked ? R.string.book_marked_listened : R.string.book_marked_unlistened, Snackbar.LENGTH_LONG);
         if (!Tv.is(this)) {
             // a remote cannot press a bar: on a TV the opposite item in the same menu is the undo
-            bar.setAction(R.string.undo, v -> {
-                if (marked) {
-                    ListenedMarks.unmark(this, url);
-                } else {
-                    ListenedMarks.mark(this, url);
-                }
-            });
+            bar.setAction(R.string.undo, v -> setListened(url, !marked));
         }
         //above the collapsed player, which is drawn over the screen's bottom
         if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
@@ -1320,6 +1351,68 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     };
 
+    private final BroadcastReceiver nextBookChanged = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            mPresenter.refreshNextBook();
+        }
+    };
+
+    /** The card over the controls: the next book of the series, once this one is finished. */
+    @Override
+    public void showNextBook(@Nullable com.fanok.audiobooks.model.NextBook next) {
+        View card = findViewById(R.id.nextBook);
+        if (card == null) {
+            return;
+        }
+        boolean focused = card.hasFocus();
+        card.setVisibility(next == null ? View.GONE : View.VISIBLE);
+        if (Tv.is(this)) {
+            // the list and the progress name each other as neighbours: the card stands between them while it is shown
+            mList.setNextFocusDownId(next == null ? R.id.seekBar : R.id.nextBookListen);
+            mSeekBar.setNextFocusUpId(next == null ? R.id.list : R.id.nextBookListen);
+        }
+        if (next == null) {
+            if (focused) {
+                mPlayBottom.requestFocus();
+            }
+            return;
+        }
+        ((TextView) findViewById(R.id.nextBookName)).setText(getString(R.string.next_book_name, next.number, next.name));
+        TextView note = findViewById(R.id.nextBookNote);
+        note.setText(next.several ? R.string.next_book_several : R.string.next_book_held);
+        note.setVisibility(next.several || next.held ? View.VISIBLE : View.GONE);
+        TextView listen = findViewById(R.id.nextBookListen);
+        listen.setText(next.several ? R.string.select : R.string.action_listen);
+        listen.setOnClickListener(v -> {
+            if (next.several) {
+                showSeriesTab();
+                return;
+            }
+            mPresenter.answerNextBook();
+            com.fanok.audiobooks.model.NextBook.playOnOpen(next.url);
+            startActivity(new Intent(this, LoadBook.class).putExtra("url", next.url));
+        });
+        View open = findViewById(R.id.nextBookOpen);
+        open.setVisibility(next.several ? View.GONE : View.VISIBLE);
+        open.setOnClickListener(v -> startActivity(new Intent(this, LoadBook.class).putExtra("url", next.url)));
+        findViewById(R.id.nextBookClose).setOnClickListener(v -> mPresenter.answerNextBook());
+        View focus = getCurrentFocus();
+        if (mTvPlayerShown && (focus == null || focus == mPlayBottom)) {
+            listen.post(listen::requestFocus);
+        }
+    }
+
+    /** The book's page at its series tab, with the player out of the way. */
+    private void showSeriesTab() {
+        if (mTvPlayerShown) {
+            showTvPlayer(false);
+        } else if (bottomSheetBehavior != null) {
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
+        }
+        setTabPostion(getString(R.string.tab_text_3));
+    }
+
     private int mTvUndoChapter;
     private long mTvUndoMs;
     private long mTvUndoUntil;
@@ -1394,6 +1487,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         registerInternalReceiver(updateAdapter, Broadcast_UPDATE_ADAPTER);
         registerInternalReceiver(showEqualizer, Broadcast_SHOW_EQUALIZER);
         registerInternalReceiver(bookmarkAdded, Broadcast_BOOKMARK_ADDED);
+        registerInternalReceiver(nextBookChanged, Broadcast_NEXT_BOOK);
+        mPresenter.refreshNextBook();
         if (!MediaPlayerService.isPlay()) {
             //stopped while away (the sleep timer with the screen off): no player is left to answer below
             mPresenter.setImageDrawable(R.drawable.ic_play);
@@ -1416,6 +1511,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         unregisterReceiver(updateAdapter);
         unregisterReceiver(showEqualizer);
         unregisterReceiver(bookmarkAdded);
+        unregisterReceiver(nextBookChanged);
         mPresenter.dismissSpeedDialog();
         mPresenter.onStop();
         super.onStop();
@@ -1800,7 +1896,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     @Override
     public void showLongToast(int id) {
-        // the takedown notice: make it unmistakable - large accent-coloured text in a big dialog
+        // the takedown notice: make it unmistakable - large accent-coloured text in a big dialog; the description
+        // and the chapters both tell it, and one is enough
+        if (isFinishing() || mRemovedNotice != null && mRemovedNotice.isShowing()) {
+            return;
+        }
         int accent = com.fanok.audiobooks.PaletteBinder.accent(this);
         float density = getResources().getDisplayMetrics().density;
 
@@ -1812,13 +1912,20 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         int pad = (int) (24 * density);
         text.setPadding(pad, pad, pad, pad);
 
-        Button ok = new Button(this);
-        ok.setText(android.R.string.ok);
-        ok.setTextColor(android.graphics.Color.WHITE);
-        ok.setBackgroundColor(accent);
-        ok.setTextSize(18);
+        Button find = new Button(this);
+        find.setText(R.string.book_find_elsewhere);
+        find.setAllCaps(false);
+        find.setTextColor(android.graphics.Color.WHITE);
+        find.setBackgroundColor(accent);
+        find.setTextSize(18);
         int btnPad = (int) (12 * density);
-        ok.setPadding(btnPad * 2, btnPad, btnPad * 2, btnPad);
+        find.setPadding(btnPad * 2, btnPad, btnPad * 2, btnPad);
+
+        Button close = new Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
+        close.setText(R.string.close);
+        close.setAllCaps(false);
+        close.setTextColor(accent);
+        close.setTextSize(16);
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1828,11 +1935,18 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = android.view.Gravity.CENTER;
         lp.setMargins(0, 0, 0, (int) (8 * density));
-        body.addView(ok, lp);
+        body.addView(find, lp);
+        body.addView(close, new LinearLayout.LayoutParams(lp));
 
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setView(body).create();
-        ok.setOnClickListener(v -> dialog.dismiss());
+        close.setOnClickListener(v -> dialog.dismiss());
+        find.setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(SearchableActivity.elsewhereIntent(this, mBookPOJO));
+        });
+        mRemovedNotice = dialog;
         dialog.show();
+        find.requestFocus();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF1A1A1A));
         }
@@ -1978,6 +2092,59 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     }
 
+    /** Folds the chapter list away or opens it again, and keeps that for every book. */
+    private void toggleChapterList() {
+        if (mAudioAdapter == null || mAudioAdapter.isSelecting()) {
+            return;
+        }
+        boolean hide = !pref.getBoolean(PREF_CHAPTERS_HIDDEN, false);
+        pref.edit().putBoolean(PREF_CHAPTERS_HIDDEN, hide).apply();
+        if (hide) {
+            View field = findViewById(R.id.chapterSearch);
+            if (field != null && field.hasFocus()) {
+                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                        .hideSoftInputFromWindow(field.getWindowToken(), 0);
+                field.clearFocus();
+            }
+        }
+        bindChapterList();
+        if (!hide) {
+            int row = mAudioAdapter.displayOf(mAudioAdapter.getIndexSelected());
+            if (row >= 0) {
+                mLinearLayoutManager.scrollToPositionWithOffset(row, 0);
+            }
+        }
+    }
+
+    /**
+     * The chapter list, open or folded away, and the row that does it, with the playing chapter's number. The cover
+     * takes the room of a folded list; without a cover the room stays empty, so the buttons below never move.
+     */
+    private void bindChapterList() {
+        View toggle = findViewById(R.id.chaptersToggle);
+        if (toggle == null || mAudioAdapter == null || mList == null) {
+            return; // the TV's player: its list is always open
+        }
+        boolean selecting = mAudioAdapter.isSelecting();
+        boolean hidden = pref.getBoolean(PREF_CHAPTERS_HIDDEN, false) && !selecting;
+        int folded = mPlayerCover != null && mPlayerCover.getVisibility() == View.VISIBLE
+                ? View.GONE : View.INVISIBLE;
+        mList.setVisibility(hidden ? folded : View.VISIBLE);
+        int chapters = mAudioAdapter.getDataCount();
+        View field = findViewById(R.id.chapterSearch);
+        if (field != null) {
+            field.setVisibility(chapters <= ChapterFilter.SEARCH_FROM ? View.GONE : hidden ? folded : View.VISIBLE);
+        }
+        toggle.setEnabled(!selecting);
+        toggle.setAlpha(selecting ? 0.4f : 1f);
+        ((TextView) toggle.findViewById(R.id.chaptersToggleText)).setText(
+                hidden ? R.string.player_chapters_show : R.string.player_chapters_hide);
+        toggle.findViewById(R.id.chaptersToggleArrow).setRotation(hidden ? 0 : 180);
+        int playing = mAudioAdapter.getIndexSelected();
+        ((TextView) toggle.findViewById(R.id.chaptersToggleCount)).setText(playing >= 0 && playing < chapters
+                ? getString(R.string.selection_count, playing + 1, chapters) : "");
+    }
+
     /** The search field of a long chapter list: shown from {@link ChapterFilter#SEARCH_FROM} chapters. */
     private void bindChapterSearch(int chapters) {
         View field = findViewById(R.id.chapterSearch);
@@ -1989,6 +2156,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (!show && field instanceof EditText && ((EditText) field).length() > 0) {
             ((EditText) field).setText(""); // the filter goes with the field
         }
+        bindChapterList();
     }
 
     private void setUpChapterSearch() {
@@ -2105,6 +2273,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 if (mAudioAdapter.getData(id).getName().equals(name)) {
                     int was = mAudioAdapter.getIndexSelected();
                     mAudioAdapter.setIndexSelected(id);
+                    bindChapterList();
                     if (was != id) {
                         followPlayingChapter();
                     }

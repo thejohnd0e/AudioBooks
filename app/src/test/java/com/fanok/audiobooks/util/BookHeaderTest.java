@@ -23,4 +23,12 @@ public class BookHeaderTest {
         assertEquals("Гарри Поттер", BookHeader.title(null, "Гарри Поттер"));
         assertEquals("", BookHeader.title("Роулинг Джоан", null));
     }
+
+    @Test
+    public void theAuthorIsDroppedWhicheverNameComesFirst() {
+        assertEquals("Византия [Комиссаров Алексей]",
+                BookHeader.title("Джонатан Харрис", "Харрис Джонатан - Византия [Комиссаров Алексей]"));
+        assertEquals("Харрис и Джонатан", BookHeader.title("Джонатан Харрис", "Харрис и Джонатан"));
+        assertEquals("Харрис Джонатан", BookHeader.title("Джонатан Харрис", "Харрис Джонатан"));
+    }
 }

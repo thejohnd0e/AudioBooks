@@ -37,6 +37,11 @@ public interface SavedDao {
     @Query("SELECT url_book FROM saved")
     List<String> getUrls();
 
+    /** Returns how many rows changed. */
+    @Query("UPDATE saved SET author = :author, artist = :artist WHERE url_book = :url"
+            + " AND (IFNULL(author, '') <> :author OR IFNULL(artist, '') <> :artist)")
+    int setPeople(String url, String author, String artist);
+
     @Query("SELECT genre FROM saved WHERE genre <> '' GROUP BY genre ORDER BY genre ASC")
     List<String> getGenres();
 

@@ -134,6 +134,10 @@ public class FavoriteModel implements
         if (rows.isEmpty()) {
             return NOT_SAVED;
         }
+        if (com.fanok.audiobooks.util.DeletionPlanner.isImportedBook(bookUrl)) {
+            // the user's own folder, there as a whole or not: a question to the card for each of its files takes long
+            return DownloadStorageHelper.localCopyOf(mContext, rows.get(0)) != null ? SAVED_ALL : NOT_SAVED;
+        }
         List<String> urls = new ArrayList<>(rows.size());
         for (BooksAudioEntity row : rows) {
             urls.add(row.urlAudio);

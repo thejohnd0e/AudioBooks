@@ -117,6 +117,8 @@
             tools:progress="30" />
     </LinearLayout>
 
+    <include layout="@layout/player_chapters_toggle" />
+
     <include layout="@layout/chapter_search" />
 
     <androidx.recyclerview.widget.RecyclerView
@@ -124,6 +126,8 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
+
+    <include layout="@layout/player_next_book" />
 
     <LinearLayout
         android:layout_width="match_parent"

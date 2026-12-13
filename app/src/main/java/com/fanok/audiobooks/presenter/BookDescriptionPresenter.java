@@ -17,6 +17,7 @@ import com.fanok.audiobooks.interface_pacatge.book_content.DescriptionPresenter;
 import com.fanok.audiobooks.model.BookDescriptionModel;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.DescriptionPOJO;
+import com.fanok.audiobooks.util.DeletionPlanner;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.schedulers.Schedulers;
@@ -87,11 +88,26 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
     private void getData() {
         if (!isLoading) {
             isLoading = true;
+            if (DeletionPlanner.isImportedBook(mBookPOJO.getUrl())) {
+                showOwnBook();
+                return;
+            }
             mDisposables.add(mModelDescription.getDescription()
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe(this::showDescription, this::onDescriptionError));
         }
+    }
+
+    /** A book of the user's own files has no page on any site: what is saved of it is all there is. */
+    private void showOwnBook() {
+        DescriptionPOJO opened = mBookPOJO.getDescriptionPOJO();
+        mDisposables.add(mModelDescription.getSavedDescription()
+                .defaultIfEmpty(opened)
+                .onErrorReturnItem(opened)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this::showDescription, e -> showDescription(opened)));
     }
 
     /**
@@ -188,6 +204,11 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
     }
 
     private void loadBooks() {
+        if (DeletionPlanner.isImportedBook(mBookPOJO.getUrl())) {
+            mBooksLoaded = true;
+            getViewState().showOtherBooksLine(false);
+            return;
+        }
         mBooksLoading = true;
         mDisposables.add(mModelDescription.getBooks()
                 .subscribeOn(Schedulers.io())

@@ -63,6 +63,10 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
     private ArrayList<BookPOJO> mModel;
 
+    /** The URLs of the books chosen while several are being chosen (fragment.BookSelection); null: they are not. */
+    @Nullable
+    private java.util.Set<String> mSelected;
+
     private OnListItemSelectedInterface mListener;
     private OnListItemLongSelectedInterface mLongListener;
     private AudioListDBModel mAudioListDBModel;
@@ -254,11 +258,40 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
         }
 
+        /** A chosen book is shaded and ticked, and says so to a screen reader. */
+        private void bindSelection(BookPOJO book) {
+            Context context = itemView.getContext();
+            boolean chosen = mSelected != null && mSelected.contains(book.getUrl());
+            Drawable mark = null;
+            Drawable tick = chosen ? ContextCompat.getDrawable(context, R.drawable.ic_check_circle_outline) : null;
+            if (tick != null) {
+                int accent = com.google.android.material.color.MaterialColors.getColor(itemView,
+                        R.attr.colorAccentPrimary);
+                tick = tick.mutate();
+                tick.setTint(accent);
+                float density = context.getResources().getDisplayMetrics().density;
+                int size = Math.round(28 * density);
+                android.graphics.drawable.GradientDrawable shade = new android.graphics.drawable.GradientDrawable();
+                shade.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x50));
+                shade.setCornerRadius(10 * density); // bg_book_card's
+                android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                        new Drawable[]{shade, tick});
+                layers.setLayerSize(1, size, size);
+                layers.setLayerGravity(1, android.view.Gravity.CENTER);
+                mark = layers;
+            }
+            itemView.setForeground(mark);
+            androidx.core.view.ViewCompat.setStateDescription(itemView.findViewById(R.id.contentConteiner),
+                    mSelected == null ? null
+                            : context.getString(chosen ? R.string.book_selected : R.string.book_not_selected));
+        }
+
         void bind(BookPOJO book) {
             if (book.getName() == null || book.getUrl() == null) {
                 throw new NullPointerException();
             }
 
+            bindSelection(book);
             bindCover(book);
 
             String label = mSourceLabels.get(book.getUrl());
@@ -639,11 +672,66 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         final ArrayList<BookPOJO> before = mModel;
         // a copy: the presenter keeps appending to its own list, the adapter must not see that
         mModel = newModel == null ? new ArrayList<>() : new ArrayList<>(newModel);
+        if (mSelected != null) {
+            java.util.Set<String> left = new java.util.HashSet<>();
+            for (BookPOJO book : mModel) {
+                left.add(book.getUrl());
+            }
+            mSelected.retainAll(left);
+        }
         preloadStatuses(mModel);
         if (before == null || before.isEmpty() || !ListFocus.isTv()) {
             notifyDataSetChanged();
         } else {
             diffByUrl(before, mModel, mSourceLabels, mSourceLabels, mNotes, mNotes).dispatchUpdatesTo(this);
+        }
+    }
+
+    public void startSelection(@NonNull BookPOJO first) {
+        mSelected = new java.util.HashSet<>(Collections.singleton(first.getUrl()));
+        showSelection();
+    }
+
+    public void stopSelection() {
+        mSelected = null;
+        showSelection();
+    }
+
+    public void toggleSelection(int position) {
+        String url = mSelected == null || position >= getItemCount() ? null : mModel.get(position).getUrl();
+        if (url != null) {
+            if (!mSelected.remove(url)) {
+                mSelected.add(url);
+            }
+            notifyItemChanged(position, STATUS_CHANGED);
+        }
+    }
+
+    /** Every book of the list as it is shown, filtered and searched. */
+    public void selectAll() {
+        if (mSelected != null) {
+            for (BookPOJO book : mModel) {
+                mSelected.add(book.getUrl());
+            }
+            showSelection();
+        }
+    }
+
+    /** The books chosen, in the list's order. */
+    @NonNull
+    public List<BookPOJO> getSelection() {
+        List<BookPOJO> chosen = new ArrayList<>();
+        for (int i = 0; mSelected != null && i < getItemCount(); i++) {
+            if (mSelected.contains(mModel.get(i).getUrl())) {
+                chosen.add(mModel.get(i));
+            }
+        }
+        return chosen;
+    }
+
+    private void showSelection() {
+        if (mModel != null) {
+            notifyItemRangeChanged(0, mModel.size(), STATUS_CHANGED); // in place: no lost focus
         }
     }
 

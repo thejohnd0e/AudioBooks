@@ -967,12 +967,15 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             showTime();
 
 
-            if (description.getAutor() != null) {
-                mAuthor.setText(description.getAutor());
-            }
-            if (description.getArtist() != null) {
-                mArtist.setText(description.getArtist());
-            }
+            // the user's own files name neither author nor reader
+            boolean hasAuthor = description.getAutor() != null && !description.getAutor().trim().isEmpty();
+            mAuthor.setText(description.getAutor());
+            mAuthor.setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
+            mAuthorLabel.setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
+            boolean hasArtist = description.getArtist() != null && !description.getArtist().trim().isEmpty();
+            mArtist.setText(description.getArtist());
+            mArtist.setVisibility(hasArtist ? View.VISIBLE : View.GONE);
+            mArtistLabel.setVisibility(hasArtist ? View.VISIBLE : View.GONE);
 
             String seriesStr = description.getSeries();
             if (seriesStr != null && !seriesStr.isEmpty()) {
@@ -1045,9 +1048,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             if (mCopyDesc != null) {
                 mCopyDesc.setOnClickListener(view1 -> copy("description", text));
             }
-            if (text == null || text.isEmpty()) {
+            boolean hasText = text != null && !text.isEmpty();
+            if (!hasText) {
                 mDescLine.setVisibility(View.GONE);
             }
+            showCard(mDescLine, hasText);
 
 
             if (!description.getFavorite().equals("0")) {
@@ -1110,6 +1115,16 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             showOtherBooksLine(false);
         }
 
+    }
+
+    /** The card around {@code inside}: an empty one would stay on the page as a grey bar. */
+    private static void showCard(@NonNull View inside, boolean shown) {
+        for (android.view.ViewParent parent = inside.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof com.google.android.material.card.MaterialCardView) {
+                ((View) parent).setVisibility(shown ? View.VISIBLE : View.GONE);
+                return;
+            }
+        }
     }
 
     private void copy(@NonNull String label, @Nullable CharSequence text) {
@@ -1207,40 +1222,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
     @Override
     public void showLongToast(final int id) {
-        int accent = com.fanok.audiobooks.PaletteBinder.accent(requireContext());
-        float density = getResources().getDisplayMetrics().density;
-
-        TextView text = new TextView(requireContext());
-        text.setText(id);
-        text.setTextColor(accent);
-        text.setTextSize(22);
-        text.setGravity(android.view.Gravity.CENTER);
-        int pad = (int) (24 * density);
-        text.setPadding(pad, pad, pad, pad);
-
-        Button ok = new Button(requireContext());
-        ok.setText(android.R.string.ok);
-        ok.setTextColor(android.graphics.Color.WHITE);
-        ok.setBackgroundColor(accent);
-        ok.setTextSize(18);
-        int btnPad = (int) (12 * density);
-        ok.setPadding(btnPad * 2, btnPad, btnPad * 2, btnPad);
-
-        LinearLayout body = new LinearLayout(requireContext());
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setGravity(android.view.Gravity.CENTER);
-        body.addView(text);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = android.view.Gravity.CENTER;
-        lp.setMargins(0, 0, 0, (int) (8 * density));
-        body.addView(ok, lp);
-
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(requireContext()).setView(body).create();
-        ok.setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF1A1A1A));
+        // the screen's own notice: the chapters of the same book fail the same way, and one is enough
+        if (getActivity() instanceof BookActivity) {
+            ((BookActivity) getActivity()).showLongToast(id);
         }
     }
 
@@ -1248,6 +1232,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     public void showOtherBooksLine(boolean b) {
         if (mOtherBookLine != null) {
             mOtherBookLine.setVisibility(b ? View.VISIBLE : View.GONE);
+            showCard(mOtherBookLine, b);
         }
         if (!b) {
             expandDescription(); // the recommendations came empty or failed

@@ -41,6 +41,7 @@ import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.search.ProviderPage;
 import com.fanok.audiobooks.search.SearchGrouper.Narration;
 import com.fanok.audiobooks.search.SearchGrouper.Offer;
+import com.fanok.audiobooks.search.SearchMatcher;
 import com.fanok.audiobooks.search.SearchOrder;
 import com.fanok.audiobooks.search.SearchRequest;
 import com.fanok.audiobooks.search.SearchSession;
@@ -159,6 +160,9 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
     private ArrayList<GenrePOJO> genre;
 
     private String query;
+
+    /** The book looked for on other sites ({@link #searchElsewhere}), until it is offered or the listener acts. */
+    private BookPOJO mWanted;
 
     /**
      * @param restoreLast show the last search at once: the screen was opened without a request (the search button),
@@ -320,6 +324,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
      */
     @Override
     public void onBookItemClick(BookPOJO book) {
+        mWanted = null;
         SearchUi.Row row = mState == null ? null : mState.row(book.getUrl());
         if (row == null) {
             // a row of the previous state, while the new one is computed: only a card it still knows opens
@@ -336,7 +341,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             return;
         }
         List<Narration> narrations = row.group.narrations;
-        if (narrations.size() == 1 && narrations.get(0).catalogs() == 1) {
+        if (narrations.size() == 1 && narrations.get(0).sites() == 1) {
             open(narrations.get(0).best.book);
             return;
         }
@@ -371,6 +376,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         if (query == null) {
             return;
         }
+        mWanted = null;
         getViewState().setNotFoundVisibile(false);
         getViewState().showSourcesFailed(0);
         if (mModelId == Consts.MODEL_BOOKS) {
@@ -400,6 +406,113 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             getViewState().showDataGenres(genre);
             startGenreSearch(query);
         }
+    }
+
+    /**
+     * Looks for {@code book}, which its own site removed, on every active site: anywhere and in every genre, whatever
+     * the listener's saved scope and genres, which stay as saved. Once the sites have answered, the recordings of the
+     * book open by themselves ({@link #offerWanted}).
+     */
+    public void searchElsewhere(@NonNull BookPOJO book) {
+        mScope = EnumSet.noneOf(SearchRequest.Field.class);
+        mGenres = EnumSet.noneOf(Genre.class);
+        mGrouped = true;
+        query = titleToFind(book);
+        loadBoks(true);
+        mWanted = book;
+    }
+
+    /** What to search {@code book} by: its name without the author before it and without what is in brackets. */
+    @NonNull
+    public static String titleToFind(@NonNull BookPOJO book) {
+        String name = book.getName() == null ? "" : book.getName().trim();
+        String author = book.getAutor() == null ? "" : book.getAutor().trim();
+        if (!author.isEmpty() && name.regionMatches(true, 0, author, 0, author.length())) {
+            String rest = name.substring(author.length()).trim();
+            if (rest.matches("(?s)[-–—:].*\\S.*")) {
+                name = rest.substring(1).trim();
+            }
+        }
+        String bare = name.replaceAll("\\([^)]*\\)|\\[[^\\]]*\\]", " ").replaceAll("\\s+", " ").trim();
+        return bare.isEmpty() ? name : bare;
+    }
+
+    /** Opens the recordings of the book looked for once the pass is over, unless the listener already acted. */
+    private void offerWanted(SearchUi.State state) {
+        if (mWanted == null || state.pass == SearchUi.Pass.RUNNING || state.pass == SearchUi.Pass.IDLE) {
+            return;
+        }
+        BookPOJO wanted = mWanted;
+        mWanted = null;
+        List<Narration> found = elsewhere(state.rows, wanted);
+        if (found.isEmpty()) {
+            getViewState().showToast(R.string.book_not_elsewhere);
+        } else {
+            getViewState().showNarrations(wanted.getName(), found);
+        }
+    }
+
+    /**
+     * The recordings of {@code wanted} among {@code rows}, those of its reader first; empty when no site but its own
+     * has it. A row is the same book when it holds its card, or a card with its title and an author of it.
+     */
+    @NonNull
+    static List<Narration> elsewhere(@NonNull List<SearchUi.Row> rows, @NonNull BookPOJO wanted) {
+        SearchMatcher.Card card = SearchMatcher.Card.of(wanted);
+        String title = SearchMatcher.Card.of(titled(titleToFind(wanted))).title;
+        SearchUi.Row best = null;
+        for (SearchUi.Row row : rows) {
+            if (row.group == null) {
+                continue;
+            }
+            boolean own = false;
+            boolean same = false;
+            boolean other = false;
+            for (Offer o : row.group.offers) {
+                own |= o.url().equals(wanted.getUrl());
+                other |= !o.url().equals(wanted.getUrl());
+                same |= (o.card.title.equals(card.title) || o.card.title.equals(title))
+                        && (card.authors.isEmpty() || samePerson(o.card.authors, card.authors));
+            }
+            if (other && own) {
+                best = row;
+                break;
+            }
+            if (other && same && best == null) {
+                best = row;
+            }
+        }
+        if (best == null) {
+            return Collections.emptyList();
+        }
+        List<Narration> first = new ArrayList<>();
+        List<Narration> rest = new ArrayList<>();
+        for (Narration n : best.group.narrations) {
+            boolean reader = false;
+            for (Offer o : n.offers) {
+                reader |= samePerson(o.card.readers, card.readers);
+            }
+            (reader ? first : rest).add(n);
+        }
+        first.addAll(rest);
+        return first;
+    }
+
+    private static BookPOJO titled(String name) {
+        BookPOJO book = new BookPOJO();
+        book.setName(name);
+        return book;
+    }
+
+    private static boolean samePerson(List<TextNorm.Person> some, List<TextNorm.Person> others) {
+        for (TextNorm.Person a : some) {
+            for (TextNorm.Person b : others) {
+                if (TextNorm.samePerson(a, b)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** "Обновить": the person's books asked again, or the text search asking every site. */
@@ -959,6 +1072,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         }
         mState = state;
         getViewState().showState(state);
+        offerWanted(state);
         if (mTick != null) {
             mTick.dispose();
             mTick = null;

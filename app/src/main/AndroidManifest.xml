@@ -88,7 +88,7 @@
         <activity
             android:name=".activity.ClearSavedActivity"
             android:configChanges="locale|uiMode"
-            android:label="@string/download"
+            android:label="@string/downloads_manager"
             android:exported="false"
             android:theme="@style/AppTheme.SwipeOnClose"/>
 

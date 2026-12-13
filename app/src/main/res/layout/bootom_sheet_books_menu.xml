@@ -167,6 +167,26 @@
                 android:textSize="16sp" />
 
             <TextView
+                android:id="@+id/selectSeveral"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:drawableStart="@drawable/ic_check_circle_outline"
+                android:drawableTint="?attr/colorItemMenu"
+                android:drawablePadding="30dp"
+                android:focusable="true"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp"
+                android:text="@string/select_several"
+                android:textColor="?attr/colorPrimaryText"
+                android:visibility="gone"
+                android:textSize="16sp" />
+
+            <TextView
                 android:id="@+id/genre"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

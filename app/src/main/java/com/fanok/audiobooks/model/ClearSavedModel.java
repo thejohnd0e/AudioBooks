@@ -64,6 +64,7 @@ public class ClearSavedModel {
         if (savedBooks != null) {
             for (BookPOJO book : savedBooks) {
                 if (book.getUrl() == null || book.getUrl().isEmpty()) continue;
+                if (DeletionPlanner.isImportedBook(book.getUrl())) continue; // the user's own files: nothing to manage
                 Group group = group(groups, book.getUrl());
                 group.book = book;
                 group.bookUrl = book.getUrl();
@@ -188,7 +189,7 @@ public class ClearSavedModel {
         BookPOJO book = g.book;
         // a blocked book's cover is not handed to the Downloads screen (the placeholder shows instead)
         String cover = book != null && ParentalControl.isAllowed(mContext, book) ? book.getPhoto() : null;
-        String source = DeletionPlanner.isImportedBook(g.bookUrl) ? "Локально" : DownloadStorageHelper.getSourceName(g.bookUrl);
+        String source = DownloadStorageHelper.getSourceName(g.bookUrl);
         List<DownloadStatus.Part> statusParts = new ArrayList<>(parts.size());
         for (Download d : parts.values()) statusParts.add(DownloadMonitor.partOf(d));
         return new DownloadItem(DownloadIds.bookKey(g.bookUrl), g.bookUrl,

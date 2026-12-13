@@ -42,6 +42,9 @@ public interface BooksAudioDao {
     @Query("UPDATE books_audio SET time = :seconds WHERE id = :id AND time <= 0")
     int setTimeIfUnknown(int id, int seconds);
 
+    @Query("UPDATE books_audio SET name_audio = :name WHERE id = :id")
+    void setName(int id, String name);
+
     @Query("SELECT * FROM books_audio")
     List<BooksAudioEntity> getAll();
 }
