@@ -127,6 +127,7 @@ import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.BookmarkDao;
 import com.fanok.audiobooks.room.BookmarkEntity;
 import com.fanok.audiobooks.pojo.StorageUtil;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.policy.ParentalControl;
@@ -722,6 +723,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         registerCommandReceiver();
         registerNetworkCallback();
         EmbeddedCover.listen(embeddedCover);
+        CustomCover.listen(customCover);
         publishState();
     }
 
@@ -744,6 +746,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         handler.removeCallbacksAndMessages(null);
         cancelArtwork();
         EmbeddedCover.unlisten(embeddedCover);
+        CustomCover.unlisten(customCover);
 
         //3. effects, player, session
         stopEqualizer();
@@ -1373,12 +1376,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         currentBookUrl = bookUrl;
         currentBook = book;
         contentIntent = buildContentIntent();
-        String photo = book != null && book.getPhoto() != null ? book.getPhoto() : "";
-        if (!photo.equals(imageUrl)) {
-            cancelArtwork();
-            imageUrl = photo;
-            image = null;
-        }
+        takeCover();
         resumeOnSkip = false;
         wantPlaying = request.play;
         untouched = !request.play;
@@ -2442,9 +2440,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 metadata.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, book.getArtist());
             }
         }
-        if (!imageUrl.isEmpty() && !DefaultCover.replaces(imageUrl)) {
+        String artUri = book == null ? null : CustomCover.shared(bookUrl, book.getPhoto());
+        if (artUri != null && !artUri.isEmpty() && !DefaultCover.replaces(artUri)) {
             // not a cover of a site whose images are never requested: another app showing the session might ask
-            metadata.putString(MediaMetadataCompat.METADATA_KEY_ART_URI, imageUrl);
+            metadata.putString(MediaMetadataCompat.METADATA_KEY_ART_URI, artUri);
         }
         if (image != null) {
             metadata.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, image);
@@ -2554,7 +2553,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return;
         }
         String name = chapters.get(chapterIndex).getName();
-        sendInternal(new Intent(Broadcast_SET_SELECTION).putExtra("postion", chapterIndex).putExtra("name", name));
+        sendInternal(new Intent(Broadcast_SET_SELECTION).putExtra("postion", chapterIndex).putExtra("name", name)
+                .putExtra("ordinal", ordinalOf(chapterIndex))); // in the book's full list: the car mode's time left
         String title = stallShown ? getString(R.string.playback_stalled_title, name != null ? name : "") : name;
         sendInternal(new Intent(Broadcast_SET_TITLE).putExtra("title", title));
     }
@@ -2725,6 +2725,28 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         Intent playbackAction = new Intent(this, MediaPlayerService.class).setAction(action);
         return PendingIntent.getService(this, requestCode, playbackAction, PendingIntent.FLAG_IMMUTABLE);
     }
+
+    /** The cover of the book in the player, the user's chosen one first; another than shown drops the loaded one. */
+    private void takeCover() {
+        String photo = book == null ? null : CustomCover.of(bookUrl, book.getPhoto());
+        photo = photo == null ? "" : photo;
+        if (!photo.equals(imageUrl)) {
+            cancelArtwork();
+            imageUrl = photo;
+            image = null;
+        }
+    }
+
+    /** The user chose another cover for the book in the player, or took the choice back. */
+    private final CustomCover.Listener customCover = key -> {
+        if (book != null && CustomCover.isOf(key, bookUrl)) {
+            takeCover();
+            publishMetadata();
+            loadArtwork();
+            handler.removeCallbacks(notifyTask);
+            handler.post(notifyTask);
+        }
+    };
 
     /** One strong target per cover; a result for a cover that is no longer shown is dropped. */
     private void loadArtwork() {

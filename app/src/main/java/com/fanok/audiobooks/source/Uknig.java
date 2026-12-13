@@ -72,6 +72,8 @@ public final class Uknig implements SourceParser {
             Sort.submenu(R.string.popular, Sort.POPULAR_DAY, Sort.POPULAR_WEEK, Sort.POPULAR_MONTH,
                     Sort.POPULAR_ALL_TIME),
             Sort.item(Sort.RATING)));
+    /** A search that found nothing (2026-12-13) shows 12 popular books instead, their links marked: not results. */
+    private static final String BOOK_CARDS = "div.book-item:not(:has(a.book-title[data-empty-search-source]))";
     private static final Pattern PLAYLIST = Pattern.compile("createPlayer\\(\\s*[\"']([^\"']+playlist\\.txt[^\"']*)");
 
     // ---------------------------------------------------------------- SourceParser
@@ -220,7 +222,7 @@ public final class Uknig implements SourceParser {
 
     /** Any listing: index, sorts, genre, search (also the other-source search), author, reader, series, year. */
     public static ProviderPage<BookPOJO> parseListing(Document doc) {
-        Elements cards = doc.select("div.book-item");
+        Elements cards = doc.select(BOOK_CARDS);
         ArrayList<BookPOJO> books = new ArrayList<>();
         for (Element card : cards) {
             BookPOJO book = card(card);

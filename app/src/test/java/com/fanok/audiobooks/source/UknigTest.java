@@ -102,6 +102,16 @@ public class UknigTest {
     }
 
     @Test
+    public void popularBooksOfAnEmptySearchAreNotResults() throws IOException {
+        Document doc = page("search-nothing.html", UKNIG.searchUrl(SearchUrls.Category.BOOKS, "zxqwvbn", 1));
+        assertEquals("the page does carry cards", 12, doc.select("div.book-item").size());
+        ProviderPage<BookPOJO> search = UKNIG.searchResults(doc, 1);
+        assertEquals(ProviderPage.Status.EMPTY, search.status);
+        assertTrue(search.items.isEmpty());
+        assertFalse(search.hasMore);
+    }
+
+    @Test
     public void pagesAndSearch() {
         assertEquals("https://uknig.com/?p=1", UKNIG.pageUrl(Uknig.INDEX, 1));
         assertEquals("https://uknig.com/?p=3", UKNIG.pageUrl(Uknig.INDEX, 3));

@@ -198,7 +198,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.ViewHo
                         Picasso.get().cancelRequest(binding.imageFileType);
                         binding.imageFileType.setImageDrawable(
                                 DefaultCover.drawable(binding.imageFileType.getContext(), item.getBookUrl()));
-                    } else if (fileIcon.startsWith("content://")) {
+                    } else if (fileIcon.startsWith("content://") || fileIcon.startsWith("file://")) {
                         Picasso.get()
                                 .load(android.net.Uri.parse(fileIcon))
                                 .error(android.R.drawable.ic_menu_gallery)

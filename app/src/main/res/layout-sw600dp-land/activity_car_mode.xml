@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Режим авто» on a tablet lying: the cover at the left, the rest beside it. The same ids as the portrait layout. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black"
+    android:keepScreenOn="true">
+
+    <ImageView
+        android:id="@+id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/car_scrim" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/middle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.46" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/cover"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="88dp"
+            android:layout_marginTop="32dp"
+            android:layout_marginBottom="32dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/middle"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:layout_constraintDimensionRatio="2:3"
+            app:shapeAppearanceOverlay="@style/CarModeCover" />
+
+        <ImageButton
+            android:id="@+id/close"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_margin="16dp"
+            android:background="@drawable/car_close"
+            android:contentDescription="@string/car_mode_close"
+            android:src="@drawable/ic_close"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="?attr/carForeground" />
+
+        <TextView
+            android:id="@+id/remaining"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/car_gap"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:textColor="?attr/carForeground"
+            android:textSize="@dimen/car_left"
+            app:layout_constraintBottom_toTopOf="@id/progress"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/middle"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_chainStyle="packed"
+            android:visibility="invisible"
+            tools:text="До конца книги 2 ч. 41 мин." />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="@dimen/car_gap"
+            android:importantForAccessibility="no"
+            android:max="1000"
+            android:maxHeight="12dp"
+            android:minHeight="12dp"
+            android:progressDrawable="@drawable/car_progress"
+            app:layout_constraintBottom_toTopOf="@id/buttons"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/middle"
+            app:layout_constraintTop_toBottomOf="@id/remaining"
+            android:visibility="invisible"
+            tools:progress="700" />
+
+        <!-- each third of the row is a target, not its circle alone -->
+        <LinearLayout
+            android:id="@+id/buttons"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/car_row"
+            android:layout_marginBottom="@dimen/car_gap"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/middle"
+            app:layout_constraintTop_toBottomOf="@id/progress">
+
+            <FrameLayout
+                android:id="@+id/rewind"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/rewindIcon"
+                    android:layout_width="@dimen/car_side"
+                    android:layout_height="@dimen/car_side"
+                    android:layout_gravity="center"
+                    android:background="@drawable/car_close"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:padding="@dimen/car_side_padding"
+                    android:scaleType="fitCenter"
+                    app:tint="?attr/carForeground"
+                    android:src="@drawable/car_rewind" />
+
+                <TextView
+                    android:id="@+id/rewindNumber"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="@dimen/car_number_offset"
+                    android:fontFamily="sans-serif-medium"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:textColor="?attr/carForeground"
+                    android:textSize="@dimen/car_number"
+                    tools:ignore="SpUsage"
+                    tools:text="15" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/playZone"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:importantForAccessibility="no">
+
+                <ImageButton
+                    android:id="@+id/play"
+                    android:layout_width="@dimen/car_play"
+                    android:layout_height="@dimen/car_play"
+                    android:layout_gravity="center"
+                    android:background="@drawable/car_play"
+                    android:contentDescription="@string/play"
+                    android:padding="24dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_play"
+                    app:tint="?attr/carPlayGlyph" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/forward"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:id="@+id/forwardIcon"
+                    android:layout_width="@dimen/car_side"
+                    android:layout_height="@dimen/car_side"
+                    android:layout_gravity="center"
+                    android:background="@drawable/car_close"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:padding="@dimen/car_side_padding"
+                    android:scaleType="fitCenter"
+                    app:tint="?attr/carForeground"
+                    android:src="@drawable/car_forward" />
+
+                <TextView
+                    android:id="@+id/forwardNumber"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginTop="@dimen/car_number_offset"
+                    android:fontFamily="sans-serif-medium"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:textColor="?attr/carForeground"
+                    android:textSize="@dimen/car_number"
+                    tools:ignore="SpUsage"
+                    tools:text="30" />
+            </FrameLayout>
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

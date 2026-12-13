@@ -113,6 +113,8 @@ public final class CloudSync {
         MediaPlayerService.setCheckpointListener((checkpoint, playing) ->
                 request(app, playing ? PLAYING_MS : PAUSED_MS));
         MediaPlayerService.setPlayGate((bookUrl, resume) -> beforePlay(app, resume));
+        // the app may stay open long after: another device opened meanwhile would not see the cover
+        com.fanok.audiobooks.policy.CustomCover.setUserListener(() -> request(app, 0));
         ListenStore.setFinishedListener(() -> DriveListExport.onFinishedChanged(app));
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network != null) {

@@ -116,7 +116,8 @@ public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.
             mLine.setText(book.getNumber());
             mText.setText(book.getName());
             if (mImage != null) {
-                if (com.fanok.audiobooks.policy.DefaultCover.replaces(book.getPhoto())) {
+                String photo = com.fanok.audiobooks.policy.CustomCover.of(book.getUrl(), book.getPhoto());
+                if (com.fanok.audiobooks.policy.DefaultCover.replaces(photo)) {
                     // its site's covers are never requested: the one read from its audio (from memory, else its file,
                     // decoded off the main thread), else none, as before
                     Bitmap read = com.fanok.audiobooks.policy.EmbeddedCover.memory(book.getUrl());
@@ -131,10 +132,10 @@ public class SeriesListAddapter extends RecyclerView.Adapter<SeriesListAddapter.
                         Glide.with(itemView.getContext()).clear(mImage);
                     }
                     mImage.setVisibility(read != null || embedded != null ? View.VISIBLE : View.GONE);
-                } else if (book.getPhoto() != null && !book.getPhoto().isEmpty()) {
+                } else if (photo != null && !photo.isEmpty()) {
                     Glide.with(itemView.getContext())
                             .asBitmap()
-                            .load(com.fanok.audiobooks.net.Covers.glide(book.getPhoto()))
+                            .load(com.fanok.audiobooks.net.Covers.glide(photo))
                             .listener(new RequestListener<Bitmap>() {
                                 @Override
                                 public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Bitmap> target, boolean isFirstResource) {

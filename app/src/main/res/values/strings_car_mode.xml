@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Режим авто»: the time left in the whole book, at the speed: "До конца книги 2 ч. 41 мин." -->
+    <string name="car_mode_left">До конца книги %1$s</string>
+</resources>

@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestManager;
 import com.fanok.audiobooks.net.Covers;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.policy.ParentalControl;
@@ -27,7 +28,7 @@ public final class CoverBinder {
     }
 
     public static void bind(@NonNull ImageView view, @NonNull BookPOJO book) {
-        String photo = book.getPhoto();
+        String photo = CustomCover.of(book);
         Drawable mask = ParentalControl.coverMask(view.getContext(), book);
         if (mask != null) {
             Glide.with(view).load(mask).into(view);

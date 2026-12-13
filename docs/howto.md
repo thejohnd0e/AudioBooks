@@ -272,7 +272,7 @@ git push origin v7.4
 
 3. The Release workflow builds and publishes the release with notes generated from the merged pull requests and commits; edit them on GitHub afterwards if needed. A tag containing a hyphen, such as `v7.4-beta1` (with `versionName "7.4-beta1"`), is published as a pre-release.
 
-4. Installed apps find the release themselves ([`update/Updater`](../app/src/main/java/com/fanok/audiobooks/update/Updater.java), "Автообновление") from GitHub only: the tag the latest release redirects to, then its `SHA256SUMS.txt`, whose first `*.apk` line names the file to download. Step 3 is enough; there is no mirror. Every downloaded APK must be signed with the release key and have a higher `versionCode`, or the app rejects it.
+4. Installed apps find the release themselves ([`update/Updater`](../app/src/main/java/com/fanok/audiobooks/update/Updater.java), "Автообновление") from GitHub only: the tag the latest release redirects to, then its `SHA256SUMS.txt`, whose first `*.apk` line names the file to download. Step 3 is enough; there is no mirror. Every downloaded APK must be signed with the release key and have a higher `versionCode`, or the app rejects it. The app checks 15 s after its first screen, every 1.5 h, and on return to it when that time has passed; a failed check is repeated on return to the app, else after 5, 15, 45 and then every 90 minutes. With the main screen up it asks to install, otherwise it shows a notification once per version.
 
 ### «Что нового» after an update
 

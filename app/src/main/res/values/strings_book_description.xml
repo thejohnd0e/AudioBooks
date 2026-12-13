@@ -21,6 +21,29 @@
     <string name="book_marked_listened">Книга отмечена прослушанной</string>
     <string name="book_marked_unlistened">Отметка снята</string>
 
+    <!-- «Сменить обложку»: the ⋮ item and its sheet (fragment.CoverSheet) -->
+    <string name="cover_change">Сменить обложку</string>
+    <string name="cover_searching">Ищем обложки этой книги на других сайтах…</string>
+    <string name="cover_choose">Нажмите на обложку, чтобы установить её</string>
+    <string name="cover_none">На других сайтах обложек этой книги не нашлось. Можно поискать в интернете или взять свою картинку</string>
+    <string name="cover_saving">Сохраняем обложку…</string>
+    <string name="cover_gallery">Из галереи</string>
+    <string name="cover_web">Найти в интернете</string>
+    <string name="cover_web_title">Поиск обложки</string>
+    <string name="cover_web_yandex">Яндекс</string>
+    <string name="cover_web_google">Google</string>
+    <string name="cover_web_hint">Откройте картинку и нажмите кнопку внизу. Или задержите палец на любой картинке</string>
+    <string name="cover_web_take">Установить обложку</string>
+    <string name="cover_web_open_first">Сначала откройте картинку, чтобы она была крупной</string>
+    <string name="cover_web_confirm">Установить эту обложку?</string>
+    <string name="cover_web_yes">Установить</string>
+    <string name="cover_web_unavailable">На устройстве нет компонента для показа веб-страниц (Android System WebView)</string>
+    <string name="cover_reset">Вернуть исходную</string>
+    <string name="cover_changed">Обложка изменена</string>
+    <string name="cover_restored">Исходная обложка возвращена</string>
+    <string name="cover_failed">Не удалось загрузить картинку. Попробуйте другую</string>
+    <string name="cover_from">Обложка с сайта %1$s</string>
+
     <!-- the Автор / Чтец label, which toggles that person -->
     <string name="book_desc_label_on">%1$s: в избранном</string>
     <string name="book_desc_label_off">%1$s: не в избранном</string>

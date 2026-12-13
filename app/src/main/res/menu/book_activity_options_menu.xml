@@ -99,6 +99,14 @@
             app:iconTint="?attr/colorItemMenu"
             app:showAsAction="never" />
 
+        <!-- «Сменить обложку» (fragment.CoverSheet); not on a TV -->
+        <item
+            android:id="@+id/changeCover"
+            android:icon="@drawable/ic_cover_change"
+            android:title="@string/cover_change"
+            app:iconTint="?attr/colorItemMenu"
+            app:showAsAction="never" />
+
         <item
             android:id="@+id/settings"
             android:icon="@drawable/ic_menu_settings"

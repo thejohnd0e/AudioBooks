@@ -12,7 +12,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -25,22 +29,32 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.fanok.audiobooks.AppThemes;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.service.MediaPlayerService;
+import com.fanok.audiobooks.presenter.BookPresenter;
+import com.fanok.audiobooks.util.BookProgress;
+import com.fanok.audiobooks.util.CoverBackdrop;
+import com.fanok.audiobooks.util.RemainingTime;
 import com.squareup.picasso.Callback;
 import com.squareup.picasso.Picasso;
 import com.squareup.picasso.RequestCreator;
 import java.io.File;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
- * «Режим авто»: the player for the road. The book in the player, a big play/pause, the time left in the chapter and
- * two half-screen targets: back 15 s, forward 30 s. It sends the player's own commands and shows what the player
+ * «Режим авто»: the player for the road. The cover of the book in the player over itself blurred, how much of the
+ * whole book is left and three big targets: back 15 s, play/pause (the cover too), forward 30 s. It sends the player's own commands and shows what the player
  * broadcasts, so it keeps no state; the screen stays on while it is shown.
  */
 public class CarModeActivity extends AppCompatActivity {
@@ -51,9 +65,18 @@ public class CarModeActivity extends AppCompatActivity {
     private static final int FORWARD_S = 30;
 
     private ImageView mCover;
+    private ImageView mBackdrop;
     private ImageButton mPlay;
     private TextView mRemaining;
     private ProgressBar mProgress;
+    /** The playing chapter's index in the book's full list and the place in it, as broadcast; -1 until then. */
+    private int mAtChapter = -1;
+    private int mAtMs;
+    /** The chapter lengths {@link #mBookTime} was made of. */
+    @Nullable
+    private int[] mLengths;
+    @Nullable
+    private RemainingTime mBookTime;
     /** The book whose cover is shown. */
     private String mCoverOf;
 
@@ -61,6 +84,14 @@ public class CarModeActivity extends AppCompatActivity {
     private final EmbeddedCover.Listener mEmbeddedCover = (key, cover) -> {
         BookPOJO book = MediaPlayerService.currentBook();
         if (book != null && EmbeddedCover.isOf(key, mCoverOf)) {
+            mCoverOf = null;
+            showCover(book);
+        }
+    };
+
+    private final CustomCover.Listener mCustomCover = key -> {
+        BookPOJO book = MediaPlayerService.currentBook();
+        if (book != null && CustomCover.isOf(key, mCoverOf)) {
             mCoverOf = null;
             showCover(book);
         }
@@ -78,9 +109,15 @@ public class CarModeActivity extends AppCompatActivity {
                 BookPOJO book = MediaPlayerService.currentBook();
                 if (book != null) {
                     showCover(book);
+                    int chapter = intent.getIntExtra("ordinal", -1);
+                    if (chapter != mAtChapter) {
+                        mAtChapter = chapter;
+                        mAtMs = 0; // its own place comes with the next progress
+                    }
                 }
             } else {
-                showTime(intent.getIntExtra("timeCurrent", 0), intent.getIntExtra("timeEnd", 0));
+                mAtMs = intent.getIntExtra("timeCurrent", 0);
+                showLeft();
             }
         }
     };
@@ -91,28 +128,66 @@ public class CarModeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_car_mode);
         com.fanok.audiobooks.PaletteBinder.bind(this);
-        mCover = findViewById(R.id.cover); // none in landscape
+        drawUnderBars();
+        mBackdrop = findViewById(R.id.backdrop);
+        mCover = findViewById(R.id.cover); // gone on a phone lying: loaded for the backdrop alone
         mPlay = findViewById(R.id.play);
         mRemaining = findViewById(R.id.remaining);
         mProgress = findViewById(R.id.progress);
-        int bg = com.fanok.audiobooks.PaletteBinder.background(this);
+        // the screen is dark in every theme: a light theme's deep accent is lightened to be seen on it
         int accent = com.fanok.audiobooks.PaletteBinder.accent(this);
-        androidx.core.view.ViewCompat.setBackgroundTintList(
-                mPlay, android.content.res.ColorStateList.valueOf(accent));
-        androidx.core.widget.ImageViewCompat.setImageTintList(
-                mPlay, android.content.res.ColorStateList.valueOf(bg));
+        while (ColorUtils.calculateContrast(accent | 0xFF000000, 0xFF000000) < 6) {
+            accent = ColorUtils.blendARGB(accent, 0xFFFFFFFF, 0.1f);
+        }
+        ColorStateList tint = ColorStateList.valueOf(accent);
+        ViewCompat.setBackgroundTintList(mPlay, tint);
+        androidx.core.widget.ImageViewCompat.setImageTintList(mPlay, ColorStateList.valueOf(0xFF000000));
+        // posted: PaletteBinder paints the screen once more after its first layout, the bar in the plain accent
+        mProgress.setProgressTintList(tint);
+        getWindow().getDecorView().post(() -> mProgress.setProgressTintList(tint));
 
         findViewById(R.id.close).setOnClickListener(v -> finish());
         mPlay.setOnClickListener(v -> send(Broadcast_PLAY, 0, v));
+        mCover.setOnClickListener(v -> send(Broadcast_PLAY, 0, v));
+        View playZone = findViewById(R.id.playZone);
+        if (playZone != null) {
+            playZone.setOnClickListener(v -> send(Broadcast_PLAY, 0, v));
+            playZone.setFocusable(false); // the button in it takes a keyboard's focus
+        }
         View rewind = findViewById(R.id.rewind);
         rewind.setOnClickListener(v -> send(Broadcast_SEEK_PREVIOUS_10, BACK_S, v));
         rewind.setContentDescription(getString(R.string.seek_back_n, BACK_S));
-        ((ImageView) findViewById(R.id.rewindIcon)).setImageResource(R.drawable.ic_rewind_15);
+        ((TextView) findViewById(R.id.rewindNumber)).setText(String.valueOf(BACK_S));
         View forward = findViewById(R.id.forward);
         forward.setOnClickListener(v -> send(Broadcast_SEEK_NEXT_30, FORWARD_S, v));
         forward.setContentDescription(getString(R.string.seek_forward_n, FORWARD_S));
-        ((ImageView) findViewById(R.id.forwardIcon)).setImageResource(R.drawable.ic_fast_forward_30);
-        showTime(0, 0);
+        ((TextView) findViewById(R.id.forwardNumber)).setText(String.valueOf(FORWARD_S));
+        mProgress.setMax(1000);
+    }
+
+    /** The backdrop fills the whole screen, the system bars over it; the rest keeps clear of them and of a cutout. */
+    private void drawUnderBars() {
+        android.view.Window window = getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.getAttributes().layoutInDisplayCutoutMode =
+                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setNavigationBarContrastEnforced(false);
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.content), (view, insets) -> {
+            Insets room = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(room.left, room.top, room.right, room.bottom);
+            return insets;
+        });
     }
 
     @Override
@@ -123,6 +198,7 @@ public class CarModeActivity extends AppCompatActivity {
         filter.addAction(Broadcast_SET_SELECTION);
         ContextCompat.registerReceiver(this, mPlayer, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         EmbeddedCover.listen(mEmbeddedCover);
+        CustomCover.listen(mCustomCover);
         BookPOJO book = MediaPlayerService.currentBook();
         if (book == null) {
             finish(); // the player was stopped meanwhile
@@ -137,6 +213,7 @@ public class CarModeActivity extends AppCompatActivity {
     protected void onStop() {
         unregisterReceiver(mPlayer);
         EmbeddedCover.unlisten(mEmbeddedCover);
+        CustomCover.unlisten(mCustomCover);
         super.onStop();
     }
 
@@ -167,35 +244,68 @@ public class CarModeActivity extends AppCompatActivity {
         sendBroadcast(command);
     }
 
-    /** The chapter's progress and the time left in it, as "−00:04:12". */
-    private void showTime(int currentMs, int endMs) {
-        mProgress.setMax(Math.max(endMs, 1));
-        mProgress.setProgress(Math.min(currentMs, endMs));
-        int left = Math.max(0, endMs - currentMs) / 1000;
-        mRemaining.setText(endMs <= 0 ? "−--:--:--"
-                : String.format(Locale.ROOT, "−%02d:%02d:%02d", left / 3600, left / 60 % 60, left % 60));
+    /**
+     * How much of the whole book is behind and left, at the speed: it changes once a minute, so nothing on the screen
+     * calls for the eyes. Hidden when a chapter's length is unknown, rather than a guess.
+     */
+    private void showLeft() {
+        String url = MediaPlayerService.currentBookUrl();
+        int[] lengths = url == null ? null : BookProgress.seconds(url);
+        if (lengths != mLengths) {
+            mLengths = lengths;
+            mBookTime = lengths == null ? null : new RemainingTime(lengths);
+        }
+        float speed = BookPresenter.getSpeed();
+        RemainingTime.Line line = mBookTime == null || mBookTime.total() == 0 || mAtChapter < 0 ? null
+                : mBookTime.at(mAtChapter, mAtMs, speed);
+        int visible = line == null ? View.GONE : View.VISIBLE;
+        mProgress.setVisibility(visible);
+        mRemaining.setVisibility(visible);
+        if (line == null) {
+            return;
+        }
+        long left = line.state == RemainingTime.TOTAL ? (long) (mBookTime.total() / (speed > 0 ? speed : 1)) : line.left;
+        String text = line.state == RemainingTime.DONE ? getString(R.string.player_book_done)
+                : getString(R.string.car_mode_left, RemainingTime.format(left));
+        mProgress.setProgress(line.permille);
+        if (!text.contentEquals(mRemaining.getText())) {
+            mRemaining.setText(text);
+        }
     }
 
     /** Its cover, else the default one (the same as in its lists), also while it loads and when it cannot. */
     private void showCover(@NonNull BookPOJO book) {
-        if (mCover == null || Objects.equals(book.getUrl(), mCoverOf)) {
+        if (Objects.equals(book.getUrl(), mCoverOf)) {
             return;
         }
         mCoverOf = book.getUrl();
         Drawable fallback = DefaultCover.drawable(this, book.getUrl());
-        String photo = book.getPhoto();
+        String photo = CustomCover.of(book);
         if (photo == null || photo.trim().isEmpty() || DefaultCover.replaces(photo)) {
             mCover.setImageDrawable(fallback); // a site whose covers are never requested: the one from its audio
-            fitCover();
+            coverShown();
             return;
         }
         RequestCreator request = photo.startsWith("/") ? Picasso.get().load(new File(photo)) : Picasso.get().load(photo);
         request.placeholder(fallback).error(fallback).into(mCover, new Callback.EmptyCallback() {
             @Override
             public void onSuccess() {
-                fitCover();
+                coverShown();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                coverShown(); // the default one
             }
         });
+    }
+
+    private void coverShown() {
+        Drawable cover = mCover.getDrawable();
+        if (cover != null) {
+            mBackdrop.setImageBitmap(CoverBackdrop.of(cover));
+        }
+        fitCover();
     }
 
     /** The cover's frame takes the loaded cover's shape, from a book's 2:3 to a square, so nothing is cut off. */

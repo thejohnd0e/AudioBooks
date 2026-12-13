@@ -65,4 +65,13 @@
     <!-- the progress line under the time: under its text, past the 18dp icon and its 4dp padding -->
     <dimen name="book_time_bar_inset">22dp</dimen>
     <dimen name="book_time_bar_height">3dp</dimen>
+    <!-- «Режим авто»: the play and the side buttons, their row, their numbers and the time left -->
+    <dimen name="car_play">104dp</dimen>
+    <dimen name="car_side">84dp</dimen>
+    <dimen name="car_side_padding">10dp</dimen>
+    <dimen name="car_number">22dp</dimen>
+    <dimen name="car_number_offset">3dp</dimen>
+    <dimen name="car_row">144dp</dimen>
+    <dimen name="car_left">22sp</dimen>
+    <dimen name="car_gap">12dp</dimen>
 </resources>

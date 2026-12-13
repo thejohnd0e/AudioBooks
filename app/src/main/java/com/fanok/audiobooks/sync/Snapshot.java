@@ -49,7 +49,8 @@ final class Snapshot {
      * Sections a file may lack: it then has none of them, as a file written before them. Unlike {@link #SECTIONS},
      * their absence is no reason to refuse the document.
      */
-    private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths");
+    private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths",
+            "covers");
 
     private static final Gson GSON = new Gson();
 
@@ -85,6 +86,8 @@ final class Snapshot {
      * up: merged, each side fills the other's gaps ({@link #fillLengths}).
      */
     Map<String, String> lengths = new TreeMap<>();
+    /** The covers the user chose: book → the picture's URL ({@link com.fanok.audiobooks.policy.CustomCover}). */
+    Map<String, String> covers = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
     Map<String, String> prefs = new TreeMap<>();
     /** Members a newer version of the format added: written back as they came, so an older app does not drop them. */
@@ -197,6 +200,7 @@ final class Snapshot {
                 (a, b) -> b.getNote() != null ? b : a);
         out.listened = merge(base.listened, mine.listened, theirs.listened, Long::equals, ListenedMarks::later);
         out.lengths = merge(base.lengths, mine.lengths, theirs.lengths, String::equals, Snapshot::fillLengths);
+        out.covers = merge(base.covers, mine.covers, theirs.covers, String::equals, (a, b) -> b);
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -238,7 +242,7 @@ final class Snapshot {
         return sameMap(fav, o.fav, PRESENT) && sameMap(hist, o.hist, Long::equals)
                 && sameMap(people, o.people, PRESENT) && sameMap(pos, o.pos, Pos::equals)
                 && sameMap(prefs, o.prefs, String::equals) && sameMap(bookmarks, o.bookmarks, Snapshot::sameMark)
-                && listened.equals(o.listened) && lengths.equals(o.lengths);
+                && listened.equals(o.listened) && lengths.equals(o.lengths) && covers.equals(o.covers);
     }
 
     /** The same mark: the place is the key, so the note is all there is to differ. */
@@ -261,6 +265,7 @@ final class Snapshot {
         s.bookmarks.putAll(bookmarks);
         s.listened.putAll(listened);
         s.lengths.putAll(lengths);
+        s.covers.putAll(covers);
         s.rest = rest;
         return s;
     }
@@ -382,6 +387,9 @@ final class Snapshot {
         }
         if (json.get("listened") instanceof JsonObject) {
             section(json, "listened", Long.class, s.listened);
+        }
+        if (json.get("covers") instanceof JsonObject) {
+            section(json, "covers", String.class, s.covers);
         }
         s.rest = new JsonObject();
         for (Map.Entry<String, JsonElement> e : json.entrySet()) {

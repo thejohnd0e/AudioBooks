@@ -1,6 +1,10 @@
 package com.fanok.audiobooks.update;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -18,6 +22,9 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.content.pm.PackageInfoCompat;
 import androidx.preference.PreferenceManager;
@@ -25,6 +32,7 @@ import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.App;
 import com.fanok.audiobooks.BuildConfig;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.activity.MainActivity;
 import com.fanok.audiobooks.net.AppProxy;
 import com.fanok.audiobooks.update.UpdateSources.Release;
 
@@ -54,8 +62,10 @@ import okhttp3.ResponseBody;
 
 /**
  * "Автообновление": finds a newer version of the app on GitHub, downloads it and offers to install it. A check runs
- * {@link #START_DELAY_S} after the app starts and then every {@link #PERIOD_MS} while the process lives (time asleep
- * counts); "О программе" runs one by hand. GitHub is asked through the settings' routes ({@link AppProxy#updateRoutes},
+ * {@link #START_DELAY_S} after the app's first screen, then every {@link UpdateSchedule#PERIOD_MS} while the process lives (time
+ * asleep counts): at the next tick, or as soon as the app comes to the front again. A failed one is repeated sooner
+ * ({@link UpdateSchedule#waitAfter}). "О программе" runs one by hand. The main screen puts the offer to the user; with another
+ * screen up, or none, a notification does, once per version. GitHub is asked through the settings' routes ({@link AppProxy#updateRoutes},
  * each once): the first that answers decides whether there is a newer version; its APK, or failing that the next
  * route's, is downloaded, checked (hash, package, version code, signature) and offered. All work runs on one
  * background thread, one check at a time.
@@ -69,7 +79,11 @@ public final class Updater {
     private static final String PREF_SNOOZE_AT = "update_snooze_at";
     private static final long START_DELAY_S = 15;
     private static final long TICK_S = 15 * 60;
-    static final long PERIOD_MS = TimeUnit.MINUTES.toMillis(90);
+    /** Back in the app: the network of a phone just woken gets this long to come up. */
+    private static final long RETURN_DELAY_S = 3;
+    private static final String PREF_NOTIFIED_VERSION = "update_notified_version";
+    private static final String CHANNEL_ID = "app_update";
+    private static final int NOTIFICATION_ID = 103;
     /** An offer the user has seen comes back by itself after this long. */
     private static final long SNOOZE_MS = TimeUnit.DAYS.toMillis(1);
     private static final long MAX_APK_BYTES = 100L << 20;
@@ -99,29 +113,56 @@ public final class Updater {
     });
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static boolean started; // main thread
+    private static long startedAt; // main thread, elapsedRealtime
     private static Runnable listener; // main thread
-    /** {@link SystemClock#elapsedRealtime} of the last automatic check; the first one is due at once. */
-    private static long lastCheck = -PERIOD_MS; // worker thread
+    /** {@link SystemClock#elapsedRealtime} when the next automatic check is due; the first one is at once. */
+    private static long nextCheck; // worker thread
+    /** Failed checks in a row. */
+    private static int failures; // worker thread
     private static volatile Offer offer;
 
     private Updater() {
     }
 
-    /** Starts the periodic checks, once per process; each runs only while the setting is on. */
-    public static void start(@NonNull Context context) {
-        if (started) {
-            return;
-        }
-        started = true;
+    /**
+     * The app came to the front (main thread). The first time starts the periodic checks, a later one runs a check that
+     * is due: the ticks stand still while the device sleeps or the app is frozen in the background. One that failed is
+     * due whatever its wait: a tick that comes the moment the app is unfrozen finds no network yet.
+     */
+    public static void onAppShown(@NonNull Context context) {
         Context app = context.getApplicationContext();
-        // a short tick, so a check that came due while the device slept runs soon after it wakes
-        WORKER.scheduleWithFixedDelay(() -> {
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastCheck >= PERIOD_MS && prefs(app).getBoolean(PREF, true)) {
-                lastCheck = now;
-                run(app);
-            }
-        }, START_DELAY_S, TICK_S, TimeUnit.SECONDS);
+        long now = SystemClock.elapsedRealtime();
+        if (!started) {
+            started = true;
+            startedAt = now;
+            WORKER.scheduleWithFixedDelay(() -> checkIfDue(app), START_DELAY_S, TICK_S, TimeUnit.SECONDS);
+        } else if (now - startedAt > TimeUnit.SECONDS.toMillis(START_DELAY_S)) { // the first check comes by itself
+            WORKER.schedule(() -> {
+                if (failures > 0) {
+                    nextCheck = 0;
+                }
+                checkIfDue(app);
+            }, RETURN_DELAY_S, TimeUnit.SECONDS);
+        }
+    }
+
+    /** The automatic check, while the setting is on; on the worker thread. */
+    private static void checkIfDue(@NonNull Context app) {
+        if (SystemClock.elapsedRealtime() >= nextCheck && prefs(app).getBoolean(PREF, true)) {
+            attempt(app);
+        }
+    }
+
+    /** One check, and when the next automatic one is due; on the worker thread. */
+    private static Result attempt(@NonNull Context app) {
+        Result result = run(app);
+        failures = result == Result.FAILED ? failures + 1 : 0;
+        long wait = UpdateSchedule.waitAfter(failures);
+        nextCheck = SystemClock.elapsedRealtime() + wait;
+        if (failures > 0) {
+            WORKER.schedule(() -> checkIfDue(app), wait, TimeUnit.MILLISECONDS); // sooner than a tick may come
+        }
+        return result;
     }
 
     /** A check now, whatever the setting; its offer is shown even if the user put it off. {@code done} on main. */
@@ -129,7 +170,7 @@ public final class Updater {
         Context app = context.getApplicationContext();
         WORKER.execute(() -> {
             prefs(app).edit().remove(PREF_SNOOZE_VERSION).remove(PREF_SNOOZE_AT).apply();
-            Result result = run(app);
+            Result result = attempt(app);
             if (done != null) {
                 MAIN.post(() -> done.accept(result));
             }
@@ -157,6 +198,7 @@ public final class Updater {
 
     /** The user has seen {@code shown}: not offered by itself again for a day. */
     public static void snooze(@NonNull Context context, @NonNull Offer shown) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID); // answered here
         prefs(context).edit().putString(PREF_SNOOZE_VERSION, shown.release.version)
                 .putLong(PREF_SNOOZE_AT, System.currentTimeMillis()).apply();
     }
@@ -201,11 +243,12 @@ public final class Updater {
                 if (UpdateSources.compare(release.version, BuildConfig.VERSION_NAME) <= 0) {
                     Log.i(TAG, "GitHub #" + i + ": " + release.version + " is not newer");
                     offer = null;
+                    NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID);
                     return Result.LATEST;
                 }
                 try {
                     File apk = download(app, route, release, release.sha256);
-                    publish(new Offer(release, apk, release.sha256));
+                    publish(app, new Offer(release, apk, release.sha256));
                     return Result.READY;
                 } catch (IOException | RuntimeException e) {
                     Log.w(TAG, "GitHub #" + i + " download failed: " + e);
@@ -218,13 +261,42 @@ public final class Updater {
         }
     }
 
-    private static void publish(@NonNull Offer next) {
+    private static void publish(@NonNull Context app, @NonNull Offer next) {
         offer = next;
         MAIN.post(() -> {
             if (listener != null) {
                 listener.run();
+            } else if (pending(app) != null) {
+                notifyOnce(app, next.release.version);
             }
         });
+    }
+
+    /** "Доступна версия …" while the main screen, the one that asks, is not up; a tap brings it. */
+    private static void notifyOnce(@NonNull Context app, @NonNull String version) {
+        NotificationManagerCompat manager = NotificationManagerCompat.from(app);
+        if (version.equals(prefs(app).getString(PREF_NOTIFIED_VERSION, null)) || !manager.areNotificationsEnabled()
+                || Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(app,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            // silent: a book may be playing
+            app.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
+                    CHANNEL_ID, app.getString(R.string.update_channel), NotificationManager.IMPORTANCE_LOW));
+        }
+        // no launcher intent: MainActivity closes a repeated one at once. The screens over it go, playback stays
+        Intent open = new Intent(app, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        manager.notify(NOTIFICATION_ID, new NotificationCompat.Builder(app, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification_update)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setContentTitle(app.getString(R.string.update_notification, version))
+                .setContentText(app.getString(R.string.update_notification_text))
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(app, NOTIFICATION_ID, open, PendingIntent.FLAG_IMMUTABLE))
+                .build());
+        prefs(app).edit().putString(PREF_NOTIFIED_VERSION, version).apply();
     }
 
     /** The newest version GitHub publishes. */

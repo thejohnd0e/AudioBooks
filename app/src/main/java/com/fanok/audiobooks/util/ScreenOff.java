@@ -18,6 +18,10 @@ import com.fanok.audiobooks.service.MediaPlayerService;
  * the window brightness is lowered, while the book plays on. Any key of the remote brings the screen back (the media
  * keys do not: they only control the playing). It comes on by the button of the player, or by itself after
  * {@link #PREF_MINUTES} minutes without a key while a book plays.
+ *
+ * <p>The system knows nothing of the cover and would start its screensaver over it, so the window keeps the screen on
+ * while it is covered (also after the book has stopped: a night's dark room stays dark), and, when the cover is to
+ * come by itself, while the book plays, or a screensaver with a shorter timeout would come first.
  */
 public final class ScreenOff {
 
@@ -26,8 +30,13 @@ public final class ScreenOff {
     private final Activity mActivity;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mAuto = this::onIdle;
+    private final Runnable mRelease = () -> keepOn(false);
+    /** A pause between chapters is not the end: released for it, the screen would go to the screensaver at once. */
+    private static final long RELEASE_DELAY_MS = 30_000;
     private View mCover;
     private boolean mSwallowUp;
+    /** The book's screen is in front: between {@link #arm} and {@link #disarm}. */
+    private boolean mActive;
 
     public ScreenOff(Activity activity) {
         mActivity = activity;
@@ -66,6 +75,7 @@ public final class ScreenOff {
         params.screenBrightness = 0.01f;
         mActivity.getWindow().setAttributes(params);
         mHandler.removeCallbacks(mAuto);
+        refresh();
     }
 
     public void hide() {
@@ -85,15 +95,42 @@ public final class ScreenOff {
 
     /** Starts the idle count anew (every key, and the screen coming back, do it). */
     public void arm() {
+        mActive = true;
         mHandler.removeCallbacks(mAuto);
         int minutes = minutes();
         if (minutes > 0 && mCover == null) {
             mHandler.postDelayed(mAuto, minutes * 60_000L);
         }
+        refresh();
     }
 
+    /** The screen of the book is left: nothing counts and nothing keeps the display on. */
     public void disarm() {
+        mActive = false;
         mHandler.removeCallbacks(mAuto);
+        mHandler.removeCallbacks(mRelease);
+        keepOn(false);
+    }
+
+    /** The cover, or the playing, changed: keeps the screensaver away, or lets it come again. */
+    public void refresh() {
+        if (!mActive) {
+            return;
+        }
+        mHandler.removeCallbacks(mRelease);
+        if (mCover != null || minutes() > 0 && MediaPlayerService.isPlay()) {
+            keepOn(true);
+        } else {
+            mHandler.postDelayed(mRelease, RELEASE_DELAY_MS);
+        }
+    }
+
+    private void keepOn(boolean on) {
+        if (on) {
+            mActivity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            mActivity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
     }
 
     private void onIdle() {

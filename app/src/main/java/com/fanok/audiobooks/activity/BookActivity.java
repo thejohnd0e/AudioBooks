@@ -87,6 +87,7 @@ import com.fanok.audiobooks.download.DownloadStatusText;
 import com.fanok.audiobooks.adapter.SectionsPagerAdapter;
 import com.fanok.audiobooks.interface_pacatge.book_content.Activity;
 import com.fanok.audiobooks.fragment.BookmarksSheet;
+import com.fanok.audiobooks.fragment.CoverSheet;
 import com.fanok.audiobooks.model.Bookmarks;
 import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.util.ChapterFilter;
@@ -97,6 +98,7 @@ import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
 import com.fanok.audiobooks.pojo.StorageUtil;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.presenter.BookPresenter;
@@ -273,10 +275,14 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             showBookProgress();
         }
     };
-    /** When the user last scrolled the chapters by hand (uptimeMillis): the list then stays where it was put. */
+    /** When the user last moved through the chapters, by hand or with a remote (uptimeMillis): the list then stays. */
     private long mListScrolledAt = -LIST_QUIET_MS;
     /** How long after the user's own scroll a chapter change leaves the list alone. */
     private static final long LIST_QUIET_MS = 15_000;
+    /** On a TV: the chapter changed while the remote was in the list, which catches up once the remote rests. */
+    private final Runnable mFollowLater = this::followPlayingChapter;
+    /** The play button shows pause: the book plays. */
+    private boolean mPlayingShown;
     private ImageButton mRewind;
     private ImageButton mPreviousBottom;
     private ImageButton mPlayBottom;
@@ -934,7 +940,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mPlayerCover == null) {
             return;
         }
-        String photo = mBookPOJO == null ? null : mBookPOJO.getPhoto();
+        String photo = CustomCover.of(mBookPOJO);
         String bookUrl = mBookPOJO == null ? null : mBookPOJO.getUrl();
         boolean empty = photo == null || photo.trim().isEmpty();
         if (DefaultCover.replaces(photo) || empty && DefaultCover.replaces(bookUrl)) {
@@ -1111,6 +1117,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 }
             };
 
+    private final CustomCover.Listener mCustomCover = key -> {
+        if (mBookPOJO != null && CustomCover.isOf(key, mBookPOJO.getUrl())) {
+            bindPlayerCover();
+        }
+    };
+
     /** The mark was taken off on this page: its item stays, whether or not the book was played to its end. */
     private boolean mUnmarkedHere;
 
@@ -1248,6 +1260,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         } else if (id == R.id.markListened) {
             toggleListened();
             return true;
+        } else if (id == R.id.changeCover) {
+            if (mBookPOJO != null && getSupportFragmentManager().findFragmentByTag(CoverSheet.TAG) == null) {
+                CoverSheet.newInstance(mBookPOJO).show(getSupportFragmentManager(), CoverSheet.TAG);
+            }
+            return true;
         } else if (id == R.id.playbackSpeed) {
             //the player's own speed button is the dialog's anchor: a view of this screen's theme, not the toolbar's
             mPresenter.buttonSpeedClick(mSpeed);
@@ -1300,6 +1317,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mPlayer.setVisibility(shown ? View.VISIBLE : View.GONE);
         appBar.setVisibility(shown ? View.GONE : View.VISIBLE);
         pager.setVisibility(shown ? View.GONE : View.VISIBLE);
+        if (shown && mList != null && mLinearLayoutManager != null && !mAudioAdapter.isSelecting()) {
+            showPlayingChapter(); // the opened player shows the playing chapter first, wherever the list was left
+        }
         View listen = findViewById(R.id.btnListenBook);
         View target = shown ? findViewById(R.id.playBottom) : listen != null ? listen : pager;
         if (target != null) {
@@ -1477,6 +1497,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     protected void onStart() {
         super.onStart();
         ListenedMarks.addListener(this, mListenedMarks);
+        CustomCover.listen(mCustomCover);
+        bindPlayerCover(); // chosen on another device while away
         BookProgress.addListener(mBookProgressListener);
         showBookProgress();
         registerInternalReceiver(setImage, Broadcast_SET_IMAGE);
@@ -1500,6 +1522,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     @Override
     protected void onStop() {
         ListenedMarks.removeListener(this, mListenedMarks);
+        CustomCover.unlisten(mCustomCover);
         BookProgress.removeListener(mBookProgressListener);
         com.fanok.audiobooks.util.WatchNext.sync(this); // the TV home screen's «Продолжить»
         if (mAudioAdapter != null) mAudioAdapter.stopLive();
@@ -1560,6 +1583,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         bindFavoriteItems(menu);
         bindListenedItem(menu);
+        // a TV shows the covers chosen on a phone or a tablet (the cloud sync), it offers no choice itself
+        menu.findItem(R.id.changeCover).setVisible(!Tv.is(this));
         bindSpeedItem(menu);
         View speed = menu.findItem(R.id.playbackSpeed).getActionView();
         if (mSpeedFocused && speed != null) {
@@ -1770,7 +1795,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     @RequiresApi(api = Build.VERSION_CODES.O)
     @Override
     public void addToMainScreen(BookPOJO pojo) {
-        String photo = pojo.getPhoto();
+        String photo = CustomCover.of(pojo);
         if (photo == null || photo.trim().isEmpty() || DefaultCover.replaces(photo)) {
             pinShortcut(pojo, null); // no cover, or one that is never requested: the app's icon
             return;
@@ -2263,6 +2288,14 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         mPlayBottom.setImageResource(id);
         mPlayBottom.setContentDescription(label);
+        boolean started = id == R.drawable.ic_pause && !mPlayingShown;
+        mPlayingShown = id == R.drawable.ic_pause;
+        if (mScreenOff != null) {
+            mScreenOff.refresh();
+        }
+        if (started && mTvPlayerShown) {
+            followPlayingChapter(); // play was pressed: the list may have been left elsewhere, the chapter is the same
+        }
     }
 
     @UnstableApi
@@ -2284,17 +2317,43 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     /**
      * The playing chapter changed (the next one began, the book opened at its place): the list shows it first. Not
-     * while the user scrolls the list or chooses chapters, nor while a remote moves through it.
+     * while the user scrolls the list or chooses chapters. A remote leaves its focus in the list after a chapter is
+     * chosen, so on a TV only its recent keys there hold the list, and the list catches up after them.
      */
     private void followPlayingChapter() {
-        if (mList == null || mLinearLayoutManager == null || mAudioAdapter.isSelecting() || mList.getScrollState() != RecyclerView.SCROLL_STATE_IDLE
-                || SystemClock.uptimeMillis() - mListScrolledAt < LIST_QUIET_MS
-                || (mTvPlayerShown && mList.hasFocus())) {
+        if (mList == null || mLinearLayoutManager == null) {
             return;
         }
+        mList.removeCallbacks(mFollowLater);
+        if (mAudioAdapter.isSelecting()) {
+            return;
+        }
+        long quiet = SystemClock.uptimeMillis() - mListScrolledAt;
+        boolean moving = quiet < LIST_QUIET_MS && (!mTvPlayerShown || mList.hasFocus());
+        if (moving || mList.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) {
+            if (mTvPlayerShown) {
+                mList.postDelayed(mFollowLater, Math.max(LIST_QUIET_MS - quiet, 500));
+            }
+            return;
+        }
+        showPlayingChapter();
+    }
+
+    /** The list shows the playing chapter first; a remote's focus in the list goes to it, not away with its old row. */
+    private void showPlayingChapter() {
         int row = mAudioAdapter.displayOf(mAudioAdapter.getIndexSelected());
-        if (row >= 0) {
-            mLinearLayoutManager.scrollToPositionWithOffset(row, 0);
+        if (row < 0) {
+            return;
+        }
+        boolean focused = mTvPlayerShown && mList.hasFocus();
+        mLinearLayoutManager.scrollToPositionWithOffset(row, 0);
+        if (focused) {
+            mList.post(() -> { // after the layout the scroll asked for
+                RecyclerView.ViewHolder playing = mList.findViewHolderForAdapterPosition(row);
+                if (playing != null) {
+                    playing.itemView.requestFocus();
+                }
+            });
         }
     }
 
@@ -2775,6 +2834,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         // on a TV the screen covered black (the player's button, or by itself) comes back with any key
         if (mScreenOff != null && mScreenOff.consume(event)) {
             return true;
+        }
+        if (mTvPlayerShown && mList != null && mList.hasFocus()) {
+            mListScrolledAt = SystemClock.uptimeMillis(); // the remote moves through the chapters
         }
         // on a TV the «Меню» key undoes a jump while its bar is shown (the system would open the book's menu instead)
         if (event.getKeyCode() == KeyEvent.KEYCODE_MENU && Tv.is(this)) {

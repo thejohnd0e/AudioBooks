@@ -111,7 +111,7 @@ public class NotificationDownload {
         }
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_download)
+                .setSmallIcon(R.drawable.ic_notification_download)
                 .setOnlyAlertOnce(true)
                 .setOngoing(ongoing)
                 .setPriority(NotificationCompat.PRIORITY_LOW)

@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <integer name="isTablet">1</integer>
+    <!-- «Режим авто»: the play and the side buttons, their row, their numbers and the time left -->
+    <dimen name="car_play">144dp</dimen>
+    <dimen name="car_side">116dp</dimen>
+    <dimen name="car_side_padding">12dp</dimen>
+    <dimen name="car_number">32dp</dimen>
+    <dimen name="car_number_offset">4dp</dimen>
+    <dimen name="car_row">184dp</dimen>
+    <dimen name="car_left">28sp</dimen>
+    <dimen name="car_gap">16dp</dimen>
 </resources>

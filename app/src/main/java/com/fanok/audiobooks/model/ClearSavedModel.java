@@ -188,7 +188,8 @@ public class ClearSavedModel {
         int progress = total > 0 ? Math.max(0, Math.min(100, Math.round(100f * (completed + partial) / total))) : 0;
         BookPOJO book = g.book;
         // a blocked book's cover is not handed to the Downloads screen (the placeholder shows instead)
-        String cover = book != null && ParentalControl.isAllowed(mContext, book) ? book.getPhoto() : null;
+        String cover = book != null && ParentalControl.isAllowed(mContext, book)
+                ? com.fanok.audiobooks.policy.CustomCover.of(book) : null;
         String source = DownloadStorageHelper.getSourceName(g.bookUrl);
         List<DownloadStatus.Part> statusParts = new ArrayList<>(parts.size());
         for (Download d : parts.values()) statusParts.add(DownloadMonitor.partOf(d));

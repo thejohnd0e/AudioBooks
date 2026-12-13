@@ -35,6 +35,7 @@ import com.fanok.audiobooks.net.AppProxy;
 import com.fanok.audiobooks.net.RouteOffer;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.GenrePOJO;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.search.Genre;
@@ -456,13 +457,13 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         if (mask != null) {
             ImageView imageView = layout.findViewById(R.id.imageView);
             imageView.setImageDrawable(mask);
-        } else if (DefaultCover.replaces(books.get(position).getPhoto())) {
+        } else if (DefaultCover.replaces(CustomCover.of(books.get(position)))) {
             ImageView imageView = layout.findViewById(R.id.imageView);
             imageView.setImageDrawable(DefaultCover.drawable(imageView.getContext(), books.get(position).getUrl()));
-        } else if (books.get(position).getPhoto() != null) {
+        } else if (CustomCover.of(books.get(position)) != null) {
             ImageView imageView = layout.findViewById(R.id.imageView);
             Picasso.get()
-                    .load(books.get(position).getPhoto())
+                    .load(CustomCover.of(books.get(position)))
                     .error(android.R.drawable.ic_menu_gallery)
                     .placeholder(android.R.drawable.ic_menu_gallery)
                     .into(imageView);

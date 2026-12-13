@@ -98,6 +98,13 @@
             android:exported="false"
             android:label="@string/baza_knig"
             android:theme="@style/AppTheme.SwipeOnClose" />
+        <!-- turned without a restart: the search page would be lost -->
+        <activity
+            android:name=".activity.CoverWebActivity"
+            android:configChanges="locale|uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:label="@string/cover_web_title"
+            android:theme="@style/AppTheme.NoActionBar" />
         <activity
             android:name=".activity.SleepTimerActivity"
             android:configChanges="locale|uiMode"

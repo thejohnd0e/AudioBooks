@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.squareup.picasso.Picasso;
@@ -51,15 +52,16 @@ public class BooksOtherAdapter extends RecyclerView.Adapter<BooksOtherAdapter.Vi
     @Override
     public void onBindViewHolder(@NonNull ViewHolder viewHolder, int i) {
         BookPOJO book = mData.get(i);
+        String photo = CustomCover.of(book);
         Picasso.get().cancelRequest(viewHolder.mImageView);
         Drawable mask = ParentalControl.coverMask(viewHolder.mImageView.getContext(), book);
         if (mask != null) {
             viewHolder.mImageView.setImageDrawable(mask);
-        } else if (DefaultCover.replaces(book.getPhoto())) {
+        } else if (DefaultCover.replaces(photo)) {
             viewHolder.mImageView.setImageDrawable(
                     DefaultCover.drawable(viewHolder.mImageView.getContext(), book.getUrl()));
-        } else if (book.getPhoto() != null && !book.getPhoto().isEmpty()) {
-            Picasso.get().load(book.getPhoto())
+        } else if (photo != null && !photo.isEmpty()) {
+            Picasso.get().load(photo)
                     .placeholder(android.R.drawable.ic_menu_gallery)
                     .error(android.R.drawable.ic_menu_gallery)
                     .into(viewHolder.mImageView);
