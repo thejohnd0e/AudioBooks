@@ -5,5 +5,5 @@
     <string name="folder_layout_summary">Стратегия создания папок при сохранении: %s</string>
 
     <!-- Загруженные: the toolbar's switcher (FavoriteFragment.installSavedSwitcher) -->
-    <string name="saved_switcher_desc">Загруженные. Выбрать список</string>
+    <string name="saved_switcher_desc">%1$s. Выбрать список</string>
 </resources>

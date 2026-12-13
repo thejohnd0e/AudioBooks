@@ -117,6 +117,7 @@ import com.fanok.audiobooks.model.ContinueModel;
 import com.fanok.audiobooks.model.ContinueVisibility;
 import com.fanok.audiobooks.model.ListenStore;
 import com.fanok.audiobooks.model.ListenedMarks;
+import com.fanok.audiobooks.model.NextBook;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.model.Bookmarks;
@@ -245,6 +246,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             | PlaybackStateCompat.ACTION_SET_PLAYBACK_SPEED
             | PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM
             | PlaybackStateCompat.ACTION_STOP;
+
+    /** The chapters of the book at the extra "url" have other names in the database. */
+    public static final String Broadcast_CHAPTERS_RENAMED = "ChaptersRenamed";
 
     // Published for in-process readers; written on the main thread only.
     private static volatile boolean running;
@@ -1055,6 +1059,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         int state = player.getPlaybackState();
         if (!resolving && (state == Player.STATE_ENDED || finishedEarly) && chapterIndex >= chapters.size() - 1) {
             //the finished book starts over
+            withdrawNextBook();
             pausedAt = -1;
             loadChapter(0, 0, true);
             return;
@@ -1664,10 +1669,18 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return; //another book plays; the awaited one may still be on its way, or a replacing load drops it
         }
         cancelContinueReveal();
+        withdrawNextBook();
         // the TV row follows the mark by itself (App's listener)
         ListenedMarks.unmarkIf(this, url, mark);
         if (token != null && ContinueVisibility.reveal(this, url, token)) {
             WatchNext.sync(this);
+        }
+    }
+
+    /** The finished book plays again: what comes after it is not offered until it ends. */
+    private void withdrawNextBook() {
+        if (NextBook.withdraw(this, bookUrl)) {
+            sendInternal(new Intent(BookActivity.Broadcast_NEXT_BOOK));
         }
     }
 
@@ -1706,6 +1719,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             final Context app = getApplicationContext();
             if (finishedUrl != null) {
                 execDb(() -> ListenStore.finished(app, finishedUrl, System.currentTimeMillis()));
+                NextBook.offerAfter(this, finishedUrl);
+                sendInternal(new Intent(BookActivity.Broadcast_NEXT_BOOK));
             }
             wantPlaying = false;
             pausedAt = SystemClock.elapsedRealtime();
@@ -2498,6 +2513,31 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         sendInternal(intent);
     }
 
+    /** The tags of the user's own book were read (util.OwnBookTags) while the player has it: its chapters' names. */
+    private void takeChapterNames(@Nullable String url) {
+        if (url == null || !hasBook() || !url.equals(bookUrl)) {
+            return;
+        }
+        final Context app = getApplicationContext();
+        execDb(() -> {
+            final List<BooksAudioEntity> rows = new AudioListDBModel(app).getRows(url);
+            handler.post(() -> {
+                if (player == null || !hasBook() || !url.equals(bookUrl) || rows.size() != chapters.size()) {
+                    return;
+                }
+                for (int i = 0; i < rows.size(); i++) {
+                    if (rows.get(i).nameAudio != null) {
+                        chapters.get(i).setName(rows.get(i).nameAudio); // the open page shows the same objects
+                    }
+                }
+                publishMetadata();
+                publishState();
+                sendChapterToUi();
+                sendInternal(new Intent(BookActivity.Broadcast_UPDATE_ADAPTER));
+            });
+        });
+    }
+
     private void sendChapterToUi() {
         if (!hasBook()) {
             return;
@@ -2940,7 +2980,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 Broadcast_SEEK_TO, Broadcast_SEEK_NEXT_30, Broadcast_SEEK_PREVIOUS_10, Broadcast_SET_SPEED,
                 Broadcast_SHOW_TITLE, Broadcast_SleepTimer, Broadcast_UPDATE_TIMER_START, Broadcast_Equalizer,
                 Broadcast_EqualizerEnabled, Broadcast_ReverbChanged, Broadcast_ADD_BOOKMARK,
-                BooksDBModel.ACTION_CHANGED}) {
+                BooksDBModel.ACTION_CHANGED, Broadcast_CHAPTERS_RENAMED}) {
             filter.addAction(action);
         }
         ContextCompat.registerReceiver(this, commandReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
@@ -2984,6 +3024,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 break;
             case Broadcast_SET_SPEED:
                 setSpeed(intent.getFloatExtra("speed", BookPresenter.getSpeed()));
+                break;
+            case Broadcast_CHAPTERS_RENAMED:
+                takeChapterNames(intent.getStringExtra("url"));
                 break;
             case Broadcast_SHOW_TITLE:
                 sendChapterToUi();

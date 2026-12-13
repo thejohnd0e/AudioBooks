@@ -47,6 +47,7 @@ import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.interface_pacatge.book_content.Activity;
 import com.fanok.audiobooks.interface_pacatge.book_content.ActivityPresenter;
 import com.fanok.audiobooks.interface_pacatge.book_content.AudioModelInterfece;
+import com.fanok.audiobooks.model.NextBook;
 import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.AudioModel;
@@ -77,6 +78,7 @@ import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -161,6 +163,12 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     /** The chapter load and the other-readers lookup under way: a repeated {@link #getAudio} replaces them. */
     private Disposable mAudioLoad;
     private Disposable mOtherArtistLoad;
+
+    /** The next book of the series is being looked up, or was: {@link #mNextBook} is the answer, null for none. */
+    private Disposable mNextBookLoad;
+    private boolean mNextBookLoaded;
+    @Nullable
+    private NextBook mNextBook;
 
     private final ServiceConnection serviceConnection;
 
@@ -424,12 +432,23 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 mAudioListDBModel.syncChapters(mBookPOJO, mAudioPOJO);
             }
 
+            boolean asked = NextBook.takePlayOnOpen(mBookPOJO.getUrl());
             String restoring = MediaPlayerService.restoringBookUrl();
             if (mBookPOJO.getUrl().equals(MediaPlayerService.currentBookUrl())
                     || mBookPOJO.getUrl().equals(restoring)) {
                 //the player already holds this book (e.g. opened from the notification), or reads it from the
                 //database to play («Слушать последнюю книгу» at start): show it, never restart it
                 getViewState().broadcastSend(new Intent(Broadcast_SHOW_TITLE));
+                getViewState().showProgres(false);
+                if (asked && restoring == null && !MediaPlayerService.isPlay()) {
+                    playThisBook();
+                }
+                return;
+            }
+
+            if (asked) {
+                // "listen" of the next book's offer: an explicit start, whatever the settings say of opening a book
+                startThisBookFromCheckpoint();
                 getViewState().showProgres(false);
                 return;
             }
@@ -1089,6 +1108,47 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         if (back != null && back.chapter >= 0 && back.chapter < mAudioPOJO.size()) {
             getViewState().showSeekUndo(back.chapter, back.positionMs, mAudioPOJO.get(back.chapter).getName());
         }
+    }
+
+    /**
+     * Shows the offer of the next book while this one is finished and the offer not answered, else takes it away. The
+     * series is read from the site once; a failed read (offline) says nothing and is tried at the next call.
+     */
+    public void refreshNextBook() {
+        final String url = mBookPOJO.getUrl();
+        if (!NextBook.isOfferedAfter(mContext, url)) {
+            if (mNextBookLoad != null) {
+                mNextBookLoad.dispose();
+                mNextBookLoad = null;
+            }
+            mNextBookLoaded = false;
+            mNextBook = null;
+            getViewState().showNextBook(null);
+            return;
+        }
+        if (mNextBookLoaded) {
+            getViewState().showNextBook(mNextBook);
+            return;
+        }
+        if (mNextBookLoad != null && !mNextBookLoad.isDisposed()) {
+            return;
+        }
+        final Context app = mContext.getApplicationContext();
+        mNextBookLoad = Single.fromCallable(() -> Collections.singletonList(NextBook.load(app, url)))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(next -> {
+                    mNextBookLoaded = true;
+                    mNextBook = next.get(0); // null: nothing follows
+                    getViewState().showNextBook(mNextBook);
+                }, e -> Log.w(TAG, "the next book of the series is not known", e));
+        mDisposables.add(mNextBookLoad);
+    }
+
+    /** The offer is answered: it does not come back for this book until it is finished again. */
+    public void answerNextBook() {
+        NextBook.withdraw(mContext, mBookPOJO.getUrl());
+        refreshNextBook();
     }
 
     /** Takes the jump back: the same chapter is a seek, another one is loaded at the place. */

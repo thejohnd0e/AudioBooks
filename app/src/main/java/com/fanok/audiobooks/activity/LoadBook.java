@@ -185,7 +185,9 @@ public class LoadBook extends AppCompatActivity {
 
                     @Override
                     public void onComplete() {
-                        BookActivity.startNewActivity(mContext, mBookPOJO);
+                        // "listen" of the next book's offer: on a TV its player opens, not its page
+                        BookActivity.startNewActivity(mContext, mBookPOJO, false,
+                                com.fanok.audiobooks.model.NextBook.playsOnOpen(mUrl));
                     }
                 });
     }

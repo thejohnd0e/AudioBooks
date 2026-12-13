@@ -128,6 +128,24 @@ public class BooksDBModel extends BooksDBAbstract implements BooksDBHelperInterf
         }
     }
 
+    /** Saves the book, or writes its new description in the place the list has it. */
+    public void putSaved(@NonNull final BookPOJO book) {
+        SavedEntity old = getDatabase().savedDao().getByUrl(book.getUrl());
+        SavedEntity entity = new SavedEntity();
+        entity.fromPojo(book);
+        if (old != null) {
+            entity.id = old.id;
+        }
+        getDatabase().savedDao().insert(entity);
+    }
+
+    /** Writes the author and the reader of a book in every list that has it; whether anything changed. */
+    public boolean setPeople(@NonNull String url, @NonNull String author, @NonNull String reader) {
+        return getDatabase().savedDao().setPeople(url, author, reader)
+                + getDatabase().favoriteDao().setPeople(url, author, reader)
+                + getDatabase().historyDao().setPeople(url, author, reader) > 0;
+    }
+
     @Override
     public void removeSaved(final BookPOJO book) {
         if (book != null) {

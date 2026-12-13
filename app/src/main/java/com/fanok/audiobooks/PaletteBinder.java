@@ -468,6 +468,9 @@ public final class PaletteBinder {
 
         // Material applies its own card while the dialog starts, so paint once more afterwards
         decor.post(() -> {
+            if (!decor.isAttachedToWindow()) {
+                return; // closed meanwhile: its window can no longer be changed
+            }
             window.setBackgroundDrawable(card.getConstantState().newDrawable());
             decor.setBackground(card.getConstantState().newDrawable());
             if (content != null && content != decor) {

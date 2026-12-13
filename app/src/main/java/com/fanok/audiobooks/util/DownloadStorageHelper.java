@@ -859,7 +859,7 @@ public class DownloadStorageHelper {
 
     /** File path of an external-storage document id: "primary:a/b" below the external storage, "XXXX-XXXX:a" below /storage. */
     @NonNull
-    private static String pathOfDocumentId(@NonNull String docId) {
+    static String pathOfDocumentId(@NonNull String docId) {
         String[] split = docId.split(":");
         String type = split[0];
         String path = split.length > 1 ? split[1] : "";
@@ -973,15 +973,6 @@ public class DownloadStorageHelper {
                 || lname.endsWith(".webp") || lname.endsWith(".bmp") || lname.endsWith(".gif");
     }
 
-    private static boolean isAudioFileName(@Nullable String name) {
-        if (name == null) return false;
-        String lname = name.toLowerCase();
-        return lname.endsWith(".mp3") || lname.endsWith(".m4a") || lname.endsWith(".m4b")
-                || lname.endsWith(".aac") || lname.endsWith(".ts") || lname.endsWith(".flac")
-                || lname.endsWith(".ogg") || lname.endsWith(".wav") || lname.endsWith(".wma")
-                || lname.endsWith(".mp4");
-    }
-
     public static void scanAndImportDownloadedBooks(@NonNull Context context) {
         scanAndImportDownloadedBooks(context, null);
     }
@@ -993,21 +984,29 @@ public class DownloadStorageHelper {
                 BooksDBModel booksDBModel = new BooksDBModel(app);
                 AudioListDBModel audioListDBModel = new AudioListDBModel(app);
 
-                String downloadPath = getDownloadPath(app);
-                File baseDir = new File(downloadPath);
-                if (baseDir.exists() && baseDir.isDirectory() && baseDir.canRead()) {
-                    scanDirRecursive(app, booksDBModel, audioListDBModel, baseDir, baseDir.getAbsolutePath(),
-                            exportedLocations(app, booksDBModel, audioListDBModel, false));
-                } else {
-                    androidx.documentfile.provider.DocumentFile rootDoc = getRootDocumentFile(app);
-                    if (rootDoc != null) {
-                        scanDocDirRecursive(app, booksDBModel, audioListDBModel, rootDoc, "", rootDoc.getUri().toString(),
-                                exportedLocations(app, booksDBModel, audioListDBModel, true));
+                long started = android.os.SystemClock.elapsedRealtime();
+                String root = getDownloadPath(app);
+                // from Android 11 on plain files show only what the app wrote: the user's books need the granted tree
+                DocumentFile tree = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R || !new File(root).canRead()
+                        ? getRootDocumentFile(app) : null;
+                List<FolderBooks.Folder> folders = tree != null
+                        ? FolderBooks.ofTree(app, tree.getUri()) : FolderBooks.ofFiles(new File(root));
+                Set<String> exported = exportedLocations(app, booksDBModel, audioListDBModel);
+                Set<String> seen = new HashSet<>();
+                List<OwnBookTags.Book> own = new ArrayList<>();
+                // the list shows the newest first: the last folder goes in first
+                for (int i = folders.size() - 1; i >= 0; i--) {
+                    FolderBooks.Folder folder = folders.get(i);
+                    if (!isExported(folder, exported)) {
+                        own.add(importFolder(app, booksDBModel, audioListDBModel, root, folder, seen));
                     }
                 }
 
+                android.util.Log.i("ScanHelper", folders.size() + " folders, " + seen.size() + " own books, "
+                        + (android.os.SystemClock.elapsedRealtime() - started) + " ms");
                 Intent intent = new Intent(BookActivity.Broadcast_UPDATE_ADAPTER).setPackage(app.getPackageName());
                 app.sendBroadcast(intent);
+                OwnBookTags.update(app, own, onDone); // once more when the tags brought something
             } catch (Throwable t) {
                 android.util.Log.e("ScanHelper", "Error scanning download folder", t);
             } finally {
@@ -1020,19 +1019,19 @@ public class DownloadStorageHelper {
     }
 
     /**
-     * What the scan must not import as separate books: the copies recorded for online books (local_uri, or a local
-     * url_audio written before local_uri existed) and the export folders of every saved online book, as absolute
-     * paths or, for a SAF scan, as "source/book/reader" (and "Author - Title (Reader)" while the flat layout is chosen:
-     * a user's own folder of that name stays importable otherwise) below the tree.
+     * What the scan must not import as separate books, as absolute paths: the copies recorded for online books
+     * (local_uri, or a local url_audio written before local_uri existed) and the export folders of every saved online
+     * book, "source/book/reader" (and "Author - Title (Reader)" while the flat layout is chosen: a user's own folder of
+     * that name stays importable otherwise).
      */
     @NonNull
     private static Set<String> exportedLocations(@NonNull Context context, @NonNull BooksDBModel booksDBModel,
-                                                 @NonNull AudioListDBModel audioListDBModel, boolean saf) {
+                                                 @NonNull AudioListDBModel audioListDBModel) {
         Set<String> exported = new HashSet<>();
         for (BooksAudioEntity row : audioListDBModel.getDatabase().booksAudioDao().getAll()) {
             if (DeletionPlanner.isImportedBook(row.urlBook)) continue;
-            if (row.localUri != null) exported.add(row.localUri);
-            if (row.urlAudio != null && !DeletionPlanner.isRemote(row.urlAudio)) exported.add(row.urlAudio);
+            if (row.localUri != null) exported.add(pathOfCopy(row.localUri));
+            if (row.urlAudio != null && !DeletionPlanner.isRemote(row.urlAudio)) exported.add(pathOfCopy(row.urlAudio));
         }
         java.util.ArrayList<BookPOJO> saved = booksDBModel.getAllSaved();
         if (saved != null) {
@@ -1040,63 +1039,33 @@ public class DownloadStorageHelper {
             for (BookPOJO book : saved) {
                 if (book.getUrl() == null || DeletionPlanner.isImportedBook(book.getUrl())) continue;
                 for (boolean flat : layouts) {
-                    exported.add(saf
-                            ? exportRelativeDir(book.getUrl(), book.getName(), book.getArtist(), book.getAutor(), flat)
-                            : getBookDownloadDir(context, book.getUrl(), book.getName(), book.getArtist(), book.getAutor(), flat).getAbsolutePath());
+                    exported.add(getBookDownloadDir(context, book.getUrl(), book.getName(), book.getArtist(),
+                            book.getAutor(), flat).getAbsolutePath());
                 }
             }
         }
         return exported;
     }
 
-    private static void scanDocDirRecursive(@NonNull Context context,
-                                             @NonNull com.fanok.audiobooks.model.BooksDBModel booksDBModel,
-                                             @NonNull com.fanok.audiobooks.model.AudioListDBModel audioListDBModel,
-                                             @NonNull androidx.documentfile.provider.DocumentFile dir,
-                                             @NonNull String relativePath, @NonNull String root,
-                                             @NonNull Set<String> exported) {
-        if (dir.getName() != null && dir.getName().startsWith(".")) return;
-
-        androidx.documentfile.provider.DocumentFile[] files = dir.listFiles();
-        if (files == null) return;
-
-        java.util.List<androidx.documentfile.provider.DocumentFile> audioDocFiles = new java.util.ArrayList<>();
-        for (androidx.documentfile.provider.DocumentFile f : files) {
-            if (f.isFile() && isAudioFileName(f.getName()) && !exported.contains(f.getUri().toString())) {
-                audioDocFiles.add(f);
-            }
+    /** The file path of a recorded copy, whichever way it was written; as recorded when it has none. */
+    @NonNull
+    private static String pathOfCopy(@NonNull String copy) {
+        try {
+            if (copy.startsWith("content://")) return pathOfDocumentId(DocumentsContract.getDocumentId(Uri.parse(copy)));
+            String path = copy.startsWith("file://") ? Uri.parse(copy).getPath() : copy;
+            return path != null ? path : copy;
+        } catch (Exception e) {
+            return copy;
         }
+    }
 
-        if (!audioDocFiles.isEmpty() && !exported.contains(relativePath)) {
-            String dirName = dir.getName() != null ? dir.getName() : "Voice";
-            String voiceName = "Основной";
-            String bookName = dirName;
-            String sourceName = "Локально";
-
-            androidx.documentfile.provider.DocumentFile parent = dir.getParentFile();
-            if (parent != null && parent.getName() != null && !parent.getName().equalsIgnoreCase("Download") && !parent.getName().equalsIgnoreCase("0")) {
-                if (dirName.equalsIgnoreCase("DefaultVoice") || dirName.equalsIgnoreCase("Voice") || dirName.toLowerCase().startsWith("озвуч")) {
-                    voiceName = dirName;
-                    bookName = parent.getName();
-                    androidx.documentfile.provider.DocumentFile grandParent = parent.getParentFile();
-                    if (grandParent != null && grandParent.getName() != null && !grandParent.getName().equalsIgnoreCase("Download")) {
-                        sourceName = grandParent.getName();
-                    }
-                } else {
-                    sourceName = parent.getName();
-                }
-            }
-
-            processDocBookDir(context, booksDBModel, audioListDBModel, root, sourceName, bookName, voiceName, dir,
-                    audioDocFiles);
+    /** Whether the folder is an online book's: its export folder, or one that holds a copy recorded for such a book. */
+    static boolean isExported(@NonNull FolderBooks.Folder folder, @NonNull Set<String> exported) {
+        if (exported.contains(folder.path)) return true;
+        for (FolderBooks.Track track : folder.tracks) {
+            if (exported.contains(track.path)) return true;
         }
-
-        for (androidx.documentfile.provider.DocumentFile f : files) {
-            if (f.isDirectory()) {
-                scanDocDirRecursive(context, booksDBModel, audioListDBModel, f,
-                        relativePath.isEmpty() ? f.getName() : relativePath + "/" + f.getName(), root, exported);
-            }
-        }
+        return false;
     }
 
     private static String findCoverImage(@NonNull File dir) {
@@ -1117,101 +1086,6 @@ public class DownloadStorageHelper {
         return candidate != null ? candidate.getAbsolutePath() : "";
     }
 
-    private static String findDocCoverImage(@NonNull androidx.documentfile.provider.DocumentFile dir) {
-        androidx.documentfile.provider.DocumentFile[] files = dir.listFiles();
-        if (files == null) return "";
-        androidx.documentfile.provider.DocumentFile candidate = null;
-        for (androidx.documentfile.provider.DocumentFile f : files) {
-            if (f.isFile() && f.getName() != null) {
-                String name = f.getName().toLowerCase();
-                if (name.equals("cover.jpg") || name.equals("cover.png") || name.equals("cover.jpeg") || name.equals("folder.jpg") || name.equals("folder.png")) {
-                    return f.getUri() != null ? f.getUri().toString() : "";
-                }
-                if (candidate == null && (name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png") || name.endsWith(".webp"))) {
-                    candidate = f;
-                }
-            }
-        }
-        return (candidate != null && candidate.getUri() != null) ? candidate.getUri().toString() : "";
-    }
-
-    private static void processDocBookDir(@NonNull Context context,
-                                          @NonNull com.fanok.audiobooks.model.BooksDBModel booksDBModel,
-                                          @NonNull com.fanok.audiobooks.model.AudioListDBModel audioListDBModel,
-                                          @NonNull String root,
-                                          @NonNull String sourceName, @NonNull String bookName, @NonNull String voiceName,
-                                          @NonNull androidx.documentfile.provider.DocumentFile dir,
-                                          @NonNull java.util.List<androidx.documentfile.provider.DocumentFile> audioDocFiles) {
-        List<String[]> tracks = new ArrayList<>();
-        for (androidx.documentfile.provider.DocumentFile audioDoc : audioDocFiles) {
-            tracks.add(new String[]{audioDoc.getName() != null ? audioDoc.getName() : "track",
-                    audioDoc.getUri() != null ? audioDoc.getUri().toString() : ""});
-        }
-        importPlaylist(booksDBModel, audioListDBModel, root, sourceName, bookName, voiceName, findDocCoverImage(dir), tracks);
-    }
-
-    private static void scanDirRecursive(@NonNull Context context,
-                                         @NonNull com.fanok.audiobooks.model.BooksDBModel booksDBModel,
-                                         @NonNull com.fanok.audiobooks.model.AudioListDBModel audioListDBModel,
-                                         @NonNull File dir, @NonNull String root, @NonNull Set<String> exported) {
-        if (dir.getName().startsWith(".")) return;
-
-        File[] audioFiles = dir.listFiles(new java.io.FilenameFilter() {
-            @Override
-            public boolean accept(File d, String name) {
-                return isAudioFileName(name) && !exported.contains(new File(d, name).getAbsolutePath());
-            }
-        });
-
-        if (audioFiles != null && audioFiles.length > 0 && !exported.contains(dir.getAbsolutePath())) {
-            String dirName = dir.getName();
-            String voiceName = "Основной";
-            String bookName = dirName;
-            String sourceName = "Локально";
-
-            File parent = dir.getParentFile();
-            if (parent != null && !parent.getName().equalsIgnoreCase("Download") && !parent.getName().equalsIgnoreCase("0") && !parent.getName().equalsIgnoreCase("sdcard")) {
-                if (dirName.equalsIgnoreCase("DefaultVoice") || dirName.equalsIgnoreCase("Voice") || dirName.toLowerCase().startsWith("озвуч")) {
-                    voiceName = dirName;
-                    bookName = parent.getName();
-                    File grandParent = parent.getParentFile();
-                    if (grandParent != null && !grandParent.getName().equalsIgnoreCase("Download") && !grandParent.getName().equalsIgnoreCase("0")) {
-                        sourceName = grandParent.getName();
-                    }
-                } else {
-                    sourceName = parent.getName();
-                }
-            }
-
-            processBookDir(context, booksDBModel, audioListDBModel, root, sourceName, bookName, voiceName, dir, audioFiles);
-        }
-
-        File[] subDirs = dir.listFiles(new java.io.FileFilter() {
-            @Override
-            public boolean accept(File pathname) {
-                return pathname != null && pathname.isDirectory();
-            }
-        });
-        if (subDirs != null) {
-            for (File subDir : subDirs) {
-                scanDirRecursive(context, booksDBModel, audioListDBModel, subDir, root, exported);
-            }
-        }
-    }
-
-    private static void processBookDir(@NonNull Context context,
-                                       @NonNull com.fanok.audiobooks.model.BooksDBModel booksDBModel,
-                                       @NonNull com.fanok.audiobooks.model.AudioListDBModel audioListDBModel,
-                                       @NonNull String root,
-                                       @NonNull String sourceName, @NonNull String bookName, @NonNull String voiceName,
-                                       @NonNull File dir, @NonNull File[] audioFiles) {
-        List<String[]> tracks = new ArrayList<>();
-        for (File audioFile : audioFiles) {
-            tracks.add(new String[]{audioFile.getName(), audioFile.getAbsolutePath()});
-        }
-        importPlaylist(booksDBModel, audioListDBModel, root, sourceName, bookName, voiceName, findCoverImage(dir), tracks);
-    }
-
     /**
      * Synthetic URL of a book imported from the scanned folder {@code root} (tree URI or path), as
      * ".../imported/rootHash/title/reader": two roots, or two readers of one title, stay separate books.
@@ -1227,60 +1101,65 @@ public class DownloadStorageHelper {
     }
 
     /**
-     * Writes one scanned folder as an imported book in one transaction, tracks ({name, uri}) in natural order.
-     * The identity is root, source, title and reader folder ({@link #importedBookUrl}).
+     * Writes one scanned folder as an imported book in one transaction; a folder that did not change writes nothing.
+     * The identity is root, source, title and reader folder ({@link #importedBookUrl}), and the whole path for a
+     * second folder of the same names ({@code seen} holds the addresses of this scan).
      */
-    private static void importPlaylist(@NonNull BooksDBModel booksDBModel, @NonNull AudioListDBModel audioListDBModel,
-                                       @NonNull String root,
-                                       @NonNull String sourceName, @NonNull String bookName, @NonNull String voiceName,
-                                       @NonNull String photoUrl, @NonNull List<String[]> tracks) {
-        String titleUrl = "https://" + sourceName.toLowerCase() + ".org/imported/" + sanitizeFileName(bookName);
-        String readerUrl = titleUrl + "/" + sanitizeFileName(voiceName);
-        String fakeUrl = importedBookUrl(root, sourceName, bookName, voiceName);
-        Collections.sort(tracks, (t1, t2) -> StorageNames.naturalCompare(t1[0], t2[0]));
+    @NonNull
+    private static OwnBookTags.Book importFolder(@NonNull Context app, @NonNull BooksDBModel booksDBModel,
+                                                 @NonNull AudioListDBModel audioListDBModel, @NonNull String root,
+                                                 @NonNull FolderBooks.Folder folder, @NonNull Set<String> seen) {
+        String[] names = FolderBooks.names(folder.path);
+        String bookName = names[1];
+        String voiceName = names[2];
+        String url = importedBookUrl(root, names[0], bookName, voiceName);
+        if (!seen.add(url)) {
+            url = importedBookUrl(folder.path, names[0], bookName, voiceName);
+            seen.add(url);
+        }
+        final String bookUrl = url;
+        final String title = bookName.replace("_", " ");
+        final String reader = FolderBooks.DEFAULT_READER.equals(voiceName) ? "" : voiceName.replace("_", " ");
 
         audioListDBModel.getDatabase().runInTransaction(() -> {
-            // Imports made before the reader, and then the root, were part of the identity.
-            for (String legacyUrl : new String[]{titleUrl, readerUrl}) {
-                booksDBModel.removeSavedByUrl(legacyUrl);
-                audioListDBModel.remove(legacyUrl);
+            BookPOJO saved = booksDBModel.getSaved(bookUrl);
+            if (saved == null) OwnBookTags.forget(app, bookUrl);
+            if (saved == null || !folder.cover.equals(saved.getPhoto() == null ? "" : saved.getPhoto())) {
+                BookPOJO book = new BookPOJO();
+                book.setUrl(bookUrl);
+                book.setName(title);
+                book.setArtist(saved == null ? reader : saved.getArtist()); // as the tags have it (OwnBookTags)
+                if (saved != null) book.setAutor(saved.getAutor());
+                book.setPhoto(folder.cover);
+                booksDBModel.putSaved(book);
             }
 
-            BookPOJO book = booksDBModel.getSaved(fakeUrl);
-            if (book == null) {
-                book = new BookPOJO();
-                book.setUrl(fakeUrl);
-                book.setName(bookName.replace("_", " "));
-                book.setArtist(voiceName.replace("_", " "));
-                book.setAutor("Импортировано");
-                book.setPhoto(photoUrl);
-
-                booksDBModel.addSaved(book);
-            } else if ((book.getPhoto() == null || book.getPhoto().isEmpty()) && !photoUrl.isEmpty()) {
-                book.setPhoto(photoUrl);
-                booksDBModel.addSaved(book);
+            List<BooksAudioEntity> rows = audioListDBModel.getRows(bookUrl);
+            boolean same = rows.size() == folder.tracks.size();
+            for (int i = 0; same && i < rows.size(); i++) {
+                same = folder.tracks.get(i).uri.equals(rows.get(i).urlAudio);
             }
-
-            // the chapter lengths the player learned (the percent counts them) survive the rewrite
-            java.util.Map<String, Integer> times = new java.util.HashMap<>();
-            for (BooksAudioEntity row : audioListDBModel.getRows(fakeUrl)) {
-                if (row.urlAudio != null && row.time > 0) times.put(row.urlAudio, row.time);
+            if (same) return;
+            // the tags' names and the lengths the player learned (the percent counts them) survive the rewrite
+            java.util.Map<String, BooksAudioEntity> known = new java.util.HashMap<>();
+            for (BooksAudioEntity row : rows) {
+                if (row.urlAudio != null) known.put(row.urlAudio, row);
             }
-            audioListDBModel.remove(fakeUrl);
-            for (String[] track : tracks) {
+            OwnBookTags.forget(app, bookUrl);
+            audioListDBModel.remove(bookUrl);
+            for (FolderBooks.Track track : folder.tracks) {
                 com.fanok.audiobooks.pojo.AudioListPOJO audioPOJO = new com.fanok.audiobooks.pojo.AudioListPOJO();
-                audioPOJO.setBookUrl(fakeUrl);
-                audioPOJO.setBookName(bookName.replace("_", " "));
-                String nameNoExt = track[0];
-                int dotPos = nameNoExt.lastIndexOf('.');
-                if (dotPos > 0) nameNoExt = nameNoExt.substring(0, dotPos);
-                audioPOJO.setAudioName(nameNoExt);
-                audioPOJO.setAudioUrl(track[1]);
-                Integer time = times.get(track[1]);
-                if (time != null) audioPOJO.setTime(time);
+                audioPOJO.setBookUrl(bookUrl);
+                audioPOJO.setBookName(title);
+                BooksAudioEntity before = known.get(track.uri);
+                audioPOJO.setAudioName(before != null && before.nameAudio != null ? before.nameAudio
+                        : track.baseName());
+                audioPOJO.setAudioUrl(track.uri);
+                if (before != null && before.time > 0) audioPOJO.setTime(before.time);
                 audioListDBModel.add(audioPOJO);
             }
         });
+        return new OwnBookTags.Book(bookUrl, folder, reader);
     }
 
     /** Media3 download id of a remote chapter URL: scheme, authority and path without the query. */

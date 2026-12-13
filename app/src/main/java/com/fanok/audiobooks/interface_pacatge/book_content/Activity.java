@@ -88,6 +88,10 @@ public interface Activity extends MvpView {
     @StateStrategyType(OneExecutionStateStrategy.class)
     void showSeekUndo(int chapter, long positionMs, String chapterName);
 
+    /** The book is finished: offers the next one of its series in the player; null takes the offer away. */
+    @StateStrategyType(AddToEndSingleStrategy.class)
+    void showNextBook(@androidx.annotation.Nullable com.fanok.audiobooks.model.NextBook next);
+
     @StateStrategyType(SkipStrategy.class)
     void showToast(int id);
 

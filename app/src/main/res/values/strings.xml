@@ -198,6 +198,7 @@
     <string name="default_text">По умолчанию</string>
     <string name="select_folder">Выберите папку</string>
     <string name="pref_download_path">Папка для скачивания</string>
+    <string name="download_folder_own_books">Сюда можно положить и свои книги: одна папка — одна книга. Они появятся в «Загруженных»</string>
     <string name="confirm">Подтвердить</string>
     <string name="clear_history_search">Очистить историю поиска</string>
     <string name="confirm_clear_history_search">Вы уверены что хотите очистить историю поиска?</string>
@@ -727,7 +728,7 @@
     <string name="equalizer_night">Ночной режим</string>
     <string name="download_state_partial">Скачано частично</string>
     <string name="download_state_full">Скачано полностью</string>
-    <string name="downloads_summary">Скачанные книги и ход загрузок</string>
+    <string name="downloads_summary">Что скачивается и что уже скачано: пауза, повтор, удаление</string>
     <string name="cookies_not_verified">Сессия не подтверждена: прежняя сохранена</string>
     <string name="proxy_title">Прокси</string>
     <!-- the sources dialog (SourcesDialogFragment): order, active sources, route per site, availability -->
@@ -916,7 +917,10 @@
     <string name="update_failed">Не удалось проверить обновления на GitHub</string>
     <string name="error_report_title">Невозможно воспроизвести книгу</string>
     <string name="reproduction_keep">Не прерывать текущую книгу</string>
-    <string name="downloads_manager">Скачанные книги</string>
+    <string name="downloads_manager">Ход загрузок</string>
+    <string name="saved_all">Все книги</string>
+    <string name="saved_downloaded">Скачанные</string>
+    <string name="saved_own">Мои файлы</string>
     <string name="auto_export">Автоэкспорт в mp3/m4a</string>
     <string name="auto_export_desc">Автоматический экспорт скачанных аудиокниг в стандартные аудиоформаты</string>
     <string name="store_dir">Место хранения кеша загрузок</string>
@@ -977,4 +981,10 @@
     <string name="settings_book_reviews_summary">Источники рецензий и приоритет</string>
     <string name="settings_review_priority">Приоритетный источник</string>
     <string name="settings_review_sources_category">Активные источники</string>
+
+    <!-- The next book of the series, offered in the player -->
+    <string name="next_book_title">Следующая в цикле</string>
+    <string name="next_book_name">%1$s. %2$s</string>
+    <string name="next_book_held">Скачана</string>
+    <string name="next_book_several">Есть несколько озвучек</string>
 </resources>

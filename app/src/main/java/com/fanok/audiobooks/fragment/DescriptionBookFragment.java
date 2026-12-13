@@ -967,12 +967,15 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             showTime();
 
 
-            if (description.getAutor() != null) {
-                mAuthor.setText(description.getAutor());
-            }
-            if (description.getArtist() != null) {
-                mArtist.setText(description.getArtist());
-            }
+            // the user's own files name neither author nor reader
+            boolean hasAuthor = description.getAutor() != null && !description.getAutor().trim().isEmpty();
+            mAuthor.setText(description.getAutor());
+            mAuthor.setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
+            mAuthorLabel.setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
+            boolean hasArtist = description.getArtist() != null && !description.getArtist().trim().isEmpty();
+            mArtist.setText(description.getArtist());
+            mArtist.setVisibility(hasArtist ? View.VISIBLE : View.GONE);
+            mArtistLabel.setVisibility(hasArtist ? View.VISIBLE : View.GONE);
 
             String seriesStr = description.getSeries();
             if (seriesStr != null && !seriesStr.isEmpty()) {
@@ -1045,9 +1048,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             if (mCopyDesc != null) {
                 mCopyDesc.setOnClickListener(view1 -> copy("description", text));
             }
-            if (text == null || text.isEmpty()) {
+            boolean hasText = text != null && !text.isEmpty();
+            if (!hasText) {
                 mDescLine.setVisibility(View.GONE);
             }
+            showCard(mDescLine, hasText);
 
 
             if (!description.getFavorite().equals("0")) {
@@ -1110,6 +1115,16 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             showOtherBooksLine(false);
         }
 
+    }
+
+    /** The card around {@code inside}: an empty one would stay on the page as a grey bar. */
+    private static void showCard(@NonNull View inside, boolean shown) {
+        for (android.view.ViewParent parent = inside.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof com.google.android.material.card.MaterialCardView) {
+                ((View) parent).setVisibility(shown ? View.VISIBLE : View.GONE);
+                return;
+            }
+        }
     }
 
     private void copy(@NonNull String label, @Nullable CharSequence text) {
@@ -1248,6 +1263,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     public void showOtherBooksLine(boolean b) {
         if (mOtherBookLine != null) {
             mOtherBookLine.setVisibility(b ? View.VISIBLE : View.GONE);
+            showCard(mOtherBookLine, b);
         }
         if (!b) {
             expandDescription(); // the recommendations came empty or failed

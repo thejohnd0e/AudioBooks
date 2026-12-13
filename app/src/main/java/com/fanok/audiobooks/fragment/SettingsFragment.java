@@ -699,7 +699,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
 
         Preference downloadPathPref = findPreference(DownloadStorageHelper.PREF_DOWNLOAD_PATH);
         if (downloadPathPref != null) {
-            downloadPathPref.setSummary(DownloadStorageHelper.getDownloadPath(requireContext()));
+            downloadPathPref.setSummary(folderSummary(requireContext()));
         }
 
         preferenceClickListner("pref_download_path", preference -> {
@@ -796,6 +796,11 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         });
     }
 
+    /** The folder, and that the user may put books there too. */
+    private static String folderSummary(@NonNull Context context) {
+        return DownloadStorageHelper.getDownloadPath(context) + "\n" + context.getString(R.string.download_folder_own_books);
+    }
+
     private void showDownloadFolderDialog() {
         Context context = getContext();
         if (context == null) return;
@@ -819,7 +824,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 DownloadStorageHelper.resetToDefault(context);
                 Preference pref = findPreference(DownloadStorageHelper.PREF_DOWNLOAD_PATH);
                 if (pref != null) {
-                    pref.setSummary(DownloadStorageHelper.getDownloadPath(context));
+                    pref.setSummary(folderSummary(context));
                 }
                 DownloadStorageHelper.scanAndImportDownloadedBooks(context.getApplicationContext());
                 Toast.makeText(context, "Сброшено на стандартную папку", Toast.LENGTH_SHORT).show();
@@ -848,7 +853,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                         DownloadStorageHelper.saveDownloadPath(context, selected.path);
                         Preference pref = findPreference(DownloadStorageHelper.PREF_DOWNLOAD_PATH);
                         if (pref != null) {
-                            pref.setSummary(DownloadStorageHelper.getDownloadPath(context));
+                            pref.setSummary(folderSummary(context));
                         }
                         DownloadStorageHelper.scanAndImportDownloadedBooks(context.getApplicationContext());
                         Toast.makeText(context, "Папка установлена: " + selected.path, Toast.LENGTH_LONG).show();
@@ -876,7 +881,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                         DownloadStorageHelper.saveDownloadPath(context, path);
                         Preference pref = findPreference(DownloadStorageHelper.PREF_DOWNLOAD_PATH);
                         if (pref != null) {
-                            pref.setSummary(DownloadStorageHelper.getDownloadPath(context));
+                            pref.setSummary(folderSummary(context));
                         }
                         DownloadStorageHelper.scanAndImportDownloadedBooks(context.getApplicationContext());
                         Toast.makeText(context, "Папка установлена: " + path, Toast.LENGTH_LONG).show();
@@ -896,7 +901,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                             DownloadStorageHelper.saveDownloadUri(context.getApplicationContext(), result.getData());
                             Preference pref = findPreference(DownloadStorageHelper.PREF_DOWNLOAD_PATH);
                             if (pref != null) {
-                                pref.setSummary(DownloadStorageHelper.getDownloadPath(context));
+                                pref.setSummary(folderSummary(context));
                             }
                             DownloadStorageHelper.scanAndImportDownloadedBooks(context.getApplicationContext());
                         }

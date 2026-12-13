@@ -41,6 +41,9 @@ public interface AudioDao {
     @Query("UPDATE audio SET time = :time WHERE url_book = :urlBook")
     int setTime(String urlBook, int time);
 
+    @Query("UPDATE audio SET name = :name WHERE url_book = :urlBook")
+    void setName(String urlBook, String name);
+
     @Query("SELECT * FROM audio")
     List<AudioEntity> getAll();
 }

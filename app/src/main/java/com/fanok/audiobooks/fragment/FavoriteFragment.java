@@ -64,6 +64,7 @@ import com.fanok.audiobooks.databinding.FragmentFavoriteBinding;
 import com.fanok.audiobooks.interface_pacatge.favorite.FavoriteView;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.HistoryFilter;
+import com.fanok.audiobooks.model.SavedFilter;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
@@ -456,6 +457,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
     @Override
     public void updateFilter() {
+        if (table == TABLE_SAVED) {
+            installSavedSwitcher(); // whether there are own files to tell apart is known once the list is read
+            setSubTitle(lastSubtitle);
+        }
         if (searchView != null) {
             mPresenter.onSearch(searchView.getQuery().toString());
         }
@@ -534,19 +539,35 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
                         }));
     }
 
-    /** The title of Загруженные: "⬇ Загруженные ⌄", a menu of this list and «Скачанные книги» (ClearSavedActivity). */
+    /**
+     * The title of Загруженные: "⬇ Загруженные ⌄", a menu of all books, the app's downloads and the user's own (only
+     * while there are some), and the progress of the downloads (ClearSavedActivity).
+     */
     private void installSavedSwitcher() {
         Context context = requireContext();
-        String[] names = {context.getString(R.string.menu_saved), context.getString(R.string.downloads_manager)};
-        FavoritesSwitcher.install(this, R.drawable.ic_menu_saved, names[0],
-                context.getString(R.string.saved_switcher_desc),
-                (activity, anchor, arrow) -> FavoritesSwitcher.choose(activity, anchor, arrow, names, 0, chosen -> {
-                    if (chosen == 1 && binding != null) {
-                        ClearSavedActivity.startActivity(activity); // as Settings → Загрузки → Скачанные книги does
+        int kind = mPresenter.savedFilter();
+        int kinds = mPresenter.offersSavedFilter() ? SavedFilter.TITLES.length : 1;
+        String[] names = new String[kinds + 1];
+        for (int i = 0; i < kinds; i++) {
+            names[i] = context.getString(SavedFilter.TITLES[i]);
+        }
+        names[kinds] = context.getString(R.string.downloads_manager);
+        String title = context.getString(kind == SavedFilter.ALL ? R.string.menu_saved : SavedFilter.TITLES[kind]);
+        FavoritesSwitcher.install(this, R.drawable.ic_menu_saved, title,
+                context.getString(R.string.saved_switcher_desc, title),
+                (activity, anchor, arrow) -> FavoritesSwitcher.choose(activity, anchor, arrow, names, kind, chosen -> {
+                    if (binding == null || chosen == kind) {
+                        return;
                     }
+                    if (chosen == kinds) {
+                        ClearSavedActivity.startActivity(activity); // as Settings → Загрузки → Ход загрузок does
+                        return;
+                    }
+                    SavedFilter.set(context, chosen);
+                    installSavedSwitcher();
+                    mPresenter.reloadSaved();
                 }));
     }
-
 
     @Override
     public void showFragment(@NonNull Fragment fragment, @NonNull String tag) {

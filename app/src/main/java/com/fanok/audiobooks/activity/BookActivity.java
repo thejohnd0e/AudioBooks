@@ -146,6 +146,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** A mark was stored: extras id, url, bookName, name (the chapter) and time (as text). */
     public static final String Broadcast_BOOKMARK_ADDED = "BookmarkAdded";
     /** On a TV: open on the player, not on the book's page. */
+    /** A book was finished, or a finished one plays again: the offer of the next one changed (model.NextBook). */
+    public static final String Broadcast_NEXT_BOOK = "NextBook";
+
     private static final String EXTRA_TV_PLAYER = "tvPlayer";
 
     public static final String Broadcast_SHOW_EQUALIZER = "ShowEqualizer";
@@ -873,6 +876,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     mAudioAdapter.endSelection();
                     return;
                 }
+                View nextBook = findViewById(R.id.nextBook);
+                if (mTvPlayerShown && nextBook != null && nextBook.hasFocus()) {
+                    mPresenter.answerNextBook(); // Back on the card closes the card
+                    return;
+                }
                 if (mTvPlayerShown) {
                     showTvPlayer(false);
                     return;
@@ -1104,6 +1112,18 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         item.setTitle(shown == ListenedMarks.MENU_UNMARK ? R.string.book_mark_unlistened : R.string.book_mark_listened);
     }
 
+    /** The mark and, with it, the offer of the next book in the player. */
+    private void setListened(@NonNull String url, boolean listened) {
+        if (listened) {
+            ListenedMarks.mark(this, url);
+            com.fanok.audiobooks.model.NextBook.offerAfter(this, url);
+        } else {
+            ListenedMarks.unmark(this, url);
+            com.fanok.audiobooks.model.NextBook.withdraw(this, url);
+        }
+        mPresenter.refreshNextBook();
+    }
+
     /**
      * Marks the book listened or takes the mark off; the place in the book is not touched, nor is the playback: a
      * playing book plays on and loses the mark at its next explicit start. The time line follows by its listener.
@@ -1116,22 +1136,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         boolean marked = !ListenedMarks.isMarked(this, url);
         // a book played to its end keeps the item after its mark comes off: on a TV it is the only undo
         mUnmarkedHere = !marked;
-        if (marked) {
-            ListenedMarks.mark(this, url);
-        } else {
-            ListenedMarks.unmark(this, url);
-        }
+        setListened(url, marked);
         Snackbar bar = Snackbar.make(snackbarHost(),
                 marked ? R.string.book_marked_listened : R.string.book_marked_unlistened, Snackbar.LENGTH_LONG);
         if (!Tv.is(this)) {
             // a remote cannot press a bar: on a TV the opposite item in the same menu is the undo
-            bar.setAction(R.string.undo, v -> {
-                if (marked) {
-                    ListenedMarks.unmark(this, url);
-                } else {
-                    ListenedMarks.mark(this, url);
-                }
-            });
+            bar.setAction(R.string.undo, v -> setListened(url, !marked));
         }
         //above the collapsed player, which is drawn over the screen's bottom
         if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
@@ -1320,6 +1330,68 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     };
 
+    private final BroadcastReceiver nextBookChanged = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            mPresenter.refreshNextBook();
+        }
+    };
+
+    /** The card over the controls: the next book of the series, once this one is finished. */
+    @Override
+    public void showNextBook(@Nullable com.fanok.audiobooks.model.NextBook next) {
+        View card = findViewById(R.id.nextBook);
+        if (card == null) {
+            return;
+        }
+        boolean focused = card.hasFocus();
+        card.setVisibility(next == null ? View.GONE : View.VISIBLE);
+        if (Tv.is(this)) {
+            // the list and the progress name each other as neighbours: the card stands between them while it is shown
+            mList.setNextFocusDownId(next == null ? R.id.seekBar : R.id.nextBookListen);
+            mSeekBar.setNextFocusUpId(next == null ? R.id.list : R.id.nextBookListen);
+        }
+        if (next == null) {
+            if (focused) {
+                mPlayBottom.requestFocus();
+            }
+            return;
+        }
+        ((TextView) findViewById(R.id.nextBookName)).setText(getString(R.string.next_book_name, next.number, next.name));
+        TextView note = findViewById(R.id.nextBookNote);
+        note.setText(next.several ? R.string.next_book_several : R.string.next_book_held);
+        note.setVisibility(next.several || next.held ? View.VISIBLE : View.GONE);
+        TextView listen = findViewById(R.id.nextBookListen);
+        listen.setText(next.several ? R.string.select : R.string.action_listen);
+        listen.setOnClickListener(v -> {
+            if (next.several) {
+                showSeriesTab();
+                return;
+            }
+            mPresenter.answerNextBook();
+            com.fanok.audiobooks.model.NextBook.playOnOpen(next.url);
+            startActivity(new Intent(this, LoadBook.class).putExtra("url", next.url));
+        });
+        View open = findViewById(R.id.nextBookOpen);
+        open.setVisibility(next.several ? View.GONE : View.VISIBLE);
+        open.setOnClickListener(v -> startActivity(new Intent(this, LoadBook.class).putExtra("url", next.url)));
+        findViewById(R.id.nextBookClose).setOnClickListener(v -> mPresenter.answerNextBook());
+        View focus = getCurrentFocus();
+        if (mTvPlayerShown && (focus == null || focus == mPlayBottom)) {
+            listen.post(listen::requestFocus);
+        }
+    }
+
+    /** The book's page at its series tab, with the player out of the way. */
+    private void showSeriesTab() {
+        if (mTvPlayerShown) {
+            showTvPlayer(false);
+        } else if (bottomSheetBehavior != null) {
+            bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
+        }
+        setTabPostion(getString(R.string.tab_text_3));
+    }
+
     private int mTvUndoChapter;
     private long mTvUndoMs;
     private long mTvUndoUntil;
@@ -1394,6 +1466,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         registerInternalReceiver(updateAdapter, Broadcast_UPDATE_ADAPTER);
         registerInternalReceiver(showEqualizer, Broadcast_SHOW_EQUALIZER);
         registerInternalReceiver(bookmarkAdded, Broadcast_BOOKMARK_ADDED);
+        registerInternalReceiver(nextBookChanged, Broadcast_NEXT_BOOK);
+        mPresenter.refreshNextBook();
         if (!MediaPlayerService.isPlay()) {
             //stopped while away (the sleep timer with the screen off): no player is left to answer below
             mPresenter.setImageDrawable(R.drawable.ic_play);
@@ -1416,6 +1490,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         unregisterReceiver(updateAdapter);
         unregisterReceiver(showEqualizer);
         unregisterReceiver(bookmarkAdded);
+        unregisterReceiver(nextBookChanged);
         mPresenter.dismissSpeedDialog();
         mPresenter.onStop();
         super.onStop();

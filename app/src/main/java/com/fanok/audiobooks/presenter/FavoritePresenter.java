@@ -21,6 +21,7 @@ import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.FavoriteModel;
 import com.fanok.audiobooks.model.HistoryFilter;
+import com.fanok.audiobooks.model.SavedFilter;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
@@ -80,6 +81,12 @@ public class FavoritePresenter
 
     private boolean scanScheduled = false;
 
+    /** Загруженные hold books of the user's own: only then the list is told apart ({@link SavedFilter}). */
+    private boolean hasOwnBooks;
+
+    /** Opened for one site (a source card's counter): its books whole, whatever the switcher was left at. */
+    private final boolean ofSource;
+
     private boolean isFilterSaved;
 
     /** The site the list is narrowed to (the source filter), or null. */
@@ -107,6 +114,7 @@ public class FavoritePresenter
     public FavoritePresenter(int table, @Nullable Provider source) {
         filterSearch = new ArrayList<>();
         this.table = table;
+        this.ofSource = source != null;
         this.source = source;
     }
 
@@ -148,12 +156,36 @@ public class FavoritePresenter
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(bookPOJOS -> {
                     books = bookPOJOS;
+                    if (table == Consts.TABLE_SAVED && mContext != null) {
+                        hasOwnBooks = SavedFilter.hasOwn(books);
+                        books = SavedFilter.only(books, savedFilter());
+                    }
                     onBooksLoaded();
                 }, e -> {
                     isLoading = false;
                     getViewState().showProgres(false);
                     getViewState().showError(true);
                 }));
+    }
+
+    /** What Загруженные show: the switcher's last choice, or all while there is nothing to tell apart. */
+    public int savedFilter() {
+        return hasOwnBooks && !ofSource && mContext != null ? SavedFilter.get(mContext) : SavedFilter.ALL;
+    }
+
+    public boolean offersSavedFilter() {
+        return hasOwnBooks && !ofSource;
+    }
+
+    /** Another choice in the switcher of Загруженные: its books are read (not the folder), without the old filter. */
+    public void reloadSaved() {
+        disposables.clear();
+        isLoading = false;
+        flter = null;
+        isFilterSaved = false;
+        source = null;
+        getViewState().setSubTitle("");
+        loadBooksInternal();
     }
 
     /** The history's status or period changed: a load still on its way has the old ones, it gives way. */
