@@ -214,17 +214,7 @@
         android:paddingEnd="16dp"
         android:textColor="?attr/subTextColor" />
 
-    <TextView
-        android:id="@+id/playerChaptersHeading"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="4dp"
-        android:text="@string/player_chapters"
-        android:textColor="?attr/colorPrimaryText"
-        android:textStyle="bold" />
+    <include layout="@layout/player_chapters_toggle" />
 
     <include layout="@layout/chapter_search" />
 

@@ -93,7 +93,6 @@ import com.fanok.audiobooks.util.ChapterFilter;
 import com.fanok.audiobooks.util.Tv;
 import com.fanok.audiobooks.room.BookmarkEntity;
 import com.fanok.audiobooks.model.FavoritePeople;
-import com.fanok.audiobooks.net.Covers;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
@@ -223,6 +222,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** Below this width left by the icons the title and author are not shown at all. */
     private static final int TOOLBAR_TITLE_MIN_DP = 120;
     /** Set once the hint on holding play and the seek buttons was shown; it is shown only once. */
+    /** The player's chapter list is folded away (the touch layouts); this device's own, not synced. */
+    private static final String PREF_CHAPTERS_HIDDEN = "player_chapters_hidden";
     private static final String PREF_HINT_SWITCH_BOOK = "hint_switch_book_shown";
     /** The toolbar's height from the layout, for when title and author are shown. */
     private int mToolbarHeight;
@@ -748,7 +749,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
         mAudioAdapter = new AudioAdapter();
         mAudioAdapter.setBookUrl(mBookPOJO.getUrl());
-        mAudioAdapter.setListener((view, position) -> mPresenter.onItemSelected(view, position));
+        mAudioAdapter.setListener((view, position) -> {
+            bindChapterList(); // the chapter's number
+            mPresenter.onItemSelected(view, position);
+        });
         mAudioAdapter.setStatusListener(this::showDownloadStatus);
         mList.setAdapter(mAudioAdapter);
         mLinearLayoutManager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
@@ -761,8 +765,19 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 }
             }
         });
-        mAudioAdapter.setSelectedListner(() -> bindSelectionBar(bottomSheetBehavior == null
-                || bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED));
+        mAudioAdapter.setSelectedListner(() -> {
+            bindSelectionBar(bottomSheetBehavior == null
+                    || bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED);
+            bindChapterList(); // chapters are chosen in the list: it is open meanwhile
+        });
+        View chaptersToggle = findViewById(R.id.chaptersToggle);
+        if (chaptersToggle != null) {
+            chaptersToggle.setOnClickListener(view -> toggleChapterList());
+            if (mPlayerCover != null) {
+                mPlayerCover.setOnClickListener(view -> toggleChapterList());
+            }
+        }
+        bindChapterList();
 
 
         mSeekBar.setMax(100);
@@ -930,15 +945,19 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return;
         }
         mPlayerCover.setVisibility(View.VISIBLE);
+        // decoded for the largest the cover gets, with the chapters folded away: the view's own size grows later
+        int size = Math.min(getResources().getDisplayMetrics().widthPixels,
+                getResources().getDisplayMetrics().heightPixels);
         Drawable mask = ParentalControl.coverMask(this, mBookPOJO);
         if (mask != null) {
             Glide.with(this).load(mask).into(mPlayerCover);
         } else if (photo.startsWith("content://")) {
-            Glide.with(this).load(Uri.parse(photo)).into(mPlayerCover);
+            Glide.with(this).load(Uri.parse(photo)).override(size).into(mPlayerCover);
         } else if (photo.startsWith("/") || photo.contains(":\\")) {
-            Glide.with(this).load(new java.io.File(photo)).into(mPlayerCover);
+            Glide.with(this).load(new java.io.File(photo)).override(size).into(mPlayerCover);
         } else {
-            Glide.with(this).load(Covers.glide(photo)).into(mPlayerCover);
+            // through the app's own network, as the book's page: Glide has its own, which gives up where this one gets in
+            Picasso.get().load(photo).resize(size, size).centerInside().onlyScaleDown().into(mPlayerCover);
         }
     }
 
@@ -2053,6 +2072,59 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     }
 
+    /** Folds the chapter list away or opens it again, and keeps that for every book. */
+    private void toggleChapterList() {
+        if (mAudioAdapter == null || mAudioAdapter.isSelecting()) {
+            return;
+        }
+        boolean hide = !pref.getBoolean(PREF_CHAPTERS_HIDDEN, false);
+        pref.edit().putBoolean(PREF_CHAPTERS_HIDDEN, hide).apply();
+        if (hide) {
+            View field = findViewById(R.id.chapterSearch);
+            if (field != null && field.hasFocus()) {
+                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                        .hideSoftInputFromWindow(field.getWindowToken(), 0);
+                field.clearFocus();
+            }
+        }
+        bindChapterList();
+        if (!hide) {
+            int row = mAudioAdapter.displayOf(mAudioAdapter.getIndexSelected());
+            if (row >= 0) {
+                mLinearLayoutManager.scrollToPositionWithOffset(row, 0);
+            }
+        }
+    }
+
+    /**
+     * The chapter list, open or folded away, and the row that does it, with the playing chapter's number. The cover
+     * takes the room of a folded list; without a cover the room stays empty, so the buttons below never move.
+     */
+    private void bindChapterList() {
+        View toggle = findViewById(R.id.chaptersToggle);
+        if (toggle == null || mAudioAdapter == null || mList == null) {
+            return; // the TV's player: its list is always open
+        }
+        boolean selecting = mAudioAdapter.isSelecting();
+        boolean hidden = pref.getBoolean(PREF_CHAPTERS_HIDDEN, false) && !selecting;
+        int folded = mPlayerCover != null && mPlayerCover.getVisibility() == View.VISIBLE
+                ? View.GONE : View.INVISIBLE;
+        mList.setVisibility(hidden ? folded : View.VISIBLE);
+        int chapters = mAudioAdapter.getDataCount();
+        View field = findViewById(R.id.chapterSearch);
+        if (field != null) {
+            field.setVisibility(chapters <= ChapterFilter.SEARCH_FROM ? View.GONE : hidden ? folded : View.VISIBLE);
+        }
+        toggle.setEnabled(!selecting);
+        toggle.setAlpha(selecting ? 0.4f : 1f);
+        ((TextView) toggle.findViewById(R.id.chaptersToggleText)).setText(
+                hidden ? R.string.player_chapters_show : R.string.player_chapters_hide);
+        toggle.findViewById(R.id.chaptersToggleArrow).setRotation(hidden ? 0 : 180);
+        int playing = mAudioAdapter.getIndexSelected();
+        ((TextView) toggle.findViewById(R.id.chaptersToggleCount)).setText(playing >= 0 && playing < chapters
+                ? getString(R.string.selection_count, playing + 1, chapters) : "");
+    }
+
     /** The search field of a long chapter list: shown from {@link ChapterFilter#SEARCH_FROM} chapters. */
     private void bindChapterSearch(int chapters) {
         View field = findViewById(R.id.chapterSearch);
@@ -2064,6 +2136,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (!show && field instanceof EditText && ((EditText) field).length() > 0) {
             ((EditText) field).setText(""); // the filter goes with the field
         }
+        bindChapterList();
     }
 
     private void setUpChapterSearch() {
@@ -2180,6 +2253,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 if (mAudioAdapter.getData(id).getName().equals(name)) {
                     int was = mAudioAdapter.getIndexSelected();
                     mAudioAdapter.setIndexSelected(id);
+                    bindChapterList();
                     if (was != id) {
                         followPlayingChapter();
                     }

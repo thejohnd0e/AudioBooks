@@ -17,6 +17,7 @@ import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_ADD_BOOKMAR
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_Equalizer;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_PAUSE;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_PLAY;
+import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_PLAY_CHAPTER;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_PLAY_NEXT;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_PLAY_PREVIOUS;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_RESUME;
@@ -1253,6 +1254,16 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         untouched = false;
         pausedAt = play ? -1 : 0;
         loadChapter(index, 0, true);
+    }
+
+    /** The current chapter chosen from the list: plays on from its place; at the end of the book, from its start. */
+    private void playChapter() {
+        if (player != null && hasBook() && !resolving && chapterIndex >= chapters.size() - 1
+                && (player.getPlaybackState() == Player.STATE_ENDED || finishedEarly)) {
+            select(chapterIndex, true); // Play would start the whole book over
+        } else {
+            play();
+        }
     }
 
     /** Ends playback: checkpoint, release the media, remove the notification, stop the service. */
@@ -2975,7 +2986,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     /** App-internal actions are never exported: other apps must not be able to drive the player. */
     private void registerCommandReceiver() {
         IntentFilter filter = new IntentFilter();
-        for (String action : new String[]{Broadcast_PLAY, Broadcast_RESUME, Broadcast_PAUSE, Broadcast_PLAY_NEXT,
+        for (String action : new String[]{Broadcast_PLAY, Broadcast_PLAY_CHAPTER, Broadcast_RESUME, Broadcast_PAUSE, Broadcast_PLAY_NEXT,
                 Broadcast_PLAY_PREVIOUS,
                 Broadcast_SEEK_TO, Broadcast_SEEK_NEXT_30, Broadcast_SEEK_PREVIOUS_10, Broadcast_SET_SPEED,
                 Broadcast_SHOW_TITLE, Broadcast_SleepTimer, Broadcast_UPDATE_TIMER_START, Broadcast_Equalizer,
@@ -2996,6 +3007,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             case Broadcast_PLAY:
                 //the app's play/pause button and the PLAY_PAUSE key
                 toggle();
+                break;
+            case Broadcast_PLAY_CHAPTER:
+                playChapter();
                 break;
             case Broadcast_RESUME:
                 play();

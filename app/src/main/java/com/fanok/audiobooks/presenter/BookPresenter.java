@@ -95,6 +95,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     public static final String Broadcast_PLAY = "Play";
     /** The PLAY key: plays, never pauses. */
     public static final String Broadcast_RESUME = "Resume";
+    /** The playing chapter was chosen in the list: it goes on from its place; once the book is finished, again. */
+    public static final String Broadcast_PLAY_CHAPTER = "PlayChapter";
     /** The PAUSE key: pauses, never plays. */
     public static final String Broadcast_PAUSE = "Pause";
     public static final String Broadcast_SEEK_TO = "SeekTo";
@@ -368,6 +370,19 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         if (mAudioPOJO != null && position >= 0 && position < mAudioPOJO.size()) {
             last = mAudioPOJO.get(position).getName();
             getViewState().showTitle(last);
+            if (playsThisBook()) {
+                if (mPlayingChapter >= 0 && position == mPlaceChapter) {
+                    // the chapter the player is in: a touch never loses the place in it
+                    getViewState().broadcastSend(new Intent(Broadcast_PLAY_CHAPTER));
+                    return;
+                }
+            } else {
+                Checkpoint left = resumePoint();
+                if (position == left.chapterIndex) {
+                    playAudio(position, left.positionMs, true); // the chapter the book was left in
+                    return;
+                }
+            }
             offerSeekUndo(position, 0);
             playAudio(position, 0, true);
         }

@@ -36,6 +36,6 @@ public class PlayerCoverLayoutTest {
                 StandardCharsets.UTF_8);
         assertTrue(layout.contains("@+id/playerBookTitle"));
         assertTrue(layout.contains("@+id/playerBookAuthor"));
-        assertTrue(layout.contains("@+id/playerChaptersHeading"));
+        assertTrue(layout.contains("@layout/player_chapters_toggle"));
     }
 }
