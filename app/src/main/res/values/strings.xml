@@ -921,6 +921,9 @@
     <string name="update_ready">Доступна новая версия %1$s (установлена %2$s). Установить её сейчас?</string>
     <string name="update_install">Установить</string>
     <string name="update_later">Позже</string>
+    <string name="update_channel">Обновления приложения</string>
+    <string name="update_notification">Доступна версия %1$s</string>
+    <string name="update_notification_text">Нажмите, чтобы установить</string>
     <string name="update_install_failed">Не удалось открыть установщик</string>
     <string name="update_check_hint">Проверить обновление</string>
     <string name="update_checking">Проверка обновлений…</string>

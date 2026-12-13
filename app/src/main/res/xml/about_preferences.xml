@@ -6,7 +6,7 @@
         android:icon="@drawable/ic_version"
         android:key="version" />
 
-    <!-- update.Updater: a check at the start and every 1.5 h; the line above checks by hand either way -->
+    <!-- update.Updater: a check at the start, every 1.5 h and back in the app; the line above checks by hand either way -->
     <CheckBoxPreference
         android:defaultValue="true"
         android:icon="@drawable/ic_update"

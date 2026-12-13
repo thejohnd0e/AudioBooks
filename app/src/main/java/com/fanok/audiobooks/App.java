@@ -304,12 +304,17 @@ public class App extends Application {
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            private int startedScreens;
+
             @Override
             public void onActivityCreated(@androidx.annotation.NonNull android.app.Activity activity, @androidx.annotation.Nullable android.os.Bundle savedInstanceState) {
                 LIVE_ACTIVITIES.add(activity);
             }
             @Override
             public void onActivityStarted(@androidx.annotation.NonNull android.app.Activity activity) {
+                if (startedScreens++ == 0) {
+                    com.fanok.audiobooks.update.Updater.onAppShown(activity); // its own update, when a check is due
+                }
                 currentActivityName = activity.getClass().getSimpleName();
             }
             @Override
@@ -319,7 +324,9 @@ public class App extends Application {
             @Override
             public void onActivityPaused(@androidx.annotation.NonNull android.app.Activity activity) {}
             @Override
-            public void onActivityStopped(@androidx.annotation.NonNull android.app.Activity activity) {}
+            public void onActivityStopped(@androidx.annotation.NonNull android.app.Activity activity) {
+                startedScreens--;
+            }
             @Override
             public void onActivitySaveInstanceState(@androidx.annotation.NonNull android.app.Activity activity, @androidx.annotation.NonNull android.os.Bundle outState) {}
             @Override
