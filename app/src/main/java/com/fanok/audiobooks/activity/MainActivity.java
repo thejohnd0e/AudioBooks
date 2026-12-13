@@ -795,12 +795,32 @@ public class MainActivity extends MvpAppCompatActivity
         return null;
     }
 
+    /** This copy was opened over the running app by its icon and closed at once ({@link #isRepeatedLaunch}). */
+    private boolean repeatedLaunch;
+
+    /**
+     * The app's icon pressed while its screens are open. Android brings them back as they were only if the icon opened
+     * the first of them; after a start by the installer's «Открыть», a notification or a link it puts one more main
+     * screen over the player instead.
+     */
+    private boolean isRepeatedLaunch() {
+        Intent intent = getIntent();
+        return !isTaskRoot() && intent != null && Intent.ACTION_MAIN.equals(intent.getAction())
+                && (intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // the style before any inflation; the preference is read once here (UI-19)
         AppThemes.apply(this, R.style.AppTheme_NoAnimTheme, R.style.LightAppTheme_NoAnimTheme,
                 R.style.AppThemeBlack_NoAnimTheme);
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null && isRepeatedLaunch()) {
+            repeatedLaunch = true;
+            finish(); // the screen left (the player) is right below
+            return;
+        }
         closeApp = false;
         Log.d(TAG, "onCreate: called");
 
@@ -1030,7 +1050,9 @@ public class MainActivity extends MvpAppCompatActivity
     protected void onDestroy() {
         //playback belongs to the player service: closing (or rotating) this screen neither stops nor hides it
         super.onDestroy();
-        closeApp = true;
+        if (!repeatedLaunch) {
+            closeApp = true;
+        }
     }
 
 
