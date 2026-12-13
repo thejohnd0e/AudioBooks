@@ -341,7 +341,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             return;
         }
         List<Narration> narrations = row.group.narrations;
-        if (narrations.size() == 1 && narrations.get(0).catalogs() == 1) {
+        if (narrations.size() == 1 && narrations.get(0).sites() == 1) {
             open(narrations.get(0).best.book);
             return;
         }

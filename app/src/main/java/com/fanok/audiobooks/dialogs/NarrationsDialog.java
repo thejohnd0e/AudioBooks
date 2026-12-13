@@ -34,7 +34,7 @@ import com.fanok.audiobooks.search.BookAvailability;
 import com.fanok.audiobooks.search.BookAvailability.Result;
 import com.fanok.audiobooks.search.BookAvailability.State;
 import com.fanok.audiobooks.search.BookAvailability.Summary;
-import com.fanok.audiobooks.search.Provider;
+import com.fanok.audiobooks.search.SearchGrouper;
 import com.fanok.audiobooks.search.SearchGrouper.Narration;
 import com.fanok.audiobooks.search.SearchGrouper.Offer;
 import com.fanok.audiobooks.search.SourceInfo;
@@ -46,10 +46,8 @@ import io.reactivex.disposables.Disposable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * The recordings of one work, numbered, each with the sites that carry it; a site opens its card. While it is open the
@@ -98,24 +96,21 @@ public final class NarrationsDialog {
         href = PaletteBinder.accent(activity);
         muted = color(R.attr.subTextColor);
         checks = !Consts.isOffline(activity);
-        Set<Provider> catalogs = new HashSet<>();
         for (Narration n : narrations) {
             for (Offer o : n.offers) {
                 offers.add(o);
-                if (o.source != null) {
-                    catalogs.add(o.source.original()); // mirrors of one catalog count once, as on the row
-                }
                 Result known = BookAvailability.known(activity, o.url());
                 results.put(o.url(), known != null ? known : Result.CHECKING);
             }
         }
+        int sites = SearchGrouper.sites(offers);
         Resources res = RussianResources.of(activity);
         View head = activity.getLayoutInflater().inflate(R.layout.search_narrations_title, null);
         ((TextView) head.findViewById(R.id.narrationsTitle)).setText(
                 title == null ? activity.getString(R.string.search_narrations_title) : title);
         ((TextView) head.findViewById(R.id.narrationsSubtitle)).setText(
                 res.getQuantityString(R.plurals.search_narrations, narrations.size(), narrations.size()) + " "
-                        + res.getQuantityString(R.plurals.search_on_sites, catalogs.size(), catalogs.size()));
+                        + res.getQuantityString(R.plurals.search_on_sites, sites, sites));
         summary = head.findViewById(R.id.narrationsState);
         summary.setVisibility(checks ? View.VISIBLE : View.GONE);
         list = new LinearLayout(activity);
@@ -342,9 +337,9 @@ public final class NarrationsDialog {
         if (!n.edition.isEmpty()) {
             facts.add(n.edition);
         }
-        if (n.catalogs() > 1) {
-            facts.add(RussianResources.of(activity).getQuantityString(R.plurals.search_sites, n.catalogs(),
-                    n.catalogs()));
+        if (n.sites() > 1) {
+            facts.add(RussianResources.of(activity).getQuantityString(R.plurals.search_sites, n.sites(),
+                    n.sites()));
         }
         TextView factsLine = header.findViewById(R.id.narrationFacts);
         factsLine.setText(TextUtils.join(" · ", facts));

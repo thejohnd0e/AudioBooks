@@ -281,7 +281,7 @@ public final class BookAvailability {
                 @NonNull Map<String, Result> results) {
             Map<Object, State> sites = new LinkedHashMap<>();
             for (SearchGrouper.Offer o : offers) {
-                Object site = o.source == null ? o.url() : o.source.original();
+                Object site = o.source == null ? o.url() : o.source;
                 Result r = results.get(o.url());
                 State now = r == null ? State.UNKNOWN : r.state;
                 State was = sites.get(site);

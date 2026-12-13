@@ -1137,7 +1137,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             }
             aliases.put(row.key, urls);
             d.setArtist(readers(g, mState == null ? SearchOrder.Sort.RELEVANCE : mState.input.sort));
-            int sites = g.catalogs();
+            int sites = g.sites();
             if (sites > 1) {
                 labels.put(row.key, RussianResources.of(this).getQuantityString(R.plurals.search_sites, sites, sites));
             } else if (row.offer.source != null) {

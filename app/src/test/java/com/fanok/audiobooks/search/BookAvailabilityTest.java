@@ -130,6 +130,16 @@ public class BookAvailabilityTest {
         assertEquals(1, BookAvailability.silence(new java.io.UncheckedIOException(new IOException("reset"))));
     }
 
+    @Test public void aMirrorIsASiteOfItsOwn() {
+        Map<String, Result> results = new HashMap<>();
+        results.put("a", BookAvailability.loaded(3));
+        results.put("b", Result.REMOVED);
+        Summary s = Summary.of(Arrays.asList(offer(Provider.IZIBUK, "a"), offer(Provider.KNIGOBLUD, "b")), results);
+        assertEquals(2, s.sites);
+        assertEquals(1, s.available);
+        assertEquals(1, s.removed);
+    }
+
     @Test public void theSummaryCountsSites() {
         List<Offer> offers = Arrays.asList(offer(Provider.AKNIGA, "a"), offer(Provider.AKNIGA, "a2"),
                 offer(Provider.KNIGAVUHE, "b"), offer(Provider.IZIBUK, "c"));
