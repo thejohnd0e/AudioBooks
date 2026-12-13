@@ -167,6 +167,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** A TV only: the black cover of «Погасить экран». */
     private com.fanok.audiobooks.util.ScreenOff mScreenOff;
     private ImageView mPlayerCover;
+    /** The notice that the site removed the book, while it is shown ({@link #showLongToast}). */
+    private android.app.AlertDialog mRemovedNotice;
     private TextView mRadioAll;
     private ImageButton mSelectionClose;
     /** The top row shows how many chapters are chosen, not the playing chapter (bindSelectionBar). */
@@ -1894,7 +1896,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     @Override
     public void showLongToast(int id) {
-        // the takedown notice: make it unmistakable - large accent-coloured text in a big dialog
+        // the takedown notice: make it unmistakable - large accent-coloured text in a big dialog; the description
+        // and the chapters both tell it, and one is enough
+        if (isFinishing() || mRemovedNotice != null && mRemovedNotice.isShowing()) {
+            return;
+        }
         int accent = com.fanok.audiobooks.PaletteBinder.accent(this);
         float density = getResources().getDisplayMetrics().density;
 
@@ -1906,13 +1912,20 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         int pad = (int) (24 * density);
         text.setPadding(pad, pad, pad, pad);
 
-        Button ok = new Button(this);
-        ok.setText(android.R.string.ok);
-        ok.setTextColor(android.graphics.Color.WHITE);
-        ok.setBackgroundColor(accent);
-        ok.setTextSize(18);
+        Button find = new Button(this);
+        find.setText(R.string.book_find_elsewhere);
+        find.setAllCaps(false);
+        find.setTextColor(android.graphics.Color.WHITE);
+        find.setBackgroundColor(accent);
+        find.setTextSize(18);
         int btnPad = (int) (12 * density);
-        ok.setPadding(btnPad * 2, btnPad, btnPad * 2, btnPad);
+        find.setPadding(btnPad * 2, btnPad, btnPad * 2, btnPad);
+
+        Button close = new Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
+        close.setText(R.string.close);
+        close.setAllCaps(false);
+        close.setTextColor(accent);
+        close.setTextSize(16);
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1922,11 +1935,18 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = android.view.Gravity.CENTER;
         lp.setMargins(0, 0, 0, (int) (8 * density));
-        body.addView(ok, lp);
+        body.addView(find, lp);
+        body.addView(close, new LinearLayout.LayoutParams(lp));
 
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setView(body).create();
-        ok.setOnClickListener(v -> dialog.dismiss());
+        close.setOnClickListener(v -> dialog.dismiss());
+        find.setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(SearchableActivity.elsewhereIntent(this, mBookPOJO));
+        });
+        mRemovedNotice = dialog;
         dialog.show();
+        find.requestFocus();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF1A1A1A));
         }

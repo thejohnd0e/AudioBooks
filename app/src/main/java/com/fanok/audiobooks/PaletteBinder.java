@@ -510,7 +510,9 @@ public final class PaletteBinder {
         if (com.fanok.audiobooks.util.TvFocus.focusList(alert)) {
             return; // a list of choices: the remote starts on it
         }
-        if (alert.getCurrentFocus() instanceof android.widget.Button) { // the message's scroll area has it by default
+        View focused = alert.getCurrentFocus();
+        if (focused instanceof android.widget.Button // the message's scroll area has it by default
+                || focused != null && Boolean.TRUE.equals(focused.getTag(R.id.dialog_first_focus))) {
             return;
         }
         for (int which : new int[] {

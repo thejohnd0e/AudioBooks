@@ -60,6 +60,7 @@ import com.fanok.audiobooks.adapter.BooksListAddapter;
 import com.fanok.audiobooks.adapter.GenreListAddapter;
 import com.fanok.audiobooks.adapter.SearchebleAdapter;
 import com.fanok.audiobooks.databinding.ActivitySearchableBinding;
+import com.fanok.audiobooks.dialogs.NarrationsDialog;
 import com.fanok.audiobooks.fragment.SourceTexts;
 import com.fanok.audiobooks.interface_pacatge.searchable.SearchableView;
 import com.fanok.audiobooks.model.FavoritePeople;
@@ -128,6 +129,8 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
     public static final String EXTRA_PERSON_KIND = "person_kind";
     /** {@link #personIntent}: the person's name as shown. */
     public static final String EXTRA_PERSON_NAME = "person_name";
+    /** {@link #elsewhereIntent}: the book's URL, name, author and reader. */
+    private static final String EXTRA_ELSEWHERE = "elsewhere";
     /** Show the match score (0-100) on the cards: off by default, it is a ranking key, not a probability (§6.2). */
     private static final String PREF_SHOW_SCORE = "search_show_score";
 
@@ -135,6 +138,8 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
     SearchbalePresenter mPresenter;
 
     private int mModelId;
+
+    private NarrationsDialog mNarrations;
 
     /** The screen is being recreated (a turn, or a process that died): set before the presenter is provided. */
     private boolean mRecreated;
@@ -177,6 +182,31 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 .putExtra(EXTRA_PERSON_NAME, name);
     }
 
+    /**
+     * The search for {@code book}, gone from its own site, on the others: the book found is offered by itself, its
+     * sites checked, the same reader's recordings first.
+     */
+    public static Intent elsewhereIntent(Context c, BookPOJO book) {
+        return new Intent(c, SearchableActivity.class)
+                .putExtra(Consts.ARG_MODEL, Consts.MODEL_BOOKS)
+                .putExtra(EXTRA_ELSEWHERE, new String[]{book.getUrl(), book.getName(), book.getAutor(),
+                        book.getArtist()});
+    }
+
+    /** The book of an {@link #elsewhereIntent}; null for any other intent. */
+    private static BookPOJO elsewhereOf(Intent intent) {
+        String[] fields = intent == null ? null : intent.getStringArrayExtra(EXTRA_ELSEWHERE);
+        if (fields == null || fields.length < 4 || fields[0] == null || fields[1] == null) {
+            return null;
+        }
+        BookPOJO book = new BookPOJO();
+        book.setUrl(fields[0]);
+        book.setName(fields[1]);
+        book.setAutor(fields[2]);
+        book.setArtist(fields[3]);
+        return book;
+    }
+
     /** The person of a {@link #personIntent}; null for any other intent. */
     private static String personOf(Intent intent) {
         String name = intent == null ? null : intent.getStringExtra(EXTRA_PERSON_NAME);
@@ -194,7 +224,8 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         // the search button opens the last search; so does a screen whose process died (its presenter is new);
         // a person's books are asked again instead, and the last search is left as it is
         return new SearchbalePresenter(model, getApplicationContext(),
-                personOf(intent) == null && (mRecreated || !isSearch(intent)), mSavedQuery);
+                personOf(intent) == null && (mRecreated || !isSearch(intent) && elsewhereOf(intent) == null),
+                mSavedQuery);
     }
 
     private static boolean isSearch(Intent intent) {
@@ -422,6 +453,10 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         if (mAddapterBooks != null) {
             mAddapterBooks.close();
         }
+        if (mNarrations != null) {
+            mNarrations.dismiss(); // its check of the sites ends with it
+            mNarrations = null;
+        }
         mAddapterBooks = null;
         mAddapterGenre = null;
         mAdapterAutors = null;
@@ -610,6 +645,11 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             binding.searchView.clearFocus(); // the books come at once: the keyboard would only cover them
             setPersonKind(personKindOf(intent));
             mPresenter.searchPerson(personKindOf(intent), person);
+        } else if (binding != null && mModelId == Consts.MODEL_BOOKS && elsewhereOf(intent) != null) {
+            BookPOJO book = elsewhereOf(intent);
+            binding.searchView.setQuery(SearchbalePresenter.titleToFind(book), false);
+            binding.searchView.clearFocus();
+            mPresenter.searchElsewhere(book);
         } else if (binding != null && isSearch(intent)) {
             String query = intent.getStringExtra(SearchManager.QUERY);
             String link = LoadBook.bookUrlIn(query);
@@ -721,132 +761,14 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         binding.searchView.setQuery(query, false);
     }
 
-    /**
-     * The recordings of one work, numbered, each with the sites that carry it; a site opens its card. A full line
-     * parts the recordings, a short one the sites of one recording.
-     */
+    /** The recordings of one work and the sites of each, which are checked while the dialog is open. */
     @Override
     public void showNarrations(String title, List<Narration> narrations) {
-        LayoutInflater inflater = getLayoutInflater();
-        Resources res = RussianResources.of(this);
-        Set<Provider> catalogs = new HashSet<>();
-        for (Narration n : narrations) {
-            for (Offer o : n.offers) {
-                if (o.source != null) {
-                    catalogs.add(o.source.original()); // mirrors of one catalog count once, as on the row
-                }
-            }
+        if (mNarrations != null) {
+            mNarrations.dismiss();
         }
-        View head = inflater.inflate(R.layout.search_narrations_title, null);
-        ((TextView) head.findViewById(R.id.narrationsTitle)).setText(
-                title == null ? getString(R.string.search_narrations_title) : title);
-        ((TextView) head.findViewById(R.id.narrationsSubtitle)).setText(
-                res.getQuantityString(R.plurals.search_narrations, narrations.size(), narrations.size()) + " "
-                        + res.getQuantityString(R.plurals.search_on_sites, catalogs.size(), catalogs.size()));
-
-        int href = attrColor(R.attr.hrefColor);
-        int line = ColorUtils.setAlphaComponent(attrColor(R.attr.subTextColor), 64);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, 0, 0, dp(8));
-        AlertDialog[] dialog = new AlertDialog[1];
-        for (int i = 0; i < narrations.size(); i++) {
-            Narration n = narrations.get(i);
-            if (i > 0) {
-                list.addView(divider(line, dp(24)));
-            }
-            View header = inflater.inflate(R.layout.search_narration_header, list, false);
-            TextView number = header.findViewById(R.id.narrationNumber);
-            number.setText(String.valueOf(i + 1));
-            number.setTextColor(href);
-            GradientDrawable badge = new GradientDrawable();
-            badge.setShape(GradientDrawable.OVAL);
-            badge.setColor(ColorUtils.setAlphaComponent(href, FILL_ALPHA));
-            number.setBackground(badge);
-            String reader = n.best.book.getArtist();
-            reader = reader == null || reader.trim().isEmpty() ? getString(R.string.search_reader_unknown)
-                    : reader.trim();
-            ((TextView) header.findViewById(R.id.narrationReader)).setText(reader);
-            List<String> facts = new ArrayList<>();
-            String time = timeOf(n.offers);
-            if (!time.isEmpty()) {
-                facts.add(time);
-            }
-            if (!n.edition.isEmpty()) {
-                facts.add(n.edition);
-            }
-            if (n.catalogs() > 1) {
-                facts.add(res.getQuantityString(R.plurals.search_sites, n.catalogs(), n.catalogs()));
-            }
-            TextView factsLine = header.findViewById(R.id.narrationFacts);
-            factsLine.setText(join(facts, " · "));
-            factsLine.setVisibility(facts.isEmpty() ? View.GONE : View.VISIBLE);
-            header.setContentDescription(getString(R.string.search_narration_spoken, i + 1, reader)
-                    + (facts.isEmpty() ? "" : ", " + join(facts, ", ")));
-            list.addView(header);
-            for (int j = 0; j < n.offers.size(); j++) {
-                if (j > 0) {
-                    list.addView(divider(line, dp(64))); // under the site names, past the icons
-                }
-                Offer o = n.offers.get(j);
-                View row = siteRow(inflater, list, o, href);
-                row.setOnClickListener(v -> {
-                    dialog[0].dismiss();
-                    mPresenter.openOffer(o.url());
-                });
-                list.addView(row);
-            }
-        }
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(list);
-        dialog[0] = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(this)
-                .setCustomTitle(head)
-                .setView(scroll)
-                .setNegativeButton(R.string.close, null)
-                .show();
-    }
-
-    /** A site of a recording: its icon (its letter until the icon is drawn), name and the card's own length. */
-    private View siteRow(LayoutInflater inflater, LinearLayout parent, Offer o, int href) {
-        View row = inflater.inflate(R.layout.search_narration_site, parent, false);
-        String name = o.source != null ? o.source.title : Url.hostOf(o.url());
-        TextView letter = row.findViewById(R.id.siteLetter);
-        letter.setText(o.source != null ? SourceTexts.letter(o.source) : "");
-        letter.setBackground(SourceTexts.rounded(href, dp(7)));
-        ImageView icon = row.findViewById(R.id.siteIcon);
-        if (o.source != null) {
-            Glide.with(icon).load(SourceInfo.uri(o.source, SourceInfo.ICON)).into(icon);
-        }
-        ((TextView) row.findViewById(R.id.siteName)).setText(name);
-        String time = Consts.formatTimeDisplay(o.book.getTime());
-        TextView length = row.findViewById(R.id.siteTime);
-        length.setText(time);
-        length.setVisibility(time.isEmpty() ? View.GONE : View.VISIBLE);
-        row.setContentDescription(time.isEmpty() ? name : name + ", " + time);
-        return row;
-    }
-
-    /** The first known length of {@code offers} (the best card first); empty when none says. */
-    private static String timeOf(List<Offer> offers) {
-        for (Offer o : offers) {
-            String time = Consts.formatTimeDisplay(o.book.getTime());
-            if (!time.isEmpty()) {
-                return time;
-            }
-        }
-        return "";
-    }
-
-    /** A 1dp line from {@code start} to 24dp before the end. */
-    private View divider(int color, int start) {
-        View line = new View(this);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Math.max(1, dp(1)));
-        lp.setMarginStart(start);
-        lp.setMarginEnd(dp(24));
-        line.setLayoutParams(lp);
-        line.setBackgroundColor(color);
-        return line;
+        mNarrations = new NarrationsDialog(this, title, narrations, url -> mPresenter.openOffer(url));
+        mNarrations.show();
     }
 
     private int dp(int dp) {

@@ -43,6 +43,7 @@ import com.fanok.audiobooks.activity.ActivityCookies;
 import com.fanok.audiobooks.activity.CarModeActivity;
 import com.fanok.audiobooks.activity.SleepTimerActivity;
 import com.fanok.audiobooks.adapter.ListFocus;
+import com.fanok.audiobooks.search.BookAvailability;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.interface_pacatge.book_content.Activity;
 import com.fanok.audiobooks.interface_pacatge.book_content.ActivityPresenter;
@@ -907,6 +908,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                     public void onError(@NotNull Throwable e) {
                         Log.e(TAG, "getAudio network error: ", e);
                         mLastError = e;
+                        BookAvailability.learn(mContext, mBookPOJO.getUrl(), BookAvailability.failed(e));
                         new Thread(new Runnable() {
                             @Override
                             public void run() {
@@ -919,6 +921,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                     public void onNext(@NotNull ArrayList<AudioPOJO> bookPOJOS) {
                         mAudioPOJO = bookPOJOS;
                         mOrdinals = null;
+                        BookAvailability.learn(mContext, mBookPOJO.getUrl(),
+                                BookAvailability.loaded(bookPOJOS.size()));
                         if (DefaultCover.replaces(mBookPOJO.getUrl()) && !bookPOJOS.isEmpty()) {
                             // its site's covers are never requested: the one in its audio, in the background
                             EmbeddedCover.fetch(mContext, mBookPOJO.getUrl(), bookPOJOS.get(0).getUrl());

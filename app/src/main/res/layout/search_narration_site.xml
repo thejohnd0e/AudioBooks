@@ -41,17 +41,36 @@
             app:shapeAppearanceOverlay="@style/ShapeAppearance.App.SourceIcon" />
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/siteName"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="?attr/colorPrimaryText"
-        android:textSize="16sp"
-        tools:text="Akniga" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/siteName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?attr/colorPrimaryText"
+            android:textSize="16sp"
+            tools:text="Akniga" />
+
+        <!-- whether the book is still there -->
+        <TextView
+            android:id="@+id/siteState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:textColor="?attr/subTextColor"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="33 главы"
+            tools:visibility="visible" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/siteTime"
