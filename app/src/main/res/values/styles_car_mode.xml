@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «Режим авто» (CarModeActivity): a few colours of its own in each scheme, high contrast and calm at night -->
+<!-- «Режим авто» (CarModeActivity): a few colours of its own in each scheme, high contrast and calm at night. Its backdrop is the
+     book's cover, blurred and darkened (CoverBackdrop), in the light theme too, so all but the accent is fixed -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <attr name="carBackground" format="color" />
     <attr name="carForeground" format="color" />
     <!-- the progress fill -->
     <attr name="carAccent" format="color" />
-    <!-- the progress track, the divider and the close button -->
+    <!-- the progress track, the divider and the round buttons -->
     <attr name="carTrack" format="color" />
     <attr name="carPlay" format="color" />
     <attr name="carPlayGlyph" format="color" />
@@ -13,42 +13,39 @@
     <attr name="carPress" format="color" />
 
     <style name="AppTheme.CarMode" parent="AppTheme.NoActionBar">
-        <item name="carBackground">?attr/colorBackgroundMain</item>
-        <item name="carForeground">?attr/colorPrimaryText</item>
+        <item name="carForeground">#FFFFFFFF</item>
         <item name="carAccent">?attr/colorAccentPrimary</item>
-        <item name="carTrack">?attr/colorSurfaceCard</item>
+        <item name="carTrack">#33FFFFFF</item>
         <item name="carPlay">?attr/colorAccentPrimary</item>
-        <item name="carPlayGlyph">?attr/colorBackgroundMain</item>
-        <item name="carPress">#33FFFFFF</item>
-        <item name="android:windowBackground">?attr/carBackground</item>
-        <item name="android:statusBarColor">?attr/carBackground</item>
-        <item name="android:navigationBarColor">?attr/carBackground</item>
+        <item name="carPlayGlyph">#FF000000</item>
+        <item name="carPress">#40FFFFFF</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
     <style name="AppThemeBlack.CarMode" parent="AppThemeBlack.NoActionBar">
-        <item name="carBackground">?attr/colorBackgroundMain</item>
-        <item name="carForeground">?attr/colorPrimaryText</item>
+        <item name="carForeground">#FFFFFFFF</item>
         <item name="carAccent">?attr/colorAccentPrimary</item>
-        <item name="carTrack">?attr/colorSurfaceCard</item>
+        <item name="carTrack">#33FFFFFF</item>
         <item name="carPlay">?attr/colorAccentPrimary</item>
-        <item name="carPlayGlyph">?attr/colorBackgroundMain</item>
-        <item name="carPress">#2EFFFFFF</item>
-        <item name="android:windowBackground">?attr/carBackground</item>
-        <item name="android:statusBarColor">?attr/carBackground</item>
-        <item name="android:navigationBarColor">?attr/carBackground</item>
+        <item name="carPlayGlyph">#FF000000</item>
+        <item name="carPress">#40FFFFFF</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
     <style name="LightAppTheme.CarMode" parent="LightAppTheme.NoActionBar">
-        <item name="carBackground">?attr/colorBackgroundMain</item>
-        <item name="carForeground">?attr/colorPrimaryText</item>
+        <item name="carForeground">#FFFFFFFF</item>
         <item name="carAccent">?attr/colorAccentPrimary</item>
-        <item name="carTrack">?attr/colorSurfaceCard</item>
+        <item name="carTrack">#33FFFFFF</item>
         <item name="carPlay">?attr/colorAccentPrimary</item>
-        <item name="carPlayGlyph">?attr/colorBackgroundMain</item>
-        <item name="carPress">#1F000000</item>
-        <item name="android:windowBackground">?attr/carBackground</item>
-        <item name="android:statusBarColor">?attr/carBackground</item>
-        <item name="android:navigationBarColor">?attr/carBackground</item>
+        <item name="carPlayGlyph">#FF000000</item>
+        <item name="carPress">#40FFFFFF</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
     <style name="CarModeCover">

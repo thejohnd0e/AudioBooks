@@ -144,8 +144,8 @@ public class BookScreenResourcesTest {
                 NodeList items = style.getElementsByTagName("item");
                 for (int j = 0; j < items.getLength(); j++) {
                     Element item = (Element) items.item(j);
-                    if ("carBackground".equals(item.getAttribute("name"))) {
-                        assertEquals("?attr/colorBackgroundMain", item.getTextContent());
+                    if ("carForeground".equals(item.getAttribute("name"))) {
+                        assertEquals("#FFFFFFFF", item.getTextContent());
                     } else if ("carAccent".equals(item.getAttribute("name"))) {
                         assertEquals("?attr/colorAccentPrimary", item.getTextContent());
                     }

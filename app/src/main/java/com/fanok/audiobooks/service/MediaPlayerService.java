@@ -2553,7 +2553,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return;
         }
         String name = chapters.get(chapterIndex).getName();
-        sendInternal(new Intent(Broadcast_SET_SELECTION).putExtra("postion", chapterIndex).putExtra("name", name));
+        sendInternal(new Intent(Broadcast_SET_SELECTION).putExtra("postion", chapterIndex).putExtra("name", name)
+                .putExtra("ordinal", ordinalOf(chapterIndex))); // in the book's full list: the car mode's time left
         String title = stallShown ? getString(R.string.playback_stalled_title, name != null ? name : "") : name;
         sendInternal(new Intent(Broadcast_SET_TITLE).putExtra("title", title));
     }

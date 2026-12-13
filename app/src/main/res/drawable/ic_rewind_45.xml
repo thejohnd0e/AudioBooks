@@ -1,10 +1,16 @@
-<!-- drawable/rewind_45.xml: Material Design Icons style, digits as in rewind-30 -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 45 seconds back: the car mode's round arrow (car_rewind), the digits are Roboto's -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
+        android:pathData="M12,4a9,9 0 1 1 -9,9"
+        android:strokeWidth="1.6"
+        android:strokeColor="?attr/colorPrimaryText"
+        android:strokeLineCap="round" />
+    <path
         android:fillColor="?attr/colorPrimaryText"
-        android:pathData="M12.5,3C17.15,3 21.08,6.03 22.47,10.22L20.1,11C19.05,7.81 16.04,5.5 12.5,5.5C10.54,5.5 8.77,6.22 7.38,7.38L10,10H3V3L5.6,5.6C7.45,4 9.85,3 12.5,3ZM5,12H7V16H9V12H11V22H9V18H5V12ZM13,12H19V14H15V16H17A2,2 0 0,1 19,18V20A2,2 0 0,1 17,22H13V20H17V18H13V12Z" />
+        android:pathData="M12.5,0.3V7.7L7.2,4ZM10.73 14.33H11.76V15.1H10.73V16.83H9.77V15.1H6.38V14.54L9.72 9.37H10.73ZM7.45 14.33H9.77V10.66L9.66 10.87ZM13.06 13.09 13.44 9.37H17.26V10.24H14.24L14.01 12.28Q14.56 11.96 15.26 11.96Q16.28 11.96 16.88 12.63Q17.48 13.31 17.48 14.45Q17.48 15.61 16.86 16.27Q16.23 16.93 15.12 16.93Q14.13 16.93 13.5 16.39Q12.88 15.84 12.79 14.87H13.69Q13.77 15.51 14.14 15.84Q14.51 16.16 15.12 16.16Q15.78 16.16 16.16 15.71Q16.53 15.26 16.53 14.46Q16.53 13.72 16.12 13.26Q15.72 12.81 15.04 12.81Q14.42 12.81 14.07 13.08L13.81 13.28Z" />
 </vector>
