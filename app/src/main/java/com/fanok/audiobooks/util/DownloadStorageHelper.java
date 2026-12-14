@@ -1134,6 +1134,15 @@ public class DownloadStorageHelper {
                 booksDBModel.putSaved(book);
             }
 
+            writeChapters(app, audioListDBModel, bookUrl, title, folder);
+        });
+        return new OwnBookTags.Book(bookUrl, folder, reader);
+    }
+
+    /** The folder's files as the book's chapters; nothing is written when they are the same. */
+    static void writeChapters(@NonNull Context app, @NonNull AudioListDBModel audioListDBModel,
+                              @NonNull String bookUrl, @NonNull String title, @NonNull FolderBooks.Folder folder) {
+        audioListDBModel.getDatabase().runInTransaction(() -> {
             List<BooksAudioEntity> rows = audioListDBModel.getRows(bookUrl);
             boolean same = rows.size() == folder.tracks.size();
             for (int i = 0; same && i < rows.size(); i++) {
@@ -1146,6 +1155,22 @@ public class DownloadStorageHelper {
                 if (row.urlAudio != null) known.put(row.urlAudio, row);
             }
             OwnBookTags.forget(app, bookUrl);
+            if (com.fanok.audiobooks.smb.SmbUri.isBook(bookUrl)) {
+                // as a site's book: a row keeps its downloaded copy
+                List<com.fanok.audiobooks.pojo.AudioListPOJO> chapters = new ArrayList<>();
+                for (FolderBooks.Track track : folder.tracks) {
+                    BooksAudioEntity before = known.get(track.uri);
+                    com.fanok.audiobooks.pojo.AudioListPOJO chapter = new com.fanok.audiobooks.pojo.AudioListPOJO();
+                    chapter.setBookUrl(bookUrl);
+                    chapter.setBookName(title);
+                    chapter.setAudioName(before != null && before.nameAudio != null ? before.nameAudio
+                            : track.baseName());
+                    chapter.setAudioUrl(track.uri);
+                    chapters.add(chapter);
+                }
+                audioListDBModel.syncChapters(bookUrl, chapters);
+                return;
+            }
             audioListDBModel.remove(bookUrl);
             for (FolderBooks.Track track : folder.tracks) {
                 com.fanok.audiobooks.pojo.AudioListPOJO audioPOJO = new com.fanok.audiobooks.pojo.AudioListPOJO();
@@ -1159,7 +1184,6 @@ public class DownloadStorageHelper {
                 audioListDBModel.add(audioPOJO);
             }
         });
-        return new OwnBookTags.Book(bookUrl, folder, reader);
     }
 
     /** Media3 download id of a remote chapter URL: scheme, authority and path without the query. */

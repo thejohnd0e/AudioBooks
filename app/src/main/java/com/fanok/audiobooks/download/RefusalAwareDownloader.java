@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.offline.Downloader;
 
+import com.fanok.audiobooks.smb.SmbFailure;
 import java.io.IOException;
 
 /**
@@ -38,6 +39,9 @@ public final class RefusalAwareDownloader implements Downloader {
             for (Throwable t = e; t != null; t = t.getCause()) {
                 if (t instanceof HttpDataSource.InvalidResponseCodeException
                         && isRefusal(((HttpDataSource.InvalidResponseCodeException) t).responseCode)) {
+                    throw new Refused(e);
+                }
+                if (t instanceof SmbFailure && !((SmbFailure) t).mayPass()) {
                     throw new Refused(e);
                 }
             }

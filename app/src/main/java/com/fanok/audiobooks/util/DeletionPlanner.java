@@ -1,5 +1,6 @@
 package com.fanok.audiobooks.util;
 
+import com.fanok.audiobooks.smb.SmbUri;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -105,12 +106,21 @@ public final class DeletionPlanner {
         return result;
     }
 
+    /** On a site, or in a network folder: it plays from there and is on the device only once downloaded. */
     public static boolean isRemote(String url) {
-        return url != null && (url.startsWith("http://") || url.startsWith("https://"));
+        return url != null && (url.startsWith("http://") || url.startsWith("https://") || SmbUri.isFile(url));
     }
 
-    /** Books created by the folder scan carry a synthetic ".../imported/..." URL. */
+    /**
+     * Books created by the folder scan carry a synthetic ".../imported/..." URL. A network folder's book has one too, but
+     * its files are not on the device: it is downloaded and deleted as a site's book.
+     */
     public static boolean isImportedBook(String urlBook) {
+        return hasNoPage(urlBook) && !SmbUri.isBook(urlBook);
+    }
+
+    /** A book made of files, the device's or a network folder's: no site knows it, its chapters are its rows. */
+    public static boolean hasNoPage(String urlBook) {
         return urlBook != null && urlBook.contains("/imported/");
     }
 

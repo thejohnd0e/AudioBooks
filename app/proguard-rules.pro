@@ -45,3 +45,10 @@
     public static *** d(...);
     public static *** v(...);
 }
+
+# SMBJ: Kerberos and the expression filters are for desktop Java; its event bus finds @Handler methods by reflection
+-dontwarn javax.el.**
+-dontwarn org.ietf.jgss.**
+-dontwarn org.slf4j.impl.**
+-keep class net.engio.mbassy.** { *; }
+-keepclassmembers class com.hierynomus.** { @net.engio.mbassy.listener.Handler *; }

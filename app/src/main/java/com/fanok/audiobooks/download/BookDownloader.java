@@ -1,5 +1,11 @@
 package com.fanok.audiobooks.download;
 
+import io.reactivex.Single;
+import com.fanok.audiobooks.fragment.NetworkShareDialogFragment;
+import com.fanok.audiobooks.util.DeletionPlanner;
+import com.fanok.audiobooks.util.NetworkBooks;
+import com.fanok.audiobooks.smb.SmbFailure;
+import com.fanok.audiobooks.smb.SmbUri;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.widget.Toast;
@@ -52,8 +58,9 @@ public final class BookDownloader {
             return false;
         }
         String url = book.getUrl();
-        return url != null && !url.isEmpty() && !url.contains("/imported/") && Provider.parserOf(url) != null
-                && !LoadBook.opensAsListing(url) && ParentalControl.isAllowed(context, book);
+        return url != null && !url.isEmpty() && !DeletionPlanner.isImportedBook(url)
+                && (SmbUri.isBook(url) || Provider.parserOf(url) != null && !LoadBook.opensAsListing(url))
+                && ParentalControl.isAllowed(context, book);
     }
 
     /** Queues every chapter of {@code book} not held yet; says what happened in a toast. */
@@ -71,8 +78,8 @@ public final class BookDownloader {
             return;
         }
         toast(app, app.getString(R.string.download_book_preparing));
-        new AudioModel(app).getAudio(url)
-                .lastOrError()
+        (SmbUri.isBook(url) ? Single.fromCallable(() -> NetworkBooks.chapters(app, url))
+                : new AudioModel(app).getAudio(url).lastOrError())
                 .subscribeOn(Schedulers.io())
                 .map(chapters -> queue(app, book, chapters))
                 .observeOn(AndroidSchedulers.mainThread())
@@ -81,7 +88,8 @@ public final class BookDownloader {
                         added -> toast(app, added > 0 ? app.getString(R.string.download_book_started, book.getName())
                                 : app.getString(R.string.download_book_nothing)),
                         error -> toast(app, error instanceof Refusal && error.getMessage() != null
-                                ? error.getMessage() : app.getString(BookDescriptionPresenter.errorMessage(error))));
+                                ? error.getMessage() : app.getString(error instanceof SmbFailure
+                                ? NetworkShareDialogFragment.message(error) : BookDescriptionPresenter.errorMessage(error))));
     }
 
     /**

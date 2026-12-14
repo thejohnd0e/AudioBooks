@@ -1,5 +1,6 @@
 package com.fanok.audiobooks.util;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -163,5 +164,13 @@ public class DeletionPlannerTest {
 
     private static Set<String> set(String... values) {
         return new HashSet<>(Arrays.asList(values));
+    }
+
+    @Test
+    public void aNetworkFoldersBookIsDownloadedAndDeletedAsASites() {
+        String book = com.fanok.audiobooks.smb.SmbUri.book("s1", "Автор/Книга", com.fanok.audiobooks.smb.SmbUri.Scope.ONE);
+        assertTrue(DeletionPlanner.hasNoPage(book));
+        assertFalse(DeletionPlanner.isImportedBook(book));
+        assertTrue(DeletionPlanner.isRemote(com.fanok.audiobooks.smb.SmbUri.file("s1", "Автор/Книга/1.mp3")));
     }
 }

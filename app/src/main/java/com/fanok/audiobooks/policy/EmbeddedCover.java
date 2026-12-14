@@ -349,6 +349,13 @@ public final class EmbeddedCover {
         }
     }
 
+    /** The picture in the ID3 tag a file starts with; null when it has none. */
+    @Nullable
+    public static byte[] pictureIn(@NonNull InputStream mp3) throws IOException {
+        byte[] tag = Id3.tag(mp3);
+        return tag == null ? null : Id3.frontCover(tag);
+    }
+
     private static boolean isRemote(@Nullable String audioUrl) {
         return audioUrl != null && (audioUrl.startsWith("http://") || audioUrl.startsWith("https://"));
     }

@@ -33,7 +33,7 @@ final class FolderBooks {
             this.path = path;
         }
 
-        private void add(String name, String filePath, String uri, long modified) {
+        void add(String name, String filePath, String uri, long modified) {
             if (name == null || name.startsWith(".")) { // "._01.mp3" of a Mac is no audio
                 return;
             }

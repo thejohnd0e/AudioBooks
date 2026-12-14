@@ -60,6 +60,11 @@
             android:id="@+id/nav_saved"
             android:icon="@drawable/ic_menu_saved"
             android:title="@string/menu_saved" />
+        <!-- the folders of a home server (fragment.NetworkFragment) -->
+        <item
+            android:id="@+id/nav_network"
+            android:icon="@drawable/ic_menu_network"
+            android:title="@string/menu_network" />
         <item
             android:id="@+id/nav_stats"
             android:icon="@drawable/ic_menu_stats"

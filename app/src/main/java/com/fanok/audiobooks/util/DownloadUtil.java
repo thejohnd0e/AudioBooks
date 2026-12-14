@@ -42,6 +42,8 @@ import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.net.AppProxy;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.service.ExoDownloadService;
+import com.fanok.audiobooks.smb.SmbDataSource;
+import com.fanok.audiobooks.smb.SmbUri;
 import com.fanok.audiobooks.source.SourceParser;
 import com.google.gson.Gson;
 
@@ -147,6 +149,9 @@ public class DownloadUtil {
     @NonNull
     static DataSource.Factory upstreamFor(@NonNull Context context, @Nullable String bookUrl,
                                           @NonNull okhttp3.OkHttpClient client) {
+        if (SmbUri.isBook(bookUrl)) {
+            return new SmbDataSource.Factory(context);
+        }
         client = AppProxy.mediaClient(bookUrl == null ? null : Provider.ofUrl(bookUrl), client);
         Map<String, String> cookies = requestCookies(bookUrl);
         if (!cookies.isEmpty()) {

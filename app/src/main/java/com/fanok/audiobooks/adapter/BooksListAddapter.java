@@ -389,7 +389,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 setVisible(false);
             }
 
-            boolean isImported = book != null && book.getUrl() != null && book.getUrl().contains("/imported/");
+            boolean isImported = book != null
+                    && com.fanok.audiobooks.util.DeletionPlanner.isImportedBook(book.getUrl());
             Integer dlStatus = best(downloadCache, book.getUrl());
             if (isImported || dlStatus == null || dlStatus == 0) {
                 mIsDownload.setVisibility(View.GONE);
@@ -906,7 +907,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
                     int dl = 0;
                     if (saved) {
-                        if (url.contains("/imported/")) {
+                        if (com.fanok.audiobooks.util.DeletionPlanner.isImportedBook(url)) {
                             dl = 2;
                         } else if (audioListModel != null) {
                             ArrayList<AudioListPOJO> list = audioListModel.get(url);

@@ -6,6 +6,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import com.fanok.audiobooks.smb.SmbFailure;
 
 import java.util.function.BooleanSupplier;
 
@@ -43,7 +44,10 @@ final class PatientLoadErrorPolicy extends DefaultLoadErrorHandlingPolicy {
                     && isPermanentHttpStatus(((HttpDataSource.InvalidResponseCodeException) t).responseCode)) {
                 return C.TIME_UNSET;
             }
-            if (t instanceof HttpDataSource.HttpDataSourceException) {
+            if (t instanceof SmbFailure && !((SmbFailure) t).mayPass()) {
+                return C.TIME_UNSET;
+            }
+            if (t instanceof HttpDataSource.HttpDataSourceException || t instanceof SmbFailure) {
                 network = true;
                 break;
             }

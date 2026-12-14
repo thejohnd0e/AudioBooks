@@ -114,7 +114,9 @@ public final class TvFocus {
             if (dialog instanceof AlertDialog && focusList((AlertDialog) dialog)) {
                 return;
             }
-            if (dialog.getCurrentFocus() instanceof Button) {
+            View focused = dialog.getCurrentFocus();
+            if (focused instanceof Button
+                    || focused != null && Boolean.TRUE.equals(focused.getTag(R.id.dialog_first_focus))) {
                 return;
             }
             if (dialog instanceof AlertDialog) {
@@ -262,6 +264,13 @@ public final class TvFocus {
             return half; // a round icon button
         }
         return RADIUS_DP * density;
+    }
+
+    /** A list's row shown anew for another item: the ring of the former one does not stay on it. */
+    public static void onRowReused(@NonNull View row) {
+        if (!row.isFocused()) {
+            remove(row);
+        }
     }
 
     private static void remove(@Nullable View view) {

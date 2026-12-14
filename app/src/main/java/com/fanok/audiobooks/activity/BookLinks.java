@@ -43,7 +43,7 @@ final class BookLinks {
         String url = Url.canonical(book.getUrl()); // a former host is shared as the current one
         String link = ShareLink.of(url, book.getName(), book.getAutor(), book.getArtist(), book.getPhoto());
         List<Integer> items = new ArrayList<>();
-        if (!DeletionPlanner.isImportedBook(url)) {
+        if (!DeletionPlanner.hasNoPage(url)) {
             items.add(R.string.book_link_send);
             items.add(R.string.book_link_copy);
         }

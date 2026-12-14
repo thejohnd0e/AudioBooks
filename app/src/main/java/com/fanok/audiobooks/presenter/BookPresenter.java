@@ -1,5 +1,9 @@
 package com.fanok.audiobooks.presenter;
 
+import com.fanok.audiobooks.util.NetworkBooks;
+import com.fanok.audiobooks.smb.SmbUri;
+import com.fanok.audiobooks.fragment.NetworkShareDialogFragment;
+import io.reactivex.Completable;
 import static com.fanok.audiobooks.Consts.getAttributeColor;
 import static com.fanok.audiobooks.util.DownloadUtil.getDownloadManager;
 
@@ -830,7 +834,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     public void delete(HashSet<String> data) {
         if (data == null || data.isEmpty() || mBookPOJO == null || mBookPOJO.getUrl() == null) return;
 
-        final boolean isImported = mBookPOJO.getUrl().contains("/imported/");
+        final boolean isImported = com.fanok.audiobooks.util.DeletionPlanner.isImportedBook(mBookPOJO.getUrl());
         com.fanok.audiobooks.util.DownloadStorageHelper.deleteChapters(mContext, mBookPOJO.getUrl(), new HashSet<>(data),
                 (deleted, total) -> {
                     getViewState().showToast(mContext.getString(R.string.delete_result, deleted, total));
@@ -854,6 +858,10 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         if (mBookPOJO.getUrl() != null && mBookPOJO.getUrl().contains("/imported/")) {
             try {
                 ArrayList<AudioListPOJO> list = mAudioListDBModel.get(mBookPOJO.getUrl());
+                if ((list == null || list.isEmpty()) && SmbUri.isBook(mBookPOJO.getUrl())) {
+                    restoreNetworkBook(load);
+                    return;
+                }
                 ArrayList<AudioPOJO> audioPOJOS = new ArrayList<>();
                 if (list != null) {
                     for (AudioListPOJO pojo : list) {
@@ -965,6 +973,26 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                         mOtherArtistLoad = replace(mOtherArtistLoad, d);
                     }
                 });
+    }
+
+    /** A book of a network folder whose chapters this device does not have: they are listed from the folder. */
+    private void restoreNetworkBook(int load) {
+        final String url = mBookPOJO.getUrl();
+        mDisposables.add(Completable.fromAction(() -> NetworkBooks.restore(mContext, url))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(() -> {
+                    if (load == mAudioLoadId) {
+                        getAudio();
+                    }
+                }, e -> {
+                    if (load == mAudioLoadId) {
+                        Log.w(TAG, "restoreNetworkBook", e);
+                        error = true;
+                        getViewState().showProgres(false);
+                        getViewState().showToast(mContext.getString(NetworkShareDialogFragment.message(e)));
+                    }
+                }));
     }
 
     /** {@code next} tracked in place of {@code previous}, which is cancelled when still running. */

@@ -38,6 +38,8 @@ import java.io.IOException;
 import java.net.ConnectException;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
+import com.fanok.audiobooks.fragment.NetworkShareDialogFragment;
+import com.fanok.audiobooks.smb.SmbFailure;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -649,6 +651,9 @@ public final class DownloadMonitor implements DownloadManager.Listener {
         Throwable t = e;
         for (int depth = 0; t != null && depth < 8; t = t.getCause(), depth++) {
             String message = t.getMessage();
+            if (t instanceof SmbFailure) {
+                return app.getString(NetworkShareDialogFragment.message(t));
+            }
             if (t instanceof HttpDataSource.InvalidResponseCodeException) {
                 return app.getString(R.string.download_failure_http,
                         ((HttpDataSource.InvalidResponseCodeException) t).responseCode);

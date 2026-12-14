@@ -6,6 +6,7 @@
     <exclude domain="sharedpref" path="link.intertop.audiobooks_preferences.xml" />
     <exclude domain="sharedpref" path="Parental Control.xml" />
     <exclude domain="sharedpref" path="STORAGE.xml" />
+    <exclude domain="sharedpref" path="network_folders.xml" />
     <exclude domain="sharedpref" path="continue_visibility.xml" />
     <exclude domain="root" path="app_webview/" />
 </full-backup-content>

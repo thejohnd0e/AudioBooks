@@ -88,7 +88,7 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
     private void getData() {
         if (!isLoading) {
             isLoading = true;
-            if (DeletionPlanner.isImportedBook(mBookPOJO.getUrl())) {
+            if (DeletionPlanner.hasNoPage(mBookPOJO.getUrl())) {
                 showOwnBook();
                 return;
             }
@@ -204,7 +204,7 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
     }
 
     private void loadBooks() {
-        if (DeletionPlanner.isImportedBook(mBookPOJO.getUrl())) {
+        if (DeletionPlanner.hasNoPage(mBookPOJO.getUrl())) {
             mBooksLoaded = true;
             getViewState().showOtherBooksLine(false);
             return;

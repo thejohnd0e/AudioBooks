@@ -17,11 +17,16 @@ import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.BookmarkEntity;
 import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.service.MediaPlayerService;
+import com.fanok.audiobooks.smb.SmbFailure;
+import com.fanok.audiobooks.smb.SmbMediaSource;
+import com.fanok.audiobooks.smb.SmbSession;
+import com.fanok.audiobooks.smb.SmbUri;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -48,11 +53,18 @@ final class OwnBookTags {
         final FolderBooks.Folder folder;
         /** The reader the folder's name gives, for tags that give none. */
         final String folderReader;
+        /** The author the folders' names give, likewise. */
+        final String folderAuthor;
 
         Book(String url, FolderBooks.Folder folder, String folderReader) {
+            this(url, folder, folderReader, "");
+        }
+
+        Book(String url, FolderBooks.Folder folder, String folderReader, String folderAuthor) {
             this.url = url;
             this.folder = folder;
             this.folderReader = folderReader;
+            this.folderAuthor = folderAuthor;
         }
 
         /** Changes with the files' names, places and times: a tag edited later is read again. */
@@ -74,12 +86,29 @@ final class OwnBookTags {
         read(app).edit().remove(bookUrl).apply();
     }
 
-    /** {@code onChanged} runs on the main thread when a book got something new. */
+    /**
+     * {@code books} are all the folder scan found: any other of its books is gone. {@code onChanged} runs on the main
+     * thread when a book got something new.
+     */
     static void update(@NonNull Context app, @NonNull List<Book> books, @Nullable Runnable onChanged) {
+        update(app, books, true, onChanged);
+    }
+
+    /** A book of a network folder, just opened. */
+    static void update(@NonNull Context app, @NonNull Book book) {
+        update(app, Collections.singletonList(book), false, null);
+    }
+
+    private static void update(Context app, List<Book> books, boolean all, @Nullable Runnable onChanged) {
         WORKER.execute(() -> {
             long started = SystemClock.elapsedRealtime();
             SharedPreferences read = read(app);
-            Set<String> gone = new HashSet<>(read.getAll().keySet());
+            Set<String> gone = new HashSet<>();
+            for (String url : all ? read.getAll().keySet() : Collections.<String>emptySet()) {
+                if (!SmbUri.isBook(url)) {
+                    gone.add(url);
+                }
+            }
             int files = 0;
             int changed = 0;
             for (Book book : books) {
@@ -88,12 +117,14 @@ final class OwnBookTags {
                 if (signature.equals(read.getString(book.url, null))) {
                     continue;
                 }
-                try {
+                try (SmbSession session = NetworkBooks.sessionOf(app, book.url)) {
                     files += book.folder.tracks.size();
-                    if (store(app, book, tagsOf(app, book.folder))) {
+                    if (store(app, book, tagsOf(app, session, book.folder))) {
                         changed++;
                     }
                     read.edit().putString(book.url, signature).apply();
+                } catch (SmbFailure e) {
+                    Log.w(TAG, "The network folder is gone: " + e.kind); // read at the next opening
                 } catch (RuntimeException e) {
                     Log.w(TAG, "Cannot take the tags of a book", e);
                 }
@@ -116,21 +147,48 @@ final class OwnBookTags {
     }
 
     @WorkerThread
-    private static BookTags tagsOf(Context app, FolderBooks.Folder folder) {
+    private static BookTags tagsOf(Context app, @Nullable SmbSession session, FolderBooks.Folder folder)
+            throws SmbFailure {
         List<String> names = new ArrayList<>();
         List<Id3Tag> tags = new ArrayList<>();
         for (FolderBooks.Track track : folder.tracks) {
             names.add(track.baseName());
             Id3Tag tag = null;
             try {
-                tag = track.name.toLowerCase(Locale.ROOT).endsWith(".mp3") ? id3(app, track.uri)
-                        : other(app, track.uri);
+                tag = session != null ? remote(session, track)
+                        : isMp3(track) ? id3(app, track.uri) : other(app, track.uri);
+            } catch (SmbFailure e) {
+                if (e.mayPass()) {
+                    throw e; // the rest would fail the same, each after its timeout
+                }
+                Log.w(TAG, "No tags read: " + e.kind);
             } catch (IOException | RuntimeException e) {
                 Log.w(TAG, "No tags read: " + e); // the chapter keeps its file's name
             }
             tags.add(tag);
         }
         return new BookTags(names, tags);
+    }
+
+    private static boolean isMp3(FolderBooks.Track track) {
+        return track.name.toLowerCase(Locale.ROOT).endsWith(".mp3");
+    }
+
+    /** The tag of a file in a network folder. */
+    @Nullable
+    static Id3Tag remote(SmbSession session, FolderBooks.Track track) throws IOException {
+        try (SmbSession.Remote file = session.file(track.path)) {
+            if (isMp3(track)) {
+                return Id3Tag.read(file.stream());
+            }
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(new SmbMediaSource(file));
+                return tagOf(retriever);
+            } finally {
+                retriever.release();
+            }
+        }
     }
 
     @Nullable
@@ -150,14 +208,19 @@ final class OwnBookTags {
             } else {
                 retriever.setDataSource(uri);
             }
-            Id3Tag tag = new Id3Tag();
-            tag.title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
-            tag.artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
-            tag.albumArtist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST);
-            return tag;
+            return tagOf(retriever);
         } finally {
             retriever.release();
         }
+    }
+
+    @NonNull
+    static Id3Tag tagOf(MediaMetadataRetriever retriever) {
+        Id3Tag tag = new Id3Tag();
+        tag.title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
+        tag.artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+        tag.albumArtist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST);
+        return tag;
     }
 
     /** The names in one transaction with what is recorded by them: the last chapter and the bookmarks. */
@@ -192,7 +255,8 @@ final class OwnBookTags {
                 }
             }
         });
-        boolean described = books.setPeople(book.url, tags.author,
+        boolean described = books.setPeople(book.url,
+                tags.author.isEmpty() ? book.folderAuthor : tags.author,
                 tags.reader.isEmpty() ? book.folderReader : tags.reader);
         if (!renamed.isEmpty()) {
             app.sendBroadcast(new Intent(MediaPlayerService.Broadcast_CHAPTERS_RENAMED)
