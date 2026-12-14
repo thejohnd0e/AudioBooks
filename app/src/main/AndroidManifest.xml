@@ -208,6 +208,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data
+                    android:host="abooks.intertop.link"
+                    android:pathPrefix="/b/"
+                    android:scheme="https" />
+                <data
                     android:host="abooks.pages.dev"
                     android:pathPrefix="/b/"
                     android:scheme="https" />

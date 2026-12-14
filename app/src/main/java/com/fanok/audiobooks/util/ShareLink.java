@@ -8,14 +8,16 @@ import okhttp3.HttpUrl;
 import okio.ByteString;
 
 /**
- * The link of a book's page on the app's site, {@code https://abooks.pages.dev/b/<the book's address>?_=<what it is>}.
+ * The link of a book's page on the app's site, {@code https://abooks.intertop.link/b/<the book's address>?_=<what it is>}.
  * The page (site/functions/b) shows the book to somebody without the app and offers to install it; with the app the
  * link opens the book. Everything the page shows is in the link, so the site stores nothing, and {@link #unwrap} needs
  * no network. Links live for years in other people's chats: both sides must keep reading the old ones.
  */
 public final class ShareLink {
 
-    private static final String HOST = "abooks.pages.dev";
+    private static final String HOST = "abooks.intertop.link";
+    /** The site's first address, in the links of 8.9.15; some Russian providers block all of pages.dev. */
+    private static final String OLD_HOST = "abooks.pages.dev";
     private static final String PATH = "/b/";
     /** The query parameter with the description; the others belong to the book's own address. */
     private static final String ABOUT = "_";
@@ -43,7 +45,8 @@ public final class ShareLink {
     @Nullable
     public static String unwrap(@Nullable String link) {
         HttpUrl page = link == null ? null : HttpUrl.parse(link.trim());
-        if (page == null || !page.host().equals(HOST) || !page.encodedPath().startsWith(PATH)) {
+        if (page == null || !(page.host().equals(HOST) || page.host().equals(OLD_HOST))
+                || !page.encodedPath().startsWith(PATH)) {
             return link;
         }
         String query = page.newBuilder().removeAllQueryParameters(ABOUT).build().encodedQuery();

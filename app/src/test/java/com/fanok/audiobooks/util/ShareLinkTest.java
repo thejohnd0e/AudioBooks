@@ -25,7 +25,7 @@ public class ShareLinkTest {
     public void theLinkCarriesTheBookAndGivesItsAddressBack() {
         String url = "https://knigavuhe.org/book/232-gadkie-lebedi/";
         String link = ShareLink.of(url, "Гадкие  лебеди\n", "Аркадий Стругацкий", null, "https://s5.knigavuhe.org/1.jpg");
-        assertTrue(link, link.startsWith("https://abooks.pages.dev/b/knigavuhe.org/book/232-gadkie-lebedi/?_=1"));
+        assertTrue(link, link.startsWith("https://abooks.intertop.link/b/knigavuhe.org/book/232-gadkie-lebedi/?_=1"));
         assertEquals("Гадкие лебеди\nАркадий Стругацкий\n\ns5.knigavuhe.org/1.jpg", about(link));
         assertEquals(url, ShareLink.unwrap(link));
     }
@@ -63,9 +63,14 @@ public class ShareLinkTest {
     }
 
     @Test
+    public void theFirstAddressOfTheSiteIsStillRead() {
+        assertEquals("https://akniga.org/kniga?a=1", ShareLink.unwrap("https://abooks.pages.dev/b/akniga.org/kniga?a=1&_=1x"));
+    }
+
+    @Test
     public void otherLinksAreLeftAlone() {
         assertEquals("https://akniga.org/b", ShareLink.unwrap("https://akniga.org/b"));
-        assertEquals("https://abooks.pages.dev/", ShareLink.unwrap("https://abooks.pages.dev/"));
+        assertEquals("https://abooks.intertop.link/", ShareLink.unwrap("https://abooks.intertop.link/"));
         assertEquals(null, ShareLink.unwrap(null));
         assertEquals("not a url", ShareLink.unwrap("not a url"));
     }

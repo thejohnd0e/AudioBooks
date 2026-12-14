@@ -75,7 +75,7 @@ public class LoadBookTest {
 
     @Test
     public void aPageOfTheAppsSiteAboutAnUnknownSiteIsRejected() {
-        assertNull(LoadBook.bookUrl(null, "https://abooks.pages.dev/b/example.com/x"));
-        assertNull(LoadBook.bookUrl(null, "https://abooks.pages.dev/"));
+        assertNull(LoadBook.bookUrl(null, "https://abooks.intertop.link/b/example.com/x"));
+        assertNull(LoadBook.bookUrl(null, "https://abooks.intertop.link/"));
     }
 }

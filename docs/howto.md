@@ -262,7 +262,7 @@ With the [GitHub CLI](https://cli.github.com/), `base64 -w 0 audiobooks-release.
 
 ### The app's site
 
-[`site/`](../site) is https://abooks.pages.dev (Cloudflare Pages, project `abooks`); it is published by hand, not by CI:
+[`site/`](../site) is https://abooks.intertop.link (Cloudflare Pages, project `abooks`; its first address `abooks.pages.dev`, which some Russian providers block, stays for the links of 8.9.15); it is published by hand, not by CI:
 
 ```bash
 cd site
