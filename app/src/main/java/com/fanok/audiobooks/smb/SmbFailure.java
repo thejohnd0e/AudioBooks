@@ -20,7 +20,7 @@ public final class SmbFailure extends DataSourceException {
         UNREACHABLE(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED),
         /** The login or the password is refused. */
         LOGIN(PlaybackException.ERROR_CODE_IO_NO_PERMISSION),
-        /** This login may not read it. */
+        /** This login may not read or delete it, or it is in use. */
         DENIED(PlaybackException.ERROR_CODE_IO_NO_PERMISSION),
         /** No such shared folder, folder or file. */
         MISSING(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND),
@@ -83,6 +83,8 @@ public final class SmbFailure extends DataSourceException {
                 return Kind.LOGIN;
             case "STATUS_ACCESS_DENIED":
             case "STATUS_SHARING_VIOLATION":
+            case "STATUS_CANNOT_DELETE":
+            case "STATUS_DIRECTORY_NOT_EMPTY":
                 return Kind.DENIED;
             case "STATUS_BAD_NETWORK_NAME":
             case "STATUS_BAD_NETWORK_PATH":
@@ -90,6 +92,7 @@ public final class SmbFailure extends DataSourceException {
             case "STATUS_OBJECT_NAME_INVALID":
             case "STATUS_OBJECT_PATH_NOT_FOUND":
             case "STATUS_NO_SUCH_FILE":
+            case "STATUS_DELETE_PENDING":
             case "STATUS_NOT_A_DIRECTORY":
             case "STATUS_FILE_IS_A_DIRECTORY":
                 return Kind.MISSING;

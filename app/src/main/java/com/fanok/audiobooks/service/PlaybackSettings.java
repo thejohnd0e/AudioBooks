@@ -16,6 +16,9 @@ public final class PlaybackSettings {
     public static final float MIN_SPEED = 0.25f;
     public static final float MAX_SPEED = 2.5f;
 
+    /** The voice's pitch, in semitones either way of the recording's own. */
+    public static final float MAX_PITCH = 6f;
+
     public static final int DEFAULT_BUFFER_SECONDS = 120;
     /** The settings screen accepts at most three digits. */
     public static final int MAX_BUFFER_SECONDS = 999;
@@ -30,6 +33,19 @@ public final class PlaybackSettings {
             return 1f;
         }
         return Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed));
+    }
+
+    /** Pitch in semitones: [-6, 6]; NaN becomes 0, the recording's own. */
+    public static float clampPitch(float semitones) {
+        if (Float.isNaN(semitones)) {
+            return 0f;
+        }
+        return Math.max(-MAX_PITCH, Math.min(MAX_PITCH, semitones));
+    }
+
+    /** What Media3 multiplies the frequencies by for a pitch in semitones; the tempo does not depend on it. */
+    public static float pitchFactor(float semitones) {
+        return (float) Math.pow(2, clampPitch(semitones) / 12);
     }
 
     /** Arguments of {@code DefaultLoadControl.Builder#setBufferDurationsMs}, satisfying its preconditions. */

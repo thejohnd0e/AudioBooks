@@ -6,7 +6,6 @@
     <string name="book_toolbar_speed_pref">Скорость воспроизведения</string>
     <string name="book_toolbar_speed_desc">Скорость воспроизведения %1$s</string>
     <!-- the speed dialog's bottom-left button: back to 1x -->
-    <string name="speed_standard">Стандарт</string>
     <string name="book_toolbar_settings">Настройки панели…</string>
     <string name="book_fav_author_item">Автор в избранном</string>
     <string name="book_fav_reader_item">Чтец в избранном</string>

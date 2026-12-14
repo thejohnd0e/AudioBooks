@@ -131,6 +131,15 @@ public class StorageUtil {
         return preferences.getFloat("speed", 1);
     }
 
+    /** In semitones. */
+    public void storePitch(float pitch) {
+        preferences.edit().putFloat("pitch", pitch).apply();
+    }
+
+    public float loadPitch() {
+        return preferences.getFloat("pitch", 0);
+    }
+
     public void saveEqualizerSettings() {
         if (Settings.equalizerModel != null) {
             EqualizerSettings settings = new EqualizerSettings();

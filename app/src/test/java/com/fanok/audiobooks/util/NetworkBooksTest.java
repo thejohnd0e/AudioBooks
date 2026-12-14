@@ -4,10 +4,14 @@ import static com.fanok.audiobooks.smb.SmbEntries.file;
 import static com.fanok.audiobooks.smb.SmbEntries.folder;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.fanok.audiobooks.smb.SmbShare;
+import com.fanok.audiobooks.smb.SmbUri;
 import com.fanok.audiobooks.smb.SmbUri.Scope;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 
 public class NetworkBooksTest {
@@ -39,5 +43,37 @@ public class NetworkBooksTest {
         assertTrue(NetworkBooks.listing(Arrays.asList(file("a.m4b"))).books.isEmpty());
         assertEquals(Arrays.asList("a.m4b", "b.M4B"),
                 NetworkBooks.listing(Arrays.asList(file("b.M4B"), file("a.m4b"))).books);
+    }
+
+    private static SmbShare share(String folder) {
+        return SmbShare.parse("nas/Media" + (folder.isEmpty() ? "" : "/" + folder), "", "", null);
+    }
+
+    @Test
+    public void onlyWhatIsBelowTheFoldersSetUpIsDeleted() {
+        SmbShare books = share("Books");
+        List<SmbShare> all = Arrays.asList(books, share(""), share("Films/Audio"));
+        assertTrue(NetworkBooks.deletable(books, "Books/A", all));
+        assertFalse(NetworkBooks.deletable(books, "Books", all));
+        assertFalse(NetworkBooks.deletable(books, "", all));
+        assertFalse(NetworkBooks.deletable(books, "Other", all)); // above or beside it
+        assertFalse(NetworkBooks.deletable(books, "Books2", all));
+        assertFalse(NetworkBooks.deletable(share(""), "Books", all)); // set up by itself
+        assertFalse(NetworkBooks.deletable(share(""), "films", all)); // one set up is inside
+        assertTrue(NetworkBooks.deletable(share(""), "Music", all));
+    }
+
+    @Test
+    public void thePlayingBookIsTouchedWhenItLosesFiles() {
+        String one = SmbUri.book("s1", "A/B", Scope.ONE);
+        assertTrue(NetworkBooks.touches(one, "s1", "A"));
+        assertTrue(NetworkBooks.touches(one, "s1", "A/B"));
+        assertTrue(NetworkBooks.touches(one, "s1", "A/B/1.m4b"));
+        assertFalse(NetworkBooks.touches(one, "s1", "A/B/CD2"));
+        assertFalse(NetworkBooks.touches(one, "s1", "A/B2"));
+        assertFalse(NetworkBooks.touches(one, "s2", "A"));
+        assertFalse(NetworkBooks.touches(null, "s1", "A"));
+        assertTrue(NetworkBooks.touches(SmbUri.book("s1", "A/B", Scope.ALL), "s1", "A/B/CD2"));
+        assertFalse(NetworkBooks.touches(SmbUri.book("s1", "A/1.m4b", Scope.FILE), "s1", "A/2.m4b"));
     }
 }

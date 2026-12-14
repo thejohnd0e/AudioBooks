@@ -1,8 +1,10 @@
 package com.fanok.audiobooks.smb;
 
+import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.WorkerThread;
 import com.fanok.audiobooks.App;
+import com.hierynomus.mserref.NtStatus;
 import com.hierynomus.msdtyp.AccessMask;
 import com.hierynomus.msfscc.FileAttributes;
 import com.hierynomus.msfscc.fileinformation.FileAllInformation;
@@ -11,10 +13,12 @@ import com.hierynomus.mssmb2.SMB2CreateDisposition;
 import com.hierynomus.mssmb2.SMB2CreateOptions;
 import com.hierynomus.mssmb2.SMB2Dialect;
 import com.hierynomus.mssmb2.SMB2ShareAccess;
+import com.hierynomus.mssmb2.SMBApiException;
 import com.hierynomus.smbj.SMBClient;
 import com.hierynomus.smbj.SmbConfig;
 import com.hierynomus.smbj.auth.AuthenticationContext;
 import com.hierynomus.smbj.session.Session;
+import com.hierynomus.smbj.share.DiskEntry;
 import com.hierynomus.smbj.share.DiskShare;
 import com.hierynomus.smbj.share.File;
 import com.hierynomus.smbj.share.PipeShare;
@@ -32,13 +36,15 @@ import java.util.concurrent.TimeUnit;
 import javax.net.SocketFactory;
 
 /**
- * One connection to a network folder over SMB 2/3, read-only. Every failure is an {@link SmbFailure}. Paths are names
+ * One connection to a network folder over SMB 2/3. It reads, and deletes what {@link #delete} is told to. Every failure is an {@link SmbFailure}. Paths are names
  * joined with '/', from the share's root.
  */
 public final class SmbSession implements Closeable {
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     /** A home server's disks asleep answer after more than a minute: a shorter wait would ask them over and over. */
     private static final int ANSWER_TIMEOUT_S = 100;
+    private static final int DELETE_ATTEMPTS = 10;
+    private static final int DELETE_RETRY_MS = 500;
     /** What is asked for at once: extractors want a few bytes at a time, and each request is a round trip. */
     static final int BLOCK = 256 * 1024;
 
@@ -52,6 +58,13 @@ public final class SmbSession implements Closeable {
             this.folder = folder;
             this.modified = modified;
         }
+    }
+
+    /** Everything in a folder, what the system hides too: what deleting it takes away. */
+    public static final class Contents {
+        public int files;
+        public int folders;
+        public long size;
     }
 
     /** A file open for reading at any place. */
@@ -172,6 +185,8 @@ public final class SmbSession implements Closeable {
                 .withDialects(SMB2Dialect.SMB_3_1_1, SMB2Dialect.SMB_3_0_2, SMB2Dialect.SMB_3_0,
                         SMB2Dialect.SMB_2_1, SMB2Dialect.SMB_2_0_2)
                 .withMultiProtocolNegotiate(false)
+                .withDirectoryLeasingEnabled(false) // folders are read anew; a server may grant it all the same
+                .withTransportLayerFactory(new SafeTransport<>())
                 .withSocketFactory(sockets)
                 .withTimeout(ANSWER_TIMEOUT_S, TimeUnit.SECONDS)
                 .withSoTimeout(0) // silence is normal: with its buffer full the player reads nothing for a minute
@@ -208,6 +223,109 @@ public final class SmbSession implements Closeable {
             return entries;
         } catch (RuntimeException e) {
             throw SmbFailure.of(e);
+        }
+    }
+
+    /** All that is in {@code folder}, hidden or not. */
+    private List<FileIdBothDirectoryInformation> all(String folder) {
+        List<FileIdBothDirectoryInformation> entries = new ArrayList<>();
+        for (FileIdBothDirectoryInformation info : disk.list(folder.replace('/', '\\'))) {
+            if (!info.getFileName().equals(".") && !info.getFileName().equals("..")) {
+                entries.add(info);
+            }
+        }
+        return entries;
+    }
+
+    /** The entry of {@code path} in the folder it is in: only there a link is told from what it leads to. */
+    private FileIdBothDirectoryInformation entry(String path) throws SmbFailure {
+        int slash = path.lastIndexOf('/');
+        for (FileIdBothDirectoryInformation info : all(slash < 0 ? "" : path.substring(0, slash))) {
+            if (info.getFileName().equals(path.substring(slash + 1))) {
+                return info;
+            }
+        }
+        throw new SmbFailure(SmbFailure.Kind.MISSING, null);
+    }
+
+    /** A link's target is not a part of the folder the link is in: it is neither counted nor deleted. */
+    private static boolean holdsMore(FileIdBothDirectoryInformation info) {
+        return has(info.getFileAttributes(), FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+                && !has(info.getFileAttributes(), FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT);
+    }
+
+    /** What {@link #delete} of the file or folder {@code path} would take away; the folder itself is not counted. */
+    @WorkerThread
+    @NonNull
+    public Contents contents(@NonNull String path) throws SmbFailure {
+        try {
+            Contents contents = new Contents();
+            FileIdBothDirectoryInformation info = entry(path);
+            if (holdsMore(info)) {
+                count(path, contents);
+            } else {
+                contents.files = 1;
+                contents.size = info.getEndOfFile();
+            }
+            return contents;
+        } catch (RuntimeException e) {
+            throw SmbFailure.of(e);
+        }
+    }
+
+    private void count(String folder, Contents contents) {
+        for (FileIdBothDirectoryInformation info : all(folder)) {
+            if (holdsMore(info)) {
+                contents.folders++;
+                count(folder + "/" + info.getFileName(), contents);
+            } else {
+                contents.files++;
+                contents.size += info.getEndOfFile();
+            }
+        }
+    }
+
+    /** Deletes a file, or a folder with all that is in it, for good. After a failure a part of it may be gone. */
+    @WorkerThread
+    public void delete(@NonNull String path) throws SmbFailure {
+        if (path.isEmpty()) {
+            throw new SmbFailure(SmbFailure.Kind.DENIED, null); // the share itself
+        }
+        try {
+            delete(path, entry(path));
+        } catch (RuntimeException e) {
+            throw SmbFailure.of(e);
+        }
+    }
+
+    private void delete(String path, FileIdBothDirectoryInformation info) throws SmbFailure {
+        boolean folder = holdsMore(info);
+        if (folder) {
+            for (FileIdBothDirectoryInformation child : all(path)) {
+                delete(path + "/" + child.getFileName(), child);
+            }
+        }
+        EnumSet<SMB2CreateOptions> options = EnumSet.noneOf(SMB2CreateOptions.class);
+        if (has(info.getFileAttributes(), FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)) {
+            options.add(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT); // the link, not what it leads to
+        }
+        for (int attempt = 1; ; attempt++) {
+            try (DiskEntry entry = disk.open(path.replace('/', '\\'), EnumSet.of(AccessMask.DELETE), null,
+                    SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, options)) {
+                entry.deleteOnClose();
+                return;
+            } catch (SMBApiException e) {
+                if (SmbFailure.kindOf(e.getStatus().name()) == SmbFailure.Kind.MISSING) {
+                    return; // someone else's deletion came first
+                }
+                // a file the player has just let go of is gone only when its last handle is
+                boolean held = e.getStatus() == NtStatus.STATUS_SHARING_VIOLATION
+                        || folder && e.getStatus() == NtStatus.STATUS_DIRECTORY_NOT_EMPTY;
+                if (!held || attempt == DELETE_ATTEMPTS) {
+                    throw e;
+                }
+            }
+            SystemClock.sleep(DELETE_RETRY_MS);
         }
     }
 

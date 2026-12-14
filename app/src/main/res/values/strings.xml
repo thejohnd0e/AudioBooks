@@ -85,9 +85,14 @@
     <string name="no_comments">Комментарии отсутствуют</string>
     <string name="open_site">Открыть на сайте</string>
     <string name="worning_loading_not_finish">Данные загружены не до конца. Подождите.</string>
-    <string name="title_set_speed_popup">Выберите скорость</string>
+    <string name="title_set_speed_popup">Скорость и тон</string>
     <string name="speed_down">Медленнее на 0,05</string>
     <string name="speed_up">Быстрее на 0,05</string>
+    <string name="sound_speed">Скорость</string>
+    <string name="sound_pitch">Тон голоса</string>
+    <string name="pitch_down">Ниже на полступени</string>
+    <string name="pitch_up">Выше на полступени</string>
+    <string name="sound_reset">Сбросить</string>
 
     <!--Settings -->
     <string name="setting_theme">Тема</string>
@@ -661,6 +666,22 @@
     <string name="network_error_not_set_up">На этом устройстве не настроена сетевая папка с этой книгой. Подключите её в меню «Сетевые папки»</string>
     <string name="network_error_too_large">Здесь слишком много файлов для одной книги. Откройте папку поменьше</string>
     <string name="network_error_other">Не удалось открыть сетевую папку</string>
+    <string name="network_delete">Удалить с сервера</string>
+    <string name="network_counting">Считаю, что будет удалено…</string>
+    <string name="network_delete_title">Удалить с сервера?</string>
+    <string name="network_delete_note">Вернуть удалённое приложение не сможет. То, что уже скачано на устройство, останется.</string>
+    <plurals name="network_delete_folders">
+        <item quantity="one">Внутри ещё %d папка. Если там другие книги, они тоже удалятся.</item>
+        <item quantity="few">Внутри ещё %d папки. Если там другие книги, они тоже удалятся.</item>
+        <item quantity="many">Внутри ещё %d папок. Если там другие книги, они тоже удалятся.</item>
+        <item quantity="other">Внутри ещё %d папки. Если там другие книги, они тоже удалятся.</item>
+    </plurals>
+    <string name="network_deleting">Удаляю с сервера…</string>
+    <string name="network_deleting_text">Окно можно скрыть, удаление продолжится.</string>
+    <string name="network_deleting_hide">Скрыть</string>
+    <string name="network_deleted">Удалено с сервера</string>
+    <string name="network_delete_denied">Удалить не вышло: нет прав на запись или файл занят</string>
+    <string name="network_delete_failed">Связь прервалась, могло удалиться не всё</string>
     <plurals name="network_files">
         <item quantity="one">%d файл</item>
         <item quantity="few">%d файла</item>

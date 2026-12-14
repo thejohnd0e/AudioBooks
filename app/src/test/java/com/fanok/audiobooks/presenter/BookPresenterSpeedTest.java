@@ -22,6 +22,20 @@ public class BookPresenterSpeedTest {
     }
 
     @Test
+    public void pitchGoesInHalfSemitonesAroundTheRecordingsOwn() {
+        assertEquals("0", BookPresenter.pitchText(0f));
+        assertEquals("+1,5", BookPresenter.pitchText(1.5f));
+        assertEquals("−6", BookPresenter.pitchText(-9f));
+        int middle = BookPresenter.pitchStep(PlaybackSettings.MAX_PITCH) / 2;
+        assertEquals(0f, BookPresenter.pitchAt(middle), 0f);
+        assertEquals(-0.5f, BookPresenter.pitchAt(middle - 1), 0f);
+        assertEquals(-PlaybackSettings.MAX_PITCH, BookPresenter.pitchAt(-1), 0f);
+        for (int step = 0; step <= 2 * middle; step++) {
+            assertEquals(step, BookPresenter.pitchStep(BookPresenter.pitchAt(step)));
+        }
+    }
+
+    @Test
     public void speedTextShowsTheSpeedPlayed() {
         assertEquals("2,5×", BookPresenter.speedText(10f));
         assertEquals("0,25×", BookPresenter.speedText(0.1f));

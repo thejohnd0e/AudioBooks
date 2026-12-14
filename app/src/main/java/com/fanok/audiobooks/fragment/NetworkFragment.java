@@ -3,8 +3,10 @@ package com.fanok.audiobooks.fragment;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.format.Formatter;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -18,6 +20,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
@@ -29,7 +32,9 @@ import com.fanok.audiobooks.activity.MainActivity;
 import com.fanok.audiobooks.adapter.ListFocus;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import com.fanok.audiobooks.smb.SmbFailure;
+import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.smb.SmbServers;
+import com.fanok.audiobooks.smb.SmbSession;
 import com.fanok.audiobooks.smb.SmbShare;
 import com.fanok.audiobooks.smb.SmbShares;
 import com.fanok.audiobooks.smb.SmbUri;
@@ -38,6 +43,7 @@ import com.fanok.audiobooks.util.RussianResources;
 import com.fanok.audiobooks.util.TvFocus;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.navigation.NavigationView;
+import io.reactivex.Completable;
 import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
@@ -45,6 +51,7 @@ import io.reactivex.schedulers.Schedulers;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -97,6 +104,11 @@ public class NetworkFragment extends Fragment {
     private List<Row> rows = new ArrayList<>();
     @Nullable
     private Disposable work;
+    /** Shown while something is being deleted from the server. */
+    @Nullable
+    private AlertDialog deleting;
+    /** The folders set up, as of the last {@link #show}. */
+    private List<SmbShare> known = new ArrayList<>();
 
     private View root;
     private RecyclerView list;
@@ -227,6 +239,10 @@ public class NetworkFragment extends Fragment {
     @Override
     public void onDestroyView() {
         cancel();
+        if (deleting != null) {
+            deleting.dismiss();
+            deleting = null;
+        }
         root = null;
         list.setAdapter(null);
         list = null;
@@ -241,7 +257,7 @@ public class NetworkFragment extends Fragment {
     /** {@code from}: the row to stand on, the folder just left. */
     private void show(@Nullable String from) {
         cancel();
-        List<SmbShare> known = SmbShares.all(requireContext());
+        known = SmbShares.all(requireContext());
         back.setEnabled(share != null || finding && !known.isEmpty());
         showCrumbs();
         where.setVisibility(share == null || picking ? View.VISIBLE : View.GONE);
@@ -590,6 +606,128 @@ public class NetworkFragment extends Fragment {
                 .show();
     }
 
+    private boolean deletable(Row row) {
+        return (row.kind == FOLDER || row.kind == FILE) && share != null && !picking
+                && NetworkBooks.deletable(share, NetworkBooks.join(path, row.key), known);
+    }
+
+    private void longPressToDelete(Row row) {
+        final SmbShare s = share;
+        final String target = NetworkBooks.join(path, row.key);
+        new PaletteDialogBuilder(requireContext())
+                .setTitle(row.title)
+                .setItems(new CharSequence[]{getString(R.string.network_delete)}, (d, which) -> {
+                    run(() -> NetworkBooks.contents(s, target), contents -> confirmDelete(s, target, contents),
+                            e -> fail(e, false));
+                    progressText.setText(R.string.network_counting);
+                })
+                .show();
+    }
+
+    private void confirmDelete(SmbShare s, String target, SmbSession.Contents contents) {
+        StringBuilder text = new StringBuilder(s.at(target).address()).append("\n\n")
+                .append(files(contents.files)).append(", ")
+                .append(Formatter.formatShortFileSize(requireContext(), contents.size));
+        if (contents.folders > 0) {
+            text.append("\n\n").append(RussianResources.of(requireContext()).getQuantityString(
+                    R.plurals.network_delete_folders, contents.folders, contents.folders));
+        }
+        text.append("\n\n").append(getString(R.string.network_delete_note));
+        AlertDialog dialog = new PaletteDialogBuilder(requireContext())
+                .setTitle(R.string.network_delete_title)
+                .setMessage(text)
+                .setPositiveButton(R.string.delete, (d, which) -> delete(s, target))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+        if (ListFocus.isTv()) {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus(); // OK pressed once more deletes nothing
+        }
+    }
+
+    /** Goes on when the screen is left: stopped halfway it would leave half a book. */
+    @SuppressLint("CheckResult")
+    private void delete(SmbShare s, String target) {
+        final Context app = requireContext().getApplicationContext();
+        final boolean playing = NetworkBooks.touches(MediaPlayerService.currentBookUrl(), s.id, target)
+                || NetworkBooks.touches(MediaPlayerService.restoringBookUrl(), s.id, target);
+        if (playing) {
+            MediaPlayerService.stopPlayback(app);
+        }
+        deleting = new PaletteDialogBuilder(requireContext())
+                .setTitle(R.string.network_deleting)
+                .setMessage(R.string.network_deleting_text)
+                .setPositiveButton(R.string.network_deleting_hide, null)
+                .show();
+        Completable.fromAction(() -> {
+            if (playing) {
+                waitForPlayer();
+            }
+            NetworkBooks.delete(s, target);
+        }).subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(() -> {
+                    Toast.makeText(app, R.string.network_deleted, Toast.LENGTH_SHORT).show();
+                    deleted(s, target);
+                }, e -> {
+                    Log.w(TAG, "cannot delete: " + e);
+                    boolean denied = e instanceof SmbFailure && ((SmbFailure) e).kind == SmbFailure.Kind.DENIED;
+                    Toast.makeText(app, denied ? R.string.network_delete_denied : R.string.network_delete_failed,
+                            Toast.LENGTH_LONG).show();
+                    deleted(s, target); // a part of it may be gone
+                });
+    }
+
+    /** Until the player told to stop has closed its file: a server may refuse to delete one that is open. */
+    private static void waitForPlayer() {
+        for (int i = 0; i < 30 && MediaPlayerService.isRunning(); i++) {
+            SystemClock.sleep(100);
+        }
+        SystemClock.sleep(1000); // its connection is closed by a thread of its own
+    }
+
+    /** What was read of {@code target} and of the folder it is in is no longer so. */
+    private void deleted(SmbShare s, String target) {
+        String parent = target.substring(0, Math.max(0, target.lastIndexOf('/')));
+        for (Iterator<String> keys = read.keySet().iterator(); keys.hasNext(); ) {
+            String key = keys.next();
+            if (key.equals(s.id + "/" + parent) || NetworkBooks.within(key, s.id + "/" + target)) {
+                keys.remove();
+            }
+        }
+        if (root == null) {
+            return;
+        }
+        if (deleting != null) {
+            deleting.dismiss();
+            deleting = null;
+        }
+        if (share == null || !share.id.equals(s.id)) {
+            return;
+        }
+        if (NetworkBooks.within(path, target)) {
+            path = parent; // the user went into it meanwhile
+        } else if (!path.equals(parent) || work != null) {
+            return;
+        }
+        opened = true;
+        show(neighbour(target.substring(target.lastIndexOf('/') + 1)));
+    }
+
+    /** The row to stand on once {@code name} is gone: the next one, else the one before. */
+    @Nullable
+    private String neighbour(String name) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).key.equals(name)) {
+                Row next = i + 1 < rows.size() ? rows.get(i + 1) : null;
+                if (next == null || next.key.isEmpty()) {
+                    next = i > 0 ? rows.get(i - 1) : null;
+                }
+                return next == null || next.key.isEmpty() ? null : next.key;
+            }
+        }
+        return null;
+    }
+
     private interface Job<T> {
         T run() throws SmbFailure;
     }
@@ -673,9 +811,13 @@ public class NetworkFragment extends Fragment {
             holder.text.setVisibility(row.text == null ? View.GONE : View.VISIBLE);
             holder.icon.setImageResource(icon(row.kind));
             holder.itemView.setOnClickListener(v -> press(row));
-            if (row.kind == SHARE) {
+            if (row.kind == SHARE || deletable(row)) {
                 holder.itemView.setOnLongClickListener(v -> {
-                    longPress(row);
+                    if (row.kind == SHARE) {
+                        longPress(row);
+                    } else {
+                        longPressToDelete(row);
+                    }
                     return true;
                 });
             } else {

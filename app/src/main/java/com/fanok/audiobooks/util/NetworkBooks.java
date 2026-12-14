@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 /**
  * Books of a network folder: what one folder of it holds, and a book made of it when it is opened. Such a book is an
  * imported one whose chapters are {@link SmbUri} files. It is downloaded and deleted from the device as a
- * site's book; nothing of the server is the app's to delete.
+ * site's book; from the server only {@link #delete} takes anything, and only when the user asks for it.
  */
 public final class NetworkBooks {
     private static final String TAG = "NetworkBooks";
@@ -94,6 +94,63 @@ public final class NetworkBooks {
         Collections.sort(folders, StorageNames.NATURAL_ORDER);
         Collections.sort(books, StorageNames.NATURAL_ORDER);
         return new Listing(folders, books, tracks);
+    }
+
+    @WorkerThread
+    @NonNull
+    public static SmbSession.Contents contents(@NonNull SmbShare share, @NonNull String path) throws SmbFailure {
+        try (SmbSession session = SmbSession.open(share)) {
+            return session.contents(path);
+        }
+    }
+
+    /** Deletes the file or folder {@code path} from the server for good; what was downloaded of it stays. */
+    @WorkerThread
+    public static void delete(@NonNull SmbShare share, @NonNull String path) throws SmbFailure {
+        try (SmbSession session = SmbSession.open(share)) {
+            session.delete(path);
+        }
+    }
+
+    /**
+     * Whether {@code path} may be deleted: it is below the folder set up, and no folder set up in the same share is it
+     * or is inside it. {@code all}: the folders set up on this device.
+     */
+    public static boolean deletable(@NonNull SmbShare share, @NonNull String path, @NonNull List<SmbShare> all) {
+        if (path.isEmpty() || path.equals(share.folder) || !within(path, share.folder)) {
+            return false;
+        }
+        for (SmbShare other : all) {
+            if (other.id.equals(share.id) && within(other.folder, path)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether {@code path} is {@code folder} or somewhere in it; names are compared as Windows does. */
+    public static boolean within(@NonNull String path, @NonNull String folder) {
+        return folder.isEmpty() || (path + "/").toLowerCase(Locale.ROOT).startsWith(
+                (folder + "/").toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether the book {@code bookUrl} loses files when {@code path} of the share {@code id} is deleted. */
+    public static boolean touches(@Nullable String bookUrl, @NonNull String id, @NonNull String path) {
+        if (!SmbUri.isBook(bookUrl) || !SmbUri.idOf(bookUrl).equals(id)) {
+            return false;
+        }
+        String book = SmbUri.pathOf(bookUrl);
+        if (within(book, path)) {
+            return true;
+        }
+        switch (SmbUri.scopeOf(bookUrl)) {
+            case ALL:
+                return within(path, book);
+            case ONE: // its own files only
+                return FolderBooks.isAudio(path) && book.equals(path.substring(0, Math.max(0, path.lastIndexOf('/'))));
+            default:
+                return false;
+        }
     }
 
     /** The book of {@code path}, its chapters and cover stored, ready for the book screen. */

@@ -87,4 +87,12 @@ public class PlaybackSettingsTest {
                 .setBackBuffer(PlaybackSettings.BACK_BUFFER_MS, true)
                 .build();
     }
+
+    @Test
+    public void pitchIsAFactorOfTheFrequencies() {
+        assertEquals(1f, PlaybackSettings.pitchFactor(0f), 0f);
+        assertEquals(1f, PlaybackSettings.pitchFactor(Float.NaN), 0f);
+        assertEquals(1.41421f, PlaybackSettings.pitchFactor(6f), 1e-4f);
+        assertEquals(0.70711f, PlaybackSettings.pitchFactor(-20f), 1e-4f);
+    }
 }

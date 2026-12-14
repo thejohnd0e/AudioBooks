@@ -15,6 +15,7 @@ import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.search.Sources;
+import com.fanok.audiobooks.service.PlaybackSettings;
 import com.fanok.audiobooks.service.SkipSilenceProcessor;
 import com.google.gson.Gson;
 import java.util.ArrayList;
@@ -47,8 +48,8 @@ final class SyncedSettings {
             "toolbar_open_site", "toolbar_main_screen", "toolbar_refresh", "autoPlayPref", "reproductionPref",
             "seekButtonsPref", "seekToPausePref", "rewind_back", "safeNavigationPref",
             "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF));
-    /** Settings of the {@link StorageUtil#STORAGE} file: a float and a JSON text. */
-    private static final String SPEED = "speed", EQUALIZER = "equalizer";
+    /** Settings of the {@link StorageUtil#STORAGE} file: two floats and a JSON text. */
+    private static final String SPEED = "speed", PITCH = "pitch", EQUALIZER = "equalizer";
 
     static {
         for (Provider provider : Provider.values()) {
@@ -86,6 +87,9 @@ final class SyncedSettings {
         if (values.get(SPEED) instanceof Float) {
             out.put(SPEED, values.get(SPEED).toString());
         }
+        if (values.get(PITCH) instanceof Float) {
+            out.put(PITCH, values.get(PITCH).toString());
+        }
         if (values.get(EQUALIZER) instanceof String) {
             out.put(EQUALIZER, (String) values.get(EQUALIZER));
         }
@@ -95,7 +99,7 @@ final class SyncedSettings {
     /**
      * Writes the settings {@code to} changed against {@code was}, each with its type, unless it changed here
      * meanwhile; a value this version does not take stays in {@code kept} as it is here. Then what holds a setting
-     * in memory (the sources, the night mode, the speed) follows it.
+     * in memory (the sources, the night mode, the speed and the pitch) follows it.
      */
     static void apply(Context app, Map<String, String> was, Map<String, String> to, Map<String, String> kept) {
         SharedPreferences main = PreferenceManager.getDefaultSharedPreferences(app), storage = storage(app);
@@ -120,6 +124,8 @@ final class SyncedSettings {
                 mainEdit.putInt(key, Integer.parseInt(value));
             } else if (key.equals(SPEED)) {
                 storageEdit.putFloat(key, speed(value));
+            } else if (key.equals(PITCH)) {
+                storageEdit.putFloat(key, Float.parseFloat(value));
             } else if (key.equals(EQUALIZER)) {
                 storageEdit.putString(key, value); // the player loads it when it starts
             } else {
@@ -147,6 +153,9 @@ final class SyncedSettings {
             if (written.contains(SPEED)) { // as stored now: the user may have changed it again meanwhile
                 BookPresenter.setSpeedWithoutBroadcast(storage.getFloat(SPEED, 1));
             }
+            if (written.contains(PITCH)) {
+                BookPresenter.setPitchWithoutBroadcast(storage.getFloat(PITCH, 0));
+            }
         });
     }
 
@@ -162,6 +171,12 @@ final class SyncedSettings {
         switch (key) {
             case SPEED:
                 return speed(value) > 0;
+            case PITCH:
+                try {
+                    return Math.abs(Float.parseFloat(value)) <= PlaybackSettings.MAX_PITCH;
+                } catch (NumberFormatException e) {
+                    return false;
+                }
             case EQUALIZER:
                 return equalizer(value);
             case SkipSilenceProcessor.PREF_LEVEL:

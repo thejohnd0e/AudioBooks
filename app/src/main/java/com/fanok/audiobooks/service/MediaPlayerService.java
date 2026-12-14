@@ -1201,12 +1201,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
     }
 
-    /** Changes the speed only; a paused player stays paused. */
+    /** Changes the speed, and takes up the pitch as set; a paused player stays paused. */
     public void setSpeed(float speed) {
         if (player == null) {
             return;
         }
-        player.setPlaybackParameters(new PlaybackParameters(PlaybackSettings.clampSpeed(speed)));
+        player.setPlaybackParameters(parameters(speed));
         publishState();
     }
 
@@ -3758,6 +3758,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         return PlaybackSettings.clampSpeed(BookPresenter.getSpeed());
     }
 
+    /** {@code speed} with the pitch as set. */
+    private static PlaybackParameters parameters(float speed) {
+        return new PlaybackParameters(PlaybackSettings.clampSpeed(speed),
+                PlaybackSettings.pitchFactor(BookPresenter.getPitch()));
+    }
+
     private void initPlayer() {
         PlaybackSettings.BufferDurations buffer = PlaybackSettings.bufferDurations(
                 mPreferences.getString("bufferSize", String.valueOf(PlaybackSettings.DEFAULT_BUFFER_SECONDS)));
@@ -3780,7 +3786,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
         player.addListener(playerListener);
-        player.setPlaybackParameters(new PlaybackParameters(currentSpeed()));
+        player.setPlaybackParameters(parameters(currentSpeed()));
         applySkipSilence();
         attachEffects();
     }

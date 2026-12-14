@@ -16,12 +16,10 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.IBinder;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -150,12 +148,14 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     private static float speed = 1;
 
     /**
-     * The speed dialog's step, 0.05x, one grid for both its controls: the slider (touch screens) and minus / plus (TV),
+     * The speed dialog's step, 0.05x, one grid for its controls: minus and plus, and the slider (touch screens),
      * from PlaybackSettings.MIN_SPEED to MAX_SPEED.
      */
     private static final int SPEED_STEPS_PER_UNIT = 20;
-    /** A D-pad press on the slider: 0.25x. */
-    private static final int SPEED_KEY_STEPS = 5;
+
+    /** In semitones, 0 the recording's own. */
+    private static float pitch = 0;
+    private static final int PITCH_STEPS_PER_SEMITONE = 2;
 
     /** The open speed dialog, or null; it belongs to the current screen and goes with it. */
     private AlertDialog mSpeedDialog;
@@ -276,8 +276,39 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         value = PlaybackSettings.clampSpeed(value);
         speed = value;
         new StorageUtil(mContext).storeSpeed(value);
-        playAtSpeed(value);
+        sendSound();
         getViewState().showSpeed(value);
+    }
+
+    public static void setPitchWithoutBroadcast(float value) {
+        pitch = PlaybackSettings.clampPitch(value);
+    }
+
+    /** In semitones. */
+    public static float getPitch() {
+        return pitch;
+    }
+
+    private void setPitch(float value) {
+        pitch = PlaybackSettings.clampPitch(value);
+        new StorageUtil(mContext).storePitch(pitch);
+        sendSound();
+    }
+
+    /** "+1,5", "0", "−2": semitones from the recording's own pitch. */
+    static String pitchText(float value) {
+        int tenths = Math.round(PlaybackSettings.clampPitch(value) * 10);
+        int size = Math.abs(tenths);
+        return (tenths > 0 ? "+" : tenths < 0 ? "−" : "") + size / 10 + (size % 10 == 0 ? "" : "," + size % 10);
+    }
+
+    /** The pitch slider's position of {@code value}; its middle is 0. */
+    static int pitchStep(float value) {
+        return Math.round((PlaybackSettings.clampPitch(value) + PlaybackSettings.MAX_PITCH) * PITCH_STEPS_PER_SEMITONE);
+    }
+
+    static float pitchAt(int step) {
+        return PlaybackSettings.clampPitch((float) step / PITCH_STEPS_PER_SEMITONE - PlaybackSettings.MAX_PITCH);
     }
 
     /** "1,5×", "1×", "0,25×": the speed as the book's toolbar and menu show it. */
@@ -313,10 +344,10 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         return PlaybackSettings.clampSpeed(next / (float) SPEED_STEPS_PER_UNIT);
     }
 
-    /** Plays at this speed without keeping it: the speed dialog's slider lets it be heard before OK. */
-    private void playAtSpeed(float value) {
+    /** The player takes up the speed and the pitch ({@link #getPitch}) as they are now. */
+    private void sendSound() {
         Intent intent = new Intent(Broadcast_SET_SPEED);
-        intent.putExtra("speed", PlaybackSettings.clampSpeed(value));
+        intent.putExtra("speed", speed);
         getViewState().broadcastSend(intent);
     }
 
@@ -517,120 +548,114 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     }
 
     /**
-     * A TV gets minus and plus buttons (a remote moves a slider in big jumps), and each press keeps the speed at once:
-     * «Закрыть», back or a tap outside only close. A touch screen gets the slider: the speed is heard while it changes,
-     * only OK keeps it, and Cancel, back or a tap outside return to the speed the dialog opened with.
+     * The speed and the pitch: each with minus and plus, and on a touch screen a slider between them (a remote moves a
+     * slider in big jumps). A change is heard and kept at once, so back or a tap outside only close.
      */
     @Override
     public void buttonSpeedClick(View view) {
-
-        final boolean tv = ListFocus.isTv(view.getContext());
-        final float initial = speed;
-        final float[] chosen = {speed};
-        final boolean[] confirmed = {tv}; // a TV kept every press already: closing has nothing to undo
+        Context context = view.getContext();
+        final boolean tv = ListFocus.isTv(context);
         dismissSpeedDialog();
 
-        final AlertDialog.Builder popDialog = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(view.getContext());
-        popDialog.setIcon(R.drawable.ic_speedometer);
-        popDialog.setTitle(view.getContext().getString(R.string.title_set_speed_popup));
-        popDialog.setView(tv ? speedButtons(view.getContext()) : speedSlider(view.getContext(), chosen));
+        View content = LayoutInflater.from(context).inflate(R.layout.dialog_speed, null);
+        final Runnable showSpeed = bindSound(content.findViewById(R.id.speedRow), tv,
+                new int[] {R.string.sound_speed, R.string.speed_down, R.string.speed_up},
+                speedStep(PlaybackSettings.MAX_SPEED), () -> speedStep(speed), () -> speedText(speed),
+                step -> setSpeed(speedAt(step)), direction -> setSpeed(speedStepped(speed, direction)));
+        final Runnable showPitch = bindSound(content.findViewById(R.id.pitchRow), tv,
+                new int[] {R.string.sound_pitch, R.string.pitch_down, R.string.pitch_up},
+                pitchStep(PlaybackSettings.MAX_PITCH), () -> pitchStep(pitch), () -> pitchText(pitch),
+                step -> setPitch(pitchAt(step)), direction -> setPitch(pitchAt(pitchStep(pitch) + direction)));
 
+        AlertDialog.Builder builder = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(context)
+                .setIcon(R.drawable.ic_speedometer)
+                .setTitle(R.string.title_set_speed_popup)
+                .setView(content)
+                .setNeutralButton(R.string.sound_reset, null)
+                .setOnDismissListener(dialog -> mSpeedDialog = null);
         if (tv) {
-            popDialog.setPositiveButton(R.string.close, null);
-        } else {
-            popDialog.setPositiveButton(R.string.ok,
-                    (dialog, which) -> {
-                        confirmed[0] = true;
-                        if (chosen[0] != speed) {
-                            setSpeed(chosen[0]);
-                        }
-                        dialog.dismiss();
-                    });
-            popDialog.setNegativeButton(R.string.cancel, null);
+            builder.setPositiveButton(R.string.close, null);
         }
-        // bottom left: back to 1x and close; always set, a previewed speed must not keep playing
-        popDialog.setNeutralButton(R.string.speed_standard, (dialog, which) -> {
-            confirmed[0] = true;
+        mSpeedDialog = builder.show();
+        if (tv) { // not on "Close", where it would start
+            content.findViewById(R.id.speedRow).findViewById(R.id.soundUp).requestFocus();
+        }
+        // set on the button itself: the dialog stays open to show what the reset did
+        mSpeedDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(button -> {
             setSpeed(1f);
+            setPitch(0f);
+            showSpeed.run();
+            showPitch.run();
         });
-        popDialog.setOnDismissListener(dialog -> {
-            mSpeedDialog = null;
-            if (!confirmed[0]) {
-                playAtSpeed(initial);
-            }
-        });
-
-        mSpeedDialog = popDialog.show();
     }
 
-    /** The speed dialog's slider with the speed above it; {@code chosen[0]} follows it. */
-    private View speedSlider(Context context, final float[] chosen) {
-        final LinearLayout linearLayout = new LinearLayout(context);
-        linearLayout.setOrientation(LinearLayout.VERTICAL);
-        int padH = Math.round(24 * context.getResources().getDisplayMetrics().density);
-        int padTop = Math.round(12 * context.getResources().getDisplayMetrics().density);
-        int padBottom = Math.round(4 * context.getResources().getDisplayMetrics().density);
-        linearLayout.setPadding(padH, padTop, padH, padBottom);
-        final TextView textView = new TextView(context);
-        textView.setGravity(Gravity.CENTER_HORIZONTAL);
-        textView.setText(speedText(chosen[0]));
-        textView.setTextSize(18f);
-        textView.setTypeface(textView.getTypeface(), android.graphics.Typeface.BOLD);
-        textView.setTextColor(com.fanok.audiobooks.PaletteBinder.accent(context));
-        linearLayout.addView(textView);
-        final SeekBar seek = new SeekBar(context);
-        LinearLayout.LayoutParams seekParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        seekParams.topMargin = Math.round(8 * context.getResources().getDisplayMetrics().density);
-        seek.setLayoutParams(seekParams);
-        com.fanok.audiobooks.PaletteBinder.tintControls(seek, com.fanok.audiobooks.PaletteBinder.accent(context));
-        //no SeekBar.setMin below API 26: position 0 is PlaybackSettings.MIN_SPEED, the end MAX_SPEED
-        seek.setMax(speedStep(PlaybackSettings.MAX_SPEED));
-        seek.setKeyProgressIncrement(SPEED_KEY_STEPS);
-        seek.setProgress(speedStep(chosen[0]));
+    private interface Step {
+        void to(int step);
+    }
+
+    /**
+     * One setting of the speed dialog. {@code texts}: its name and what minus and plus do; {@code slide} takes the
+     * slider's position, {@code press} -1 or 1. Returns what shows the value as it is now.
+     */
+    private static Runnable bindSound(View row, boolean tv, int[] texts, int max,
+            java.util.function.IntSupplier position, java.util.function.Supplier<String> text, Step slide, Step press) {
+        ((TextView) row.findViewById(R.id.soundName)).setText(texts[0]);
+        final TextView value = row.findViewById(tv ? R.id.soundValueTv : R.id.soundValue);
+        final SeekBar seek = row.findViewById(R.id.soundSeek);
+        row.findViewById(tv ? R.id.soundValue : R.id.soundValueTv).setVisibility(View.GONE);
+        seek.setVisibility(tv ? View.GONE : View.VISIBLE);
+        seek.setContentDescription(row.getContext().getString(texts[0]));
+        com.fanok.audiobooks.PaletteBinder.tintControls(seek,
+                com.fanok.audiobooks.PaletteBinder.accent(row.getContext()));
+        //no SeekBar.setMin below API 26: position 0 is the least value
+        seek.setMax(max);
+        seek.setKeyProgressIncrement(1);
+        final Runnable show = () -> {
+            value.setText(text.get());
+            seek.setProgress(position.getAsInt());
+        };
+        show.run();
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                chosen[0] = speedAt(progress);
-                textView.setText(speedText(chosen[0]));
-                if (fromUser) {
-                    playAtSpeed(chosen[0]);
+                if (fromUser) { // a value from a media controller may be between two positions: showing it keeps it
+                    slide.to(progress);
+                    value.setText(text.get());
                 }
             }
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
-
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-
             }
         });
-        linearLayout.addView(seek);
-        return linearLayout;
-    }
-
-    /**
-     * The speed dialog's minus, speed and plus (TV): a press moves the speed by 0.05x and keeps it, from the speed kept
-     * now (a media controller may have changed it while the dialog is open).
-     */
-    private View speedButtons(Context context) {
-        final View content = LayoutInflater.from(context).inflate(R.layout.dialog_speed, null);
-        final TextView value = content.findViewById(R.id.speedValue);
-        value.setText(speedText(speed));
-        View.OnClickListener step = button -> {
-            setSpeed(speedStepped(speed, button.getId() == R.id.speedUp ? 1 : -1));
-            value.setText(speedText(speed));
-        };
         // never disabled at an end: a focused button that turns disabled sends a TV remote's focus elsewhere
-        content.findViewById(R.id.speedDown).setOnClickListener(step);
-        content.findViewById(R.id.speedUp).setOnClickListener(step);
-        return content;
+        View down = row.findViewById(R.id.soundDown);
+        if (!tv) { // on a TV the filled button shows where the remote is
+            android.util.TypedValue flat = new android.util.TypedValue();
+            row.getContext().getTheme().resolveAttribute(
+                    androidx.appcompat.R.attr.selectableItemBackgroundBorderless, flat, true);
+            down.setBackgroundResource(flat.resourceId);
+            row.findViewById(R.id.soundUp).setBackgroundResource(flat.resourceId);
+        }
+        down.setContentDescription(row.getContext().getString(texts[1]));
+        down.setOnClickListener(button -> {
+            press.to(-1);
+            show.run();
+        });
+        View up = row.findViewById(R.id.soundUp);
+        up.setContentDescription(row.getContext().getString(texts[2]));
+        up.setOnClickListener(button -> {
+            press.to(1);
+            show.run();
+        });
+        return show;
     }
 
-    /** Closes the speed dialog as a cancel would (the screen is going): an unconfirmed speed is not kept playing. */
+    /** The screen is going. */
     public void dismissSpeedDialog() {
         if (mSpeedDialog != null) {
             mSpeedDialog.dismiss();

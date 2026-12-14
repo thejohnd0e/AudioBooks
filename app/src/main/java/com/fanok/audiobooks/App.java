@@ -452,6 +452,7 @@ public class App extends Application {
 
 
         BookPresenter.setSpeedWithoutBroadcast(new StorageUtil(getBaseContext()).loadSpeed());
+        BookPresenter.setPitchWithoutBroadcast(new StorageUtil(getBaseContext()).loadPitch());
 
         String source = pref.getString("sorce_books", getString(R.string.abook_value));
 
