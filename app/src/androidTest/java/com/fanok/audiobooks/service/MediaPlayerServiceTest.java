@@ -527,6 +527,39 @@ public class MediaPlayerServiceTest {
                 || player(service).getPlayWhenReady() || service.isWantPlaying()));
     }
 
+    /** The pitch slider is moved to and fro while playing, as the dialog does it: the book plays on. */
+    @Test
+    public void pitchMovedToAndFroWhilePlayingPlaysOn() throws Exception {
+        float saved = BookPresenter.getPitch();
+        try {
+            MediaPlayerService service = startAndBind(book("pitch", 120), true);
+            await("playing", 8_000, () -> player(service).isPlaying()
+                    && player(service).getCurrentPosition() > 1_000);
+            for (int turn = 0; turn < 8; turn++) {
+                for (int step = -12; step <= 12; step++) {
+                    sendPitch((turn % 2 == 0 ? step : -step) / 2f);
+                    Thread.sleep(60);
+                }
+                float last = -(turn + 1) / 2f;
+                sendPitch(last);
+                await("pitch applied", 3_000, () ->
+                        player(service).getPlaybackParameters().pitch == PlaybackSettings.pitchFactor(last));
+                Thread.sleep(700); //what was decoded before the change has played
+                long from = onMain(() -> player(service).getCurrentPosition());
+                await("plays on, turn " + turn, 5_000,
+                        () -> player(service).getCurrentPosition() > from + 1_500);
+            }
+        } finally {
+            BookPresenter.setPitchWithoutBroadcast(saved);
+        }
+    }
+
+    private void sendPitch(float semitones) {
+        BookPresenter.setPitchWithoutBroadcast(semitones);
+        context.sendBroadcast(new Intent(BookPresenter.Broadcast_SET_SPEED)
+                .putExtra("speed", 1.1f).setPackage(context.getPackageName()));
+    }
+
     /** The activities' hardware keys: PAUSE while paused stays paused, PLAY while playing keeps playing. */
     @Test
     public void hardwarePlayAndPauseKeysNeverToggle() throws Exception {

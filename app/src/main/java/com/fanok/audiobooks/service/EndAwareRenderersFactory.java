@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.C;
 import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlaybackException;
@@ -24,8 +25,8 @@ import java.util.ArrayList;
  * when the clock reaches its declared duration: audio that ends sooner (a duration the file overstates, data cut short)
  * leaves the player playing silence with a moving clock, and a seek into that stretch has nothing to play either.
  * The service loads such a chapter again, or finishes it ({@link #endedEarly}, {@link #shouldRecover}).
- * Its audio sink plays skip silence ({@link SkipSilenceProcessor}) and the left/right balance
- * ({@link BalanceAudioProcessor}).
+ * Its audio sink plays skip silence ({@link SkipSilenceProcessor}), the left/right balance
+ * ({@link BalanceAudioProcessor}) and the speed and pitch ({@link PitchAudioProcessor}).
  */
 @OptIn(markerClass = UnstableApi.class)
 final class EndAwareRenderersFactory extends DefaultRenderersFactory {
@@ -88,26 +89,38 @@ final class EndAwareRenderersFactory extends DefaultRenderersFactory {
     @Override
     protected AudioSink buildAudioSink(@NonNull Context context, boolean enableFloatOutput,
             boolean enableAudioOutputPlaybackParameters) {
-        //the default sink: skip silence, then the balance, ahead of Media3's own processors (speed); the player's
-        //skip silence switch drives ours, Media3's own skipper stays off
+        //the default sink with our chain: skip silence, the balance, then Media3's speed and pitch; the player's
+        //skip silence switch drives ours, Media3's own skipper is left out
         SkipSilenceProcessor skipper = new SkipSilenceProcessor();
+        PitchAudioProcessor pitch = new PitchAudioProcessor();
+        AudioProcessor[] processors = {skipper, new BalanceAudioProcessor(), pitch};
         return new DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParameters)
-                .setAudioProcessorChain(new DefaultAudioSink.DefaultAudioProcessorChain(
-                        skipper, new BalanceAudioProcessor()) {
+                .setAudioProcessorChain(new DefaultAudioSink.AudioProcessorChain() {
+                    @NonNull
+                    @Override
+                    public AudioProcessor[] getAudioProcessors() {
+                        return processors;
+                    }
+
                     @NonNull
                     @Override
                     public PlaybackParameters applyPlaybackParameters(@NonNull PlaybackParameters parameters) {
-                        PlaybackParameters applied = super.applyPlaybackParameters(parameters);
-                        skipper.setSpeed(applied.speed);
-                        return applied;
+                        pitch.setParameters(parameters);
+                        skipper.setSpeed(parameters.speed);
+                        return parameters;
                     }
 
                     @Override
                     public boolean applySkipSilenceEnabled(boolean enabled) {
                         skipper.setEnabled(enabled);
                         return enabled;
+                    }
+
+                    @Override
+                    public long getMediaDuration(long playoutDuration) {
+                        return pitch.getMediaDuration(playoutDuration);
                     }
 
                     @Override
