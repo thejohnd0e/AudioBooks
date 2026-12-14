@@ -26,7 +26,11 @@
     <string name="book_fav_removed">Удалено из избранного: %1$s</string>
 
     <!-- «Поделиться» (BookLinks): the book's link both ways. -->
-    <string name="book_link_send">Отправить ссылку…</string>
+    <string name="book_link_send">Отправить книгу…</string>
+    <!-- The message to a friend who may not have the app (BookLinks.message). -->
+    <string name="book_share_author">Автор: %1$s</string>
+    <string name="book_share_reader">Читает: %1$s</string>
+    <string name="book_share_app">Слушай бесплатно в ABooks++:</string>
     <string name="book_link_copy">Скопировать ссылку</string>
     <string name="book_link_open">Открыть книгу по ссылке…</string>
     <string name="book_link_defaults">Открывать ссылки сайтов в приложении…</string>

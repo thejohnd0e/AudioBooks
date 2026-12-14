@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "link.intertop.audiobooks",
+    "sha256_cert_fingerprints": ["AA:B8:D8:8A:70:6F:B5:55:C8:B0:F6:96:1A:98:0B:7D:74:C3:10:A8:B0:7D:A1:3B:7F:57:8D:B9:25:19:54:7C"]
+  }
+}]

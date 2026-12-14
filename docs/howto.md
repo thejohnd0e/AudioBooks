@@ -260,6 +260,21 @@ base64 -i audiobooks-release.jks     # macOS
 
 With the [GitHub CLI](https://cli.github.com/), `base64 -w 0 audiobooks-release.jks | gh secret set ANDROID_KEYSTORE_BASE64` sets a secret directly; it prompts for the value when run without input. If a secret is missing, the workflow stops early and names it. Secrets are not shown in logs, and the workflow deletes the decoded keystore when it finishes.
 
+### The app's site
+
+[`site/`](../site) is https://abooks.pages.dev (Cloudflare Pages, project `abooks`); it is published by hand, not by CI:
+
+```bash
+cd site
+npx wrangler pages dev public                                          # http://127.0.0.1:8788
+npx wrangler pages deploy public --project-name abooks --branch master  # needs a Cloudflare login
+```
+
+- `public/index.html` is the app's page. `functions/download.js` (`/download`) redirects to the APK of the latest release by its name, `ABooks++-<versionName>-release.apk`: keep that name.
+- `functions/b/[[path]].js` (`/b/<book address>?_=…`) is the page of a book sent with «Отправить книгу». The link is made and read by `util/ShareLink`; it carries everything the page shows, and the site stores nothing. Links already sent must keep working, so extend the format, never change it.
+- A new source must also be added to `SITES` there (`ShareLinkTest` fails otherwise), and the site published.
+- `public/.well-known/assetlinks.json` holds the release key's fingerprint: with it Android opens these links in the app.
+
 ### Publishing a release
 
 1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. Commit, push to `master`, and wait for the Build workflow to pass.

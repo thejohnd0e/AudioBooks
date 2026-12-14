@@ -25,11 +25,12 @@ import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.util.DeletionPlanner;
+import com.fanok.audiobooks.util.ShareLink;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The book screen's "Поделиться" both ways: send or copy the book's link, open another book by a pasted link, and on
+ * The book screen's "Поделиться" both ways: send the book or copy its link, open another book by a pasted link, and on
  * Android 12+ the system page where the sites' links are set to open in the app.
  */
 final class BookLinks {
@@ -40,6 +41,7 @@ final class BookLinks {
     /** The menu of the book's link; an imported book has no real link, so it only offers to open one. */
     static void show(@NonNull Activity a, @NonNull BookPOJO book) {
         String url = Url.canonical(book.getUrl()); // a former host is shared as the current one
+        String link = ShareLink.of(url, book.getName(), book.getAutor(), book.getArtist(), book.getPhoto());
         List<Integer> items = new ArrayList<>();
         if (!DeletionPlanner.isImportedBook(url)) {
             items.add(R.string.book_link_send);
@@ -63,11 +65,14 @@ final class BookLinks {
                     int item = items.get(which);
                     if (item == R.string.book_link_send) {
                         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, url)
+                                .putExtra(Intent.EXTRA_TEXT, message(book.getName(),
+                                        line(a, R.string.book_share_author, book.getAutor()),
+                                        line(a, R.string.book_share_reader, book.getArtist()),
+                                        a.getString(R.string.book_share_app), link))
                                 .putExtra(Intent.EXTRA_SUBJECT, book.getName());
                         a.startActivity(Intent.createChooser(send, null));
                     } else if (item == R.string.book_link_copy) {
-                        copy(a, book.getName(), url);
+                        copy(a, book.getName(), link);
                     } else if (item == R.string.book_link_open) {
                         askLink(a, url);
                     } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -75,6 +80,35 @@ final class BookLinks {
                     }
                 })
                 .show();
+    }
+
+    /** The labelled {@code value}; null when the site does not name it. */
+    @Nullable
+    private static String line(Context context, int template, @Nullable String value) {
+        return value == null || value.trim().isEmpty() ? null : context.getString(template, value.trim());
+    }
+
+    /**
+     * The text sent to a friend, who may not have the app: what the book is and the link of its page on the app's site
+     * ({@link ShareLink}), which opens the book in the app or offers to install it. The whole text pasted into the
+     * app's search opens the book too ({@link LoadBook#linkIn}).
+     */
+    static String message(@Nullable String name, @Nullable String author, @Nullable String reader,
+            @NonNull String invite, @NonNull String link) {
+        StringBuilder text = new StringBuilder();
+        if (name != null && !name.trim().isEmpty()) {
+            text.append("\uD83C\uDFA7 ").append(name.trim()).append('\n'); // the headphones emoji
+        }
+        if (author != null) {
+            text.append(author).append('\n');
+        }
+        if (reader != null) {
+            text.append(reader).append('\n');
+        }
+        if (text.length() > 0) {
+            text.append('\n');
+        }
+        return text.append(invite).append('\n').append(link).toString();
     }
 
     /**

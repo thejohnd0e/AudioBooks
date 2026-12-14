@@ -15,6 +15,7 @@ import com.fanok.audiobooks.CookesExeption;
 import com.fanok.audiobooks.net.RateLimitedException;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.Url;
+import com.fanok.audiobooks.util.ShareLink;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.source.SourceParser;
@@ -92,7 +93,7 @@ public class LoadBook extends AppCompatActivity {
      * identities of saved books do not change.
      */
     static String bookUrl(String extra, String data) {
-        String url = extra != null ? extra : data;
+        String url = extra != null ? extra : ShareLink.unwrap(data);
         if (url == null || Provider.ofUrl(url) == null) {
             return null;
         }
@@ -117,6 +118,7 @@ public class LoadBook extends AppCompatActivity {
             if (!link.contains("://")) {
                 link = "https://" + link;
             }
+            link = ShareLink.unwrap(link); // a book sent from the app: the link of its page on the app's site
             if (Provider.ofUrl(link) != null) {
                 return link;
             }

@@ -200,6 +200,19 @@
             android:noHistory="true"
             android:screenOrientation="locked"
             android:theme="@style/AppTheme.NoAnimTheme">
+            <!-- a book sent from the app: its page on the app's site (site/, ShareLink); verified by assetlinks.json -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="abooks.pages.dev"
+                    android:pathPrefix="/b/"
+                    android:scheme="https" />
+            </intent-filter>
+
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
