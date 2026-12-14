@@ -2,20 +2,10 @@
 // made by ShareLink.java, which describes it; nothing is stored here and the book's site is never asked. Links stay in
 // chats for years, so the old ones must keep working.
 
-// Only these sites (the app's sources, checked by ShareLinkTest): the page must not serve as a link to anything else.
-const SITES = [
-  'akniga.org', 'knigavuhe.org', 'izib.uk', 'audiobook-mp3.com', 'baza-knig.top', 'knigoblud.club', 'audioboo.org',
-  'otrub.in', 'poleknig.com', 'uknig.com', 'audioknigi.fun', 's2.aknig.xyz', 'audiokniga.life', 'aknigi24.com',
-  'lis10book.com', 'audiokniga.one', 'biblus.org', 'audiokniga-online.ru', 'slushat-knigi.com', 'audioknigi.pro',
-  'bookish.site', 'golosknig.com', 'golosom.org', 'yakniga.org', 'bookinfo.net', 'audio-kniga.biz', 'baza-knig.info',
-  '4read.org', 'akniga.me',
-];
-// Where these sites keep their covers besides their own hosts.
-const COVERS = ['audioknigi.xyz', 'redirectto.cc', 'frontroute.org', 'bibliovk.ru'];
+import { SITES, coverUrl, isOf } from '../../lib/sites.js';
 
 const PACKAGE = 'link.intertop.audiobooks';
 
-const isOf = (host, sites) => sites.some((s) => host === s || host.endsWith('.' + s));
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function about(data) {
@@ -27,16 +17,6 @@ function about(data) {
     return { name, author, reader, cover };
   } catch (e) {
     return { name: '', author: '', reader: '', cover: '' }; // a link cut on its way still opens the book
-  }
-}
-
-function coverUrl(cover, bookHost) {
-  if (!cover) return null;
-  try {
-    const url = new URL('https://' + (cover.startsWith('/') ? bookHost : '') + cover);
-    return isOf(url.hostname, [...SITES, ...COVERS]) && !url.port && !url.username ? url.href : null;
-  } catch (e) {
-    return null;
   }
 }
 
@@ -56,7 +36,9 @@ export function onRequestGet({ request }) {
 
   const { name, author, reader, cover } = about(data);
   const title = name || 'Аудиокнига';
-  const image = coverUrl(cover, book.hostname);
+  const from = coverUrl(cover, book.hostname);
+  // through this site (functions/c): some sites and browsers refuse a picture another site's page asks for
+  const image = from && `${page.origin}/c/${from.host}${from.pathname}${from.search}`;
   const people = [author && `Автор: ${author}.`, reader && `Читает: ${reader}.`].filter(Boolean).join(' ');
   const android = /Android/i.test(request.headers.get('user-agent') || '');
   // the book's own address, not this page's: the versions before 8.9.13 open it too
@@ -103,8 +85,9 @@ h1,h2,.get,.home{font-family:Unbounded,system-ui,sans-serif}
 .home{display:inline-flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:700;font-size:18px}
 .home img{width:44px;height:44px}
 .book{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:20px;margin-top:28px;align-items:center}
-.cover{aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#33353F url(/img/mark.svg) center/60% no-repeat}
-.cover img{display:block;width:100%;height:100%;object-fit:cover}
+/* the cover lies over the app's mark, which stays when there is no cover or it does not load */
+.cover{aspect-ratio:2/3;border-radius:10px;background:#33353F url(/img/mark.svg) center/60% no-repeat}
+.cover[style]{background-size:cover,60%}
 h1{font-weight:700;font-size:clamp(20px,5.4vw,40px);line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
 .who{margin-top:12px;color:#CFD2DA;overflow-wrap:anywhere}
 ol{list-style:none;counter-reset:s;margin-top:40px;display:grid;gap:36px}
@@ -126,7 +109,7 @@ li+li .get{background:#8AA3BC}
 <main>
  <a class="home" href="/"><img src="/img/mark.svg" alt="">ABooks++</a>
  <div class="book">
-  <div class="cover">${image ? `<img src="${esc(image)}" alt="" referrerpolicy="no-referrer">` : ''}</div>
+  <div class="cover"${image ? ` style="background-image:url(&quot;${esc(image)}&quot;),url(/img/mark.svg)"` : ''}></div>
   <div><h1>${esc(title)}</h1>${author ? `<p class="who">Автор: ${esc(author)}</p>` : ''}${reader ? `<p class="who">Читает: ${esc(reader)}</p>` : ''}</div>
  </div>${steps}
 </main>

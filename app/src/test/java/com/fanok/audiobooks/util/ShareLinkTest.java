@@ -73,7 +73,7 @@ public class ShareLinkTest {
     /** The site refuses the books of sites it does not know: a new source must be added there too. */
     @Test
     public void theSiteKnowsEverySource() throws Exception {
-        String page = new String(Files.readAllBytes(new File("../site/functions/b/[[path]].js").toPath()),
+        String page = new String(Files.readAllBytes(new File("../site/lib/sites.js").toPath()),
                 StandardCharsets.UTF_8);
         for (Provider source : Provider.values()) {
             String host = Url.hostOf(source.server);
