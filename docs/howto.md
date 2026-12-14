@@ -273,6 +273,7 @@ npx wrangler pages deploy public --project-name abooks --branch master  # needs 
 - `public/index.html` is the app's page. `functions/download.js` (`/download`) redirects to the APK of the latest release by its name, `ABooks++-<versionName>-release.apk`: keep that name.
 - `functions/b/[[path]].js` (`/b/<book address>?_=…`) is the page of a book sent with «Отправить книгу». The link is made and read by `util/ShareLink`; it carries everything the page shows, and the site stores nothing. Links already sent must keep working, so extend the format, never change it.
 - `functions/c/[[path]].js` (`/c/<host>/<path>`) passes the book's cover through this site: some sites give it only to their own pages.
+- `lib/description.js` reads what the book is about from its own page while the page opens (at most 3 s, then the page goes without it), one rule per source in `RULES`, the same as the parser's `parseDescription`. Nothing for audioboo.org and slushat-knigi.com: they check that a person opens the page.
 - A new source must also be added to `SITES` in `lib/sites.js` (`ShareLinkTest` fails otherwise), with its separate cover host, if any, in `COVERS`, and the site published.
 - `public/.well-known/assetlinks.json` holds the release key's fingerprint: with it Android opens these links in the app.
 

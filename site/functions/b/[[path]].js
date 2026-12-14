@@ -1,10 +1,14 @@
 // /b/<address of a book>?_=<name, author, reader, cover>: the page of a book somebody sent from the app. The link is
-// made by ShareLink.java, which describes it; nothing is stored here and the book's site is never asked. Links stay in
-// chats for years, so the old ones must keep working.
+// made by ShareLink.java, which describes it; nothing is stored here. What the book is about is not in the link: it is read
+// from the book's site while the page opens. Links stay in chats for years, so the old ones must keep working.
 
+import { descriptionOf } from '../../lib/description.js';
 import { SITES, coverUrl, isOf } from '../../lib/sites.js';
 
 const PACKAGE = 'link.intertop.audiobooks';
+
+const PREVIEW = /bot\b|facebookexternalhit|whatsapp|vkshare|preview/i; // a messenger takes only the head
+const LONG = 220; // about what fits into the lines shown before "Читать дальше"
 
 const esc = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -20,7 +24,15 @@ function about(data) {
   }
 }
 
-export function onRequestGet({ request }) {
+const lines = (text) => esc(text).replace(/\n/g, '<br>');
+
+function plot(text) {
+  if (!text) return '';
+  return text.length <= LONG ? `<p class="plot">${lines(text)}</p>`
+    : `<details class="plot"><summary><span class="text">${lines(text)}</span><span class="more"></span></summary></details>`;
+}
+
+export function onRequestGet({ request, waitUntil }) {
   const page = new URL(request.url);
   const data = page.searchParams.get('_') || '';
   const query = page.search.slice(1).split('&').filter((p) => p && !p.startsWith('_=')).join('&');
@@ -57,7 +69,7 @@ export function onRequestGet({ request }) {
     <p>Оно бесплатное и работает на телефонах, планшетах и телевизорах с Android. Откройте эту ссылку на таком устройстве.</p>
     <a class="get" href="/">Узнать о приложении</a></div>`;
 
-  const html = `<!DOCTYPE html>
+  const head = `<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -90,6 +102,14 @@ h1,h2,.get,.home{font-family:Unbounded,system-ui,sans-serif}
 .cover[style]{background-size:cover,60%}
 h1{font-weight:700;font-size:clamp(20px,5.4vw,40px);line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
 .who{margin-top:12px;color:#CFD2DA;overflow-wrap:anywhere}
+.plot{margin-top:28px;max-width:68ch;color:#E2E4E9;overflow-wrap:anywhere}
+summary{display:block;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+[open] .text{display:block}
+.more{display:inline-block;padding:10px 0;color:#A9C0D6;font-weight:600}
+.more::before{content:"Читать дальше"}
+[open] .more::before{content:"Свернуть"}
 ol{list-style:none;counter-reset:s;margin-top:40px;display:grid;gap:36px}
 li{counter-increment:s}
 h2{font-weight:600;font-size:20px;line-height:1.3}
@@ -111,11 +131,23 @@ li+li .get{background:#8AA3BC}
  <div class="book">
   <div class="cover"${image ? ` style="background-image:url(&quot;${esc(image)}&quot;),url(/img/mark.svg)"` : ''}></div>
   <div><h1>${esc(title)}</h1>${author ? `<p class="who">Автор: ${esc(author)}</p>` : ''}${reader ? `<p class="who">Читает: ${esc(reader)}</p>` : ''}</div>
- </div>${steps}
+ </div>`;
+  const foot = `${steps}
 </main>
 </body>
 </html>`;
-  return new Response(html, {
+
+  // the cover and the name are shown at once, the buttons after the text has come or run out of its time
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const utf8 = new TextEncoder();
+  waitUntil((async () => {
+    await writer.write(utf8.encode(head));
+    const text = PREVIEW.test(request.headers.get('user-agent') || '') ? '' : await descriptionOf(book);
+    await writer.write(utf8.encode(plot(text) + foot));
+    await writer.close();
+  })().catch(() => {})); // the reader has left
+  return new Response(readable, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'private, max-age=300',
