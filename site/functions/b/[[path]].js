@@ -32,6 +32,13 @@ function plot(text) {
     : `<details class="plot"><summary><span class="text">${lines(text)}</span><span class="more"></span></summary></details>`;
 }
 
+// The cover comes straight from its site first: a picture through Cloudflare stops half way for many readers in Russia
+// (their provider cuts such downloads). Refused or silent for long, it is asked through this site; then the mark stays.
+const FALLBACK = `(function(i){function f(){var o=i.getAttribute('data-other');if(o){i.removeAttribute('data-other');i.src=o}else i.remove()}
+i.onerror=f;if(i.complete&&!i.naturalWidth)f();setTimeout(function(){if(!i.complete&&i.getAttribute('data-other'))f()},6000)})(document.querySelector('.cover img'))`;
+
+// No web fonts and no big pictures here: a provider that cuts Cloudflare downloads freezes the whole connection after a
+// few tens of kilobytes, and the end of this page (the text, the buttons) would never come.
 export function onRequestGet({ request, waitUntil }) {
   const page = new URL(request.url);
   const data = page.searchParams.get('_') || '';
@@ -49,7 +56,7 @@ export function onRequestGet({ request, waitUntil }) {
   const { name, author, reader, cover } = about(data);
   const title = name || 'Аудиокнига';
   const from = coverUrl(cover, book.hostname);
-  // through this site (functions/c): some sites and browsers refuse a picture another site's page asks for
+  // through this site (functions/c), for who cannot reach the book's site: a VPN abroad, a refusal of another site's page
   const image = from && `${page.origin}/c/${from.host}${from.pathname}${from.search}`;
   const people = [author && `Автор: ${author}.`, reader && `Читает: ${reader}.`].filter(Boolean).join(' ');
   const android = /Android/i.test(request.headers.get('user-agent') || '');
@@ -67,8 +74,10 @@ export function onRequestGet({ request, waitUntil }) {
    </ol>` : `
    <div class="other"><h2>Книга открывается в приложении ABooks++</h2>
     <p>Оно бесплатное и работает на телефонах, планшетах и телевизорах с Android. Откройте эту ссылку на таком устройстве.</p>
-    <a class="get" href="/">Узнать о приложении</a></div>`;
+    <a class="get" href="/download">Скачать ABooks++</a>
+    <p><a href="/">Узнать о приложении</a></p></div>`;
 
+  const nonce = crypto.randomUUID();
   const head = `<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -83,23 +92,19 @@ export function onRequestGet({ request, waitUntil }) {
 <meta property="og:image" content="${esc(image || page.origin + '/img/share.png')}">
 <meta name="twitter:card" content="${image ? 'summary' : 'summary_large_image'}">
 <meta name="theme-color" content="#24252D">
-<link rel="icon" href="/img/icon.png">
+<link rel="icon" href="/img/mark.svg">
 <style>
-@font-face{font-family:Unbounded;src:url(/fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Unbounded;src:url(/fonts/unbounded-latin.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:Golos;src:url(/fonts/golos-text-cyrillic.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Golos;src:url(/fonts/golos-text-latin.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#24252D;color:#fff;font:400 18px/1.55 Golos,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:#24252D;color:#fff;font:400 18px/1.55 system-ui,sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:980px;margin:0 auto;padding:24px 20px 56px}
 h1,h2,p,ol{margin:0;padding:0}
-h1,h2,.get,.home{font-family:Unbounded,system-ui,sans-serif}
 .home{display:inline-flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-weight:700;font-size:18px}
 .home img{width:44px;height:44px}
 .book{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:20px;margin-top:28px;align-items:center}
 /* the cover lies over the app's mark, which stays when there is no cover or it does not load */
 .cover{aspect-ratio:2/3;border-radius:10px;background:#33353F url(/img/mark.svg) center/60% no-repeat}
-.cover[style]{background-size:cover,60%}
+.cover{overflow:hidden}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
 h1{font-weight:700;font-size:clamp(20px,5.4vw,40px);line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
 .who{margin-top:12px;color:#CFD2DA;overflow-wrap:anywhere}
 .plot{margin-top:28px;max-width:68ch;color:#E2E4E9;overflow-wrap:anywhere}
@@ -122,6 +127,7 @@ li+li .get{background:#8AA3BC}
 #no{display:none;color:#fff;border-left:4px solid #8AA3BC;padding-left:14px;margin-top:18px}
 #no:target{display:block}
 .other{margin-top:40px}
+.other a:not(.get){color:#A9C0D6}
 @media (min-width:760px){main{padding:40px 40px 72px}.book{grid-template-columns:240px 1fr;gap:44px;margin-top:48px}ol{grid-template-columns:1fr 1fr;gap:48px}.get{display:inline-block}}
 </style>
 </head>
@@ -129,9 +135,9 @@ li+li .get{background:#8AA3BC}
 <main>
  <a class="home" href="/"><img src="/img/mark.svg" alt="">ABooks++</a>
  <div class="book">
-  <div class="cover"${image ? ` style="background-image:url(&quot;${esc(image)}&quot;),url(/img/mark.svg)"` : ''}></div>
+  <div class="cover">${from ? `<img src="${esc(from.href)}" data-other="${esc(image)}" alt="">` : ''}</div>
   <div><h1>${esc(title)}</h1>${author ? `<p class="who">Автор: ${esc(author)}</p>` : ''}${reader ? `<p class="who">Читает: ${esc(reader)}</p>` : ''}</div>
- </div>`;
+ </div>${from ? `<script nonce="${nonce}">${FALLBACK}</script>` : ''}`;
   const foot = `${steps}
 </main>
 </body>
@@ -151,7 +157,7 @@ li+li .get{background:#8AA3BC}
     headers: {
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'private, max-age=300',
-      'content-security-policy': "default-src 'none'; img-src https: 'self'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'content-security-policy': `default-src 'none'; script-src 'nonce-${nonce}'; img-src https: 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
       'referrer-policy': 'no-referrer',
       'x-robots-tag': 'noindex',
       'x-content-type-options': 'nosniff',

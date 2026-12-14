@@ -14,13 +14,13 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#24252D">
-<link rel="icon" href="/img/icon.png">
-<link rel="preload" href="/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/img/mark.svg">
+<link rel="preload" href="https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:Unbounded;src:url(/fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Unbounded;src:url(/fonts/unbounded-latin.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
-@font-face{font-family:Golos;src:url(/fonts/golos-text-cyrillic.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Golos;src:url(/fonts/golos-text-latin.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Unbounded;src:url(https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/unbounded-cyrillic.woff2) format("woff2"),url(/fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Unbounded;src:url(https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/unbounded-latin.woff2) format("woff2"),url(/fonts/unbounded-latin.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Golos;src:url(https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/golos-text-cyrillic.woff2) format("woff2"),url(/fonts/golos-text-cyrillic.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Golos;src:url(https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/golos-text-latin.woff2) format("woff2"),url(/fonts/golos-text-latin.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
 :root{--ink:#24252D;--silver:#E2E4E9;--steel:#8AA3BC;--paper:#fff;--soft:#565863;--pad:clamp(20px,5vw,72px)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -101,7 +101,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
 </header>
 <main>
  <section class="part"><div class="wrap">
-  <div class="phone"><img src="/img/catalog.webp" width="640" height="1428" loading="lazy" alt="Список книг с обложками, авторами, чтецами и длительностью"></div>
+  <div class="phone"><img src="https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/img/catalog.webp" onerror="this.onerror=null;this.src='/img/catalog.webp'" width="640" height="1428" loading="lazy" alt="Список книг с обложками, авторами, чтецами и длительностью"></div>
   <div>
    <h2>Легко найти книгу и нужный голос</h2>
    <div class="list">
@@ -114,7 +114,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
  </div></section>
 
  <section class="part flip listen"><div class="wrap">
-  <div class="phone"><img src="/img/player.webp" width="640" height="1428" loading="lazy" alt="Плеер: обложка книги, список глав, перемотка, таймер сна и скорость"></div>
+  <div class="phone"><img src="https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/img/player.webp" onerror="this.onerror=null;this.src='/img/player.webp'" width="640" height="1428" loading="lazy" alt="Плеер: обложка книги, список глав, перемотка, таймер сна и скорость"></div>
   <div>
    <h2>Удобно слушать в&nbsp;дороге и перед сном</h2>
    <div class="list">
@@ -129,7 +129,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
  <section class="devices"><div class="wrap">
   <h2>Начните на телефоне, продолжите на телевизоре</h2>
   <p class="intro">Включите синхронизацию через Google Диск или Яндекс Диск, и место в книге, избранное, история и закладки будут одинаковыми на всех устройствах. Телевизором можно управлять с пульта.</p>
-  <img class="tv" src="/img/tv.webp" width="1280" height="720" loading="lazy" alt="Плеер ABooks++ на телевизоре">
+  <img class="tv" src="https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/img/tv.webp" onerror="this.onerror=null;this.src='/img/tv.webp'" width="1280" height="720" loading="lazy" alt="Плеер ABooks++ на телевизоре">
   <div class="more">
    <div><h3>Свои аудиокниги</h3><p>Положите файлы в папку приложения, и они появятся среди загруженных.</p></div>
    <div><h3>Циклы по порядку</h3><p>Когда книга дослушана, плеер предложит следующую.</p></div>
