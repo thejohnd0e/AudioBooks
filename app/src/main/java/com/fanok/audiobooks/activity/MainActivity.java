@@ -555,12 +555,13 @@ public class MainActivity extends MvpAppCompatActivity
             done.run();
             return;
         }
-        // any answer puts it off for a day (a check by hand shows it again); a dialog closed by recreation does not
+        // a button puts it off for a day (a check by hand shows it again), Back only until the next start; a tap past
+        // the dialog, easily accidental, does not close it, and one closed by recreation comes back
         AlertDialog.Builder builder = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(this)
                 .setTitle(R.string.update_title)
                 .setIcon(R.drawable.ic_update)
                 .setNegativeButton(R.string.update_later, (dialog, which) -> Updater.snooze(this, offer))
-                .setOnCancelListener(dialog -> Updater.snooze(this, offer))
+                .setOnCancelListener(dialog -> Updater.close(this, offer))
                 .setOnDismissListener(dialog -> {
                     updateQueued = false;
                     done.run();
@@ -571,7 +572,7 @@ public class MainActivity extends MvpAppCompatActivity
                     Updater.snooze(this, offer);
                     Updater.install(this, offer);
                 });
-        builder.show();
+        builder.show().setCanceledOnTouchOutside(false);
     }
 
     /** "Now playing" is offered only while the player service holds a book. */

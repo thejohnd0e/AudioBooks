@@ -437,15 +437,17 @@ public final class PaletteBinder {
     }
 
     /**
-     * Paints a dialog with the palette: its surface (Material would lighten it by the dialog's
-     * elevation) and its accent-coloured buttons and labels.
+     * Paints a dialog with the palette: its surface ({@link #raisedSurface}; Material's own lightening knows only the
+     * built-in colours), its border and its accent-coloured buttons and labels.
      */
     public static void applyPaletteToDialog(@NonNull android.app.Dialog dialog) {
         android.view.Window window = dialog.getWindow();
         if (window == null) return;
 
         Context context = dialog.getContext();
-        int surface = surface(context);
+        // a sheet stands at the screen's edge and keeps the plain surface
+        boolean sheet = dialog instanceof com.google.android.material.bottomsheet.BottomSheetDialog;
+        int surface = sheet ? surface(context) : raisedSurface(surface(context));
         int accent = accent(context);
         float density = context.getResources().getDisplayMetrics().density;
 
@@ -463,6 +465,15 @@ public final class PaletteBinder {
         if (content != null && content != decor) {
             content.setBackground(card.getConstantState().newDrawable());
         }
+        if (!sheet) {
+            // over the content: its opaque rows would cover a stroke of the background
+            GradientDrawable border = new GradientDrawable();
+            border.setShape(GradientDrawable.RECTANGLE);
+            border.setCornerRadius(16f * density);
+            border.setColor(android.graphics.Color.TRANSPARENT);
+            border.setStroke(Math.max(1, Math.round(density)), 0x26FFFFFF);
+            decor.setForeground(border);
+        }
         paint(decor, background(context), surface, accent);
         styleAlertDialogWidgets(dialog, accent);
 
@@ -479,6 +490,15 @@ public final class PaletteBinder {
             paint(decor, background(context), surface, accent(context));
             styleAlertDialogWidgets(dialog, accent(context));
         });
+    }
+
+    /**
+     * The surface of a window over the screen. A dark one is lighter than the cards under it, or the window is lost among
+     * them: the dimming hardly shows on black. A light one stays: the dimming sets it apart.
+     */
+    static int raisedSurface(int surface) {
+        return androidx.core.graphics.ColorUtils.calculateLuminance(surface) < 0.2
+                ? androidx.core.graphics.ColorUtils.blendARGB(surface, 0xFFFFFFFF, 0.09f) : surface;
     }
 
     private static void styleAlertDialogWidgets(@NonNull android.app.Dialog dialog, int accent) {

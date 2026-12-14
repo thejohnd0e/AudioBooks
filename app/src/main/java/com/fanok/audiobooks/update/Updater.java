@@ -84,7 +84,7 @@ public final class Updater {
     private static final String PREF_NOTIFIED_VERSION = "update_notified_version";
     private static final String CHANNEL_ID = "app_update";
     private static final int NOTIFICATION_ID = 103;
-    /** An offer the user has seen comes back by itself after this long. */
+    /** An offer the user has answered comes back by itself after this long. */
     private static final long SNOOZE_MS = TimeUnit.DAYS.toMillis(1);
     private static final long MAX_APK_BYTES = 100L << 20;
     private static final String DIR = "update";
@@ -120,6 +120,9 @@ public final class Updater {
     /** Failed checks in a row. */
     private static int failures; // worker thread
     private static volatile Offer offer;
+    /** The version whose offer was closed without an answer; in memory only, so the next start offers it again. */
+    private static String closedVersion; // main thread
+    private static long closedAt; // main thread, elapsedRealtime
 
     private Updater() {
     }
@@ -170,6 +173,7 @@ public final class Updater {
         Context app = context.getApplicationContext();
         WORKER.execute(() -> {
             prefs(app).edit().remove(PREF_SNOOZE_VERSION).remove(PREF_SNOOZE_AT).apply();
+            MAIN.post(() -> closedVersion = null); // before the offer, which is posted too
             Result result = attempt(app);
             if (done != null) {
                 MAIN.post(() -> done.accept(result));
@@ -182,7 +186,7 @@ public final class Updater {
         listener = onOffer;
     }
 
-    /** The offer to put to the user now: null when there is none or the user put this version off lately. */
+    /** The offer to put to the user now (main thread): null when there is none or the user put this version off lately. */
     @Nullable
     public static Offer pending(@NonNull Context context) {
         Offer current = offer;
@@ -193,10 +197,19 @@ public final class Updater {
         long since = System.currentTimeMillis() - prefs.getLong(PREF_SNOOZE_AT, 0);
         boolean snoozed = current.release.version.equals(prefs.getString(PREF_SNOOZE_VERSION, null))
                 && since >= 0 && since < SNOOZE_MS;
-        return snoozed ? null : current;
+        boolean closed = current.release.version.equals(closedVersion)
+                && SystemClock.elapsedRealtime() - closedAt < SNOOZE_MS;
+        return snoozed || closed ? null : current;
     }
 
-    /** The user has seen {@code shown}: not offered by itself again for a day. */
+    /** {@code shown} was closed without an answer (Back): not offered again until the app's next start, or for a day. */
+    public static void close(@NonNull Context context, @NonNull Offer shown) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
+        closedVersion = shown.release.version;
+        closedAt = SystemClock.elapsedRealtime();
+    }
+
+    /** The user answered {@code shown}: not offered by itself again for a day. */
     public static void snooze(@NonNull Context context, @NonNull Offer shown) {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID); // answered here
         prefs(context).edit().putString(PREF_SNOOZE_VERSION, shown.release.version)
