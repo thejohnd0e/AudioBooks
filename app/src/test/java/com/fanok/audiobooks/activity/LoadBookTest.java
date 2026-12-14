@@ -55,4 +55,27 @@ public class LoadBookTest {
         assertFalse(LoadBook.opensAsListing("https://akniga.org/chernyy-roman-moy-plot"));
         assertFalse(LoadBook.opensAsListing("https://example.com/collection/x/"));
     }
+
+    @Test
+    public void theMessageToAFriendOpensTheBookWhenPastedWhole() {
+        String link = com.fanok.audiobooks.util.ShareLink.of("https://akniga.org/book-1", "Книга", "А. Б.", "В. Г.",
+                "https://akniga.org/c.jpg");
+        String message = BookLinks.message("Книга", "Автор: А. Б.", "Читает: В. Г.", "Слушай:", link);
+        assertEquals("\uD83C\uDFA7 Книга\nАвтор: А. Б.\nЧитает: В. Г.\n\nСлушай:\n" + link, message);
+        assertEquals("https://akniga.org/book-1", LoadBook.bookUrlIn(message));
+        // a search field of one line turns the line breaks into spaces
+        assertEquals("https://akniga.org/book-1", LoadBook.bookUrlIn(message.replace('\n', ' ')));
+        assertEquals("https://akniga.org/book-1", LoadBook.bookUrl(null, link));
+    }
+
+    @Test
+    public void theMessageSkipsWhatTheSiteDoesNotName() {
+        assertEquals("Слушай:\nlink", BookLinks.message(" ", null, null, "Слушай:", "link"));
+    }
+
+    @Test
+    public void aPageOfTheAppsSiteAboutAnUnknownSiteIsRejected() {
+        assertNull(LoadBook.bookUrl(null, "https://abooks.pages.dev/b/example.com/x"));
+        assertNull(LoadBook.bookUrl(null, "https://abooks.pages.dev/"));
+    }
 }
