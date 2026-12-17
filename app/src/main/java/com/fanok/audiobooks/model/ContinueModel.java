@@ -5,7 +5,6 @@ import androidx.annotation.NonNull;
 import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
-import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.HistoryEntity;
 import java.util.ArrayList;
@@ -46,7 +45,6 @@ public final class ContinueModel {
         ParentalControl.Store parental = ParentalControl.store(app);
         AudioDBModel position = new AudioDBModel(app);
         AudioListDBModel chapters = new AudioListDBModel(app);
-        float speed = BookPresenter.getSpeed();
         Set<String> marked = ListenedMarks.marked(app);
         List<ContinueListening.Item> items = new ArrayList<>();
         try {
@@ -66,7 +64,8 @@ public final class ContinueModel {
                 if (!ContinueListening.qualifies(chapter, percent)) {
                     continue;
                 }
-                long left = list.isEmpty() ? -1 : ContinueListening.leftSeconds(list, chapter, seconds, speed);
+                long left = list.isEmpty() ? -1 : ContinueListening.leftSeconds(list, chapter, seconds,
+                        com.fanok.audiobooks.policy.BookSound.speed(url));
                 items.add(new ContinueListening.Item(book, percent, chapter, left));
             }
         } finally {

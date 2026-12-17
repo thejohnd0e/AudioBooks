@@ -15,7 +15,7 @@ public class BackupPOJO {
     private static final String KEY_VERSION = "mVersion";
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
-            "mListenDays", "mFinished", "mListened", "mCovers"};
+            "mListenDays", "mFinished", "mListened", "mCovers", "mSound"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -37,6 +37,8 @@ public class BackupPOJO {
     private java.util.Map<String, Long> mListened;
     /** The covers the user chose: book → the picture's URL; absent in files written before them. */
     private java.util.Map<String, String> mCovers;
+    /** Each book's speed and pitch: book → "speed|pitch"; absent in files written before them. */
+    private java.util.Map<String, String> mSound;
     /** Rows left out of this backup because they could not be read; not written to the file. */
     private transient int mSkippedRows;
 
@@ -142,6 +144,12 @@ public class BackupPOJO {
                 require(notBlank(cover.getKey()) && notBlank(cover.getValue()), "mCovers", i++);
             }
         }
+        if (backup.mSound != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String> sound : backup.mSound.entrySet()) {
+                require(notBlank(sound.getKey()) && notBlank(sound.getValue()), "mSound", i++);
+            }
+        }
         if (backup.mFinished != null) {
             for (int i = 0; i < backup.mFinished.size(); i++) {
                 FinishedBookPOJO book = backup.mFinished.get(i);
@@ -237,6 +245,14 @@ public class BackupPOJO {
 
     public void setCovers(java.util.Map<String, String> covers) {
         mCovers = covers;
+    }
+
+    public java.util.Map<String, String> getSound() {
+        return mSound;
+    }
+
+    public void setSound(java.util.Map<String, String> sound) {
+        mSound = sound;
     }
 
     public ArrayList<BookmarkPOJO> getBookmarks() {

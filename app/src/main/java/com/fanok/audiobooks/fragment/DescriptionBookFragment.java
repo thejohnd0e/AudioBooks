@@ -78,7 +78,6 @@ import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.presenter.BookDescriptionPresenter;
-import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.model.ListenedMarks;
@@ -445,7 +444,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         boolean live = url != null && url.equals(MediaPlayerService.currentBookUrl()) && BookProgress.chapter(url) >= 0;
         int chapter = live ? BookProgress.chapter(url) : mCheckpoint != null ? mCheckpoint.chapterIndex : -1;
         long position = live ? BookProgress.positionMs(url) : mCheckpoint != null ? mCheckpoint.positionMs : 0;
-        float speed = BookPresenter.getSpeed();
+        float speed = com.fanok.audiobooks.policy.BookSound.speed(url);
         RemainingTime.Line line = mRemaining == null ? null : mRemaining.at(chapter, position, speed);
         long sum = mRemaining == null ? 0 : mRemaining.total();
         String total = mSiteTime != null && !mSiteTime.isEmpty() ? mSiteTime

@@ -17,8 +17,6 @@ import com.fanok.audiobooks.download.DownloadMonitor;
 import com.fanok.audiobooks.net.AppProxy;
 import com.fanok.audiobooks.net.BrowserHeaders;
 import com.fanok.audiobooks.net.MemoryCookieJar;
-import com.fanok.audiobooks.pojo.StorageUtil;
-import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.service.PlaybackSettings;
 import com.fanok.audiobooks.util.DownloadStorageHelper;
@@ -451,8 +449,7 @@ public class App extends Application {
                 pref.getString(com.fanok.audiobooks.source.Audioboo.PREF_AGENT, ""));
 
 
-        BookPresenter.setSpeedWithoutBroadcast(new StorageUtil(getBaseContext()).loadSpeed());
-        BookPresenter.setPitchWithoutBroadcast(new StorageUtil(getBaseContext()).loadPitch());
+        com.fanok.audiobooks.policy.BookSound.moveOldSound(this);
 
         String source = pref.getString("sorce_books", getString(R.string.abook_value));
 

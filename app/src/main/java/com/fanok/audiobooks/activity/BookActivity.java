@@ -98,6 +98,7 @@ import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
 import com.fanok.audiobooks.pojo.StorageUtil;
+import com.fanok.audiobooks.policy.BookSound;
 import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.ParentalControl;
@@ -934,7 +935,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     /**
      * The player's cover, shown above the chapters: the book's cover, the mask the parental control puts on it, or the
-     * default cover of a site whose covers are never requested; hidden when the book has no cover at all.
+     * default cover of a site whose covers are never requested. A book with no cover at all keeps the cover's room
+     * empty: it is the room that holds the buttons at the bottom of the screen.
      */
     private void bindPlayerCover() {
         if (mPlayerCover == null) {
@@ -949,7 +951,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return;
         }
         if (empty) {
-            mPlayerCover.setVisibility(View.GONE);
+            mPlayerCover.setImageDrawable(null);
+            mPlayerCover.setVisibility(View.INVISIBLE);
             return;
         }
         mPlayerCover.setVisibility(View.VISIBLE);
@@ -1123,6 +1126,18 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     };
 
+    /** This book's speed or pitch changed by a sync, or by the player's controls (a launcher widget). */
+    private final BookSound.Listener mBookSound = key -> {
+        if (mBookPOJO != null && BookSound.isOf(key, mBookPOJO.getUrl())) {
+            showSpeed(bookSpeed());
+        }
+    };
+
+    /** This book's speed ({@link BookSound}). */
+    private float bookSpeed() {
+        return BookSound.speed(mBookPOJO == null ? null : mBookPOJO.getUrl());
+    }
+
     /** The mark was taken off on this page: its item stays, whether or not the book was played to its end. */
     private boolean mUnmarkedHere;
 
@@ -1186,7 +1201,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** The speed item: "Скорость · 1,5×" in the overflow, the text "1,5×" on the toolbar; opens the speed dialog. */
     private void bindSpeedItem(@NonNull Menu menu) {
         MenuItem item = menu.findItem(R.id.playbackSpeed);
-        String speed = BookPresenter.speedText(BookPresenter.getSpeed());
+        String speed = BookPresenter.speedText(bookSpeed());
         item.setTitle(getString(R.string.book_toolbar_speed, speed));
         View action = item.getActionView();
         if (action instanceof TextView) {
@@ -1201,7 +1216,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mSpeed == null) {
             return;
         }
-        String speed = BookPresenter.speedText(BookPresenter.getSpeed());
+        String speed = BookPresenter.speedText(bookSpeed());
         mSpeed.setText(speed);
         mSpeed.setContentDescription(getString(R.string.book_toolbar_speed_desc, speed));
     }
@@ -1499,6 +1514,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         ListenedMarks.addListener(this, mListenedMarks);
         CustomCover.listen(mCustomCover);
         bindPlayerCover(); // chosen on another device while away
+        BookSound.listen(mBookSound);
+        showSpeed(bookSpeed()); // set on another device while away
         BookProgress.addListener(mBookProgressListener);
         showBookProgress();
         registerInternalReceiver(setImage, Broadcast_SET_IMAGE);
@@ -1523,6 +1540,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     protected void onStop() {
         ListenedMarks.removeListener(this, mListenedMarks);
         CustomCover.unlisten(mCustomCover);
+        BookSound.unlisten(mBookSound);
         BookProgress.removeListener(mBookProgressListener);
         com.fanok.audiobooks.util.WatchNext.sync(this); // the TV home screen's «Продолжить»
         if (mAudioAdapter != null) mAudioAdapter.stopLive();
@@ -2142,8 +2160,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     }
 
     /**
-     * The chapter list, open or folded away, and the row that does it, with the playing chapter's number. The cover
-     * takes the room of a folded list; without a cover the room stays empty, so the buttons below never move.
+     * The chapter list, open or folded away, and the row that does it, with the playing chapter's number. The cover's
+     * room, empty for a book without one, takes the room of a folded list, so the buttons stay at the bottom.
      */
     private void bindChapterList() {
         View toggle = findViewById(R.id.chaptersToggle);
@@ -2152,8 +2170,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         boolean selecting = mAudioAdapter.isSelecting();
         boolean hidden = pref.getBoolean(PREF_CHAPTERS_HIDDEN, false) && !selecting;
-        int folded = mPlayerCover != null && mPlayerCover.getVisibility() == View.VISIBLE
-                ? View.GONE : View.INVISIBLE;
+        int folded = mPlayerCover != null ? View.GONE : View.INVISIBLE;
         mList.setVisibility(hidden ? folded : View.VISIBLE);
         int chapters = mAudioAdapter.getDataCount();
         View field = findViewById(R.id.chapterSearch);
@@ -2373,7 +2390,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         int chapter = BookProgress.chapter(url);
         boolean live = chapter >= 0 && url.equals(MediaPlayerService.currentBookUrl());
-        float speed = BookPresenter.getSpeed();
+        float speed = BookSound.speed(url);
         RemainingTime.Line line = !live || mBookRemaining == null ? null
                 : mBookRemaining.at(chapter, BookProgress.positionMs(url), speed);
         String text = null;

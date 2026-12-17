@@ -36,6 +36,7 @@ import com.arellomobile.mvp.MvpPresenter;
 import com.fanok.audiobooks.BookRemovedException;
 import com.fanok.audiobooks.CookesExeption;
 import com.fanok.audiobooks.Consts;
+import com.fanok.audiobooks.policy.BookSound;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.EncodingExeption;
@@ -145,16 +146,12 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     private final CompositeDisposable mDisposables = new CompositeDisposable();
 
-    private static float speed = 1;
-
     /**
      * The speed dialog's step, 0.05x, one grid for its controls: minus and plus, and the slider (touch screens),
      * from PlaybackSettings.MIN_SPEED to MAX_SPEED.
      */
     private static final int SPEED_STEPS_PER_UNIT = 20;
 
-    /** In semitones, 0 the recording's own. */
-    private static float pitch = 0;
     private static final int PITCH_STEPS_PER_SEMITONE = 2;
 
     /** The open speed dialog, or null; it belongs to the current screen and goes with it. */
@@ -264,34 +261,24 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         getViewState().showOtherArtist(artists);
     }
 
-    public static void setSpeedWithoutBroadcast(float value) {
-        speed = PlaybackSettings.clampSpeed(value);
+    /** This book's speed ({@link BookSound}). */
+    private float speed() {
+        return BookSound.speed(mBookPOJO.getUrl());
     }
 
-    public static float getSpeed() {
-        return speed;
+    /** This book's pitch, in semitones, 0 the recording's own. */
+    private float pitch() {
+        return BookSound.pitch(mBookPOJO.getUrl());
     }
 
     private void setSpeed(float value) {
-        value = PlaybackSettings.clampSpeed(value);
-        speed = value;
-        new StorageUtil(mContext).storeSpeed(value);
+        BookSound.setSpeed(mBookPOJO.getUrl(), value);
         sendSound();
-        getViewState().showSpeed(value);
-    }
-
-    public static void setPitchWithoutBroadcast(float value) {
-        pitch = PlaybackSettings.clampPitch(value);
-    }
-
-    /** In semitones. */
-    public static float getPitch() {
-        return pitch;
+        getViewState().showSpeed(speed());
     }
 
     private void setPitch(float value) {
-        pitch = PlaybackSettings.clampPitch(value);
-        new StorageUtil(mContext).storePitch(pitch);
+        BookSound.setPitch(mBookPOJO.getUrl(), value);
         sendSound();
     }
 
@@ -344,11 +331,9 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         return PlaybackSettings.clampSpeed(next / (float) SPEED_STEPS_PER_UNIT);
     }
 
-    /** The player takes up the speed and the pitch ({@link #getPitch}) as they are now. */
+    /** The player takes up its book's speed and pitch as they are now: this book's, when it is the one playing. */
     private void sendSound() {
-        Intent intent = new Intent(Broadcast_SET_SPEED);
-        intent.putExtra("speed", speed);
-        getViewState().broadcastSend(intent);
+        getViewState().broadcastSend(new Intent(Broadcast_SET_SPEED));
     }
 
     @Override
@@ -360,7 +345,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
         if (!MediaPlayerService.isPlay()) {
             if (!last.isEmpty()) {
-                getViewState().showTitle(last);
+                showOwnTitle(last);
             }
         } else {
             getViewState().setImageDrawable(R.drawable.ic_pause);
@@ -510,7 +495,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             //another book plays, or is read from the database to play
             boolean otherPlays = MediaPlayerService.isPlay() || restoring != null;
             if (!otherPlays) {
-                getViewState().showTitle(pojo.getName());
+                showOwnTitle(pojo.getName());
             }
 
             boolean keepOtherBook = pref.getBoolean("reproductionPref", true) && otherPlays;
@@ -523,9 +508,28 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 getViewState().showSwitchBookHint();
             }
             getViewState().setSelected(curentTrack, pojo.getName());
+            if (keepOtherBook) {
+                showOwnPlace();
+            }
 
             getViewState().showProgres(false);
         }
+    }
+
+    /**
+     * The time line of this book while the player holds another one: where it was left, in the length of that chapter
+     * as far as known; a book never played at 00:00.
+     */
+    private void showOwnPlace() {
+        if (mAudioPOJO == null || mAudioPOJO.isEmpty()) {
+            getViewState().updateTime(0, 0, 0);
+            return;
+        }
+        Checkpoint place = resumePoint();
+        int seconds = mAudioPOJO.get(place.chapterIndex).getTime();
+        int end = Math.max(0, seconds) * 1000;
+        int at = (int) Math.max(0, end > 0 ? Math.min(place.positionMs, end) : place.positionMs);
+        getViewState().updateTime(at, Math.max(end, at), 0);
     }
 
     /** Where to resume this book: its checkpoint, mapped onto the loaded (possibly offline) chapter list. */
@@ -560,12 +564,12 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         View content = LayoutInflater.from(context).inflate(R.layout.dialog_speed, null);
         final Runnable showSpeed = bindSound(content.findViewById(R.id.speedRow), tv,
                 new int[] {R.string.sound_speed, R.string.speed_down, R.string.speed_up},
-                speedStep(PlaybackSettings.MAX_SPEED), () -> speedStep(speed), () -> speedText(speed),
-                step -> setSpeed(speedAt(step)), direction -> setSpeed(speedStepped(speed, direction)));
+                speedStep(PlaybackSettings.MAX_SPEED), () -> speedStep(speed()), () -> speedText(speed()),
+                step -> setSpeed(speedAt(step)), direction -> setSpeed(speedStepped(speed(), direction)));
         final Runnable showPitch = bindSound(content.findViewById(R.id.pitchRow), tv,
                 new int[] {R.string.sound_pitch, R.string.pitch_down, R.string.pitch_up},
-                pitchStep(PlaybackSettings.MAX_PITCH), () -> pitchStep(pitch), () -> pitchText(pitch),
-                step -> setPitch(pitchAt(step)), direction -> setPitch(pitchAt(pitchStep(pitch) + direction)));
+                pitchStep(PlaybackSettings.MAX_PITCH), () -> pitchStep(pitch()), () -> pitchText(pitch()),
+                step -> setPitch(pitchAt(step)), direction -> setPitch(pitchAt(pitchStep(pitch()) + direction)));
 
         AlertDialog.Builder builder = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(context)
                 .setIcon(R.drawable.ic_speedometer)
@@ -736,6 +740,10 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     @Override
     public void seekChange(int progress) {
+        if (!playsThisBook()) {
+            showOwnPlace(); // the player holds another book: the move must not seek in it
+            return;
+        }
         offerSeekUndo(mPlaceChapter, progress);
         Intent broadcastIntent = new Intent(Broadcast_SEEK_TO);
         broadcastIntent.putExtra("postion", progress);
@@ -756,9 +764,16 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         getViewState().setImageDrawable(id);
     }
 
-    /** The player's progress; while it plays this book, also the description's time line (BookProgress). */
+    /**
+     * The player's progress; while it plays this book, also the description's time line (BookProgress). Another
+     * book's progress is not this one's: the time line shows this book's own place instead.
+     */
     @Override
     public void updateTime(int timeCurrent, int timeEnd, int buffered) {
+        if (!playsThisBook()) {
+            showOwnPlace();
+            return;
+        }
         getViewState().updateTime(timeCurrent, timeEnd, buffered);
         mPlaceMs = timeCurrent;
         if (mPlayingChapter >= 0 && playsThisBook()) {
@@ -777,6 +792,19 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         }
         mPlayingChapter = playsThisBook() && mAudioPOJO != null && pos >= 0 && pos < mAudioPOJO.size()
                 && name.equals(mAudioPOJO.get(pos).getName()) ? ordinal(mOrdinals, pos) : -1;
+    }
+
+    /**
+     * A chapter of this book on the player's top row; not while the player holds another book, whose chapter the row
+     * shows after that book's name (the player sends it).
+     */
+    private void showOwnTitle(@NonNull String chapter) {
+        String held = MediaPlayerService.currentBookUrl();
+        if (held == null || held.equals(mBookPOJO.getUrl())) {
+            getViewState().showTitle(chapter);
+        } else {
+            getViewState().broadcastSend(new Intent(Broadcast_SHOW_TITLE));
+        }
     }
 
     private boolean playsThisBook() {

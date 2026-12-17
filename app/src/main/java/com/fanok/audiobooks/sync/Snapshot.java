@@ -50,7 +50,7 @@ final class Snapshot {
      * their absence is no reason to refuse the document.
      */
     private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths",
-            "covers");
+            "covers", "sound");
 
     private static final Gson GSON = new Gson();
 
@@ -88,6 +88,11 @@ final class Snapshot {
     Map<String, String> lengths = new TreeMap<>();
     /** The covers the user chose: book → the picture's URL ({@link com.fanok.audiobooks.policy.CustomCover}). */
     Map<String, String> covers = new TreeMap<>();
+    /**
+     * Each book's speed and pitch ({@link com.fanok.audiobooks.policy.BookSound}): book → "speed|pitch"; a book at
+     * the defaults has none. Changed on both sides, the cloud's wins, as a setting does.
+     */
+    Map<String, String> sound = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
     Map<String, String> prefs = new TreeMap<>();
     /** Members a newer version of the format added: written back as they came, so an older app does not drop them. */
@@ -201,6 +206,7 @@ final class Snapshot {
         out.listened = merge(base.listened, mine.listened, theirs.listened, Long::equals, ListenedMarks::later);
         out.lengths = merge(base.lengths, mine.lengths, theirs.lengths, String::equals, Snapshot::fillLengths);
         out.covers = merge(base.covers, mine.covers, theirs.covers, String::equals, (a, b) -> b);
+        out.sound = merge(base.sound, mine.sound, theirs.sound, String::equals, (a, b) -> b);
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -242,7 +248,8 @@ final class Snapshot {
         return sameMap(fav, o.fav, PRESENT) && sameMap(hist, o.hist, Long::equals)
                 && sameMap(people, o.people, PRESENT) && sameMap(pos, o.pos, Pos::equals)
                 && sameMap(prefs, o.prefs, String::equals) && sameMap(bookmarks, o.bookmarks, Snapshot::sameMark)
-                && listened.equals(o.listened) && lengths.equals(o.lengths) && covers.equals(o.covers);
+                && listened.equals(o.listened) && lengths.equals(o.lengths) && covers.equals(o.covers)
+                && sound.equals(o.sound);
     }
 
     /** The same mark: the place is the key, so the note is all there is to differ. */
@@ -266,6 +273,7 @@ final class Snapshot {
         s.listened.putAll(listened);
         s.lengths.putAll(lengths);
         s.covers.putAll(covers);
+        s.sound.putAll(sound);
         s.rest = rest;
         return s;
     }
@@ -390,6 +398,9 @@ final class Snapshot {
         }
         if (json.get("covers") instanceof JsonObject) {
             section(json, "covers", String.class, s.covers);
+        }
+        if (json.get("sound") instanceof JsonObject) {
+            section(json, "sound", String.class, s.sound);
         }
         s.rest = new JsonObject();
         for (Map.Entry<String, JsonElement> e : json.entrySet()) {

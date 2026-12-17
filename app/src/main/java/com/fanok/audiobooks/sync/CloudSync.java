@@ -115,6 +115,8 @@ public final class CloudSync {
         MediaPlayerService.setPlayGate((bookUrl, resume) -> beforePlay(app, resume));
         // the app may stay open long after: another device opened meanwhile would not see the cover
         com.fanok.audiobooks.policy.CustomCover.setUserListener(() -> request(app, 0));
+        // a slider moved step by step: its last step goes in one sync
+        com.fanok.audiobooks.policy.BookSound.setUserListener(() -> request(app, 10_000));
         ListenStore.setFinishedListener(() -> DriveListExport.onFinishedChanged(app));
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network != null) {

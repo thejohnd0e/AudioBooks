@@ -289,7 +289,8 @@ public class SnapshotTest {
         Snapshot s = fav(A);
         s.hist.put(B, 42L);
         s.pos.put(A, new Snapshot.Pos(3, 1234, 99, "Глава 3"));
-        s.prefs.put("speed", "1.25");
+        s.prefs.put("seek_step", "30");
+        s.sound.put(A, "1.25|-1");
         s.count("phone");
         Snapshot back = Snapshot.parse(s.toBytes());
         assertTrue(s.sameData(back));
@@ -297,6 +298,7 @@ public class SnapshotTest {
         assertEquals(Integer.valueOf(1), back.seq.get("phone"));
         assertEquals("Глава 3", back.pos.get(A).n);
         assertEquals(99, back.pos.get(A).t);
+        assertEquals("1.25|-1", back.sound.get(A));
 
         String json = "{\"v\":1,\"seq\":{},\"books\":{},\"fav\":{\"" + A + "\":0,\"" + B + "\":null},"
                 + "\"hist\":{\"" + A + "\":\"bad\",\"" + B + "\":7},\"people\":{},"
@@ -319,5 +321,22 @@ public class SnapshotTest {
             fail("a newer format must not be overwritten");
         } catch (Snapshot.NewerException expected) {
         }
+    }
+
+    /** A book's sound changed on one device only spreads; set back to the defaults (no entry) it is dropped. */
+    @Test
+    public void sound_mergedPerBook() {
+        Snapshot base = new Snapshot();
+        base.sound.put(A, "1.2|0");
+        base.sound.put(B, "1.5|0");
+        Snapshot mine = base.copy();
+        mine.sound.put(A, "1.3|0");
+        Snapshot theirs = base.copy();
+        theirs.sound.remove(B);
+        theirs.sound.put(C, "0.9|1");
+        Snapshot out = Snapshot.merge(base, mine, theirs);
+        assertEquals("1.3|0", out.sound.get(A));
+        assertFalse(out.sound.containsKey(B));
+        assertEquals("0.9|1", out.sound.get(C));
     }
 }

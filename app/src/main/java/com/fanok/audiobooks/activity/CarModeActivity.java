@@ -42,7 +42,6 @@ import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.service.MediaPlayerService;
-import com.fanok.audiobooks.presenter.BookPresenter;
 import com.fanok.audiobooks.util.BookProgress;
 import com.fanok.audiobooks.util.CoverBackdrop;
 import com.fanok.audiobooks.util.RemainingTime;
@@ -255,7 +254,7 @@ public class CarModeActivity extends AppCompatActivity {
             mLengths = lengths;
             mBookTime = lengths == null ? null : new RemainingTime(lengths);
         }
-        float speed = BookPresenter.getSpeed();
+        float speed = com.fanok.audiobooks.policy.BookSound.speed(url);
         RemainingTime.Line line = mBookTime == null || mBookTime.total() == 0 || mAtChapter < 0 ? null
                 : mBookTime.at(mAtChapter, mAtMs, speed);
         int visible = line == null ? View.GONE : View.VISIBLE;

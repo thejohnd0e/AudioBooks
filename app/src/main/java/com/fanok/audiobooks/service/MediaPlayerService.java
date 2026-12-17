@@ -127,6 +127,7 @@ import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.BookmarkDao;
 import com.fanok.audiobooks.room.BookmarkEntity;
 import com.fanok.audiobooks.pojo.StorageUtil;
+import com.fanok.audiobooks.policy.BookSound;
 import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
@@ -724,6 +725,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         registerNetworkCallback();
         EmbeddedCover.listen(embeddedCover);
         CustomCover.listen(customCover);
+        BookSound.listen(bookSound);
         publishState();
     }
 
@@ -747,6 +749,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         cancelArtwork();
         EmbeddedCover.unlisten(embeddedCover);
         CustomCover.unlisten(customCover);
+        BookSound.unlisten(bookSound);
 
         //3. effects, player, session
         stopEqualizer();
@@ -1400,6 +1403,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 Log.w(TAG, "cannot start in the foreground", e);
             }
         }
+        player.setPlaybackParameters(parameters(currentSpeed())); // every book its own speed and pitch
         loadChapter(index, position, true);
         notifyChildrenChanged(MY_MEDIA_ROOT_ID);
         notifyChildrenChanged(BrowseTree.NODE_CURRENT);
@@ -2738,6 +2742,13 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     }
 
     /** The user chose another cover for the book in the player, or took the choice back. */
+    /** The playing book's speed or pitch changed by a sync or on its screen. */
+    private final BookSound.Listener bookSound = key -> {
+        if (book != null && BookSound.isOf(key, bookUrl)) {
+            setSpeed(currentSpeed());
+        }
+    };
+
     private final CustomCover.Listener customCover = key -> {
         if (book != null && CustomCover.isOf(key, bookUrl)) {
             takeCover();
@@ -2881,13 +2892,11 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 seekBy(SeekStep.millis(MediaPlayerService.this));
             }
 
-            /** A controller's speed (a launcher widget) is kept as the book screen keeps its own: for later chapters. */
+            /** A controller's speed (a launcher widget) is the playing book's, as the book screen sets it. */
             @Override
             public void onSetPlaybackSpeed(float speed) {
-                float value = PlaybackSettings.clampSpeed(speed);
-                BookPresenter.setSpeedWithoutBroadcast(value);
-                new StorageUtil(MediaPlayerService.this).storeSpeed(value);
-                setSpeed(value);
+                BookSound.setSpeed(bookUrl, speed);
+                setSpeed(currentSpeed());
             }
 
             /** A chapter from the queue (Android Auto, a launcher widget) plays from its start. */
@@ -3058,8 +3067,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                     seekFromApp(currentPositionMs() - intent.getLongExtra("ms", SeekStep.millis(this)));
                 }
                 break;
-            case Broadcast_SET_SPEED:
-                setSpeed(intent.getFloatExtra("speed", BookPresenter.getSpeed()));
+            case Broadcast_SET_SPEED: // a book's speed or pitch changed: this book's are taken up as they are
+                setSpeed(currentSpeed());
                 break;
             case Broadcast_CHAPTERS_RENAMED:
                 takeChapterNames(intent.getStringExtra("url"));
@@ -3754,14 +3763,15 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     // ---------------------------------------------------------------------------------------------------------
     // Player and effects
 
-    private static float currentSpeed() {
-        return PlaybackSettings.clampSpeed(BookPresenter.getSpeed());
+    /** The playing book's speed ({@link BookSound}): 1× for a book never set. */
+    private float currentSpeed() {
+        return PlaybackSettings.clampSpeed(BookSound.speed(bookUrl));
     }
 
-    /** {@code speed} with the pitch as set. */
-    private static PlaybackParameters parameters(float speed) {
+    /** {@code speed} with the playing book's pitch. */
+    private PlaybackParameters parameters(float speed) {
         return new PlaybackParameters(PlaybackSettings.clampSpeed(speed),
-                PlaybackSettings.pitchFactor(BookPresenter.getPitch()));
+                PlaybackSettings.pitchFactor(BookSound.pitch(bookUrl)));
     }
 
     private void initPlayer() {

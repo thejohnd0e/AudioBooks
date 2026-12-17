@@ -33,6 +33,7 @@ import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.BookActivity;
 import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
+import com.fanok.audiobooks.policy.BookSound;
 import com.fanok.audiobooks.model.ContinueVisibility;
 import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.pojo.AudioListPOJO;
@@ -134,7 +135,6 @@ public class MediaPlayerServiceTest {
                 .sslSocketFactory(clientCertificates.sslSocketFactory(), clientCertificates.trustManager())
                 .build();
         MediaPlayerService.setUpstreamFactoryForTest(new OkHttpDataSource.Factory(client));
-        BookPresenter.setSpeedWithoutBroadcast(1f);
     }
 
     @After
@@ -173,6 +173,7 @@ public class MediaPlayerServiceTest {
             rows.remove(book);
             ContinueVisibility.reveal(context, book, ContinueVisibility.hiddenToken(context, book));
             context.getSharedPreferences("listened_marks", Context.MODE_PRIVATE).edit().remove(book).commit();
+            BookSound.set(book, 1f, 0f);
         }
         assertFalse("the service did not stop", stillRunning);
     }
@@ -515,11 +516,12 @@ public class MediaPlayerServiceTest {
 
     @Test
     public void speedChangeWhilePausedStaysPaused() throws Exception {
-        MediaPlayerService service = startAndBind(book("speed", 20), false);
+        MediaPlayerService.Request request = book("speed", 20);
+        MediaPlayerService service = startAndBind(request, false);
         await("ready and paused", 8_000, () -> player(service).getPlaybackState() == Player.STATE_READY);
 
-        context.sendBroadcast(new Intent(BookPresenter.Broadcast_SET_SPEED)
-                .putExtra("speed", 1.5f).setPackage(context.getPackageName()));
+        BookSound.setSpeed(request.bookUrl, 1.5f);
+        context.sendBroadcast(new Intent(BookPresenter.Broadcast_SET_SPEED).setPackage(context.getPackageName()));
         await("speed applied", 3_000, () -> player(service).getPlaybackParameters().speed == 1.5f);
         Thread.sleep(500);
 
@@ -527,21 +529,37 @@ public class MediaPlayerServiceTest {
                 || player(service).getPlayWhenReady() || service.isWantPlaying()));
     }
 
+    /** Every book its own speed and pitch: a book never set plays at 1×, a set one as set, whichever played before. */
+    @Test
+    public void everyBookPlaysAtItsOwnSpeedAndPitch() throws Exception {
+        MediaPlayerService.Request set = book("own-sound", 20);
+        BookSound.set(set.bookUrl, 1.4f, -1f);
+        MediaPlayerService service = startAndBind(set, false);
+        await("the set book at its sound", 8_000, () -> player(service).getPlaybackParameters().speed == 1.4f
+                && player(service).getPlaybackParameters().pitch == PlaybackSettings.pitchFactor(-1f));
+
+        MediaPlayerService.Request fresh = book("new-sound", 20);
+        send(fresh, false);
+        await("a new book at 1x", 8_000, () -> player(service).getPlaybackParameters().speed == 1f
+                && player(service).getPlaybackParameters().pitch == 1f);
+        assertEquals(1.4f, BookSound.speed(set.bookUrl), 0f);
+    }
+
     /** The pitch slider is moved to and fro while playing, as the dialog does it: the book plays on. */
     @Test
     public void pitchMovedToAndFroWhilePlayingPlaysOn() throws Exception {
-        float saved = BookPresenter.getPitch();
-        try {
-            MediaPlayerService service = startAndBind(book("pitch", 120), true);
+        MediaPlayerService.Request request = book("pitch", 120);
+        {
+            MediaPlayerService service = startAndBind(request, true);
             await("playing", 8_000, () -> player(service).isPlaying()
                     && player(service).getCurrentPosition() > 1_000);
             for (int turn = 0; turn < 8; turn++) {
                 for (int step = -12; step <= 12; step++) {
-                    sendPitch((turn % 2 == 0 ? step : -step) / 2f);
+                    sendPitch(request.bookUrl, (turn % 2 == 0 ? step : -step) / 2f);
                     Thread.sleep(60);
                 }
                 float last = -(turn + 1) / 2f;
-                sendPitch(last);
+                sendPitch(request.bookUrl, last);
                 await("pitch applied", 3_000, () ->
                         player(service).getPlaybackParameters().pitch == PlaybackSettings.pitchFactor(last));
                 Thread.sleep(700); //what was decoded before the change has played
@@ -549,15 +567,12 @@ public class MediaPlayerServiceTest {
                 await("plays on, turn " + turn, 5_000,
                         () -> player(service).getCurrentPosition() > from + 1_500);
             }
-        } finally {
-            BookPresenter.setPitchWithoutBroadcast(saved);
         }
     }
 
-    private void sendPitch(float semitones) {
-        BookPresenter.setPitchWithoutBroadcast(semitones);
-        context.sendBroadcast(new Intent(BookPresenter.Broadcast_SET_SPEED)
-                .putExtra("speed", 1.1f).setPackage(context.getPackageName()));
+    private void sendPitch(String bookUrl, float semitones) {
+        BookSound.set(bookUrl, 1.1f, semitones);
+        context.sendBroadcast(new Intent(BookPresenter.Broadcast_SET_SPEED).setPackage(context.getPackageName()));
     }
 
     /** The activities' hardware keys: PAUSE while paused stays paused, PLAY while playing keeps playing. */

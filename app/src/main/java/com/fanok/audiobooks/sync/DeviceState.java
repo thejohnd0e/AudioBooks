@@ -10,6 +10,7 @@ import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.model.Bookmarks;
 import com.fanok.audiobooks.model.ListenedMarks;
+import com.fanok.audiobooks.policy.BookSound;
 import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.BookmarkPOJO;
@@ -74,6 +75,7 @@ final class DeviceState {
         }
         s.listened.putAll(ListenedMarks.entries(app));
         s.covers.putAll(CustomCover.entries());
+        s.sound.putAll(BookSound.entries());
         readLengths(app, s);
         s.prefs = SyncedSettings.read(app);
         return s;
@@ -95,6 +97,7 @@ final class DeviceState {
         // a mark changed here since mine was read stays, and the next sync takes it up
         ListenedMarks.applySynced(app, mine.listened, merged.listened);
         CustomCover.applySynced(mine.covers, merged.covers);
+        BookSound.applySynced(mine.sound, merged.sound);
         applyLengths(app, mine, merged, kept);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
         // «Продолжить» (the home screen, the TV row) reads the history and the places again
