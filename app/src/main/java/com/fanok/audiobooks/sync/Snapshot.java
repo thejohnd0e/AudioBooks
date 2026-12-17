@@ -257,6 +257,18 @@ final class Snapshot {
         return Objects.equals(a.getNote(), b.getNote());
     }
 
+    /**
+     * Drops every entry of the books {@code drop} names, by their URL: the books made of a device's own files, which
+     * no other device can play.
+     */
+    void dropBooks(@NonNull java.util.function.Predicate<String> drop) {
+        for (Map<String, ?> section : Arrays.<Map<String, ?>>asList(books, fav, hist, pos, listened, lengths, covers,
+                sound)) {
+            section.keySet().removeIf(drop);
+        }
+        bookmarks.values().removeIf(mark -> mark.getUrlBook() != null && drop.test(mark.getUrlBook()));
+    }
+
     /** A copy whose maps change on their own. */
     @NonNull
     Snapshot copy() {

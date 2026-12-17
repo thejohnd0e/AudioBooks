@@ -339,4 +339,23 @@ public class SnapshotTest {
         assertFalse(out.sound.containsKey(B));
         assertEquals("0.9|1", out.sound.get(C));
     }
+
+    /** A device's own book leaves every section; the other books stay. */
+    @Test
+    public void dropBooks_leavesNothingOfTheBook() {
+        String own = "https://akniga.org/imported/1a2b3c4d/SoundSleep/x";
+        Snapshot s = fav(A);
+        s.fav.put(own, 0L);
+        s.hist.put(own, 5L);
+        s.pos.put(own, new Snapshot.Pos(1, 2, 3, "c"));
+        s.listened.put(own, 1L);
+        s.lengths.put(own, "1,2");
+        s.covers.put(own, "https://x/c.jpg");
+        s.sound.put(own, "1.1|0");
+        s.dropBooks(url -> url.contains("/imported/"));
+        assertTrue(s.fav.containsKey(A));
+        assertFalse(s.fav.containsKey(own));
+        assertTrue(s.hist.isEmpty() && s.pos.isEmpty() && s.listened.isEmpty() && s.lengths.isEmpty()
+                && s.covers.isEmpty() && s.sound.isEmpty());
+    }
 }

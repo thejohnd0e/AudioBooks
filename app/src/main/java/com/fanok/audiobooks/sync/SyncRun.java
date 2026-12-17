@@ -30,12 +30,20 @@ final class SyncRun {
     static void run(Context app, Cloud cloud) throws Exception {
         AtomicFile file = baseFile(app);
         Snapshot base = load(file);
+        if (base != null) {
+            base.dropBooks(DeviceState::deviceOnly);
+        }
         for (int attempt = 0; ; attempt++) {
             long t0 = SystemClock.elapsedRealtime();
             Cloud.Remote remote = cloud.read();
             long t1 = SystemClock.elapsedRealtime();
             // an unreadable cloud file is overwritten: what it held is lost anyway
             Snapshot theirs = remote == null ? null : Snapshot.parse(remote.data);
+            // what the cloud holds of the device-only books (written before they were left out) goes from it
+            Snapshot cloudAsIs = theirs == null ? null : theirs.copy();
+            if (theirs != null) {
+                theirs.dropBooks(DeviceState::deviceOnly);
+            }
             long t1b = SystemClock.elapsedRealtime();
             Snapshot mine = DeviceState.read(app);
             Log.i(TAG, "read cloud " + (t1 - t0) + " ms (" + (remote == null ? 0 : remote.data.length)
@@ -44,7 +52,7 @@ final class SyncRun {
             Snapshot merged = Snapshot.merge(theirs != null && base != null && theirs.descends(base) ? base
                     : new Snapshot(), mine, theirs != null ? theirs : new Snapshot());
             // a torn clock is written anew, from what this device and the file saw
-            boolean upload = theirs == null || theirs.torn || !merged.sameData(theirs);
+            boolean upload = theirs == null || theirs.torn || !merged.sameData(cloudAsIs);
             long t2 = SystemClock.elapsedRealtime();
             boolean changed = upload && !Objects.equals(remote == null ? null : remote.tag, cloud.tag());
             if (upload) {

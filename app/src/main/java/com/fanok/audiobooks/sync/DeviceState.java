@@ -24,6 +24,7 @@ import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.room.FavoriteEntity;
 import com.fanok.audiobooks.room.HistoryEntity;
 import com.fanok.audiobooks.service.Checkpoint;
+import com.fanok.audiobooks.util.DeletionPlanner;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,8 +43,17 @@ final class DeviceState {
     private DeviceState() {
     }
 
-    /** This device's state now. */
+    /**
+     * A book made of this device's own files (a folder on it, not a network folder): only this device can play it,
+     * so it is never synced.
+     */
+    static boolean deviceOnly(@Nullable String url) {
+        return DeletionPlanner.isImportedBook(url);
+    }
+
+    /** This device's state now, without the {@link #deviceOnly} books. */
     static Snapshot read(Context app) {
+        dropOthersOwnBooks(app);
         Snapshot s = new Snapshot();
         AppDatabase db = AppDatabase.getDatabase(app);
         List<FavoriteEntity> favorites = db.favoriteDao().getAll();
@@ -78,7 +88,46 @@ final class DeviceState {
         s.sound.putAll(BookSound.entries());
         readLengths(app, s);
         s.prefs = SyncedSettings.read(app);
+        s.dropBooks(DeviceState::deviceOnly);
         return s;
+    }
+
+    /**
+     * Another device's own books, which syncs before they were left out brought here: in the history or the
+     * favourites with no chapter of theirs on this device, they cannot play. They go, with their places.
+     */
+    private static void dropOthersOwnBooks(Context app) {
+        BooksDBModel books = new BooksDBModel(app);
+        AudioListDBModel chapters = new AudioListDBModel(app);
+        AudioDBModel places = new AudioDBModel(app);
+        boolean changed = false;
+        try {
+            List<BookPOJO> listed = new ArrayList<>(books.getAllHistory());
+            listed.addAll(books.getAllFavorite());
+            Set<String> gone = new HashSet<>();
+            for (BookPOJO book : listed) {
+                String url = book.getUrl();
+                if (!deviceOnly(url) || chapters.isset(url) || !gone.add(url)) { // its own book, or seen
+                    continue;
+                }
+                if (books.inHistory(book)) {
+                    books.removeHistory(book);
+                }
+                if (books.inFavorite(url)) {
+                    books.removeFavorite(book);
+                }
+                places.remove(url);
+                storage(app).edit().remove(Checkpoint.key(url)).apply();
+                android.util.Log.i("CloudSync", "dropped another device's own book " + url);
+                changed = true;
+            }
+        } finally {
+            chapters.closeDB();
+            places.closeDB();
+        }
+        if (changed) {
+            app.sendBroadcast(new Intent(BooksDBModel.ACTION_CHANGED).setPackage(app.getPackageName()));
+        }
     }
 
     /**
