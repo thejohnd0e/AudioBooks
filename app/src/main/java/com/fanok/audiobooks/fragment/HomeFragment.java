@@ -35,6 +35,7 @@ import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.ContinueListening;
 import com.fanok.audiobooks.model.ContinueModel;
 import com.fanok.audiobooks.model.ContinueVisibility;
+import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.NewReleases;
 import com.fanok.audiobooks.policy.ParentalControl;
@@ -294,10 +295,14 @@ public class HomeFragment extends Fragment {
                 }
                 List<BookPOJO> fresh = new ArrayList<>();
                 PersonBookDao people = AppDatabase.getDatabase(app).personBookDao();
+                FavoritePeople followed = FavoritePeople.get(app);
                 long since = System.currentTimeMillis() - NewReleases.FRESH_MS;
                 // as the marks in Избранное → Авторы / Чтецы count them: a book on two sites once, opened on one none
                 for (PersonBookEntity row : NewReleases.unopened(people.getFresh(-1, since),
                         new NewReleases.Opened(people.getOpened()))) {
+                    if (!followed.hasKey(row.kind, row.personKey)) {
+                        continue; // no longer followed: its rows go at the next check, its books already now
+                    }
                     BookPOJO book = row.toPojo();
                     if (fresh.size() < FRESH_LIMIT && ParentalControl.isAllowed(app, book)) {
                         fresh.add(book);

@@ -238,6 +238,16 @@ public final class FavoritePeople {
         }
     }
 
+    /** True when the one of {@code kind} with this {@link #key(int, String)} is followed now. */
+    public boolean hasKey(int kind, @Nullable String key) {
+        if (key == null) {
+            return false;
+        }
+        synchronized (this) {
+            return keys(kind).contains(key);
+        }
+    }
+
     public int count(int kind) {
         synchronized (this) {
             return keys(kind).size();
