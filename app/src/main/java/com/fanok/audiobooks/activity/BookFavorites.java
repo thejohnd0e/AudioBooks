@@ -27,7 +27,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * The favourites of the book screen: the shown book itself, and its authors and readers as favourite people. One per
+ * The favourites of the book screen: the shown book itself, its authors and readers as favourite people, and its
+ * series as a followed one. One per
  * {@link BookActivity}, so the toolbar, the ★ tab, the header, the labels and the cover's sheet show one state. The
  * listeners hear every change, also one made to {@link FavoritePeople} elsewhere, on the main thread. The book's
  * state is read and written on one background thread, in order; the people's state is in memory.
@@ -40,7 +41,7 @@ public final class BookFavorites implements FavoritePeople.Listener {
     }
 
     private static final String TAG = "BookFavorites";
-    private static final int[] KINDS = {FavoritePeople.AUTHOR, FavoritePeople.READER};
+    private static final int[] KINDS = FavoritePeople.KINDS;
     /** The kind of the panel's row of the book itself. */
     private static final int BOOK = -1;
 
@@ -55,7 +56,18 @@ public final class BookFavorites implements FavoritePeople.Listener {
             if (field == null || field.trim().isEmpty()) {
                 return false;
             }
-            List<String> next = FavoritePeople.split(field);
+            return take(FavoritePeople.split(field), fieldUrl);
+        }
+
+        /** The one name of a series, which is not split as people are; the URL is the book's own page. */
+        boolean setSeries(@Nullable String series, @Nullable String bookUrl) {
+            if (series == null || series.trim().isEmpty()) {
+                return false;
+            }
+            return take(Collections.singletonList(series.trim()), bookUrl);
+        }
+
+        private boolean take(List<String> next, @Nullable String fieldUrl) {
             url = fieldUrl == null || fieldUrl.trim().isEmpty() ? null : fieldUrl.trim();
             boolean changed = !next.equals(names);
             names = next;
@@ -70,6 +82,7 @@ public final class BookFavorites implements FavoritePeople.Listener {
     private final CopyOnWriteArrayList<Listener> mListeners = new CopyOnWriteArrayList<>();
     private final Field mAuthors = new Field();
     private final Field mReaders = new Field();
+    private final Field mSeries = new Field();
     private boolean mIsBook;
     /** Counts the book's toggles: a read of its state begun before one is stale. */
     private int mBookToggles;
@@ -82,6 +95,7 @@ public final class BookFavorites implements FavoritePeople.Listener {
         mPeople = FavoritePeople.get(context);
         mAuthors.set(book.getAutor(), book.getUrlAutor());
         mReaders.set(book.getArtist(), book.getUrlArtist());
+        mSeries.setSeries(book.getSeries(), book.getUrl());
         mIsBook = mBooks.inFavorite(book); // one indexed count, so the first frame shows the right star
         mPeople.addListener(this);
     }
@@ -91,8 +105,9 @@ public final class BookFavorites implements FavoritePeople.Listener {
         if (d == null) {
             return;
         }
-        boolean changed = mAuthors.set(d.getAutor(), d.getAutorUrl()) | mReaders.set(d.getArtist(), d.getArtistUrl());
-        // a favourite met on this site's page learns that site's listing of them
+        boolean changed = mAuthors.set(d.getAutor(), d.getAutorUrl()) | mReaders.set(d.getArtist(), d.getArtistUrl())
+                | mSeries.setSeries(d.getSeries(), mBook.getUrl());
+        // a favourite met on this site's page learns that site's listing of them (a series: this book's page)
         for (int kind : KINDS) {
             Field field = field(kind);
             if (field.url != null && !field.names.isEmpty()) {
@@ -141,7 +156,7 @@ public final class BookFavorites implements FavoritePeople.Listener {
         });
     }
 
-    /** The book's people of {@code kind} (FavoritePeople.AUTHOR or READER), as its field lists them. */
+    /** The book's people of {@code kind} (one of FavoritePeople.KINDS), as its field lists them; a series is one. */
     public List<String> people(int kind) {
         return field(kind).names;
     }
@@ -252,7 +267,7 @@ public final class BookFavorites implements FavoritePeople.Listener {
     }
 
     private Field field(int kind) {
-        return kind == FavoritePeople.AUTHOR ? mAuthors : mReaders;
+        return kind == FavoritePeople.AUTHOR ? mAuthors : kind == FavoritePeople.READER ? mReaders : mSeries;
     }
 
     private void fire() {
@@ -284,7 +299,8 @@ public final class BookFavorites implements FavoritePeople.Listener {
                 ((ImageView) row.findViewById(R.id.icon)).setImageResource(kind == BOOK
                         ? R.drawable.ic_book_open_outline
                         : kind == FavoritePeople.AUTHOR ? R.drawable.ic_autor_bottom_sheet
-                                : R.drawable.ic_artist_bottom_sheet);
+                                : kind == FavoritePeople.READER ? R.drawable.ic_artist_bottom_sheet
+                                        : R.drawable.ic_series_bottom_sheet);
                 ((TextView) row.findViewById(R.id.name)).setText(name);
                 row.setOnClickListener(v -> {
                     if (kind == BOOK) {
@@ -306,8 +322,11 @@ public final class BookFavorites implements FavoritePeople.Listener {
             ((TextView) row.findViewById(R.id.state)).setText(context.getString(R.string.book_fav_row_state,
                     context.getString(kind == BOOK ? R.string.book_fav_role_book
                             : kind == FavoritePeople.AUTHOR ? R.string.book_fav_role_author
-                                    : R.string.book_fav_role_reader),
-                    context.getString(on ? R.string.book_fav_on : R.string.book_fav_off)));
+                                    : kind == FavoritePeople.READER ? R.string.book_fav_role_reader
+                                            : R.string.book_fav_role_series),
+                    context.getString(kind == FavoritePeople.SERIES
+                            ? on ? R.string.book_fav_followed : R.string.book_fav_not_followed
+                            : on ? R.string.book_fav_on : R.string.book_fav_off)));
         }
     }
 

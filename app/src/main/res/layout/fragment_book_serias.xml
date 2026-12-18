@@ -7,6 +7,28 @@
     android:orientation="vertical"
     tools:context=".activity.BookActivity">
 
+    <!-- the series followed for its new books (BookFavorites, FavoritePeople.SERIES); hidden without its name -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/followSeries"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/text_margin_book_description"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="@dimen/text_margin_book_description"
+        android:minHeight="48dp"
+        android:text="@string/series_follow"
+        android:letterSpacing="0"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorPrimaryText"
+        android:visibility="gone"
+        app:cornerRadius="24dp"
+        app:icon="@drawable/ic_favorite_add"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/favoriteColor"
+        app:strokeColor="?attr/colorTextMuted"
+        tools:visibility="visible" />
+
     <!-- every book of the series; hidden until there is one to download (SeriesDownloader) -->
     <LinearLayout
         android:layout_width="match_parent"

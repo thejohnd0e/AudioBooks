@@ -108,13 +108,6 @@
             android:summary="@string/rewind_desc"
             android:title="@string/rewind_back" />
 
-        <CheckBoxPreference
-            android:defaultValue="true"
-            android:icon="@drawable/ic_privacy"
-            android:key="safeNavigationPref"
-            android:summary="@string/safe_navigation_desc"
-            android:title="@string/safe_navigation" />
-
         <!-- SkipSilenceProcessor.PREF / PREF_LEVEL: applied by the player at once -->
         <CheckBoxPreference
             android:defaultValue="false"

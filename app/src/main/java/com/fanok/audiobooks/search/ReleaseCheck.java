@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.model.NewReleases;
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.pojo.SeriesPOJO;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.PersonBookDao;
 import com.fanok.audiobooks.room.PersonBookEntity;
@@ -121,9 +122,11 @@ public final class ReleaseCheck {
 
     private static Flowable<Integer> run(Context app, SharedPreferences prefs) {
         FavoritePeople favorites = FavoritePeople.get(app);
-        List<FavoritePeople.Person> people = new ArrayList<>(favorites.all(FavoritePeople.AUTHOR));
-        people.addAll(favorites.all(FavoritePeople.READER));
-        forgetRemoved(app, people);
+        List<FavoritePeople.Person> people = new ArrayList<>();
+        for (int kind : FavoritePeople.KINDS) {
+            people.addAll(favorites.all(kind));
+        }
+        forgetRemoved(app, prefs, people);
         Map<Provider, List<Job>> jobs = plan(people, Sources.active());
         return Flowable.fromIterable(jobs.entrySet())
                 .flatMap(e -> Flowable.fromCallable(() -> {
@@ -137,10 +140,18 @@ public final class ReleaseCheck {
                 });
     }
 
-    /** What was kept of persons no longer favourite goes: their books are no news to anyone. */
-    private static void forgetRemoved(Context app, List<FavoritePeople.Person> people) {
+    /**
+     * What was kept of persons no longer favourite goes: their books are no news to anyone, and the first look at
+     * them is forgotten too, so one favoured again later only learns what is there (not all of it news).
+     */
+    private static void forgetRemoved(Context app, SharedPreferences prefs, List<FavoritePeople.Person> people) {
+        Set<String> looked = prefs.getStringSet(PREF_BASELINED, new HashSet<String>());
+        Set<String> still = stillLooked(looked, people);
+        if (still.size() != looked.size()) {
+            prefs.edit().putStringSet(PREF_BASELINED, still).apply();
+        }
         PersonBookDao dao = AppDatabase.getDatabase(app).personBookDao();
-        for (int kind : new int[] {FavoritePeople.AUTHOR, FavoritePeople.READER}) {
+        for (int kind : FavoritePeople.KINDS) {
             Set<String> keep = new HashSet<>();
             for (FavoritePeople.Person person : people) {
                 if (person.kind == kind) {
@@ -155,6 +166,25 @@ public final class ReleaseCheck {
         }
     }
 
+    /** The {@link NewReleases#marker}s of {@code looked} that are of one of {@code people}. */
+    @NonNull
+    static Set<String> stillLooked(@NonNull Set<String> looked, @NonNull List<FavoritePeople.Person> people) {
+        Set<String> keep = new HashSet<>();
+        for (FavoritePeople.Person person : people) {
+            if (person.key != null) {
+                keep.add(person.kind + "|" + person.key);
+            }
+        }
+        Set<String> out = new HashSet<>();
+        for (String marker : looked) {
+            int site = marker.lastIndexOf('|');
+            if (site > 0 && keep.contains(marker.substring(0, site))) {
+                out.add(marker);
+            }
+        }
+        return out;
+    }
+
     /** One site's listings, one after another with a pause; stops at the first sign that the site wants peace. */
     private static void lookAt(Context app, SharedPreferences prefs, Provider provider, List<Job> jobs) {
         for (Job job : jobs) {
@@ -163,7 +193,8 @@ public final class ReleaseCheck {
             }
             ProviderPage<BookPOJO> page;
             try {
-                page = provider.parser.loadListing(job.url, 1);
+                page = job.kind == FavoritePeople.SERIES ? seriesPage(provider, job.url)
+                        : provider.parser.loadListing(job.url, 1);
             } catch (IOException | RuntimeException e) {
                 Log.w("ReleaseCheck", provider.prefValue + ": " + job.url, e);
                 page = null;
@@ -184,6 +215,68 @@ public final class ReleaseCheck {
         }
     }
 
+    /**
+     * The card of {@code listed} from its own page (cover, people, genre, time), after the pause a site is owed;
+     * {@code listed} itself when the page does not answer.
+     */
+    @NonNull
+    private static BookPOJO card(Provider provider, BookPOJO listed) {
+        try {
+            Thread.sleep(PAUSE_MS);
+            String url = listed.getUrl();
+            com.fanok.audiobooks.pojo.DescriptionPOJO d = provider.parser.description(
+                    com.fanok.audiobooks.model.BookPages.get(url, provider.parser::fetch), url);
+            if (d == null) {
+                return listed;
+            }
+            BookPOJO book = BookPOJO.of(d, url);
+            if (book.getName() == null || book.getName().trim().isEmpty()) {
+                book.setName(listed.getName());
+            }
+            if (book.getPhoto() == null || book.getPhoto().isEmpty()) {
+                book.setPhoto(listed.getPhoto());
+            }
+            return book;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return listed;
+        } catch (IOException | RuntimeException e) {
+            Log.w("ReleaseCheck", provider.prefValue + ": " + listed.getUrl(), e);
+            return listed;
+        }
+    }
+
+    /**
+     * The series of the book at {@code bookUrl} as a listing's first page; none is no answer (null), not an empty
+     * series: a page that failed to show its series must not make the next look's books all news.
+     */
+    @androidx.annotation.Nullable
+    private static ProviderPage<BookPOJO> seriesPage(Provider provider, String bookUrl) throws IOException {
+        List<BookPOJO> books = seriesBooks(provider.parser.loadSeries(bookUrl));
+        return books.isEmpty() ? null : ProviderPage.of(books, false);
+    }
+
+    /**
+     * The books a series page lists, as a listing's: a row without a link (the page's own book on some sites) is
+     * left out, the page it is on is known already.
+     */
+    @NonNull
+    static List<BookPOJO> seriesBooks(@NonNull List<SeriesPOJO> series) {
+        List<BookPOJO> books = new ArrayList<>();
+        for (SeriesPOJO item : series) {
+            String url = item.getUrl();
+            if (url == null || url.trim().isEmpty() || item.getName() == null || item.getName().trim().isEmpty()) {
+                continue;
+            }
+            BookPOJO book = new BookPOJO();
+            book.setUrl(url.trim());
+            book.setName(item.getName().trim());
+            book.setPhoto(item.getPhoto());
+            books.add(book);
+        }
+        return books;
+    }
+
     static void keep(Context app, SharedPreferences prefs, Provider provider, Job job,
             List<BookPOJO> items) {
         PersonBookDao dao = AppDatabase.getDatabase(app).personBookDao();
@@ -192,7 +285,15 @@ public final class ReleaseCheck {
         boolean baselined = looked.contains(marker);
         Set<String> known = new HashSet<>(dao.getKnownUrls(job.kind, job.key));
         long now = System.currentTimeMillis();
-        for (BookPOJO book : NewReleases.unseen(known, items)) {
+        for (BookPOJO book : items) {
+            String genre = book.getGenre();
+            if (book.getUrl() != null && known.contains(book.getUrl()) && genre != null && !genre.isEmpty()) {
+                dao.fillGenre(job.kind, job.key, book.getUrl(), genre);
+            }
+        }
+        for (BookPOJO listed : NewReleases.unseen(known, items)) {
+            // a series page lists names only: a new book of it is read from its own page (one request, news only)
+            BookPOJO book = baselined && job.kind == FavoritePeople.SERIES ? card(provider, listed) : listed;
             PersonBookEntity row = new PersonBookEntity();
             row.kind = job.kind;
             row.personKey = job.key;
@@ -202,6 +303,7 @@ public final class ReleaseCheck {
             row.author = book.getAutor();
             row.artist = book.getArtist();
             row.time = book.getTime();
+            row.genre = book.getGenre();
             row.foundAt = now;
             row.isNew = baselined; // the first look only learns what is there
             dao.insert(row);

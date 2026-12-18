@@ -278,7 +278,7 @@
         <item quantity="other">%d источников недоступны</item>
     </plurals>
     <string name="retry">Повторить</string>
-    <string name="search_hint">Книга, автор, чтец или цикл</string>
+    <string name="search_hint">Книга, автор, чтец или серия</string>
     <string name="search_summary_running">Ищем… ответили %1$d из %2$d · найдено %3$d</string>
     <plurals name="search_found_books">
         <item quantity="one">%d книга</item>
@@ -318,7 +318,7 @@
     <string name="search_action_retry_one">Повторить %s</string>
     <string name="search_action_everywhere">Искать везде</string>
     <string name="search_action_more">Искать дальше</string>
-    <string name="search_empty_start">Найдите книгу, автора, чтеца или цикл</string>
+    <string name="search_empty_start">Найдите книгу, автора, чтеца или серию</string>
     <string name="search_empty_nothing">По «%s» ничего не нашлось. Проверьте написание или ищите по фамилии</string>
     <string name="search_empty_nothing_failed">Пока ничего. Не ответили: %s</string>
     <string name="search_empty_waiting">Пока ничего. Ждём ещё: %s</string>
@@ -333,7 +333,7 @@
     <string name="search_scope_title">Название</string>
     <string name="search_scope_author">Автор</string>
     <string name="search_scope_reader">Чтец</string>
-    <string name="search_scope_series">Цикл</string>
+    <string name="search_scope_series">Серия</string>
     <string name="search_scope_done">Готово</string>
     <string name="search_sort">Порядок</string>
     <string name="search_sort_relevance">По соответствию</string>
@@ -354,7 +354,7 @@
     <string name="search_reader_unknown">чтец не указан</string>
     <string name="search_matched_author">совпал автор</string>
     <string name="search_matched_reader">совпал чтец</string>
-    <string name="search_matched_series">совпал цикл</string>
+    <string name="search_matched_series">совпала серия</string>
     <string name="search_similar">частичное совпадение</string>
     <string name="search_no_scope_data">нет данных для фильтра</string>
     <string name="search_genres">Жанры</string>
@@ -448,11 +448,6 @@
     <string name="seekToPauseDesc">Снимать плеер с паузы во время перемотки</string>
     <string name="seek_buttons">Кнопки плеера</string>
     <string name="seek_buttons_desc">Перемотка вместо навигации по главам</string>
-    <string name="safe_navigation">Безопасная навигация</string>
-    <string name="safe_navigation_desc">Подтверждение перехода по главам/трекам</string>
-    <string name="confirm_previous_chapter">Перейти к предыдущей главе?</string>
-    <string name="confirm_next_chapter">Перейти к следующей главе?</string>
-    <string name="go_to">Перейти</string>
     <string name="expand">Развернуть</string>
     <string name="book_toolbar">Панель книги</string>
     <string name="book_toolbar_desc">Значки в верхней панели экрана книги</string>
@@ -744,14 +739,19 @@
     <string name="auto_current">Текущая книга</string>
     <string name="home_continue">Продолжить слушать</string>
     <string name="home_saved">Загруженные</string>
-    <string name="home_new_releases">Новое у ваших авторов и чтецов</string>
-    <string name="check_releases">Новинки избранных авторов и чтецов</string>
+    <string name="home_new_releases">Новое у ваших авторов, чтецов и серий</string>
+    <!-- the series tab: follow the series for its new books (FavoritePeople.SERIES) -->
+    <string name="series_follow">Следить за новыми книгами серии</string>
+    <string name="series_followed">Вы следите за новыми книгами серии</string>
+    <string name="series_follow_on">Новые книги серии «%1$s» появятся на экране «Продолжить»</string>
+    <string name="series_follow_off">Больше не следим за серией «%1$s»</string>
+    <string name="check_releases">Новинки избранных авторов, чтецов и серий</string>
     <string name="check_releases_now">Проверить новинки сейчас</string>
-    <string name="check_releases_now_desc">Не ждать сутки. Новое появится на экране «Продолжить»; в первый раз приложение лишь запоминает, что у авторов и чтецов уже есть</string>
+    <string name="check_releases_now_desc">Не ждать сутки. Новое появится на экране «Продолжить»; в первый раз приложение лишь запоминает, что у авторов, чтецов и в сериях уже есть</string>
     <string name="check_releases_started">Проверяю… это может занять минуту</string>
     <string name="check_releases_done">Проверка завершена</string>
     <string name="check_releases_empty">Сначала добавьте автора или чтеца в избранное</string>
-    <string name="check_releases_desc">Раз в сутки по Wi-Fi смотреть новые книги избранных авторов и чтецов и показывать их на экране «Продолжить»</string>
+    <string name="check_releases_desc">Раз в сутки по Wi-Fi смотреть новые книги избранных авторов, чтецов и серий и показывать их на экране «Продолжить»</string>
     <string name="home_empty">Здесь появятся книги, которые вы слушаете. Начните с каталога.</string>
     <string name="home_open_catalog">Открыть каталог</string>
     <string name="home_left">%1$s · осталось %2$s</string>
@@ -912,30 +912,36 @@
     <string name="download_book_nothing">Все главы уже скачаны</string>
     <string name="download_book_background">Скачивание не началось: приложение было свёрнуто. Повторите</string>
     <!-- the whole series (SeriesDownloader) -->
-    <string name="download_series">Скачать весь цикл</string>
-    <string name="download_series_title">Скачать весь цикл?</string>
-    <string name="download_series_count">Книг в цикле: %1$d</string>
+    <string name="download_series">Скачать всю серию</string>
+    <string name="download_series_title">Скачать всю серию?</string>
+    <string name="download_series_count">Книг в серии: %1$d</string>
     <string name="download_series_count_held">Уже скачано: %1$d</string>
     <string name="download_series_free">Свободно на диске: %1$s</string>
     <string name="download_series_explain">Книги встанут в очередь и скачаются по порядку, одна за другой.</string>
-    <string name="download_series_reading">Получаем список книг цикла…</string>
+    <string name="download_series_reading">Получаем список книг серии…</string>
     <string name="download_series_progress">Добавляем в очередь: %1$d из %2$d · Остановить</string>
-    <string name="download_series_started">Добавляем книги цикла в очередь. Первая начнёт скачиваться через несколько секунд</string>
+    <string name="download_series_started">Добавляем книги серии в очередь. Первая начнёт скачиваться через несколько секунд</string>
     <string name="download_series_pause">Приостановить</string>
     <string name="download_series_resume">Продолжить скачивание</string>
     <string name="download_series_status">скачано книг: %1$d из %2$d · %3$d%%</string>
-    <string name="download_series_complete">Цикл скачан полностью</string>
-    <string name="download_series_busy">Уже добавляется другой цикл. Дождитесь окончания</string>
-    <string name="download_series_empty">Список книг цикла не найден</string>
-    <string name="download_series_held">Все книги цикла уже скачаны</string>
+    <string name="download_series_complete">Серия скачана полностью</string>
+    <string name="download_series_busy">Уже добавляется другая серия. Дождитесь окончания</string>
+    <string name="download_series_empty">Список книг серии не найден</string>
+    <string name="download_series_held">Все книги серии уже скачаны</string>
     <string name="download_series_nothing_new">Новых глав для скачивания нет</string>
-    <string name="download_series_none">Книги цикла не добавлены в очередь</string>
+    <string name="download_series_none">Книги серии не добавлены в очередь</string>
     <string name="download_series_failed">Не удалось добавить книг: %1$d</string>
+    <plurals name="download_series_resumed">
+        <item quantity="one">Продолжаем добавлять серию в очередь: осталась %d книга</item>
+        <item quantity="few">Продолжаем добавлять серию в очередь: осталось %d книги</item>
+        <item quantity="many">Продолжаем добавлять серию в очередь: осталось %d книг</item>
+        <item quantity="other">Продолжаем добавлять серию в очередь: осталось %d книги</item>
+    </plurals>
     <plurals name="download_series_queued">
-        <item quantity="one">%d книга цикла добавлена в очередь на скачивание</item>
-        <item quantity="few">%d книги цикла добавлены в очередь на скачивание</item>
-        <item quantity="many">%d книг цикла добавлено в очередь на скачивание</item>
-        <item quantity="other">%d книги цикла добавлено в очередь на скачивание</item>
+        <item quantity="one">%d книга серии добавлена в очередь на скачивание</item>
+        <item quantity="few">%d книги серии добавлены в очередь на скачивание</item>
+        <item quantity="many">%d книг серии добавлено в очередь на скачивание</item>
+        <item quantity="other">%d книги серии добавлено в очередь на скачивание</item>
     </plurals>
     <string name="download_chapter_queued">В очереди на скачивание</string>
     <string name="download_chapter_progress">Скачивается</string>
@@ -1013,6 +1019,8 @@
     <string name="store_move_confirm">Перенести кеш загрузок (%1$s) сюда?\n%2$s\n\nВоспроизведение и загрузки остановятся, после переноса приложение перезапустится.</string>
     <string name="store_switch_confirm">Хранить кеш загрузок здесь?\n%1$s\n\nПриложение перезапустится.</string>
     <string name="store_moving">Перенос кеша загрузок…</string>
+    <string name="storage_full">Память устройства заполнена, поэтому часть изменений не сохранена. Освободите место на устройстве</string>
+    <string name="storage_full_chapters">Память устройства заполнена, поэтому список глав книги не сохранён. Освободите место на устройстве</string>
     <string name="store_no_space">Недостаточно места: нужно %1$s, свободно %2$s</string>
     <string name="store_move_failed">Кеш не перенесён: %1$s</string>
     <string name="backup_create">Создать резервную копию</string>
@@ -1064,7 +1072,7 @@
     <string name="settings_review_sources_category">Активные источники</string>
 
     <!-- The next book of the series, offered in the player -->
-    <string name="next_book_title">Следующая в цикле</string>
+    <string name="next_book_title">Следующая в серии</string>
     <string name="next_book_name">%1$s. %2$s</string>
     <string name="next_book_held">Скачана</string>
     <string name="next_book_several">Есть несколько озвучек</string>

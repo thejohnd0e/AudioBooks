@@ -137,4 +137,28 @@ public class SeriesDownloaderTest {
         assertEquals(1, result.queued);
         assertEquals(0, result.failed);
     }
+
+    /** What is left of a series survives the process: the same books, in order, with the count of those done. */
+    @Test
+    public void theRestOfASeriesIsKeptAndReadBack() {
+        SeriesDownloader.Saved saved = new SeriesDownloader.Saved();
+        saved.series = Arrays.asList("a", "b", "c", "d");
+        saved.total = 3;
+        saved.left = Arrays.asList("b", "c", "d");
+        SeriesDownloader.Saved after = saved.after(1, saved.left.subList(1, 3));
+        SeriesDownloader.Saved back = SeriesDownloader.Saved.decode(after.encode());
+        assertEquals(Arrays.asList("a", "b", "c", "d"), back.series);
+        assertEquals(3, back.total);
+        assertEquals(1, back.done);
+        assertEquals(Arrays.asList("c", "d"), back.left);
+    }
+
+    /** Nothing kept, or something that cannot be read: there is nothing to go on with. */
+    @Test
+    public void nothingOrBrokenIsNoSeries() {
+        assertNull(SeriesDownloader.Saved.decode(null));
+        assertNull(SeriesDownloader.Saved.decode(""));
+        assertNull(SeriesDownloader.Saved.decode("{not json"));
+        assertNull(SeriesDownloader.Saved.decode("{\"total\":2}"));
+    }
 }

@@ -44,7 +44,7 @@ final class SyncedSettings {
             "toolbar_favorite", "toolbar_favorite_author", "toolbar_favorite_reader", "toolbar_share",
             "toolbar_speed", "toolbar_download", "toolbar_sleep_timer", "toolbar_car_mode", "toolbar_equalizer", "toolbar_settings",
             "toolbar_open_site", "toolbar_main_screen", "toolbar_refresh", "autoPlayPref", "reproductionPref",
-            "seekButtonsPref", "seekToPausePref", "rewind_back", "safeNavigationPref",
+            "seekButtonsPref", "seekToPausePref", "rewind_back",
             "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF));
     /**
      * A setting of the {@link StorageUtil#STORAGE} file, a JSON text. The speed and the pitch are each book's now

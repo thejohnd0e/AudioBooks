@@ -3,6 +3,7 @@ package com.fanok.audiobooks.download;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,6 +26,9 @@ import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.util.DownloadStorageHelper;
 import com.fanok.audiobooks.util.DownloadUtil;
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import com.google.gson.annotations.SerializedName;
 import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
@@ -36,6 +40,8 @@ import java.util.List;
  * A whole series ("цикл") downloaded at once: after a confirmation that says how many books there are, each book not
  * held yet is read from the site, one at a time with a pause between them (a site answers a burst of requests with a
  * block), and its chapters join the download queue as {@link BookDownloader} queues one book. One series at a time.
+ * The books not queued yet are kept on disk ({@link Saved}): a process the system ends meanwhile goes on with them at
+ * its next start ({@link #resumeIfLeft}), the book it was at again (its chapters are not queued twice).
  */
 public final class SeriesDownloader {
 
@@ -55,6 +61,92 @@ public final class SeriesDownloader {
     private SeriesDownloader() {
     }
 
+    /** The file of the series being queued. */
+    private static final String STORE = "series_download";
+    private static final String KEY_RUN = "run";
+
+    /** What is left of a series on its way to the queue, as kept on disk. */
+    static final class Saved {
+        /** The whole series, for the screen that shows the run. */
+        @SerializedName("series")
+        List<String> series = new ArrayList<>();
+        /** The books to queue at the start, and those queued (or passed over) since. */
+        @SerializedName("total")
+        int total;
+        @SerializedName("done")
+        int done;
+        /** The books not queued yet, in order; the first may be half done. */
+        @SerializedName("left")
+        List<String> left = new ArrayList<>();
+
+        /** The same series with {@code done} books dealt with and {@code left} still to queue. */
+        @NonNull
+        Saved after(int done, @NonNull List<String> left) {
+            Saved next = new Saved();
+            next.series = series;
+            next.total = total;
+            next.done = done;
+            next.left = new ArrayList<>(left);
+            return next;
+        }
+
+        @NonNull
+        String encode() {
+            return new Gson().toJson(this);
+        }
+
+        /** The saved run, or null when there is none, nothing is left in it, or it cannot be read. */
+        @Nullable
+        static Saved decode(@Nullable String text) {
+            if (text == null || text.isEmpty()) {
+                return null;
+            }
+            try {
+                Saved saved = new Gson().fromJson(text, Saved.class);
+                return saved != null && saved.series != null && saved.left != null && !saved.left.isEmpty() ? saved
+                        : null;
+            } catch (JsonParseException e) {
+                return null;
+            }
+        }
+    }
+
+    private static SharedPreferences store(Context app) {
+        return app.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+    }
+
+    /** On a worker the write is made at once: the process may be ended right after it. */
+    private static void save(Context app, @Nullable Saved saved, boolean now) {
+        SharedPreferences.Editor editor = saved == null || saved.left.isEmpty()
+                ? store(app).edit().remove(KEY_RUN) : store(app).edit().putString(KEY_RUN, saved.encode());
+        if (now) {
+            editor.commit();
+        } else {
+            editor.apply();
+        }
+    }
+
+    /**
+     * Goes on with a series a former process did not finish queueing: called as the app's process starts, whatever
+     * started it (the download service resumes on its own). Without a network the series waits for the next start.
+     */
+    @MainThread
+    public static void resumeIfLeft(@NonNull Context context) {
+        Context app = context.getApplicationContext();
+        if (running != null) {
+            return;
+        }
+        Saved saved = Saved.decode(store(app).getString(KEY_RUN, null));
+        if (saved == null) {
+            save(app, null, false);
+            return;
+        }
+        if (!Consts.isNetworkAvailable(app)) {
+            return;
+        }
+        start(app, saved, true);
+    }
+
     /** A series on its way to the queue. */
     public static final class Run {
         private final List<String> series;
@@ -62,6 +154,8 @@ public final class SeriesDownloader {
         /** Books dealt with so far; main thread only. */
         public int done;
         private volatile boolean stopped;
+        @Nullable
+        private Context app;
 
         Run(List<String> series, int total) {
             this.series = series;
@@ -119,6 +213,9 @@ public final class SeriesDownloader {
     @MainThread
     public static void stop(@NonNull Run run) {
         run.stopped = true;
+        if (run.app != null) {
+            save(run.app, null, false); // not taken up again at the next start
+        }
     }
 
     /**
@@ -235,7 +332,11 @@ public final class SeriesDownloader {
                 .setTitle(R.string.download_series_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.action_download, (dialog, which) -> {
-                    start(activity, plan);
+                    Saved saved = new Saved();
+                    saved.series = plan.books;
+                    saved.total = plan.missing.size();
+                    saved.left = plan.missing;
+                    start(activity, saved, false);
                     if (openDownloads) {
                         ClearSavedActivity.startActivity(activity);
                     }
@@ -246,17 +347,24 @@ public final class SeriesDownloader {
 
     @MainThread
     @SuppressLint("CheckResult") // runs to its end whatever screen started it
-    private static void start(Context context, Plan plan) {
+    private static void start(Context context, Saved saved, boolean resumed) {
         final Context app = context.getApplicationContext();
         if (running != null) {
             toast(app, app.getString(R.string.download_series_busy));
             return;
         }
-        final Run run = new Run(plan.books, plan.missing.size());
+        final Run run = new Run(saved.series, saved.total);
+        run.app = app;
+        run.done = saved.done;
+        final int doneBefore = saved.done;
+        final List<String> left = new ArrayList<>(saved.left);
         running = run;
+        save(app, saved, false);
         changed();
-        toast(app, app.getString(R.string.download_series_started));
-        Single.fromCallable(() -> queueAll(plan.missing, new Steps() {
+        toast(app, resumed
+                ? app.getResources().getQuantityString(R.plurals.download_series_resumed, left.size(), left.size())
+                : app.getString(R.string.download_series_started));
+        Single.fromCallable(() -> queueAll(left, new Steps() {
                     @Override
                     public int queue(String url) throws Exception {
                         return BookDownloader.queueByUrl(app, url);
@@ -269,8 +377,11 @@ public final class SeriesDownloader {
 
                     @Override
                     public void done(int books) {
+                        if (!run.stopped) {
+                            save(app, saved.after(doneBefore + books, left.subList(books, left.size())), true);
+                        }
                         new Handler(Looper.getMainLooper()).post(() -> {
-                            run.done = books;
+                            run.done = doneBefore + books;
                             changed();
                         });
                     }
@@ -284,6 +395,7 @@ public final class SeriesDownloader {
                 .observeOn(AndroidSchedulers.mainThread())
                 .doFinally(() -> {
                     running = null;
+                    save(app, null, false); // queued, stopped, or given up: nothing to take up again
                     changed();
                 })
                 .subscribe(result -> toast(app, summary(app, run, result)),

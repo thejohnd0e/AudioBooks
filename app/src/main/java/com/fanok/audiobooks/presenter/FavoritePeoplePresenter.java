@@ -113,9 +113,16 @@ public final class FavoritePeoplePresenter {
     private static void collect(int kind, @NonNull List<BookPOJO> list, @Nullable Map<String, int[]> books,
             Map<String, Set<Provider>> sites, Map<String, Set<String>> genres) {
         for (BookPOJO book : list) {
-            String field = kind == FavoritePeople.READER ? book.getArtist() : book.getAutor();
-            for (String name : FavoritePeople.split(field)) {
-                String key = FavoritePeople.key(name);
+            List<String> names;
+            if (kind == FavoritePeople.SERIES) {
+                String series = book.getSeries();
+                names = series == null || series.trim().isEmpty() ? Collections.<String>emptyList()
+                        : Collections.singletonList(series);
+            } else {
+                names = FavoritePeople.split(kind == FavoritePeople.READER ? book.getArtist() : book.getAutor());
+            }
+            for (String name : names) {
+                String key = FavoritePeople.key(kind, name);
                 Set<Provider> own = sites.get(key);
                 if (own == null) {
                     continue; // not a favourite

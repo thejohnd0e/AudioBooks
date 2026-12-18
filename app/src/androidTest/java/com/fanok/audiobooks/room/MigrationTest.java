@@ -62,7 +62,7 @@ public class MigrationTest {
         AppDatabase room = openWithRoom();
         try {
             SupportSQLiteDatabase db = room.getOpenHelper().getWritableDatabase();
-            assertEquals(24, db.getVersion());
+            assertEquals(25, db.getVersion());
             assertEquals(2, count(db, "favorite"));
             assertEquals(1, count(db, "history"));
             assertEquals(1, count(db, "saved"));
@@ -247,6 +247,21 @@ public class MigrationTest {
         try (Cursor c = db.query("SELECT name FROM finished_book WHERE url_book = 'https://example.com/b2'")) {
             assertTrue(c.moveToFirst());
             assertNull(c.getString(0));
+        }
+    }
+
+    @Test
+    public void migrate24To25AddsTheGenreOfPersonBooks() throws Exception {
+        try (SupportSQLiteDatabase db = helper.createDatabase(DB, 24)) {
+            db.execSQL("INSERT INTO person_book (kind, person_key, url_book, name, found_at, is_new)"
+                    + " VALUES (0, 'king', 'https://example.com/b1', 'Сияние', 5, 1)");
+        }
+
+        SupportSQLiteDatabase db = helper.runMigrationsAndValidate(DB, 25, true, AppDatabase.MIGRATION_24_25);
+        try (Cursor c = db.query("SELECT name, genre FROM person_book")) {
+            assertTrue(c.moveToFirst());
+            assertEquals("Сияние", c.getString(0));
+            assertNull(c.getString(1));
         }
     }
 

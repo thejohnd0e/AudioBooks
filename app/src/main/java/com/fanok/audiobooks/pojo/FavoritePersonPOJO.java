@@ -5,7 +5,7 @@ import java.util.List;
 
 /** A favourite author or reader in a backup (model.FavoritePeople). */
 public class FavoritePersonPOJO {
-    /** FavoritePeople.AUTHOR or READER. */
+    /** One of FavoritePeople.KINDS. */
     private int kind;
     private String name;
     /** The person's listing pages on the sites; may be absent. */

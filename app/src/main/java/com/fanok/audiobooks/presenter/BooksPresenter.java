@@ -501,12 +501,14 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
 
         add.setOnClickListener(view1 -> {
             dialog.dismiss();
-            mBooksDBModel.addFavorite(books.get(position));
+            BookPOJO book = books.get(position);
+            Schedulers.io().scheduleDirect(() -> mBooksDBModel.addFavorite(book)); // off the main thread
         });
 
         remove.setOnClickListener(view1 -> {
             dialog.dismiss();
-            mBooksDBModel.removeFavorite(books.get(position));
+            BookPOJO book = books.get(position);
+            Schedulers.io().scheduleDirect(() -> mBooksDBModel.removeFavorite(book)); // off the main thread
         });
 
         if (books.get(position).getUrlGenre() != null) {

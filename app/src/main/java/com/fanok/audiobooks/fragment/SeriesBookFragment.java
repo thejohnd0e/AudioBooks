@@ -20,6 +20,8 @@ import com.arellomobile.mvp.presenter.InjectPresenter;
 import com.arellomobile.mvp.presenter.ProvidePresenter;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.BookActivity;
+import com.fanok.audiobooks.activity.BookFavorites;
+import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.activity.ClearSavedActivity;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.adapter.SeriesListAddapter;
@@ -49,7 +51,7 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 
-public class SeriesBookFragment extends MvpAppCompatFragment implements Series {
+public class SeriesBookFragment extends MvpAppCompatFragment implements Series, BookFavorites.Listener {
 
     private static final String TAG = "SeriesBookFragment";
 
@@ -156,8 +158,58 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series {
         });
 
         binding.openDownloads.setOnClickListener(v -> ClearSavedActivity.startActivity(requireActivity()));
+        binding.followSeries.setOnClickListener(v -> toggleFollow());
 
         return binding.getRoot();
+    }
+
+    /** The book screen's favourites, or null outside it. */
+    @Nullable
+    private BookFavorites favorites() {
+        return getActivity() instanceof BookActivity ? ((BookActivity) getActivity()).favorites() : null;
+    }
+
+    /** The series' name as the book names it, or null while it is not known. */
+    @Nullable
+    private String seriesName() {
+        BookFavorites favorites = favorites();
+        List<String> names = favorites == null ? null : favorites.people(FavoritePeople.SERIES);
+        return names == null || names.isEmpty() ? null : names.get(0);
+    }
+
+    @Override
+    public void onFavoritesChanged() {
+        showFollow();
+    }
+
+    /** «Следить за новыми книгами серии» or «Вы следите за новыми книгами серии», once the series' name is known. */
+    private void showFollow() {
+        if (binding == null) {
+            return;
+        }
+        String name = seriesName();
+        BookFavorites favorites = favorites();
+        if (name == null || favorites == null) {
+            binding.followSeries.setVisibility(View.GONE);
+            return;
+        }
+        boolean on = favorites.has(FavoritePeople.SERIES, name);
+        binding.followSeries.setText(on ? R.string.series_followed : R.string.series_follow);
+        binding.followSeries.setIconResource(on ? R.drawable.ic_favorite_label : R.drawable.ic_favorite_add);
+        binding.followSeries.setVisibility(View.VISIBLE);
+    }
+
+    private void toggleFollow() {
+        String name = seriesName();
+        BookFavorites favorites = favorites();
+        if (name == null || favorites == null) {
+            return;
+        }
+        boolean on = favorites.toggle(FavoritePeople.SERIES, name);
+        showFollow();
+        ((BookActivity) requireActivity()).showUndoable(
+                getString(on ? R.string.series_follow_on : R.string.series_follow_off, name),
+                () -> favorites.undo(FavoritePeople.SERIES, name));
     }
 
     /** Every book of the series at once; the waiting ones first, so that none starts as the one before it pauses. */
@@ -188,10 +240,19 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series {
                 new IntentFilter(BookActivity.Broadcast_UPDATE_ADAPTER), ContextCompat.RECEIVER_NOT_EXPORTED);
         readDownloads();
         showDownload();
+        BookFavorites favorites = favorites();
+        if (favorites != null) {
+            favorites.addListener(this);
+        }
+        showFollow();
     }
 
     @Override
     public void onStop() {
+        BookFavorites favorites = favorites();
+        if (favorites != null) {
+            favorites.removeListener(this);
+        }
         requireContext().unregisterReceiver(mDownloadsChanged);
         DownloadMonitor.get().removeListener(mLive);
         SeriesDownloader.clearListener(mDownloadChanged);

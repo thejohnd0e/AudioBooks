@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.fanok.audiobooks.pojo.BookPOJO;
+import com.fanok.audiobooks.room.BookTitle;
 import com.fanok.audiobooks.room.PersonBookEntity;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,11 +71,28 @@ public class NewReleasesTest {
     }
 
     private static PersonBookEntity row(String key, String url, String name) {
+        return row(key, url, name, null);
+    }
+
+    private static PersonBookEntity row(String key, String url, String name, String author) {
         PersonBookEntity row = new PersonBookEntity();
         row.personKey = key;
         row.urlBook = url;
         row.name = name;
+        row.author = author;
         return row;
+    }
+
+    private static BookTitle opened(String url, String name, String author) {
+        BookTitle book = new BookTitle();
+        book.urlBook = url;
+        book.name = name;
+        book.author = author;
+        return book;
+    }
+
+    private static NewReleases.Opened none() {
+        return new NewReleases.Opened(Collections.<BookTitle>emptyList());
     }
 
     private static List<String> rowUrls(List<PersonBookEntity> rows) {
@@ -92,7 +110,7 @@ public class NewReleasesTest {
                 row("p", "knigavuhe/1", " гость  из БЕЗДНЫ "), row("p", "akniga/2", "Ёлка"),
                 row("p", "knigavuhe/2", "Елка"));
         assertEquals(Arrays.asList("akniga/1", "akniga/2"),
-                rowUrls(NewReleases.unopened(fresh, Collections.<String>emptySet())));
+                rowUrls(NewReleases.unopened(fresh, none())));
     }
 
     /** A copy opened on any site: the book is news no more, its other copy included. */
@@ -101,7 +119,50 @@ public class NewReleasesTest {
         List<PersonBookEntity> fresh = Arrays.asList(row("p", "akniga/1", "Гость из бездны"),
                 row("p", "knigavuhe/1", "Гость из бездны"), row("p", "akniga/2", "Спираль времени"));
         assertEquals(Collections.singletonList("akniga/2"),
-                rowUrls(NewReleases.unopened(fresh, new HashSet<>(Collections.singletonList("knigavuhe/1")))));
+                rowUrls(NewReleases.unopened(fresh, new NewReleases.Opened(
+                        Collections.singletonList(opened("knigavuhe/1", "Гость из бездны", null))))));
+    }
+
+    /** Two different books of one title, by different authors, are two pieces of news. */
+    @Test
+    public void differentBooksOfOneTitleStayTwo() {
+        List<PersonBookEntity> fresh = Arrays.asList(row("r", "akniga/1", "Дракон", "Александр Петров"),
+                row("r", "akniga/2", "Дракон", "Александр Сидоров"));
+        assertEquals(Arrays.asList("akniga/1", "akniga/2"), rowUrls(NewReleases.unopened(fresh, none())));
+    }
+
+    /** Opening one of them leaves the other news. */
+    @Test
+    public void openingOneBookOfATitleLeavesTheOtherNews() {
+        List<PersonBookEntity> fresh = Arrays.asList(row("r", "akniga/1", "Дракон", "Александр Петров"),
+                row("r", "akniga/2", "Дракон", "Александр Сидоров"));
+        assertEquals(Collections.singletonList("akniga/2"), rowUrls(NewReleases.unopened(fresh,
+                new NewReleases.Opened(Collections.singletonList(opened("akniga/1", "Дракон", "Петров А."))))));
+    }
+
+    /** Sites spell one author differently: the book is still one. */
+    @Test
+    public void oneAuthorSpelledDifferentlyIsOneBook() {
+        List<PersonBookEntity> fresh = Arrays.asList(
+                row("p", "akniga/1", "Пикник на обочине", "Аркадий и Борис Стругацкие"),
+                row("p", "izibuk/1", "Пикник на обочине", "Стругацкий Аркадий, Стругацкий Борис"),
+                row("p", "akniga/2", "Сияние", "Стивен Кинг"),
+                row("p", "izibuk/2", "Сияние", "Кинг Стивен"),
+                row("p", "knigavuhe/2", "Сияние", "С. Кинг"),
+                row("p", "uknig/2", "Сияние", null));
+        assertEquals(Arrays.asList("akniga/1", "akniga/2"), rowUrls(NewReleases.unopened(fresh, none())));
+    }
+
+    /**
+     * A copy opened on a site the person's listing never showed (found by a search), or long before: the book is
+     * not news.
+     */
+    @Test
+    public void aCopyOpenedAnywhereMakesTheBookSeen() {
+        List<PersonBookEntity> fresh = Arrays.asList(row("p", "akniga/1", "Сияние", "Стивен Кинг"),
+                row("p", "akniga/2", "Мизери", "Стивен Кинг"));
+        assertEquals(Collections.singletonList("akniga/2"), rowUrls(NewReleases.unopened(fresh,
+                new NewReleases.Opened(Collections.singletonList(opened("biblus/9", "Сияние", "Кинг С."))))));
     }
 
     @Test

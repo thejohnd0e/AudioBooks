@@ -53,7 +53,7 @@ public final class BookSheetDownload {
         });
     }
 
-    /** «Скачать весь цикл», for a book its site lists in a series. */
+    /** «Скачать всю серию», for a book its site lists in a series. */
     private static void bindSeries(View sheet, BookPOJO book, Dialog dialog) {
         Context context = sheet.getContext();
         Activity activity = activityOf(context);

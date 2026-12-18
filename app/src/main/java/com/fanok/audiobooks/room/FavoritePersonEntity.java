@@ -12,7 +12,7 @@ public class FavoritePersonEntity {
     @PrimaryKey(autoGenerate = true)
     public int id;
 
-    /** FavoritePeople.AUTHOR or READER. */
+    /** One of FavoritePeople.KINDS. */
     @ColumnInfo(name = "kind")
     public int kind;
 
@@ -21,7 +21,7 @@ public class FavoritePersonEntity {
     @ColumnInfo(name = "name")
     public String name = "";
 
-    /** FavoritePeople.key(name): the same person however spelled. */
+    /** FavoritePeople.key(kind, name): the same person (or series) however spelled. */
     @NonNull
     @ColumnInfo(name = "person_key")
     public String personKey = "";

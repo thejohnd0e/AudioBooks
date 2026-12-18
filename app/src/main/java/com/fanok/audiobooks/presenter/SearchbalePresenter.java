@@ -1330,12 +1330,12 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
 
         add.setOnClickListener(view1 -> {
             dialog.dismiss();
-            mBooksDBModel.addFavorite(bookPOJO);
+            Schedulers.io().scheduleDirect(() -> mBooksDBModel.addFavorite(bookPOJO)); // off the main thread
         });
 
         remove.setOnClickListener(view1 -> {
             dialog.dismiss();
-            mBooksDBModel.removeFavorite(bookPOJO);
+            Schedulers.io().scheduleDirect(() -> mBooksDBModel.removeFavorite(bookPOJO)); // off the main thread
         });
 
         if (bookPOJO.getUrlGenre() != null) {

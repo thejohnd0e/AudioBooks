@@ -45,7 +45,7 @@ public class SearcheblPOJO {
     }
 
     public String getSeriesCount() {
-        return getCount(seriesList.size(), "Цикл", "Цикла", "Циклов");
+        return getCount(seriesList.size(), "Серия", "Серии", "Серий");
     }
 
     private String getCount(int n, String forma1, String forma2, String forma5) {

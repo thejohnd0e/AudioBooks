@@ -14,8 +14,12 @@
     <string name="book_fav_role_book">Книга</string>
     <string name="book_fav_role_author">Автор</string>
     <string name="book_fav_role_reader">Чтец</string>
+    <string name="book_fav_role_series">Серия</string>
     <string name="book_fav_on">в избранном</string>
     <string name="book_fav_off">не в избранном</string>
+    <!-- a series is followed for its new books, not kept as a favourite -->
+    <string name="book_fav_followed">слежу за новыми книгами</string>
+    <string name="book_fav_not_followed">не слежу</string>
     <string name="book_fav_row_state">%1$s · %2$s</string>
     <string name="book_fav_open_favorites">Открыть «Избранное»</string>
     <string name="book_fav_open_history">Открыть «Историю»</string>

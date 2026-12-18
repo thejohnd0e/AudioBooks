@@ -136,6 +136,12 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     /** Where the player stands in this book (the chapter's index in the list, the position in it), as last heard. */
     private int mPlaceChapter = -1;
     private int mPlaceMs;
+    /**
+     * Whether {@link #mPlaceMs} came from the player for {@link #mPlaceChapter}. Not yet when the screen opens on a
+     * paused book of a player just started again (the app was closed by the system, the phone restarted): the place
+     * is then the book's saved one.
+     */
+    private boolean mPlaceTimed;
     /** Takes back a seek made by mistake (util.SeekUndo). */
     private final com.fanok.audiobooks.util.SeekUndo mSeekUndo = new com.fanok.audiobooks.util.SeekUndo();
 
@@ -465,7 +471,16 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             }
             Log.d(TAG, "onComplete");
             if (!error && !mIsOfflineFallback) {
-                mAudioListDBModel.syncChapters(mBookPOJO, mAudioPOJO);
+                try {
+                    mAudioListDBModel.syncChapters(mBookPOJO, mAudioPOJO);
+                } catch (android.database.sqlite.SQLiteException e) {
+                    // the device's storage is full (or failing): the book still opens and plays from the list read,
+                    // only its chapters are not kept; a crash here closed the app on every book opened
+                    Log.w(TAG, "chapters not kept", e);
+                    if (e instanceof android.database.sqlite.SQLiteFullException) {
+                        getViewState().showToast(R.string.storage_full_chapters);
+                    }
+                }
             }
 
             boolean asked = NextBook.takePlayOnOpen(mBookPOJO.getUrl());
@@ -670,6 +685,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     @Override
     public void buttomPreviousClick(View view) {
         if (mAudioPOJO != null && !mAudioPOJO.isEmpty()) {
+            offerSeekUndo(Math.max(0, mPlaceChapter - 1), 0);
             Intent broadcastIntent = new Intent(Broadcast_PLAY_PREVIOUS);
             getViewState().broadcastSend(broadcastIntent);
         }
@@ -753,6 +769,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     @Override
     public void buttomNextClick(View view) {
         if (mAudioPOJO != null && !mAudioPOJO.isEmpty()) {
+            offerSeekUndo(Math.min(mAudioPOJO.size() - 1, mPlaceChapter + 1), 0);
             Intent broadcastIntent = new Intent(Broadcast_PLAY_NEXT);
             getViewState().broadcastSend(broadcastIntent);
         }
@@ -776,6 +793,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         }
         getViewState().updateTime(timeCurrent, timeEnd, buffered);
         mPlaceMs = timeCurrent;
+        mPlaceTimed = true;
         if (mPlayingChapter >= 0 && playsThisBook()) {
             BookProgress.position(mBookPOJO.getUrl(), mPlayingChapter, timeCurrent);
         }
@@ -786,6 +804,9 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     public void setSelected(int pos, @NonNull String name) {
         if (playsThisBook()) { // another book's chapter of the same number and name is not this one's
             getViewState().setSelected(pos, name);
+            if (pos != mPlaceChapter) {
+                mPlaceTimed = false; // the time known is the previous chapter's
+            }
             mPlaceChapter = pos;
         } else {
             mPlaceChapter = -1;
@@ -1196,15 +1217,20 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     }
 
     /**
-     * A move of the place made by the listener (the scrub bar, a chapter chosen): when it is a jump, the screen offers
+     * A move of the place made by the listener (the scrub bar, a chapter chosen or stepped to, a bookmark): when it is a jump, the screen offers
      * the way back for a few seconds. Only while this book plays, since the place is its own.
      */
     private void offerSeekUndo(int toChapter, long toMs) {
         if (!playsThisBook() || mPlaceChapter < 0 || mAudioPOJO == null) {
             return;
         }
+        long fromMs = mPlaceMs;
+        if (!mPlaceTimed) {
+            Checkpoint saved = resumePoint();
+            fromMs = saved.chapterIndex == mPlaceChapter ? saved.positionMs : 0;
+        }
         com.fanok.audiobooks.util.SeekUndo.Place back = mSeekUndo.move(android.os.SystemClock.uptimeMillis(),
-                mPlaceChapter, mPlaceMs, toChapter, toMs);
+                mPlaceChapter, fromMs, toChapter, toMs);
         if (back != null && back.chapter >= 0 && back.chapter < mAudioPOJO.size()) {
             getViewState().showSeekUndo(back.chapter, back.positionMs, mAudioPOJO.get(back.chapter).getName());
         }
@@ -1283,6 +1309,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         }
         last = names.get(index);
         getViewState().showTitle(last);
+        offerSeekUndo(index, mark.positionMs);
         playAudio(index, mark.positionMs, true);
     }
 

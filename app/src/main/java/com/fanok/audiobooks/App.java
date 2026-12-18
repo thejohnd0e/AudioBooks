@@ -154,6 +154,10 @@ public class App extends Application {
         if (e instanceof UndeliverableException && e.getCause() != null) {
             e = e.getCause();
         }
+        if (com.fanok.audiobooks.util.StorageFull.is(e) && instance != null) {
+            com.fanok.audiobooks.util.StorageFull.tell(instance, e); // a write in the background found no space
+            return;
+        }
         if (e instanceof IOException || e instanceof SocketException || e instanceof InterruptedException) {
             android.util.Log.w("App", "Undeliverable Rx error", e);
             return;
@@ -335,6 +339,12 @@ public class App extends Application {
 
         final Thread.UncaughtExceptionHandler previousHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            // a worker's write that found no space ends that worker only; the main thread's cannot go on
+            if (thread != android.os.Looper.getMainLooper().getThread()
+                    && com.fanok.audiobooks.util.StorageFull.is(throwable)) {
+                com.fanok.audiobooks.util.StorageFull.tell(this, throwable);
+                return;
+            }
             try {
                 writeStackToFile(getCrashFile(), throwable);
             } catch (Exception ignored) {
@@ -462,6 +472,8 @@ public class App extends Application {
         DownloadMonitor.get();
         // what finished while the app was not running, or an export left half done, goes to the download folder now
         DownloadStorageHelper.exportPending(this);
+        // a series the former process did not finish putting in the queue (the system ended it meanwhile)
+        com.fanok.audiobooks.download.SeriesDownloader.resumeIfLeft(this);
     }
 
 

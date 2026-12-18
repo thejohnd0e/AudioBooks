@@ -66,7 +66,7 @@ final class DeviceState {
             s.books.put(e.urlBook, book(e));
         }
         for (FavoritePersonPOJO p : FavoritePeople.get(app).backup()) {
-            s.people.put(Snapshot.person(p.getKind(), FavoritePeople.key(p.getName())), p);
+            s.people.put(Snapshot.person(p.getKind(), FavoritePeople.key(p.getKind(), p.getName())), p);
         }
         for (BookmarkEntity mark : db.bookmarkDao().getAll()) {
             s.bookmarks.put(Bookmarks.key(mark), BookmarkPOJO.of(mark));
@@ -256,8 +256,8 @@ final class DeviceState {
                 continue;
             }
             // a person keyed by another version's name rules would come back here under another key
-            String key = FavoritePeople.key(p.getName());
-            if ((p.getKind() == FavoritePeople.AUTHOR || p.getKind() == FavoritePeople.READER) && key != null
+            String key = FavoritePeople.key(p.getKind(), p.getName());
+            if (FavoritePeople.isKind(p.getKind()) && key != null
                     && e.getKey().equals(Snapshot.person(p.getKind(), key))) {
                 added.add(p);
             } else {

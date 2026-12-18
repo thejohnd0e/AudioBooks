@@ -170,7 +170,7 @@ public class BackupValidatorTest {
 
     @Test
     public void rejectsMalformedPerson() {
-        assertRejected("{\"mVersion\":2,\"mPeopleFavorite\":[" + AUTHOR + ",{\"kind\":2,\"name\":\"Кинг\"}]}");
+        assertRejected("{\"mVersion\":2,\"mPeopleFavorite\":[" + AUTHOR + ",{\"kind\":3,\"name\":\"Кинг\"}]}");
         assertRejected("{\"mVersion\":2,\"mPeopleFavorite\":[{\"kind\":-1,\"name\":\"Кинг\"}]}");
         assertRejected("{\"mVersion\":2,\"mPeopleFavorite\":[{\"kind\":0,\"name\":\"  \"}]}");
         assertRejected("{\"mVersion\":2,\"mPeopleFavorite\":[{\"kind\":0}]}");

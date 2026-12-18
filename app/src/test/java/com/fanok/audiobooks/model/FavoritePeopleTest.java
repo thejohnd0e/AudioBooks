@@ -15,6 +15,20 @@ import org.junit.Test;
 
 public class FavoritePeopleTest {
 
+    /** A series is one name in order: case, ё and punctuation aside; its numbers tell two series apart. */
+    @Test
+    public void aSeriesKeyKeepsItsWordsInOrderAndItsNumbers() {
+        assertEquals(FavoritePeople.key(FavoritePeople.SERIES, "Тёмная Башня"),
+                FavoritePeople.key(FavoritePeople.SERIES, "  тёмная башня. "));
+        assertEquals(FavoritePeople.key(FavoritePeople.SERIES, "Тёмная башня"),
+                FavoritePeople.key(FavoritePeople.SERIES, "Темная башня"));
+        assertNotEquals(FavoritePeople.key(FavoritePeople.SERIES, "Метро 2033"),
+                FavoritePeople.key(FavoritePeople.SERIES, "Метро 2035"));
+        assertNull(FavoritePeople.key(FavoritePeople.SERIES, " — "));
+        assertEquals("people keep their own key", FavoritePeople.key("Стивен Кинг"),
+                FavoritePeople.key(FavoritePeople.AUTHOR, "Кинг Стивен"));
+    }
+
     @Test
     public void keyIgnoresWordOrderCaseAndYo() {
         assertNotNull(FavoritePeople.key("Стивен Кинг"));

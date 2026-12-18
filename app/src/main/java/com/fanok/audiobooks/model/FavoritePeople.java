@@ -34,6 +34,13 @@ import java.util.regex.Pattern;
 public final class FavoritePeople {
     public static final int AUTHOR = 0;
     public static final int READER = 1;
+    /**
+     * A followed series ("цикл"): its name, and for its URLs a book page of the series on each site, since a site
+     * lists a series on the page of each of its books (SourceParser.loadSeries).
+     */
+    public static final int SERIES = 2;
+    /** Every kind, in the order the lists show them. */
+    public static final int[] KINDS = {AUTHOR, READER, SERIES};
 
     private static final String TAG = "FavoritePeople";
     /** The separators of TextNorm.persons, kept here because the names are split as written. */
@@ -64,6 +71,7 @@ public final class FavoritePeople {
     /** Keys per kind, null until first used (and after {@link #reload}); guarded by {@code this}. */
     private Set<String> mAuthors;
     private Set<String> mReaders;
+    private Set<String> mSeries;
 
     public interface Listener {
         /** Called on the main thread. */
@@ -81,7 +89,7 @@ public final class FavoritePeople {
         public Person(int kind, String name, List<String> urls, long addedAt) {
             this.kind = kind;
             this.name = name;
-            this.key = key(name);
+            this.key = key(kind, name);
             List<String> copy = new ArrayList<>();
             if (urls != null) {
                 copy.addAll(urls);
@@ -107,7 +115,7 @@ public final class FavoritePeople {
         mDao = mDb.favoritePersonDao();
         // before any other write: rows saved under a key an older TextNorm.person made are keyed anew
         write(() -> mDb.runInTransaction(() -> {
-            for (int kind : new int[]{AUTHOR, READER}) {
+            for (int kind : KINDS) {
                 List<Integer> stale = new ArrayList<>();
                 List<FavoritePersonEntity> healed = rekey(mDao.getAll(kind), stale);
                 for (int id : stale) {
@@ -130,6 +138,26 @@ public final class FavoritePeople {
             }
         }
         return sInstance;
+    }
+
+    /** The identity of a name of {@code kind}: {@link #seriesKey} for a series, else {@link #key(String)}. */
+    @Nullable
+    public static String key(int kind, @Nullable String name) {
+        return kind == SERIES ? seriesKey(name) : key(name);
+    }
+
+    /**
+     * Identity of a series: its words in order, lower case, ё as е, without punctuation; null when it has neither a
+     * letter nor a digit. Unlike a person's, numbers count ("Метро 2033" is not "Метро 2035").
+     */
+    @Nullable
+    static String seriesKey(@Nullable String name) {
+        if (name == null) {
+            return null;
+        }
+        String key = name.toLowerCase(java.util.Locale.ROOT).replace('ё', 'е')
+                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+        return key.isEmpty() ? null : key;
     }
 
     /** Identity of a person: TextNorm.person(name) words + "|" + initials; null when the name has no letters. */
@@ -201,7 +229,7 @@ public final class FavoritePeople {
     // ---- main-thread safe, from memory ----
 
     public boolean has(int kind, @Nullable String name) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null) {
             return false;
         }
@@ -218,7 +246,7 @@ public final class FavoritePeople {
 
     /** Adds or removes; returns the new state. The DB write runs on the class's own single-thread executor. */
     public boolean toggle(int kind, String name, @Nullable String url) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null) {
             return false;
         }
@@ -241,7 +269,7 @@ public final class FavoritePeople {
 
     /** {@code url} = the site's listing page of this person, if known; an existing favourite only learns it. */
     public void add(int kind, String name, @Nullable String url) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null) {
             return;
         }
@@ -256,7 +284,7 @@ public final class FavoritePeople {
     }
 
     public void remove(int kind, String name) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null) {
             return;
         }
@@ -275,7 +303,7 @@ public final class FavoritePeople {
      * without a removed row, as {@link #add} with no URL.
      */
     public void undoRemove(int kind, String name) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null) {
             return;
         }
@@ -298,7 +326,7 @@ public final class FavoritePeople {
 
     /** Remembers a site page for a person who IS a favourite (one URL per site, Provider.ofUrl; first one wins). */
     public void learnUrl(int kind, String name, String url) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null || url == null || Provider.ofUrl(url) == null) {
             return;
         }
@@ -340,7 +368,7 @@ public final class FavoritePeople {
     /** By key. */
     @Nullable
     public Person find(int kind, String name) {
-        String key = key(name);
+        String key = key(kind, name);
         if (key == null) {
             return null;
         }
@@ -348,10 +376,10 @@ public final class FavoritePeople {
         return e == null ? null : person(e);
     }
 
-    /** Both kinds for a backup, newest first. Blocking. */
+    /** Every kind for a backup, newest first. Blocking. */
     public ArrayList<FavoritePersonPOJO> backup() {
         ArrayList<FavoritePersonPOJO> out = new ArrayList<>();
-        for (int kind : new int[]{AUTHOR, READER}) {
+        for (int kind : KINDS) {
             for (Person p : all(kind)) {
                 out.add(new FavoritePersonPOJO(p.kind, p.name, p.urls, p.addedAt));
             }
@@ -368,7 +396,7 @@ public final class FavoritePeople {
         dao.deleteAll();
         for (int i = rows.size() - 1; i >= 0; i--) { // oldest first: a repeated person keeps its newest row
             FavoritePersonPOJO row = rows.get(i);
-            String key = key(row.getName());
+            String key = key(row.getKind(), row.getName());
             if (key == null) {
                 continue;
             }
@@ -390,14 +418,14 @@ public final class FavoritePeople {
             throws ExecutionException, InterruptedException {
         mWrites.submit(() -> mDb.runInTransaction(() -> {
             for (FavoritePersonPOJO row : removed) {
-                String key = key(row.getName());
+                String key = key(row.getKind(), row.getName());
                 if (key != null) {
                     delete(row.getKind(), key);
                 }
             }
             for (FavoritePersonPOJO row : added) {
-                String key = key(row.getName());
-                if (key == null || row.getKind() != AUTHOR && row.getKind() != READER
+                String key = key(row.getKind(), row.getName());
+                if (key == null || !isKind(row.getKind())
                         || mDao.get(row.getKind(), key) != null) {
                     continue;
                 }
@@ -418,9 +446,16 @@ public final class FavoritePeople {
         synchronized (this) {
             mAuthors = null;
             mReaders = null;
+            mSeries = null;
         }
-        changed(AUTHOR);
-        changed(READER);
+        for (int kind : KINDS) {
+            changed(kind);
+        }
+    }
+
+    /** One of {@link #KINDS}. */
+    public static boolean isKind(int kind) {
+        return kind == AUTHOR || kind == READER || kind == SERIES;
     }
 
     public void addListener(Listener l) {
@@ -449,6 +484,12 @@ public final class FavoritePeople {
             }
             return mReaders;
         }
+        if (kind == SERIES) {
+            if (mSeries == null) {
+                mSeries = loadKeys(SERIES);
+            }
+            return mSeries;
+        }
         throw new IllegalArgumentException("Unknown kind " + kind);
     }
 
@@ -456,7 +497,7 @@ public final class FavoritePeople {
     private Set<String> loadKeys(int kind) {
         Set<String> keys = new HashSet<>();
         for (String name : mDao.getNames(kind)) {
-            String key = key(name);
+            String key = key(kind, name);
             if (key != null) {
                 keys.add(key);
             }
@@ -473,7 +514,7 @@ public final class FavoritePeople {
         Map<String, List<FavoritePersonEntity>> byKey = new LinkedHashMap<>();
         for (int i = rows.size() - 1; i >= 0; i--) { // oldest first
             FavoritePersonEntity e = rows.get(i);
-            String key = key(e.name);
+            String key = key(e.kind, e.name);
             if (key != null) {
                 List<FavoritePersonEntity> same = byKey.get(key);
                 if (same == null) {

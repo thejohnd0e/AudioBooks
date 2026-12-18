@@ -40,9 +40,10 @@ public final class FavoritesSwitcher {
     /** The tag every list of Избранное is shown under: switching keeps the back stack as it is. */
     public static final String TAG = "favorite";
     private static final String PREF_KIND = "favorites_kind";
-    private static final int[] KINDS = {BOOKS, FavoritePeople.AUTHOR, FavoritePeople.READER, GENRES};
+    private static final int[] KINDS = {BOOKS, FavoritePeople.AUTHOR, FavoritePeople.READER, FavoritePeople.SERIES,
+            GENRES};
     private static final int[] TITLES = {R.string.favorites_books, R.string.favorites_authors,
-            R.string.favorites_readers, R.string.favorites_genres};
+            R.string.favorites_readers, R.string.favorites_series, R.string.favorites_genres};
 
     private FavoritesSwitcher() {
     }
@@ -58,7 +59,7 @@ public final class FavoritesSwitcher {
         if (kind == GENRES) {
             return new FavoriteGenresFragment();
         }
-        return kind == FavoritePeople.AUTHOR || kind == FavoritePeople.READER
+        return FavoritePeople.isKind(kind)
                 ? FavoritePeopleFragment.newInstance(kind)
                 : FavoriteFragment.newInstance(R.string.menu_favorite, Consts.TABLE_FAVORITE);
     }
@@ -68,7 +69,12 @@ public final class FavoritesSwitcher {
     }
 
     private static int index(int kind) {
-        return kind == FavoritePeople.AUTHOR ? 1 : kind == FavoritePeople.READER ? 2 : kind == GENRES ? 3 : 0;
+        for (int i = 0; i < KINDS.length; i++) {
+            if (KINDS[i] == kind) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     /** Opens the menu of a switcher: {@code anchor} is the switcher, {@code arrow} its arrow. */
@@ -188,7 +194,7 @@ public final class FavoritesSwitcher {
                     FavoritePeople people = FavoritePeople.get(app);
                     return new int[]{new BooksDBModel(app).getUrls(Consts.TABLE_FAVORITE).size(),
                             people.count(FavoritePeople.AUTHOR), people.count(FavoritePeople.READER),
-                            GenrePicks.favorites(app).size()};
+                            people.count(FavoritePeople.SERIES), GenrePicks.favorites(app).size()};
                 })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())

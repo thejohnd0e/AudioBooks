@@ -18,7 +18,7 @@ public class PersonBookEntity {
     @PrimaryKey(autoGenerate = true)
     public int id;
 
-    /** FavoritePeople.AUTHOR or READER. */
+    /** One of FavoritePeople.KINDS. */
     @ColumnInfo(name = "kind")
     public int kind;
 
@@ -46,6 +46,10 @@ public class PersonBookEntity {
     @ColumnInfo(name = "time")
     public String time;
 
+    /** The site's genre of the book, for the parental control; null in rows of versions before 8.9.28. */
+    @ColumnInfo(name = "genre")
+    public String genre;
+
     /** Epoch ms of the check that saw the book. */
     @ColumnInfo(name = "found_at")
     public long foundAt;
@@ -63,6 +67,7 @@ public class PersonBookEntity {
         book.setAutor(author);
         book.setArtist(artist);
         book.setTime(time);
+        book.setGenre(genre);
         return book;
     }
 }

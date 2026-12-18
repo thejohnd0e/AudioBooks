@@ -114,8 +114,8 @@ public class BackupPOJO {
             for (int i = 0; i < backup.mPeopleFavorite.size(); i++) {
                 FavoritePersonPOJO person = backup.mPeopleFavorite.get(i);
                 require(person != null
-                        && (person.getKind() == FavoritePeople.AUTHOR || person.getKind() == FavoritePeople.READER)
-                        && notBlank(person.getName()) && FavoritePeople.key(person.getName()) != null,
+                        && FavoritePeople.isKind(person.getKind())
+                        && notBlank(person.getName()) && FavoritePeople.key(person.getKind(), person.getName()) != null,
                         "mPeopleFavorite", i);
             }
         }

@@ -23,7 +23,7 @@ import java.util.Set;
     PersonBookEntity.class,
     ListenDayEntity.class,
     FinishedBookEntity.class
-}, version = 24)
+}, version = 25)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract FavoriteDao favoriteDao();
     public abstract HistoryDao historyDao();
@@ -42,14 +42,22 @@ public abstract class AppDatabase extends RoomDatabase {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
-                    INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
+                    RoomDatabase.Builder<AppDatabase> builder = Room.databaseBuilder(context.getApplicationContext(),
                             AppDatabase.class, Consts.DBName)
                             .addMigrations(MIGRATIONS)
                             // No schema is known for versions before 15, so only those (and downgrades) start empty.
                             .fallbackToDestructiveMigrationFrom(true, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
                             .fallbackToDestructiveMigrationOnDowngrade(true)
-                            .allowMainThreadQueries()
-                            .build();
+                            .allowMainThreadQueries();
+                    if (com.fanok.audiobooks.BuildConfig.DEBUG) {
+                        // a write on the main thread fails the app when the storage is full: each one says where it is
+                        builder.setQueryCallback((sql, args) -> {
+                            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper() && isWrite(sql)) {
+                                android.util.Log.w("MainThreadWrite", sql, new Throwable("main-thread write"));
+                            }
+                        }, Runnable::run); // on the calling thread, so the thread and the stack are the writer's
+                    }
+                    INSTANCE = builder.build();
                 }
             }
         }
@@ -165,9 +173,25 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_24_25 = new Migration(24, 25) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // the genre of a new book of a favourite person, so the parental control can block it
+            database.execSQL("ALTER TABLE `person_book` ADD COLUMN `genre` TEXT");
+        }
+    };
+
+    /** Whether the statement changes the database (a transaction's start counts: its end writes). */
+    static boolean isWrite(@NonNull String sql) {
+        String head = sql.trim().toUpperCase(java.util.Locale.ROOT);
+        return head.startsWith("INSERT") || head.startsWith("UPDATE") || head.startsWith("DELETE")
+                || head.startsWith("REPLACE") || head.startsWith("BEGIN");
+    }
+
     /** Every upgrade path, chained; the builder and the migration tests use the same list. */
     static final Migration[] MIGRATIONS = {MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
-            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24};
+            MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
+            MIGRATION_24_25};
 
     /**
      * Recreates {@code table} with {@code columns}. The new table is filled under a temporary name and gets

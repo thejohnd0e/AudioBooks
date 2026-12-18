@@ -4,6 +4,7 @@
     <string name="favorites_books">Книги</string>
     <string name="favorites_authors">Авторы</string>
     <string name="favorites_readers">Чтецы</string>
+    <string name="favorites_series">Серии</string>
     <string name="favorites_genres">Жанры</string>
     <string name="favorites_list_count">%1$s · %2$d</string>
     <string name="favorites_switcher_desc">Избранное: %1$s. Выбрать список</string>
@@ -40,6 +41,9 @@
     <string name="favorite_people_open_readers">Открыть «Исполнители»</string>
     <string name="favorite_people_clear_authors">Убрать всех авторов из избранного?</string>
     <string name="favorite_people_clear_readers">Убрать всех чтецов из избранного?</string>
+    <string name="favorite_people_clear_series">Перестать следить за всеми сериями?</string>
+    <string name="favorite_people_empty_series">Здесь пока нет серий.\nОткройте книгу серии, вкладку «Серия», и нажмите «Следить за новыми книгами серии».</string>
+    <string name="favorite_series_remove">Не следить за серией</string>
 
     <!-- Избранное → Жанры (FavoriteGenresFragment) and the stars of a site's Жанры (GenreListAddapter) -->
     <string name="favorite_genres_add">Добавить жанр</string>

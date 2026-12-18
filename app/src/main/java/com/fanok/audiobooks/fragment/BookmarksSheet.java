@@ -19,6 +19,7 @@ import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import com.fanok.audiobooks.model.Bookmarks;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.BookmarkDao;
+import io.reactivex.schedulers.Schedulers;
 import com.fanok.audiobooks.room.BookmarkEntity;
 import com.fanok.audiobooks.util.RussianDates;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -136,14 +137,34 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
     }
 
     private void remove(@NonNull BookmarkEntity mark, @NonNull View anchor) {
-        dao().delete(mark.id);
-        reload();
-        Snackbar.make(anchor, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo, v -> {
-                    dao().insert(mark);
-                    reload();
-                })
-                .show();
+        BookmarkDao dao = dao();
+        Runnable shown = () -> {
+            if (isAdded()) {
+                reload();
+            }
+        };
+        write(() -> dao.delete(mark.id), shown);
+        Snackbar bar = Snackbar.make(anchor, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> write(() -> dao.insert(mark), shown));
+        // it joins the sheet's own layout, under the sheet, which casts a higher shadow and hid it: it goes above
+        View sheet = (View) anchor.getParent();
+        if (sheet != null) {
+            bar.getView().setTranslationZ(Math.max(0f, sheet.getZ() - bar.getView().getElevation()) + 1f);
+        }
+        bar.show();
+    }
+
+    /**
+     * A change of the marks off the main thread (a full storage fails it, which must not close the app), then
+     * {@code then} on the main thread.
+     */
+    private static void write(@NonNull Runnable change, @Nullable Runnable then) {
+        Schedulers.io().scheduleDirect(() -> {
+            change.run();
+            if (then != null) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(then);
+            }
+        });
     }
 
     /**
@@ -170,10 +191,8 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
                 .setTitle(R.string.bookmark_note_edit)
                 .setView(frame)
                 .setPositiveButton(R.string.bookmark_save, (d, which) -> {
-                    dao.updateNote(id, Bookmarks.cleanNote(input.getText().toString()));
-                    if (done != null) {
-                        done.run();
-                    }
+                    String note = Bookmarks.cleanNote(input.getText().toString());
+                    write(() -> dao.updateNote(id, note), done);
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
@@ -224,7 +243,11 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
                 dismiss();
             });
             itemView.findViewById(R.id.bookmarkEdit).setOnClickListener(
-                    v -> editNote(v.getContext(), mark.id, BookmarksSheet.this::reload));
+                    v -> editNote(v.getContext(), mark.id, () -> {
+                        if (isAdded()) {
+                            reload();
+                        }
+                    }));
             itemView.findViewById(R.id.bookmarkDelete).setOnClickListener(v -> remove(mark, requireView()));
         }
     }

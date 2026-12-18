@@ -36,10 +36,20 @@ public interface PersonBookDao {
             + " ORDER BY found_at DESC, id DESC")
     List<PersonBookEntity> getFresh(int kind, long since);
 
-    /** Those of {@link #getFresh} that are in the history (opened, so seen). */
-    @Query("SELECT DISTINCT url_book FROM person_book WHERE is_new = 1 AND found_at >= :since"
-            + " AND url_book IN (SELECT url_book FROM history)")
-    List<String> getOpenedFresh(long since);
+    /**
+     * Every book opened (the history), on any site: a copy of a new book opened elsewhere makes it seen
+     * ({@code NewReleases.Opened}).
+     */
+    @Query("SELECT url_book, name, author FROM history")
+    List<BookTitle> getOpened();
+
+    /**
+     * The genre of a book seen before, which rows of earlier versions lack: the parental control can block the book
+     * by it.
+     */
+    @Query("UPDATE person_book SET genre = :genre WHERE kind = :kind AND person_key = :key AND url_book = :url"
+            + " AND genre IS NULL")
+    void fillGenre(int kind, String key, String url, String genre);
 
     /** A book found before {@code before} is no longer news; it stays known. */
     @Query("UPDATE person_book SET is_new = 0 WHERE found_at < :before")

@@ -187,7 +187,6 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** Far beyond the system long press (~500 ms), so a slow tap never switches books by accident. */
     private static final long SWITCH_BOOK_HOLD_MS = 2500;
     private static final String PREF_SEEK_BUTTONS = "seekButtonsPref";
-    private static final String PREF_SAFE_NAVIGATION = "safeNavigationPref";
     /**
      * Holding rewind/forward scrubs at {@code START_SPEED} times real time, doubling every {@code DOUBLING_MS} up to
      * {@code MAX_SPEED}; a chapter of many hours allows up to {@code MAX_SPEED_LONG}, crossing it in about
@@ -1235,6 +1234,28 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     public void showSiries() {
         sectionsPagerAdapter.showTab(SectionsPagerAdapter.SERIES);
+        String url = mBookPOJO == null ? null : mBookPOJO.getUrl();
+        if (url != null && url.equals(sSeriesTabFor)) {
+            sSeriesTabFor = null;
+            getWindow().getDecorView().post(this::showSeriesTab); // after the tab is in place
+        }
+    }
+
+    /** The book whose page opens at its series tab once the series is known (a followed series' row); or null. */
+    @Nullable
+    private static volatile String sSeriesTabFor;
+
+    /** Opens the book at {@code bookUrl} at its series tab: as LoadBook opens a link, then the tab once it shows. */
+    public static void openSeries(@NonNull Context context, @NonNull String bookUrl) {
+        String url = com.fanok.audiobooks.Url.canonical(bookUrl);
+        sSeriesTabFor = url;
+        if (url.equals(showingView)) {
+            // the book's screen is under this one (LoadBook would only close): it comes up, at its series tab
+            context.startActivity(new Intent(context, BookActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+            return;
+        }
+        context.startActivity(new Intent(context, LoadBook.class).putExtra("url", bookUrl));
     }
 
     @Override
@@ -1476,6 +1497,17 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     }
 
     /** The player's own layer is drawn over the screen: a bar made on the screen would be hidden behind the open player. */
+    /** A message with "Отменить" from one of the tabs, above the collapsed player as this screen's own are. */
+    public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
+        Snackbar bar = Snackbar.make(snackbarHost(), text, Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> undo.run())
+                .setTextMaxLines(3); // a series' name runs long: on one line the message was cut before its end
+        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
+            bar.setAnchorView(mPlayer);
+        }
+        bar.show();
+    }
+
     private View snackbarHost() {
         boolean open = bottomSheetBehavior != null && mPlayer != null
                 && bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED
@@ -1721,26 +1753,15 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     }
 
     /**
-     * The previous or next chapter. With "Безопасная навигация" on (the default) only after a confirmation: a
-     * stray tap would lose the place in what may be a chapter of hours.
+     * The previous or next chapter, at once: a stray tap is taken back from the offer that follows it
+     * (BookPresenter.offerSeekUndo), so no confirmation costs a second tap every time.
      */
     private void jumpChapter(@NonNull View view, boolean next) {
-        Runnable jump = () -> {
-            if (next) {
-                mPresenter.buttomNextClick(view);
-            } else {
-                mPresenter.buttomPreviousClick(view);
-            }
-        };
-        if (!pref.getBoolean(PREF_SAFE_NAVIGATION, true)) {
-            jump.run();
-            return;
+        if (next) {
+            mPresenter.buttomNextClick(view);
+        } else {
+            mPresenter.buttomPreviousClick(view);
         }
-        new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(this)
-                .setMessage(next ? R.string.confirm_next_chapter : R.string.confirm_previous_chapter)
-                .setPositiveButton(R.string.go_to, (dialog, which) -> jump.run())
-                .setNegativeButton(R.string.cancel, null)
-                .show();
     }
 
     /** The collapsed player's buttons beside play: chapters, or rewind/forward as "Кнопки плеера" asks. */
@@ -2806,6 +2827,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     @Override
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
+        if (mBookPOJO.getUrl() != null && mBookPOJO.getUrl().equals(sSeriesTabFor)) {
+            sSeriesTabFor = null; // brought up by openSeries: its series is known, the tab is there
+            getWindow().getDecorView().post(this::showSeriesTab);
+            return;
+        }
         String json = intent.getStringExtra(ARG_BOOK);
         BookPOJO other = json != null ? BookPOJO.parceJsonToBookPojo(json) : null;
         if (other != null && other.getUrl() != null && !other.getUrl().equals(mBookPOJO.getUrl())) {

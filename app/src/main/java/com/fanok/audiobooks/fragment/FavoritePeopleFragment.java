@@ -1,8 +1,6 @@
 package com.fanok.audiobooks.fragment;
 
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Set;
 import androidx.annotation.WorkerThread;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.PersonBookDao;
@@ -49,6 +47,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fanok.audiobooks.Consts;
 import com.fanok.audiobooks.GridSpacingItemDecoration;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.activity.BookActivity;
 import com.fanok.audiobooks.activity.MainActivity;
 import com.fanok.audiobooks.activity.SearchableActivity;
 import com.fanok.audiobooks.adapter.FavoritePeopleAdapter;
@@ -182,7 +181,8 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
                     Context app = requireContext().getApplicationContext();
                     FavoriteFragment.confirmClear(requireContext(), FavoritesSwitcher.title(kind),
                             kind == FavoritePeople.READER ? R.string.favorite_people_clear_readers
-                                    : R.string.favorite_people_clear_authors,
+                                    : kind == FavoritePeople.SERIES ? R.string.favorite_people_clear_series
+                                            : R.string.favorite_people_clear_authors,
                             () -> FavoritePeople.get(app).clear(kind));
                 } else if (id == R.id.people_site_filter) {
                     offerSites();
@@ -348,7 +348,7 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
     static Map<String, Integer> freshOf(@NonNull Context app, int kind) {
         PersonBookDao dao = AppDatabase.getDatabase(app).personBookDao();
         long since = System.currentTimeMillis() - NewReleases.FRESH_MS;
-        Set<String> opened = new HashSet<>(dao.getOpenedFresh(since));
+        NewReleases.Opened opened = new NewReleases.Opened(dao.getOpened());
         Map<String, Integer> out = new HashMap<>();
         for (Map.Entry<String, List<PersonBookEntity>> person
                 : NewReleases.byPerson(dao.getFresh(kind, since)).entrySet()) {
@@ -382,7 +382,9 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
         ArrayList<Row> shown = mList.shown();
         mAdapter.setItems(shown);
         ListFocus.afterSectionUpdate(binding.list, this); // opened from the TV's side menu: its first row
-        if (empty) {
+        if (empty && kind == FavoritePeople.SERIES) {
+            showPlaceholder(R.string.favorite_people_empty_series, 0, null); // a series is followed from its book
+        } else if (empty) {
             boolean readers = kind == FavoritePeople.READER;
             showPlaceholder(readers ? R.string.favorite_people_empty_readers : R.string.favorite_people_empty_authors,
                     readers ? R.string.favorite_people_open_readers : R.string.favorite_people_open_authors, () -> {
@@ -494,6 +496,12 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
 
     /** The person's books on every site, newest first; a listing chosen there comes back here to open. */
     private void search(@NonNull Row row) {
+        if (kind == FavoritePeople.SERIES) { // a series: its book's page at the series tab
+            if (!row.person.urls.isEmpty()) {
+                BookActivity.openSeries(requireContext(), row.person.urls.get(0));
+            }
+            return;
+        }
         searchLauncher.launch(SearchableActivity.personIntent(requireContext(), kind, row.person.name));
     }
 
@@ -513,7 +521,8 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
         show();
         final int k = kind;
         final String name = row.person.name;
-        Snackbar.make(binding.getRoot(), getString(R.string.favorite_people_removed, name), Snackbar.LENGTH_LONG)
+        Snackbar.make(binding.getRoot(), getString(k == FavoritePeople.SERIES ? R.string.series_follow_off
+                        : R.string.favorite_people_removed, name), Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> people.undoRemove(k, name))
                 .show();
     }
@@ -536,6 +545,21 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
         ((TextView) layout.findViewById(R.id.personDesc)).setText(
                 FavoritePeopleAdapter.describe(requireContext(), row));
         ViewGroup actions = layout.findViewById(R.id.personActions);
+        if (kind == FavoritePeople.SERIES) {
+            for (String url : row.person.urls) {
+                Provider site = Provider.ofUrl(url);
+                if (site != null) {
+                    addAction(dialog, actions, R.drawable.ic_series_bottom_sheet,
+                            getString(R.string.favorite_people_open_on, site.title),
+                            () -> BookActivity.openSeries(requireContext(), url));
+                }
+            }
+            addAction(dialog, actions, R.drawable.ic_minus_circle, getString(R.string.favorite_series_remove),
+                    () -> remove(row));
+            dialog.show();
+            com.fanok.audiobooks.PaletteBinder.forRemote(dialog, layout);
+            return;
+        }
         addAction(dialog, actions, R.drawable.ic_magnify, getString(R.string.favorite_people_search),
                 () -> search(row));
         boolean readers = kind == FavoritePeople.READER;
