@@ -301,6 +301,18 @@
         android:paddingStart="@dimen/text_margin"
         android:paddingEnd="@dimen/text_margin">
 
+        <!-- the long step back and forward: the "seek_step_long" setting shows them (BookActivity) -->
+        <ImageButton
+            android:id="@+id/rewindLong"
+            android:layout_width="@dimen/player_btn_size"
+            android:layout_height="@dimen/player_btn_size"
+            android:layout_marginEnd="8dp"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/seek_back_generic"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_rewind_1m"
+            android:visibility="gone" />
+
         <ImageButton
             android:id="@+id/rewind"
             android:layout_width="@dimen/player_btn_size"
@@ -351,6 +363,17 @@
             android:contentDescription="@string/seek_forward_generic"
             android:scaleType="centerInside"
             android:src="@drawable/ic_fast_forward_30" />
+
+        <ImageButton
+            android:id="@+id/forwardLong"
+            android:layout_width="@dimen/player_btn_size"
+            android:layout_height="@dimen/player_btn_size"
+            android:layout_marginStart="8dp"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/seek_forward_generic"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_fast_forward_1m"
+            android:visibility="gone" />
 
     </LinearLayout>
 

@@ -138,6 +138,19 @@
         <item>45</item>
     </string-array>
 
+    <string-array name="seek_step_long_titles">
+        <item>Не показывать</item>
+        <item>1 минута</item>
+        <item>2 минуты</item>
+        <item>5 минут</item>
+    </string-array>
+    <string-array name="seek_step_long_values" translatable="false">
+        <item>0</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+    </string-array>
+
     <string-array name="folder_layout_titles">
         <item>Вложенные папки (источник/название/чтец)</item>
         <item>Одна папка: Автор - Название (Чтец)</item>

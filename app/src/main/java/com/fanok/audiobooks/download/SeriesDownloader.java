@@ -17,13 +17,19 @@ import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.activity.ClearSavedActivity;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
+import com.fanok.audiobooks.fragment.NetworkShareDialogFragment;
 import com.fanok.audiobooks.model.AudioListDBModel;
+import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.SeriesModel;
+import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.net.RateLimitedException;
+import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.SeriesPOJO;
 import com.fanok.audiobooks.presenter.BookDescriptionPresenter;
 import com.fanok.audiobooks.room.BooksAudioEntity;
 import com.fanok.audiobooks.search.Provider;
+import com.fanok.audiobooks.smb.SmbFailure;
+import com.fanok.audiobooks.util.DeletionPlanner;
 import com.fanok.audiobooks.util.DownloadStorageHelper;
 import com.fanok.audiobooks.util.DownloadUtil;
 import com.google.gson.Gson;
@@ -34,12 +40,17 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.schedulers.Schedulers;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * A whole series ("цикл") downloaded at once: after a confirmation that says how many books there are, each book not
- * held yet is read from the site, one at a time with a pause between them (a site answers a burst of requests with a
- * block), and its chapters join the download queue as {@link BookDownloader} queues one book. One series at a time.
+ * A whole series ("цикл"), or the books of a shelf ({@link Shelves}), downloaded at once: after a confirmation that
+ * says how many books there are, each book not held yet is read from the site, one at a time with a pause between
+ * them (a site answers a burst of requests with a block), and its chapters join the download queue as
+ * {@link BookDownloader} queues one book. One series or shelf at a time.
  * The books not queued yet are kept on disk ({@link Saved}): a process the system ends meanwhile goes on with them at
  * its next start ({@link #resumeIfLeft}), the book it was at again (its chapters are not queued twice).
  */
@@ -70,6 +81,10 @@ public final class SeriesDownloader {
         /** The whole series, for the screen that shows the run. */
         @SerializedName("series")
         List<String> series = new ArrayList<>();
+        /** The id of the shelf these books are from; null: they are a series. */
+        @Nullable
+        @SerializedName("shelf")
+        String shelf;
         /** The books to queue at the start, and those queued (or passed over) since. */
         @SerializedName("total")
         int total;
@@ -84,6 +99,7 @@ public final class SeriesDownloader {
         Saved after(int done, @NonNull List<String> left) {
             Saved next = new Saved();
             next.series = series;
+            next.shelf = shelf;
             next.total = total;
             next.done = done;
             next.left = new ArrayList<>(left);
@@ -150,6 +166,9 @@ public final class SeriesDownloader {
     /** A series on its way to the queue. */
     public static final class Run {
         private final List<String> series;
+        /** The shelf being queued, or null for a series. */
+        @Nullable
+        private final String shelf;
         public final int total;
         /** Books dealt with so far; main thread only. */
         public int done;
@@ -157,8 +176,9 @@ public final class SeriesDownloader {
         @Nullable
         private Context app;
 
-        Run(List<String> series, int total) {
+        Run(List<String> series, @Nullable String shelf, int total) {
             this.series = series;
+            this.shelf = shelf;
             this.total = total;
         }
 
@@ -206,7 +226,7 @@ public final class SeriesDownloader {
     @MainThread
     @Nullable
     public static Run runningFor(@NonNull String bookUrl) {
-        return running != null && contains(running.series, bookUrl) ? running : null;
+        return running != null && running.shelf == null && contains(running.series, bookUrl) ? running : null;
     }
 
     /** No more books are added; those already queued stay in the queue. */
@@ -264,8 +284,8 @@ public final class SeriesDownloader {
         if (series == null) {
             toast(app, app.getString(R.string.download_series_reading));
         }
-        Single.fromCallable(() -> plan(app, bookUrl,
-                        series != null ? series : new SeriesModel().getSeries(bookUrl).blockingFirst()))
+        Single.fromCallable(() -> plan(app, books(bookUrl,
+                        series != null ? series : new SeriesModel().getSeries(bookUrl).blockingFirst()), null))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .doFinally(() -> asking = false)
@@ -273,23 +293,76 @@ public final class SeriesDownloader {
                         error -> toast(app, app.getString(BookDescriptionPresenter.errorMessage(cause(error)))));
     }
 
+    /**
+     * Asks whether to download the books of the shelf {@code id}; while they are being queued, whether to stop that.
+     */
+    @MainThread
+    @SuppressLint("CheckResult") // its dialog is dropped when the screen is gone
+    public static void askShelf(@NonNull Activity activity, @NonNull String id) {
+        final Context app = activity.getApplicationContext();
+        final Run run = running;
+        if (run != null) {
+            if (id.equals(run.shelf) && !run.stopped) {
+                confirmStop(activity, run);
+            } else {
+                toast(app, app.getString(R.string.download_series_busy));
+            }
+            return;
+        }
+        if (!Consts.isNetworkAvailable(app)) {
+            toast(app, app.getString(R.string.error_no_network));
+            return;
+        }
+        if (asking) {
+            return;
+        }
+        asking = true;
+        Single.fromCallable(() -> {
+                    List<String> books = new ArrayList<>();
+                    for (BookPOJO book : Shelves.only(new BooksDBModel(app).getAllFavorite(), id)) {
+                        // the user's own files are here already; what no site or folder gives any more is passed over
+                        if (DeletionPlanner.isImportedBook(book.getUrl()) || BookDownloader.canDownload(app, book)) {
+                            books.add(book.getUrl());
+                        }
+                    }
+                    return plan(app, books, id);
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .doFinally(() -> asking = false)
+                .subscribe(plan -> confirm(activity, plan, true),
+                        error -> toast(app, app.getString(R.string.error_load_data)));
+    }
+
+    private static void confirmStop(Activity activity, Run run) {
+        new PaletteDialogBuilder(activity)
+                .setTitle(R.string.download_shelf_running)
+                .setMessage(activity.getString(R.string.download_shelf_running_count, run.done, run.total))
+                .setPositiveButton(R.string.download_shelf_stop, (dialog, which) -> stop(run))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
     /** What the confirmation tells and its button starts. */
     private static final class Plan {
         final List<String> books;
         final List<String> missing = new ArrayList<>();
+        /** The shelf of the books, or null for a series. */
+        @Nullable
+        final String shelf;
         final long free;
 
-        Plan(List<String> books, long free) {
+        Plan(List<String> books, @Nullable String shelf, long free) {
             this.books = books;
+            this.shelf = shelf;
             this.free = free;
         }
     }
 
-    private static Plan plan(Context app, String bookUrl, List<SeriesPOJO> series) {
-        Plan plan = new Plan(books(bookUrl, series),
-                new File(DownloadStorageHelper.getDownloadPath(app)).getUsableSpace());
+    private static Plan plan(Context app, List<String> books, @Nullable String shelf) {
+        Plan plan = new Plan(books, shelf, new File(DownloadStorageHelper.getDownloadPath(app)).getUsableSpace());
         for (String url : plan.books) {
-            if (!isHeld(app, url)) {
+            if (!DeletionPlanner.isImportedBook(url) && !isHeld(app, url)) {
                 plan.missing.add(url);
             }
         }
@@ -310,18 +383,21 @@ public final class SeriesDownloader {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        boolean shelf = plan.shelf != null;
         if (plan.books.isEmpty()) {
-            toast(activity, activity.getString(R.string.download_series_empty));
+            toast(activity, activity.getString(shelf ? R.string.download_shelf_empty : R.string.download_series_empty));
             return;
         }
         if (plan.missing.isEmpty()) {
-            toast(activity, activity.getString(R.string.download_series_held));
+            toast(activity, activity.getString(shelf ? R.string.download_shelf_held : R.string.download_series_held));
             return;
         }
-        StringBuilder text = new StringBuilder(activity.getString(R.string.download_series_count, plan.books.size()));
+        StringBuilder text = new StringBuilder(activity.getString(shelf ? R.string.download_shelf_count
+                : R.string.download_series_count, plan.books.size()));
         int held = plan.books.size() - plan.missing.size();
         if (held > 0) {
-            text.append('\n').append(activity.getString(R.string.download_series_count_held, held));
+            text.append('\n').append(activity.getString(shelf ? R.string.download_shelf_count_held
+                    : R.string.download_series_count_held, held));
         }
         if (plan.free > 0) {
             text.append('\n').append(activity.getString(R.string.download_series_free,
@@ -329,11 +405,12 @@ public final class SeriesDownloader {
         }
         text.append("\n\n").append(activity.getString(R.string.download_series_explain));
         new PaletteDialogBuilder(activity)
-                .setTitle(R.string.download_series_title)
+                .setTitle(shelf ? R.string.download_shelf_title : R.string.download_series_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.action_download, (dialog, which) -> {
                     Saved saved = new Saved();
                     saved.series = plan.books;
+                    saved.shelf = plan.shelf;
                     saved.total = plan.missing.size();
                     saved.left = plan.missing;
                     start(activity, saved, false);
@@ -353,7 +430,8 @@ public final class SeriesDownloader {
             toast(app, app.getString(R.string.download_series_busy));
             return;
         }
-        final Run run = new Run(saved.series, saved.total);
+        final Run run = new Run(saved.series, saved.shelf, saved.total);
+        final boolean shelf = saved.shelf != null;
         run.app = app;
         run.done = saved.done;
         final int doneBefore = saved.done;
@@ -362,8 +440,9 @@ public final class SeriesDownloader {
         save(app, saved, false);
         changed();
         toast(app, resumed
-                ? app.getResources().getQuantityString(R.plurals.download_series_resumed, left.size(), left.size())
-                : app.getString(R.string.download_series_started));
+                ? app.getResources().getQuantityString(shelf ? R.plurals.download_shelf_resumed
+                        : R.plurals.download_series_resumed, left.size(), left.size())
+                : app.getString(shelf ? R.string.download_shelf_started : R.string.download_series_started));
         Single.fromCallable(() -> queueAll(left, new Steps() {
                     @Override
                     public int queue(String url) throws Exception {
@@ -403,35 +482,43 @@ public final class SeriesDownloader {
     }
 
     /**
-     * Queues the books one after another. A book that fails is counted and passed over; the rest is not tried once
-     * the site limits requests or fails {@link #FAILURES_IN_A_ROW} books in a row.
+     * Queues the books one after another. A book that fails is counted and passed over; the rest of its site is not
+     * tried once the site limits requests or fails {@link #FAILURES_IN_A_ROW} books in a row (a shelf has books of
+     * many sites, the others go on).
      */
     @NonNull
     static Result queueAll(@NonNull List<String> urls, @NonNull Steps steps) throws InterruptedException {
         Result result = new Result();
-        int inARow = 0;
+        Map<String, Integer> inARow = new HashMap<>();
+        Set<String> leftAlone = new HashSet<>();
+        boolean asked = false;
         for (int i = 0; i < urls.size() && !steps.stopped(); i++) {
-            if (i > 0) {
+            String site = String.valueOf(Url.hostOf(urls.get(i)));
+            if (leftAlone.contains(site)) {
+                result.failed++;
+                steps.done(i + 1);
+                continue;
+            }
+            if (asked) {
                 steps.pause();
                 if (steps.stopped()) {
                     break;
                 }
             }
+            asked = true;
             try {
                 if (steps.queue(urls.get(i)) > 0) {
                     result.queued++;
                 }
-                inARow = 0;
+                inARow.remove(site);
             } catch (Exception e) {
                 Throwable cause = cause(e);
                 result.error = cause;
-                if (cause instanceof BookDownloader.Refusal) {
-                    result.failed++; // this book only: nothing to play on its page, or not allowed
-                } else if (cause instanceof RateLimitedException || ++inARow >= FAILURES_IN_A_ROW) {
-                    result.failed += urls.size() - i;
-                    break;
-                } else {
-                    result.failed++;
+                result.failed++;
+                // a refusal is of this book only: nothing to play on its page, or not allowed
+                if (!(cause instanceof BookDownloader.Refusal) && (cause instanceof RateLimitedException
+                        || inARow.merge(site, 1, Integer::sum) >= FAILURES_IN_A_ROW)) {
+                    leftAlone.add(site);
                 }
             }
             steps.done(i + 1);
@@ -446,14 +533,18 @@ public final class SeriesDownloader {
     }
 
     private static String summary(Context app, Run run, Result result) {
+        boolean shelf = run.shelf != null;
         String text = result.queued > 0
-                ? app.getResources().getQuantityString(R.plurals.download_series_queued, result.queued, result.queued)
-                : app.getString(result.failed > 0 || run.stopped
-                        ? R.string.download_series_none : R.string.download_series_nothing_new);
+                ? app.getResources().getQuantityString(shelf ? R.plurals.download_shelf_queued
+                        : R.plurals.download_series_queued, result.queued, result.queued)
+                : app.getString(result.failed == 0 && !run.stopped ? R.string.download_series_nothing_new
+                        : shelf ? R.string.download_shelf_none : R.string.download_series_none);
         if (result.failed > 0) {
             text += "\n" + app.getString(R.string.download_series_failed, result.failed);
             if (result.error != null && !(result.error instanceof BookDownloader.Refusal)) {
-                text += "\n" + app.getString(BookDescriptionPresenter.errorMessage(result.error));
+                text += "\n" + app.getString(result.error instanceof SmbFailure
+                        ? NetworkShareDialogFragment.message(result.error)
+                        : BookDescriptionPresenter.errorMessage(result.error));
             }
         }
         return text;

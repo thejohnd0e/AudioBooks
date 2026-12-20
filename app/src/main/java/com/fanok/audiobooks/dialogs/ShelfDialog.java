@@ -1,5 +1,6 @@
 package com.fanok.audiobooks.dialogs;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Handler;
@@ -21,6 +22,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.download.BookDownloader;
+import com.fanok.audiobooks.download.SeriesDownloader;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -154,13 +157,24 @@ public final class ShelfDialog {
         askName(context, null, R.string.shelf_exists, name -> made.accept(Shelves.create(name)), null);
     }
 
-    /** A long press on a shelf: another name, or away with it. {@code done} runs after either. */
-    public static void manage(@NonNull Context context, @NonNull Shelves.Shelf shelf, @NonNull Runnable done) {
+    /**
+     * A long press on a shelf: its books downloaded, another name, or away with it. {@code done} runs after either of
+     * the last two.
+     */
+    public static void manage(@NonNull Activity context, @NonNull Shelves.Shelf shelf, @NonNull Runnable done) {
+        List<CharSequence> items = new ArrayList<>();
+        if (BookDownloader.available(context)) {
+            items.add(context.getString(R.string.download_shelf));
+        }
+        int download = items.size() - 1;
+        items.add(context.getString(R.string.shelf_rename));
+        items.add(context.getString(R.string.shelf_delete));
         new PaletteDialogBuilder(context)
                 .setTitle(shelf.name)
-                .setItems(new CharSequence[]{context.getString(R.string.shelf_rename),
-                        context.getString(R.string.shelf_delete)}, (d, which) -> {
-                    if (which == 0) {
+                .setItems(items.toArray(new CharSequence[0]), (d, which) -> {
+                    if (which == download) {
+                        SeriesDownloader.askShelf(context, shelf.id);
+                    } else if (which == download + 1) {
                         askName(context, shelf, R.string.shelf_exists_rename, name -> {
                             Shelves.rename(shelf.id, name);
                             done.run();

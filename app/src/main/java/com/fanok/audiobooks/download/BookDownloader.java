@@ -17,6 +17,7 @@ import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.model.AudioListDBModel;
 import com.fanok.audiobooks.model.AudioModel;
+import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.policy.ParentalControl;
@@ -98,11 +99,13 @@ public final class BookDownloader {
      */
     @WorkerThread
     static int queueByUrl(@NonNull Context app, @NonNull String url) throws Exception {
-        BookPOJO book = BookPOJO.getDescription(url).blockingFirst();
-        if (!canDownload(app, book)) {
+        boolean network = SmbUri.isBook(url); // of a network folder: no page to read, the lists know the book
+        BookPOJO book = network ? new BooksDBModel(app).getSomewhere(url) : BookPOJO.getDescription(url).blockingFirst();
+        if (book == null || !canDownload(app, book)) {
             throw new Refusal(null);
         }
-        List<AudioPOJO> chapters = new AudioModel(app).getAudio(book.getUrl()).lastOrError().blockingGet();
+        List<AudioPOJO> chapters = network ? NetworkBooks.chapters(app, url)
+                : new AudioModel(app).getAudio(book.getUrl()).lastOrError().blockingGet();
         return DownloadUtil.addDownloadsAnywhere(app, book, chapters, keep(app, book, chapters));
     }
 

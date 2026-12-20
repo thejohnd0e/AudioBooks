@@ -53,7 +53,7 @@
     <string name="time_zero" translatable="false">00:00</string>
     <string name="previous">Предыдущий</string>
     <string name="play">Воспроизвести</string>
-    <string name="next">Следуйщий</string>
+    <string name="next">Следующий</string>
     <string name="collapse">Свернуть</string>
     <string name="autor">Автор</string>
     <string name="artist">Чтец</string>
@@ -920,12 +920,12 @@
     <string name="download_series_explain">Книги встанут в очередь и скачаются по порядку, одна за другой.</string>
     <string name="download_series_reading">Получаем список книг серии…</string>
     <string name="download_series_progress">Добавляем в очередь: %1$d из %2$d · Остановить</string>
-    <string name="download_series_started">Добавляем книги серии в очередь. Первая начнёт скачиваться через несколько секунд</string>
+    <string name="download_series_started">Добавляем книги серии в очередь загрузки</string>
     <string name="download_series_pause">Приостановить</string>
     <string name="download_series_resume">Продолжить скачивание</string>
     <string name="download_series_status">скачано книг: %1$d из %2$d · %3$d%%</string>
     <string name="download_series_complete">Серия скачана полностью</string>
-    <string name="download_series_busy">Уже добавляется другая серия. Дождитесь окончания</string>
+    <string name="download_series_busy">Другие книги ещё добавляются в очередь. Дождитесь окончания</string>
     <string name="download_series_empty">Список книг серии не найден</string>
     <string name="download_series_held">Все книги серии уже скачаны</string>
     <string name="download_series_nothing_new">Новых глав для скачивания нет</string>
@@ -1036,8 +1036,22 @@
     <string name="hint_switch_book">Сейчас в плеере другая книга.\n\n1. Удержание кнопки воспроизведения дольше 2 секунд запускает эту книгу.\n\n2. При длительном удержании кнопок перемотки перемотка ускоряется.</string>
     <string name="got_it">Понял</string>
     <!-- seek step of a tap on rewind/forward (player screen, notification, headset, car) -->
-    <string name="seek_step">Шаг перемотки</string>
+    <string name="seek_step">Короткий шаг перемотки</string>
     <string name="seek_step_summary">Изменение шага перемотки: %s</string>
+    <string name="seek_step_long">Длинный шаг перемотки</string>
+    <string name="seek_step_long_summary">Ещё две кнопки в плеере: %s</string>
+    <plurals name="seek_back_minutes">
+        <item quantity="one">Назад на %d минуту</item>
+        <item quantity="few">Назад на %d минуты</item>
+        <item quantity="many">Назад на %d минут</item>
+        <item quantity="other">Назад на %d минуты</item>
+    </plurals>
+    <plurals name="seek_forward_minutes">
+        <item quantity="one">Вперёд на %d минуту</item>
+        <item quantity="few">Вперёд на %d минуты</item>
+        <item quantity="many">Вперёд на %d минут</item>
+        <item quantity="other">Вперёд на %d минуты</item>
+    </plurals>
     <string name="seek_back_n">Назад на %d секунд</string>
     <string name="seek_forward_n">Вперёд на %d секунд</string>
     <!-- the timer button of the player notification -->
@@ -1097,4 +1111,28 @@
     <string name="shelf_take_off">Убрать с полки</string>
     <string name="shelf_take_off_several">Убрать книги: %1$d?</string>
     <string name="shelf_taken_off">Книга убрана с полки</string>
+    <!-- all the books of a shelf downloaded at once (download.SeriesDownloader) -->
+    <string name="download_shelf">Скачать книги полки</string>
+    <string name="download_shelf_title">Скачать книги полки?</string>
+    <string name="download_shelf_count">Книг на полке: %1$d</string>
+    <string name="download_shelf_count_held">Уже на устройстве: %1$d</string>
+    <string name="download_shelf_started">Добавляем книги полки в очередь загрузки</string>
+    <string name="download_shelf_empty">На этой полке нет книг для скачивания</string>
+    <string name="download_shelf_held">Все книги полки уже на устройстве</string>
+    <string name="download_shelf_none">Книги полки не добавлены в очередь</string>
+    <string name="download_shelf_running">Книги полки добавляются в очередь</string>
+    <string name="download_shelf_running_count">Добавлено: %1$d из %2$d. Если остановить, уже добавленные книги докачаются.</string>
+    <string name="download_shelf_stop">Остановить</string>
+    <plurals name="download_shelf_resumed">
+        <item quantity="one">Продолжаем добавлять книги полки в очередь: осталась %d книга</item>
+        <item quantity="few">Продолжаем добавлять книги полки в очередь: осталось %d книги</item>
+        <item quantity="many">Продолжаем добавлять книги полки в очередь: осталось %d книг</item>
+        <item quantity="other">Продолжаем добавлять книги полки в очередь: осталось %d книги</item>
+    </plurals>
+    <plurals name="download_shelf_queued">
+        <item quantity="one">%d книга с полки добавлена в очередь на скачивание</item>
+        <item quantity="few">%d книги с полки добавлены в очередь на скачивание</item>
+        <item quantity="many">%d книг с полки добавлено в очередь на скачивание</item>
+        <item quantity="other">%d книги с полки добавлено в очередь на скачивание</item>
+    </plurals>
 </resources>

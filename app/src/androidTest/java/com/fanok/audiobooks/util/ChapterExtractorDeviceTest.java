@@ -97,6 +97,24 @@ public class ChapterExtractorDeviceTest {
         assertTrue(files.get(0).getName().endsWith(".m4a"));
     }
 
+    /** A site has one key for all its books: the book removed first must leave it to the others. */
+    @Test
+    public void aRemovedDownloadLeavesTheSharedKey() throws Exception {
+        String removed = "https://cdn.example.org/b/0/";
+        Download first = hls(removed, new double[]{86 * FRAME_US / 1e6}, TsWriter.segment(0, 86, 90_000));
+        Download second = hls(new double[]{86 * FRAME_US / 1e6}, TsWriter.segment(0, 86, 90_000));
+        assertTrue(cache.getKeys().contains(removed + "seq0.ts"));
+
+        DownloadUtil.downloaderFactory(InstrumentationRegistry.getInstrumentation().getTargetContext(), cache,
+                Runnable::run).createDownloader(first.request).remove();
+
+        for (String key : cache.getKeys()) {
+            assertTrue(key, !key.startsWith(removed));
+        }
+        File file = extract(second, new ChapterExtractor.Clip(0, Long.MAX_VALUE)).get(0);
+        assertEquals(86, samples(file, MimeTypes.AUDIO_AAC));
+    }
+
     @Test
     public void liveAknigaSegmentIsCutWithoutReencoding() throws Exception {
         Assume.assumeTrue("copy a decrypted akniga segment to " + liveSegment, liveSegment.canRead());
@@ -180,6 +198,10 @@ public class ChapterExtractorDeviceTest {
 
     /** A completed HLS download: playlist, key and the segments encrypted with it, in the cache. */
     private Download hls(double[] durations, byte[]... segments) throws Exception {
+        return hls(BASE, durations, segments);
+    }
+
+    private Download hls(String base, double[] durations, byte[]... segments) throws Exception {
         StringBuilder playlist = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:31\n"
                 + "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n"
                 + "#EXT-X-KEY:METHOD=AES-128,URI=\"https://keys.example.org/enc.key\",IV=" + IV + "\n");
@@ -188,11 +210,11 @@ public class ChapterExtractorDeviceTest {
             playlist.append("#EXTINF:").append(durations[i]).append(",\nseq").append(i).append(".ts\n");
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(KEY, "AES"),
                     new IvParameterSpec(ChapterExtractor.ivBytes(IV)));
-            put(BASE + "seq" + i + ".ts", null, cipher.doFinal(segments[i]));
+            put(base + "seq" + i + ".ts", null, cipher.doFinal(segments[i]));
         }
         playlist.append("#EXT-X-ENDLIST\n");
         put("https://keys.example.org/enc.key", null, KEY);
-        String uri = BASE + "pl.m3u8?res=token&expires=1";
+        String uri = base + "pl.m3u8?res=token&expires=1";
         put(uri, null, playlist.toString().getBytes(StandardCharsets.UTF_8));
         DownloadRequest request = new DownloadRequest.Builder("v1/test/stream/" + System.nanoTime(), Uri.parse(uri))
                 .setMimeType(MimeTypes.APPLICATION_M3U8).build();

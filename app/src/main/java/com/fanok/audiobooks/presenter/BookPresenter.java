@@ -756,6 +756,13 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     }
 
     @Override
+    public void seekBy(long ms) {
+        Intent broadcastIntent = new Intent(ms < 0 ? Broadcast_SEEK_PREVIOUS_10 : Broadcast_SEEK_NEXT_30);
+        broadcastIntent.putExtra("ms", Math.abs(ms));
+        getViewState().broadcastSend(broadcastIntent);
+    }
+
+    @Override
     public void seekChange(int progress) {
         if (!playsThisBook()) {
             showOwnPlace(); // the player holds another book: the move must not seek in it

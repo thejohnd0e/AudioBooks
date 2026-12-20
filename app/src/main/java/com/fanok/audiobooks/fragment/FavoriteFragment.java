@@ -64,6 +64,8 @@ import com.fanok.audiobooks.adapter.ListFocus;
 import com.fanok.audiobooks.databinding.FragmentFavoriteBinding;
 import com.fanok.audiobooks.dialogs.ShelfDialog;
 import com.fanok.audiobooks.interface_pacatge.favorite.FavoriteView;
+import com.fanok.audiobooks.download.BookDownloader;
+import com.fanok.audiobooks.download.SeriesDownloader;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.HistoryFilter;
 import com.fanok.audiobooks.model.SavedFilter;
@@ -130,6 +132,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
     /** The bin of the toolbar empties the favourites: not offered on a shelf. */
     @Nullable
     private MenuItem clearItem;
+
+    /** In its place on a shelf: downloads the shelf's books. */
+    @Nullable
+    private MenuItem downloadShelfItem;
 
     /** The subtitle the presenter set last (a filter); the history puts its period before it. */
     @NonNull
@@ -278,8 +284,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
                 if (table == TABLE_FAVORITE || table == TABLE_HISTORY) {
                     MenuItem clear = menu.findItem(R.id.clear_list);
                     clearItem = clear;
-                    clear.setVisible(mPresenter.shelf() == null);
+                    downloadShelfItem = menu.findItem(R.id.download_shelf);
                     setColorPrimeriTextInIconItemMenu(clear, requireContext());
+                    setColorPrimeriTextInIconItemMenu(downloadShelfItem, requireContext());
+                    showShelfItems();
                 }
             }
 
@@ -287,6 +295,13 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
                 if (item.getItemId() == R.id.clear_list) {
                     confirmClear();
+                    return true;
+                }
+                if (item.getItemId() == R.id.download_shelf) {
+                    String shelf = mPresenter.shelf();
+                    if (shelf != null) {
+                        SeriesDownloader.askShelf(requireActivity(), shelf);
+                    }
                     return true;
                 }
                 if (item.getItemId() == R.id.history_period) {
@@ -445,6 +460,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         mAddapterBooks = null;
         searchView = null;
         clearItem = null;
+        downloadShelfItem = null;
         FavoritesSwitcher.uninstall(this);
         super.onDestroyView();
         binding = null;
@@ -491,9 +507,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             return;
         }
         String shown = mPresenter.shelf();
-        if (clearItem != null) {
-            clearItem.setVisible(shown == null);
-        }
+        showShelfItems();
         List<Shelves.Shelf> shelves = Shelves.all();
         binding.shelvesScroll.setVisibility(shelves.isEmpty() ? View.GONE : View.VISIBLE);
         StringBuilder signature = new StringBuilder();
@@ -508,7 +522,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
                 Chip chip = addShelfChip(shelf.name, shelf.id);
                 chip.setOnClickListener(v -> chooseShelf(shelf.id));
                 chip.setOnLongClickListener(v -> {
-                    ShelfDialog.manage(requireContext(), shelf, this::shelvesChanged);
+                    ShelfDialog.manage(requireActivity(), shelf, this::shelvesChanged);
                     return true;
                 });
             }
@@ -526,6 +540,17 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
                         new android.graphics.Rect(0, 0, chip.getWidth(), chip.getHeight())));
             }
             chip.setChecked(on);
+        }
+    }
+
+    /** The toolbar's last icon: the bin of all the favourites, or the download of the open shelf. */
+    private void showShelfItems() {
+        boolean onShelf = mPresenter.shelf() != null;
+        if (clearItem != null) {
+            clearItem.setVisible(!onShelf);
+        }
+        if (downloadShelfItem != null) {
+            downloadShelfItem.setVisible(onShelf && BookDownloader.available(requireContext()));
         }
     }
 

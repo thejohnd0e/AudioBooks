@@ -168,16 +168,30 @@ public class DownloadUtil {
 
     /**
      * Downloader per request: each download fetches through its own book's context, on the HTTP/1.1 client so that
-     * parallel segment requests get a connection each ({@link App#getDownloadHttpClient}).
+     * parallel segment requests get a connection each ({@link App#getDownloadHttpClient}). A removed download leaves
+     * the key of its stream to the others ({@link KeyKeepingCache}).
      */
     @NonNull
     public static DownloaderFactory downloaderFactory(@NonNull Context context, @NonNull Cache cache,
                                                       @NonNull Executor executor) {
         final Context app = context.getApplicationContext();
         return request -> new RefusalAwareDownloader(new DefaultDownloaderFactory(
-                new CacheDataSource.Factory().setCache(cache).setUpstreamDataSourceFactory(
+                new CacheDataSource.Factory().setCache(new KeyKeepingCache(cache)).setUpstreamDataSourceFactory(
                         upstreamFor(app, bookUrlOf(request), App.getDownloadHttpClient())),
                 executor).createDownloader(request));
+    }
+
+    /** A small resource of the download {@code request} read from the network, past the cache. */
+    @NonNull
+    static byte[] fetch(@NonNull DownloadRequest request, @NonNull Uri uri) throws IOException {
+        androidx.media3.datasource.DataSource source = upstreamFor(App.getInstance(), bookUrlOf(request),
+                App.getDownloadHttpClient()).createDataSource();
+        try {
+            source.open(new androidx.media3.datasource.DataSpec(uri));
+            return androidx.media3.datasource.DataSourceUtil.readToEnd(source);
+        } finally {
+            source.close();
+        }
     }
 
     /** The URI without the legacy {@code __ref} parameter; other parameters stay byte-identical, no dangling '?'. */

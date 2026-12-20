@@ -39,6 +39,9 @@ public interface ActivityPresenter {
 
     void buttomForwardClick(View view);
 
+    /** Seeks by {@code ms}, back when negative, whatever the seek step is. */
+    void seekBy(long ms);
+
     void seekChange(int progress);
 
     void buttonSpeedClick(View view);

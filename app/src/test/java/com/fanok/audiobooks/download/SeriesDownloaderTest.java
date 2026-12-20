@@ -118,6 +118,28 @@ public class SeriesDownloaderTest {
         assertEquals(5, result.failed);
     }
 
+    /** A shelf has books of many sites: the one that fails is left alone, the others are not. */
+    @Test
+    public void theOtherSitesOfAShelfGoOn() throws Exception {
+        Site site = new Site();
+        List<String> urls = Arrays.asList("https://limits.org/1", "https://down.org/1", "https://works.org/1",
+                "https://limits.org/2", "https://down.org/2", "https://down.org/3", "https://down.org/4",
+                "https://works.org/2");
+        site.failures.put(urls.get(0), new RateLimitedException("https://limits.org/1", 0));
+        for (String url : urls) {
+            if (url.startsWith("https://down.org/")) {
+                site.failures.put(url, new IOException("down"));
+            }
+        }
+        SeriesDownloader.Result result = SeriesDownloader.queueAll(urls, site);
+        assertEquals(Arrays.asList(urls.get(0), urls.get(1), urls.get(2), urls.get(4), urls.get(5), urls.get(7)),
+                site.asked);
+        assertEquals(2, result.queued);
+        assertEquals(6, result.failed);
+        assertEquals(5, site.pauses); // none for a book that is not asked for
+        assertEquals(8, site.done);
+    }
+
     @Test
     public void booksWithNothingToPlayDoNotStopTheRest() throws Exception {
         Site site = new Site();
@@ -145,7 +167,9 @@ public class SeriesDownloaderTest {
         saved.series = Arrays.asList("a", "b", "c", "d");
         saved.total = 3;
         saved.left = Arrays.asList("b", "c", "d");
+        saved.shelf = "a1b2";
         SeriesDownloader.Saved after = saved.after(1, saved.left.subList(1, 3));
+        assertEquals("a1b2", SeriesDownloader.Saved.decode(after.encode()).shelf);
         SeriesDownloader.Saved back = SeriesDownloader.Saved.decode(after.encode());
         assertEquals(Arrays.asList("a", "b", "c", "d"), back.series);
         assertEquals(3, back.total);

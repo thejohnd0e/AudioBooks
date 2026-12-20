@@ -62,7 +62,7 @@ import javax.crypto.spec.SecretKeySpec;
 /**
  * Cuts chapters out of a completed download into files any player opens, without re-encoding: the audio samples are
  * demuxed by Media3's own extractors from the download cache alone (an HLS stream: its playlist, keys and segments,
- * AES-128 decrypted; a single file: its one resource) and written as they are, MPEG audio frames as .mp3 and AAC in
+ * AES-128 decrypted, only a lost key is asked for again; a single file: its one resource) and written as they are, MPEG audio frames as .mp3 and AAC in
  * an MP4 container as .m4a. A chapter is [start, end) of the stream's timeline, the one its clipping plays.
  */
 @OptIn(markerClass = UnstableApi.class)
@@ -182,7 +182,7 @@ public final class ChapterExtractor {
                     Uri keyUri = UriUtil.resolveToUri(playlist.baseUri, segment.fullSegmentEncryptionKeyUri);
                     byte[] key = keys.get(keyUri);
                     if (key == null) {
-                        key = readAll(cache, keyUri);
+                        key = keyOf(cache, request, keyUri);
                         keys.put(keyUri, key);
                     }
                     stream = decrypting(stream, key, ivBytes(segment.encryptionIV));
@@ -237,6 +237,22 @@ public final class ChapterExtractor {
             return new HlsPlaylistParser().parse(base, stream);
         } finally {
             stream.close();
+        }
+    }
+
+    /**
+     * The stream's key out of the cache. Before 8.9.33 it went with the first book of the site that was removed
+     * ({@link KeyKeepingCache}): it is then read from the site, as the download had read it.
+     */
+    @NonNull
+    private static byte[] keyOf(@NonNull Cache cache, @NonNull DownloadRequest request, @NonNull Uri uri)
+            throws IOException {
+        try {
+            return readAll(cache, uri);
+        } catch (IOException gone) {
+            byte[] key = DownloadUtil.fetch(request, uri);
+            if (key.length != KeyKeepingCache.KEY_BYTES) throw gone;
+            return key;
         }
     }
 

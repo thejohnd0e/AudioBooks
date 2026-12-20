@@ -864,6 +864,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mForward.setOnClickListener(view -> mPresenter.buttomForwardClick(view));
         new SeekHold(mRewind, false, false);
         new SeekHold(mForward, true, false);
+        bindLongSeek();
         if (mSpeed != null) {
             mSpeed.setOnClickListener(v -> mPresenter.buttonSpeedClick(v));
         }
@@ -1350,7 +1351,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mTvPlayerShown = shown;
         // the side buttons are for the touch: the remote winds with «left»/«right» on Play and changes the chapter by
         // the list or the media keys, so the focus never lands on a button it cannot leave
-        for (int id : new int[] {R.id.rewind, R.id.forward, R.id.previousBottom, R.id.nextBottom}) {
+        for (int id : new int[] {R.id.rewind, R.id.forward, R.id.previousBottom, R.id.nextBottom, R.id.rewindLong,
+                R.id.forwardLong}) {
             View side = findViewById(id);
             if (side != null) {
                 side.setFocusable(!shown);
@@ -1770,6 +1772,73 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     }
 
+    /** The long step's buttons beside the short one's: the rough move, then the fine one. A TV's player has none. */
+    private void bindLongSeek() {
+        View back = findViewById(R.id.rewindLong);
+        View forward = findViewById(R.id.forwardLong);
+        if (back == null || forward == null) {
+            return;
+        }
+        back.setOnClickListener(view -> mPresenter.seekBy(-SeekStep.longSeconds(this) * 1000L));
+        forward.setOnClickListener(view -> mPresenter.seekBy(SeekStep.longSeconds(this) * 1000L));
+        new SeekHold(back, false, false);
+        new SeekHold(forward, true, false);
+    }
+
+    /** Shows the long step's buttons as the setting asks. */
+    private void showLongSeek() {
+        ImageButton back = findViewById(R.id.rewindLong);
+        ImageButton forward = findViewById(R.id.forwardLong);
+        if (back == null || forward == null) {
+            return;
+        }
+        boolean shown = SeekStep.longSeconds(this) > 0;
+        back.setVisibility(shown ? View.VISIBLE : View.GONE);
+        forward.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (shown) {
+            back.setImageResource(SeekStep.longRewindIcon(this));
+            back.setContentDescription(SeekStep.longRewindLabel(this));
+            forward.setImageResource(SeekStep.longForwardIcon(this));
+            forward.setContentDescription(SeekStep.longForwardLabel(this));
+        }
+        fitPlayerButtons(shown);
+    }
+
+    /**
+     * The player's row of buttons on a narrow screen: with the long step's two there are seven, which a phone of 360dp
+     * has no width for at their full size. They then stand side by side and share what is left of the width beside
+     * play. A row that shares its width by weight (a tablet held sideways) is left alone.
+     */
+    private void fitPlayerButtons(boolean seven) {
+        View play = findViewById(R.id.playBottom);
+        if (play == null || play.getLayoutParams().width <= 0) {
+            return;
+        }
+        Resources res = getResources();
+        float density = res.getDisplayMetrics().density;
+        int size = res.getDimensionPixelSize(R.dimen.player_btn_size);
+        int gap = Math.round(8 * density);
+        int left = Math.round(res.getConfiguration().screenWidthDp * density)
+                - 2 * res.getDimensionPixelSize(R.dimen.text_margin) - play.getLayoutParams().width
+                - 2 * Math.round(12 * density);
+        boolean narrow = seven && 6 * size + 4 * gap > left;
+        int width = narrow ? Math.min(size, left / 6) : size;
+        int space = narrow ? 0 : gap;
+        int[] ids = {R.id.rewindLong, R.id.rewind, R.id.previousBottom, R.id.nextBottom, R.id.forward,
+                R.id.forwardLong};
+        for (int i = 0; i < ids.length; i++) {
+            View button = findViewById(ids[i]);
+            if (button == null) {
+                continue;
+            }
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) button.getLayoutParams();
+            params.width = width;
+            params.setMarginStart(i == 2 || i == 5 ? space : 0);
+            params.setMarginEnd(i == 0 || i == 3 ? space : 0);
+            button.setLayoutParams(params);
+        }
+    }
+
     /** The collapsed player's buttons beside play: chapters, or rewind/forward as "Кнопки плеера" asks. */
     private void bindTopSideButtons() {
         mTopSeek = pref.getBoolean(PREF_SEEK_BUTTONS, true);
@@ -1786,6 +1855,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mRewind.setContentDescription(SeekStep.rewindLabel(this));
         mForward.setImageResource(SeekStep.forwardIcon(this));
         mForward.setContentDescription(SeekStep.forwardLabel(this));
+        showLongSeek();
     }
 
     @Override

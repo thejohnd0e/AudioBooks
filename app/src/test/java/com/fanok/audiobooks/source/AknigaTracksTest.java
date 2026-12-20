@@ -27,4 +27,22 @@ public class AknigaTracksTest {
                 .toString(), "EKxtcg46V");
         assertEquals("https://r1.akniga.club/b/1/pl.m3u8", Akniga.decryptHres(hres));
     }
+
+    /** A wrong passphrase leaves a valid padding by chance, one time in 256: its noise is no link. */
+    @Test
+    public void theNoiseOfAWrongPassphraseIsNotALink() {
+        String link = "https://r1.akniga.club/b/1/pl.m3u8";
+        int noisy = 0;
+        for (int i = 0; i < 20_000 && noisy < 5; i++) {
+            String hres = CryptoJs.encrypt(new com.google.gson.JsonPrimitive(link).toString(), "EKxtcg46V");
+            try {
+                CryptoJs.decrypt(hres, "5Z7EGM9MaLvAlAWi69U4fzW4");
+            } catch (RuntimeException padding) {
+                continue;
+            }
+            noisy++;
+            assertEquals(link, Akniga.decryptHres(hres));
+        }
+        assertEquals(5, noisy);
+    }
 }

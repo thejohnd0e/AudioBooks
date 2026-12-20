@@ -415,6 +415,10 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         PreferenceManager.setDefaultValues(
                 requireActivity().getApplicationContext(), R.xml.preferences,
                 false);
+        ListPreference longSeek = findPreference(SeekStep.PREF_LONG);
+        if (longSeek != null && longSeek.getValue() == null) {
+            longSeek.setValue(String.valueOf(SeekStep.longSeconds(requireContext())));
+        }
         fillSources(); // before the summaries: the source list's summary is its chosen entry
         initSummary(getPreferenceScreen());
         initSourcesEntry();
@@ -472,8 +476,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
 
         if (com.fanok.audiobooks.util.Tv.is(requireContext())) {
-            // no «Спросить AI» and no phone sensor on a TV
-            for (String key : new String[] {"pref_ai_app", "flip_pause"}) {
+            // no «Спросить AI», no phone sensor and no touch buttons of the player on a TV
+            for (String key : new String[] {"pref_ai_app", "flip_pause", SeekStep.PREF_LONG}) {
                 Preference unneeded = findPreference(key);
                 if (unneeded != null) {
                     unneeded.setVisible(false);
@@ -1281,6 +1285,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             ListPreference listPref = (ListPreference) p;
             p.setSummary(SeekStep.PREF.equals(p.getKey())
                     ? getString(R.string.seek_step_summary, listPref.getEntry())
+                    : SeekStep.PREF_LONG.equals(p.getKey())
+                            ? getString(R.string.seek_step_long_summary,
+                                    String.valueOf(listPref.getEntry()).toLowerCase(new java.util.Locale("ru")))
                     : DownloadStorageHelper.PREF_FOLDER_LAYOUT.equals(p.getKey())
                             ? getString(R.string.folder_layout_summary, listPref.getEntry())
                             : listPref.getEntry());

@@ -94,6 +94,15 @@
             android:key="seek_step"
             android:title="@string/seek_step" />
 
+        <!-- no default here: it is the screen's (SeekStep.longSeconds) -->
+        <ListPreference
+            android:dialogTitle="@string/seek_step_long"
+            android:entries="@array/seek_step_long_titles"
+            android:entryValues="@array/seek_step_long_values"
+            android:icon="@drawable/ic_fast_forward_pref"
+            android:key="seek_step_long"
+            android:title="@string/seek_step_long" />
+
         <CheckBoxPreference
             android:defaultValue="true"
             android:icon="@drawable/ic_fast_forward_pref"

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1 min forward: the car mode's round arrow (car_forward), the text is Roboto's -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,4a9,9 0 1 0 9,9"
+        android:strokeWidth="1.6"
+        android:strokeColor="?attr/colorPrimaryText"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="?attr/colorPrimaryText"
+        android:pathData="M11.5,0.3V7.7L16.8,4ZM9.18 9.72V16.44H8.34V10.78L6.62 11.41V10.64L9.05 9.72ZM14.62 15.31 16.31 11.48H17.13L14.92 16.44H14.33L12.13 11.48H12.94ZM12.7 11.48V16.44H11.85V11.48ZM16.52 16.44V11.48H17.38V16.44Z" />
+</vector>

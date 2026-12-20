@@ -26,6 +26,17 @@ public final class SeekStep {
             R.drawable.ic_notification_fast_forward_20, R.drawable.ic_notification_fast_forward_30,
             R.drawable.ic_notification_fast_forward_45};
 
+    /**
+     * The step of the player's outer buttons in seconds, 0: no such buttons. Each device has its own, it is not synced:
+     * a phone's screen is not a tablet's. Until it is chosen, a tablet has a minute and a phone none.
+     */
+    public static final String PREF_LONG = "seek_step_long";
+    private static final int[] LONG_SECONDS = {0, 60, 120, 300};
+    private static final int[] LONG_REWIND = {0, R.drawable.ic_rewind_1m, R.drawable.ic_rewind_2m,
+            R.drawable.ic_rewind_5m};
+    private static final int[] LONG_FORWARD = {0, R.drawable.ic_fast_forward_1m, R.drawable.ic_fast_forward_2m,
+            R.drawable.ic_fast_forward_5m};
+
     private SeekStep() {
     }
 
@@ -38,6 +49,44 @@ public final class SeekStep {
             }
         }
         return DEFAULT;
+    }
+
+    private static int longIndex(@NonNull Context context) {
+        String value = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_LONG, null);
+        for (int i = 0; i < LONG_SECONDS.length; i++) {
+            if (String.valueOf(LONG_SECONDS[i]).equals(value)) {
+                return i;
+            }
+        }
+        return context.getResources().getInteger(R.integer.isTablet) != 0 ? 1 : 0;
+    }
+
+    /** The long step in seconds, 0 when its buttons are off. */
+    public static int longSeconds(@NonNull Context context) {
+        return LONG_SECONDS[longIndex(context)];
+    }
+
+    /** The icon of the long step back; only while {@link #longSeconds} is not 0, as the three below. */
+    @DrawableRes
+    public static int longRewindIcon(@NonNull Context context) {
+        return LONG_REWIND[longIndex(context)];
+    }
+
+    @DrawableRes
+    public static int longForwardIcon(@NonNull Context context) {
+        return LONG_FORWARD[longIndex(context)];
+    }
+
+    @NonNull
+    public static String longRewindLabel(@NonNull Context context) {
+        int minutes = longSeconds(context) / 60;
+        return context.getResources().getQuantityString(R.plurals.seek_back_minutes, minutes, minutes);
+    }
+
+    @NonNull
+    public static String longForwardLabel(@NonNull Context context) {
+        int minutes = longSeconds(context) / 60;
+        return context.getResources().getQuantityString(R.plurals.seek_forward_minutes, minutes, minutes);
     }
 
     public static int seconds(@NonNull Context context) {

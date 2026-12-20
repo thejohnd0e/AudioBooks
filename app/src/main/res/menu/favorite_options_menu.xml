@@ -114,6 +114,14 @@
         </menu>
     </item>
 
+    <!-- an open shelf of the favorites only, in the place of the clear icon below -->
+    <item
+        android:id="@+id/download_shelf"
+        android:icon="@drawable/ic_download"
+        android:title="@string/download_shelf"
+        android:visible="false"
+        app:showAsAction="always" />
+
     <!-- favorites and history only; asks first (FavoriteFragment#confirmClear). Every item is "always": the clear
          icon is a fourth one, it never pushes search, filter or order into the overflow menu -->
     <item

@@ -84,6 +84,8 @@ public final class Akniga implements SourceParser {
     static final String HACKING = "Hacking attemp";
     private static final Pattern SECURITY_KEY
             = Pattern.compile("LIVESTREET_SECURITY_KEY\\s*=\\s*['\"]([^'\"]+)['\"]");
+    /** An address the player can have in its {@code hres}: whole, or from the site's root. */
+    private static final Pattern HLS_LINK = Pattern.compile("(?:https?:)?/[^\\s\\p{Cntrl}\\x{FFFD}]+");
     private static final Pattern FEED_ID = Pattern.compile("#comment(\\d+)$");
     private static final Pattern SECTION =
             Pattern.compile("^" + Pattern.quote(Url.SERVER_AKNIGA) + "/section/[^/?#]+/");
@@ -1100,7 +1102,8 @@ public final class Akniga implements SourceParser {
 
     /**
      * Decrypts akniga's {@code hres} (the HLS playlist URL), a {@link CryptoJs} JSON encrypted with one of
-     * {@link #PASSPHRASES}. Returns "" when it cannot be decrypted.
+     * {@link #PASSPHRASES}. Returns "" when it cannot be decrypted. About one wrong passphrase in 256 "decrypts" too,
+     * to noise: what is no address is not resolved into one, the next passphrase is tried.
      */
     public static String decryptHres(String hresJson) {
         for (String passphrase : PASSPHRASES) {
@@ -1117,6 +1120,9 @@ public final class Akniga implements SourceParser {
                     result = string(value);
                 } catch (JsonParseException notJson) {
                     result = result.replace("\\/", "/");
+                }
+                if (!HLS_LINK.matcher(result).matches()) {
+                    continue;
                 }
                 String hls = resolve(Url.SERVER_AKNIGA + "/", result);
                 if (hls.startsWith("http://") || hls.startsWith("https://")) {
