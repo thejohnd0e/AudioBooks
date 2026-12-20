@@ -291,6 +291,7 @@ public class SnapshotTest {
         s.pos.put(A, new Snapshot.Pos(3, 1234, 99, "Глава 3"));
         s.prefs.put("seek_step", "30");
         s.sound.put(A, "1.25|-1");
+        s.shelves.put("s:1", "5|Стихи");
         s.count("phone");
         Snapshot back = Snapshot.parse(s.toBytes());
         assertTrue(s.sameData(back));
@@ -299,6 +300,7 @@ public class SnapshotTest {
         assertEquals("Глава 3", back.pos.get(A).n);
         assertEquals(99, back.pos.get(A).t);
         assertEquals("1.25|-1", back.sound.get(A));
+        assertEquals("5|Стихи", back.shelves.get("s:1"));
 
         String json = "{\"v\":1,\"seq\":{},\"books\":{},\"fav\":{\"" + A + "\":0,\"" + B + "\":null},"
                 + "\"hist\":{\"" + A + "\":\"bad\",\"" + B + "\":7},\"people\":{},"
@@ -352,10 +354,60 @@ public class SnapshotTest {
         s.lengths.put(own, "1,2");
         s.covers.put(own, "https://x/c.jpg");
         s.sound.put(own, "1.1|0");
+        s.shelves.put("s:1", "5|Стихи");
+        s.shelves.put("b:1|" + own, "6");
+        s.shelves.put("b:1|" + A, "6");
         s.dropBooks(url -> url.contains("/imported/"));
         assertTrue(s.fav.containsKey(A));
         assertFalse(s.fav.containsKey(own));
+        assertFalse(s.shelves.containsKey("b:1|" + own));
+        assertEquals(2, s.shelves.size());
         assertTrue(s.hist.isEmpty() && s.pos.isEmpty() && s.listened.isEmpty() && s.lengths.isEmpty()
                 && s.covers.isEmpty() && s.sound.isEmpty());
+    }
+
+    /** A renamed shelf, a book put on it elsewhere and a deleted shelf all travel; a book no favourite leaves. */
+    @Test
+    public void shelves_mergedEntryByEntry() {
+        Snapshot base = fav(A, B);
+        base.shelves.put("s:1", "5|Стихи");
+        base.shelves.put("s:2", "6|Классика");
+        base.shelves.put("b:1|" + A, "7");
+        base.shelves.put("b:2|" + A, "7");
+        Snapshot mine = base.copy();
+        mine.shelves.put("s:1", "5|Поэзия");
+        mine.shelves.keySet().removeIf(key -> key.startsWith("s:2") || key.startsWith("b:2"));
+        Snapshot theirs = base.copy();
+        theirs.shelves.put("b:1|" + B, "8");
+        theirs.shelves.put("b:2|" + B, "8"); // on the shelf deleted here
+        Snapshot out = Snapshot.merge(base, mine, theirs);
+        assertEquals("5|Поэзия", out.shelves.get("s:1"));
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("s:1", "b:1|" + A, "b:1|" + B)),
+                out.shelves.keySet());
+
+        Snapshot unstarred = base.copy();
+        unstarred.fav.remove(A); // by a version without shelves, which leaves their entries
+        out = Snapshot.merge(base, base.copy(), unstarred);
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("s:1", "s:2")), out.shelves.keySet());
+    }
+
+    /**
+     * The version without shelves keeps them in its base unread. Updated, the device has none yet: they must come to
+     * it, not be deleted from the cloud as if the user had removed them here.
+     */
+    @Test
+    public void shelves_surviveTheUpdateOfAnotherDevice() {
+        Snapshot cloud = fav(A);
+        cloud.shelves.put("s:1", "5|Стихи");
+        cloud.shelves.put("b:1|" + A, "7");
+        Snapshot base = cloud.copy(); // what the old version kept
+        Snapshot mine = fav(A);
+        assertTrue("the danger is real", Snapshot.merge(base, mine, cloud).shelves.isEmpty());
+        base.dropUnknownTo(Snapshot.FIRST_SECTIONS);
+        assertEquals(cloud.shelves, Snapshot.merge(base, mine, cloud).shelves);
+
+        base = cloud.copy();
+        base.dropUnknownTo(Snapshot.sections()); // kept by this version: a deletion here is one
+        assertTrue(Snapshot.merge(base, mine, cloud).shelves.isEmpty());
     }
 }

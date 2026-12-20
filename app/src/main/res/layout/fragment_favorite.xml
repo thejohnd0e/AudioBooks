@@ -37,6 +37,28 @@
         app:layout_constraintTop_toBottomOf="@+id/view"
         app:strokeColor="?attr/colorTextMuted" />
 
+    <!-- the user's shelves (FavoriteFragment#showShelves); gone until there is one -->
+    <HorizontalScrollView
+        android:id="@+id/shelvesScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="2dp"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@+id/btnRecommendAi">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/shelves"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="8dp"
+            app:singleLine="true" />
+    </HorizontalScrollView>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/list"
         android:name="com.fanok.audiobooks.books.booksFragment"
@@ -44,7 +66,7 @@
         android:layout_height="0dp"
         app:layoutManager="LinearLayoutManager"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btnRecommendAi"
+        app:layout_constraintTop_toBottomOf="@+id/shelvesScroll"
         app:layout_goneMarginTop="0dp"
         tools:context=".fragment.BooksFragment" />
 

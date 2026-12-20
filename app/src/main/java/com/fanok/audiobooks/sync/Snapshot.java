@@ -3,6 +3,7 @@ package com.fanok.audiobooks.sync;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.fanok.audiobooks.model.ListenedMarks;
+import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.BookmarkPOJO;
 import com.fanok.audiobooks.pojo.FavoritePersonPOJO;
@@ -50,7 +51,10 @@ final class Snapshot {
      * their absence is no reason to refuse the document.
      */
     private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths",
-            "covers", "sound");
+            "covers", "sound", "shelves");
+
+    /** The optional sections of the versions that did not yet note which ones they know ({@link SyncRun}). */
+    static final String FIRST_SECTIONS = "bookmarks,listened,lengths,covers,sound";
 
     private static final Gson GSON = new Gson();
 
@@ -93,6 +97,8 @@ final class Snapshot {
      * the defaults has none. Changed on both sides, the cloud's wins, as a setting does.
      */
     Map<String, String> sound = new TreeMap<>();
+    /** The user's shelves and the books on them, as {@link Shelves#entries} keeps them. */
+    Map<String, String> shelves = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
     Map<String, String> prefs = new TreeMap<>();
     /** Members a newer version of the format added: written back as they came, so an older app does not drop them. */
@@ -207,6 +213,9 @@ final class Snapshot {
         out.lengths = merge(base.lengths, mine.lengths, theirs.lengths, String::equals, Snapshot::fillLengths);
         out.covers = merge(base.covers, mine.covers, theirs.covers, String::equals, (a, b) -> b);
         out.sound = merge(base.sound, mine.sound, theirs.sound, String::equals, (a, b) -> b);
+        // shelves of one name made on two devices become one; a book that left the favourites leaves its shelves
+        out.shelves = Shelves.normalized(merge(base.shelves, mine.shelves, theirs.shelves, String::equals,
+                (a, b) -> b), out.fav.keySet());
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -249,7 +258,7 @@ final class Snapshot {
                 && sameMap(people, o.people, PRESENT) && sameMap(pos, o.pos, Pos::equals)
                 && sameMap(prefs, o.prefs, String::equals) && sameMap(bookmarks, o.bookmarks, Snapshot::sameMark)
                 && listened.equals(o.listened) && lengths.equals(o.lengths) && covers.equals(o.covers)
-                && sound.equals(o.sound);
+                && sound.equals(o.sound) && shelves.equals(o.shelves);
     }
 
     /** The same mark: the place is the key, so the note is all there is to differ. */
@@ -266,7 +275,26 @@ final class Snapshot {
                 sound)) {
             section.keySet().removeIf(drop);
         }
+        shelves.keySet().removeIf(key -> Shelves.bookOf(key) != null && drop.test(Shelves.bookOf(key)));
         bookmarks.values().removeIf(mark -> mark.getUrlBook() != null && drop.test(mark.getUrlBook()));
+    }
+
+    /** The optional sections this version knows, as {@link #dropUnknownTo} takes them. */
+    @NonNull
+    static String sections() {
+        return String.join(",", OPTIONAL_SECTIONS);
+    }
+
+    /**
+     * Empties the sections that the version which kept this base did not know ({@code known}: {@link #sections} of
+     * that version). It carried them along unread ({@link #rest}) without ever having them on the device, so read now
+     * as agreed on, they would look deleted here, and the sync would delete them everywhere. A section added later
+     * goes here too.
+     */
+    void dropUnknownTo(@NonNull String known) {
+        if (!Arrays.asList(known.split(",")).contains("shelves")) {
+            shelves.clear();
+        }
     }
 
     /** A copy whose maps change on their own. */
@@ -286,6 +314,7 @@ final class Snapshot {
         s.lengths.putAll(lengths);
         s.covers.putAll(covers);
         s.sound.putAll(sound);
+        s.shelves.putAll(shelves);
         s.rest = rest;
         return s;
     }
@@ -413,6 +442,9 @@ final class Snapshot {
         }
         if (json.get("sound") instanceof JsonObject) {
             section(json, "sound", String.class, s.sound);
+        }
+        if (json.get("shelves") instanceof JsonObject) {
+            section(json, "shelves", String.class, s.shelves);
         }
         s.rest = new JsonObject();
         for (Map.Entry<String, JsonElement> e : json.entrySet()) {

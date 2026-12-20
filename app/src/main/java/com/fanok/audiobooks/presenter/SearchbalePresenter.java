@@ -1379,6 +1379,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         });
         BookSheetPeople.bind(layout, bookPOJO); // stars for the author and the reader, once their rows are set
         BookSheetDownload.bind(layout, bookPOJO, dialog); // the real offer, not a group's display copy
+        com.fanok.audiobooks.dialogs.ShelfDialog.bindRow(layout, bookPOJO, dialog, null);
         dialog.show();
     }
 }

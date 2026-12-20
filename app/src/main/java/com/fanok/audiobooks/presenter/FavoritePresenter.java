@@ -22,6 +22,7 @@ import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.FavoriteModel;
 import com.fanok.audiobooks.model.HistoryFilter;
 import com.fanok.audiobooks.model.SavedFilter;
+import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
@@ -110,6 +111,13 @@ public class FavoritePresenter
     private int pendingRemovalIndex;
     /** The hidden book was in {@link #flter}: the undo puts it back there too. */
     private boolean pendingRemovalFiltered;
+    /** The shelf the hidden book leaves, the favourites keep it; null: it leaves the list itself. */
+    @Nullable
+    private String pendingRemovalShelf;
+
+    /** The shelf shown of the favourites ({@link Shelves}), or null for all of them. */
+    @Nullable
+    private String shelf;
 
     private final CompositeDisposable disposables = new CompositeDisposable();
 
@@ -169,6 +177,12 @@ public class FavoritePresenter
                         hasOwnBooks = SavedFilter.hasOwn(books);
                         books = SavedFilter.only(books, savedFilter());
                     }
+                    if (shelf != null && Shelves.get(shelf) == null) {
+                        shelf = null; // deleted, perhaps on another device
+                    }
+                    if (shelf != null) {
+                        books = Shelves.only(books, shelf);
+                    }
                     onBooksLoaded();
                 }, e -> {
                     isLoading = false;
@@ -195,6 +209,24 @@ public class FavoritePresenter
         source = null;
         getViewState().setSubTitle("");
         loadBooksInternal();
+    }
+
+    /** The shelf shown, or null for all the favourites. */
+    @Nullable
+    public String shelf() {
+        return shelf;
+    }
+
+    /** Nothing is on the shelf shown, rather than nothing found on it. */
+    public boolean shelfIsEmpty() {
+        return shelf != null && (books == null || books.isEmpty());
+    }
+
+    /** Another shelf (null: all the books), without the old filter. */
+    public void showShelf(@Nullable String id) {
+        commitRemove(); // the book swiped off the old shelf
+        shelf = id;
+        reloadSaved();
     }
 
     /** The history's status or period changed: a load still on its way has the old ones, it gives way. */
@@ -377,13 +409,30 @@ public class FavoritePresenter
         }
     }
 
+    /** On a shelf the book leaves the shelf only, see {@link #removeFromFavorites}. */
     @Override
     public void onRemove(@NonNull BookPOJO book) {
+        hide(book, shelf);
+    }
+
+    /** The book shown on a shelf leaves the favourites, and every shelf with them. */
+    public void removeFromFavorites(@NonNull BookPOJO book) {
+        hide(book, null);
+    }
+
+    /** Whether the book just hidden leaves its shelf only. */
+    public boolean leavesShelfOnly() {
+        return pendingRemovalShelf != null;
+    }
+
+    /** Hides the book with an undo; it then leaves {@code fromShelf}, or the list itself when null. */
+    private void hide(@NonNull BookPOJO book, @Nullable String fromShelf) {
         if (books == null || !books.contains(book)) {
             return;
         }
         commitRemove();
         pendingRemoval = book;
+        pendingRemovalShelf = fromShelf;
         pendingRemovalIndex = books.indexOf(book);
         pendingRemovalFiltered = flter != null && flter.contains(book);
         books.remove(book);
@@ -437,6 +486,10 @@ public class FavoritePresenter
             return;
         }
         pendingRemoval = null;
+        if (pendingRemovalShelf != null) {
+            Shelves.set(pendingRemovalShelf, Collections.singletonList(book.getUrl()), false);
+            return;
+        }
         final Context app = mContext.getApplicationContext();
         if (table == Consts.TABLE_SAVED) {
             if (book.getUrl() != null) {
@@ -452,6 +505,8 @@ public class FavoritePresenter
             }
             return;
         }
+        final String url = book.getUrl();
+        removing.add(url); // a list read meanwhile (another shelf chosen) may have the row still
         // a row only: not behind an export or a scan on the storage worker, a reload meanwhile would show it again
         Schedulers.io().scheduleDirect(() -> {
             BooksDBModel booksDBModel = new BooksDBModel(app);
@@ -464,6 +519,14 @@ public class FavoritePresenter
                 audioDBModel.closeDB();
             }
             booksDBModel.closeDB();
+            new Handler(Looper.getMainLooper()).post(() -> {
+                removing.remove(url);
+                if (mContext != null && isLoading) {
+                    disposables.clear(); // begun before the row went
+                    isLoading = false;
+                    loadBooksInternal();
+                }
+            });
         });
     }
 
@@ -473,8 +536,8 @@ public class FavoritePresenter
      */
     @Override
     public void clearAll() {
-        if (mContext == null) {
-            return;
+        if (mContext == null || shelf != null) {
+            return; // a shelf is not emptied so: the favourites would go with it
         }
         if (table == Consts.TABLE_HISTORY && HistoryFilter.active(mContext)) {
             clearShown();
@@ -501,9 +564,10 @@ public class FavoritePresenter
 
     /**
      * Removes the books the user chose and confirmed. From Загруженные with their files, the user's own ones too;
-     * a book whose file could not be deleted comes back.
+     * a book whose file could not be deleted comes back. With {@code shelfOnly} they leave the shelf shown and stay
+     * favourites.
      */
-    public void removeAll(@NonNull List<BookPOJO> chosen) {
+    public void removeAll(@NonNull List<BookPOJO> chosen, boolean shelfOnly) {
         if (mContext == null || books == null) {
             return;
         }
@@ -511,6 +575,13 @@ public class FavoritePresenter
         final Set<String> urls = new LinkedHashSet<>();
         for (BookPOJO book : chosen) {
             urls.add(book.getUrl());
+        }
+        if (shelfOnly && shelf != null) {
+            Shelves.set(shelf, urls, false);
+            disposables.clear(); // a read under way may have the books still
+            isLoading = false;
+            loadBooksInternal();
+            return;
         }
         removing.addAll(urls);
         books.removeIf(book -> urls.contains(book.getUrl()));
@@ -746,6 +817,19 @@ public class FavoritePresenter
     }
 
     private void loadFilterValues(final int id) {
+        if (shelf != null) { // the shelf's own values, not those of all the favourites
+            java.util.TreeSet<String> own = new java.util.TreeSet<>();
+            for (BookPOJO book : books) {
+                String value = filterText(id, book);
+                if (value != null && !value.trim().isEmpty()) {
+                    own.add(value);
+                }
+            }
+            if (!own.isEmpty()) {
+                getViewState().showFilterValues(id, new ArrayList<>(own));
+            }
+            return;
+        }
         final Callable<ArrayList<String>> query;
         if (id == R.id.genre_filter) {
             query = () -> mBooksDBModel.getGenre(table);
@@ -790,24 +874,21 @@ public class FavoritePresenter
         getViewState().setSubTitle(value);
         ArrayList<BookPOJO> filter = new ArrayList<>();
         for (BookPOJO book : books) {
-            String text;
-            if (filterId == R.id.genre_filter) {
-                text = book.getGenre();
-            } else if (filterId == R.id.autor_filter) {
-                text = book.getAutor();
-            } else if (filterId == R.id.artist_filter) {
-                text = book.getArtist();
-            } else if (filterId == R.id.series_filter) {
-                text = book.getSeries();
-            } else {
-                return;
-            }
-            if (value.equals(text)) {
+            if (value.equals(filterText(filterId, book))) {
                 filter.add(book);
             }
         }
         flter = filter;
         onSearch(mQuery);
+    }
+
+    /** What the filter {@code id} (its menu id) compares of a book. */
+    @Nullable
+    private static String filterText(int id, @NonNull BookPOJO book) {
+        return id == R.id.genre_filter ? book.getGenre()
+                : id == R.id.autor_filter ? book.getAutor()
+                : id == R.id.artist_filter ? book.getArtist()
+                : id == R.id.series_filter ? book.getSeries() : null;
     }
 
     private Comparator<BookPOJO> getComparator(@NotNull String sort) {

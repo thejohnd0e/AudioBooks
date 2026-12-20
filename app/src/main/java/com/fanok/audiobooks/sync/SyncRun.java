@@ -22,6 +22,8 @@ final class SyncRun {
 
     /** This installation's name in {@link Snapshot#seq}; out of backups, as all of the sync's preferences. */
     private static final String PREF_DEVICE = CloudSync.PREF_PREFIX + "device";
+    /** The {@link Snapshot#sections} known to the version that kept the base. */
+    private static final String PREF_SECTIONS = CloudSync.PREF_PREFIX + "base_sections";
     private static final String TAG = "CloudSync";
 
     private SyncRun() {
@@ -32,6 +34,8 @@ final class SyncRun {
         Snapshot base = load(file);
         if (base != null) {
             base.dropBooks(DeviceState::deviceOnly);
+            base.dropUnknownTo(PreferenceManager.getDefaultSharedPreferences(app)
+                    .getString(PREF_SECTIONS, Snapshot.FIRST_SECTIONS));
         }
         for (int attempt = 0; ; attempt++) {
             long t0 = SystemClock.elapsedRealtime();
@@ -77,6 +81,8 @@ final class SyncRun {
                 kept.seq = theirs.seq;
             }
             save(file, kept);
+            PreferenceManager.getDefaultSharedPreferences(app).edit()
+                    .putString(PREF_SECTIONS, Snapshot.sections()).apply();
             return;
         }
     }

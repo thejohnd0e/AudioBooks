@@ -984,6 +984,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         backup.setListened(com.fanok.audiobooks.model.ListenedMarks.entries(context));
         backup.setCovers(com.fanok.audiobooks.policy.CustomCover.entries());
         backup.setSound(com.fanok.audiobooks.policy.BookSound.entries());
+        backup.setShelves(com.fanok.audiobooks.model.Shelves.entries());
         backup.setSkippedRows(booksDBModel.getSkippedRows() + audioDBModel.getSkippedRows());
         if (backup.getSkippedRows() > 0) {
             Log.w("SettingsFragment", "Backup left out " + backup.getSkippedRows() + " unreadable rows");
@@ -1207,6 +1208,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             }
             if (backup.getSound() != null) {
                 com.fanok.audiobooks.policy.BookSound.restore(backup.getSound());
+            }
+            if (backup.getShelves() != null) {
+                com.fanok.audiobooks.model.Shelves.restore(backup.getShelves());
             }
             return true;
         } catch (RuntimeException e) {

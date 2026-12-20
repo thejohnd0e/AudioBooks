@@ -17,21 +17,24 @@ import java.util.function.Consumer;
 
 /**
  * Choosing several books of a list (the row menu's «Выбрать несколько»): a bar in place of the toolbar with their
- * number, «Все» and the bin. «Назад» or the last book let go ends it.
+ * number, «Все», «На полку…» and the bin. «Назад» or the last book let go ends it.
  */
 final class BookSelection implements ActionMode.Callback {
     private final AppCompatActivity activity;
     private final BooksListAddapter adapter;
     /** Asks, and removes the books. */
     private final Consumer<List<BookPOJO>> remove;
+    /** Asks for the shelves of the books. */
+    private final Consumer<List<BookPOJO>> shelve;
     @Nullable
     private ActionMode mode;
 
     BookSelection(@NonNull AppCompatActivity activity, @NonNull BooksListAddapter adapter,
-            @NonNull Consumer<List<BookPOJO>> remove) {
+            @NonNull Consumer<List<BookPOJO>> remove, @NonNull Consumer<List<BookPOJO>> shelve) {
         this.activity = activity;
         this.adapter = adapter;
         this.remove = remove;
+        this.shelve = shelve;
     }
 
     boolean isActive() {
@@ -86,6 +89,7 @@ final class BookSelection implements ActionMode.Callback {
     public boolean onCreateActionMode(ActionMode mode, Menu menu) {
         mode.getMenuInflater().inflate(R.menu.book_selection_menu, menu);
         Consts.setColorPrimeriTextInIconItemMenu(menu.findItem(R.id.selection_delete), activity);
+        Consts.setColorPrimeriTextInIconItemMenu(menu.findItem(R.id.selection_shelf), activity);
         return true;
     }
 
@@ -99,6 +103,10 @@ final class BookSelection implements ActionMode.Callback {
         if (item.getItemId() == R.id.selection_all) {
             adapter.selectAll();
             refresh();
+            return true;
+        }
+        if (item.getItemId() == R.id.selection_shelf) {
+            shelve.accept(new java.util.ArrayList<>(adapter.getSelection()));
             return true;
         }
         if (item.getItemId() == R.id.selection_delete) {

@@ -566,6 +566,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         });
         BookSheetPeople.bind(layout, books.get(position));
         BookSheetDownload.bind(layout, books.get(position), dialog);
+        com.fanok.audiobooks.dialogs.ShelfDialog.bindRow(layout, books.get(position), dialog, null);
         dialog.show();
     }
 

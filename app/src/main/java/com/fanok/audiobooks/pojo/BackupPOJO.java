@@ -15,7 +15,7 @@ public class BackupPOJO {
     private static final String KEY_VERSION = "mVersion";
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
-            "mListenDays", "mFinished", "mListened", "mCovers", "mSound"};
+            "mListenDays", "mFinished", "mListened", "mCovers", "mSound", "mShelves"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -39,6 +39,8 @@ public class BackupPOJO {
     private java.util.Map<String, String> mCovers;
     /** Each book's speed and pitch: book → "speed|pitch"; absent in files written before them. */
     private java.util.Map<String, String> mSound;
+    /** The user's shelves and their books ({@link com.fanok.audiobooks.model.Shelves}); absent in files before them. */
+    private java.util.Map<String, String> mShelves;
     /** Rows left out of this backup because they could not be read; not written to the file. */
     private transient int mSkippedRows;
 
@@ -150,6 +152,12 @@ public class BackupPOJO {
                 require(notBlank(sound.getKey()) && notBlank(sound.getValue()), "mSound", i++);
             }
         }
+        if (backup.mShelves != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String> entry : backup.mShelves.entrySet()) {
+                require(notBlank(entry.getKey()) && notBlank(entry.getValue()), "mShelves", i++);
+            }
+        }
         if (backup.mFinished != null) {
             for (int i = 0; i < backup.mFinished.size(); i++) {
                 FinishedBookPOJO book = backup.mFinished.get(i);
@@ -253,6 +261,14 @@ public class BackupPOJO {
 
     public void setSound(java.util.Map<String, String> sound) {
         mSound = sound;
+    }
+
+    public java.util.Map<String, String> getShelves() {
+        return mShelves;
+    }
+
+    public void setShelves(java.util.Map<String, String> shelves) {
+        mShelves = shelves;
     }
 
     public ArrayList<BookmarkPOJO> getBookmarks() {

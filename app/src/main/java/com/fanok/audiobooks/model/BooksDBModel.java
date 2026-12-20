@@ -81,12 +81,14 @@ public class BooksDBModel extends BooksDBAbstract implements BooksDBHelperInterf
     @Override
     public void removeFavorite(BookPOJO book) {
         getDatabase().favoriteDao().deleteByUrl(book.getUrl());
+        Shelves.forget(book.getUrl());
         getDatabase().audioDao().deleteByUrlIfUnreferenced(book.getUrl());
     }
 
     @Override
     public void clearFavorite() {
         getDatabase().favoriteDao().deleteAll();
+        Shelves.forgetBooks();
         getDatabase().audioDao().deleteUnreferenced();
     }
 

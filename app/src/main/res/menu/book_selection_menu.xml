@@ -9,6 +9,12 @@
         app:showAsAction="always" />
 
     <item
+        android:id="@+id/selection_shelf"
+        android:icon="@drawable/ic_shelf"
+        android:title="@string/shelf_put"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/selection_delete"
         android:icon="@drawable/ic_delete_swipe"
         android:title="@string/delete"

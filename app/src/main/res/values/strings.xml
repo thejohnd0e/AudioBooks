@@ -1076,4 +1076,25 @@
     <string name="next_book_name">%1$s. %2$s</string>
     <string name="next_book_held">Скачана</string>
     <string name="next_book_several">Есть несколько озвучек</string>
+    <!-- the user's shelves of favourite books (model.Shelves, dialogs.ShelfDialog) -->
+    <string name="shelf_put">На полку…</string>
+    <string name="shelf_pick">На какие полки?</string>
+    <string name="shelf_pick_several">На какие полки? Книг: %1$d</string>
+    <string name="shelf_done">Готово</string>
+    <string name="shelf_new">Новая полка</string>
+    <string name="shelf_name_hint">Например, Фантастика</string>
+    <string name="shelf_exists">Такая полка уже есть, откроется она</string>
+    <string name="shelf_exists_rename">Такая полка уже есть</string>
+    <string name="shelf_exists_book">Такая полка уже есть, книга встанет на неё</string>
+    <string name="shelf_exists_books">Такая полка уже есть, книги встанут на неё</string>
+    <string name="shelf_also_favorite">Добавлено и в «Избранное»</string>
+    <string name="shelf_failed">Не удалось положить на полку</string>
+    <string name="shelf_rename">Переименовать</string>
+    <string name="shelf_delete">Удалить полку</string>
+    <string name="shelf_delete_title">Удалить полку «%1$s»?</string>
+    <string name="shelf_delete_message">Книги останутся в «Избранном».</string>
+    <string name="shelf_empty">На этой полке пока нет книг. Удерживайте книгу в списке и выберите «На полку…»</string>
+    <string name="shelf_take_off">Убрать с полки</string>
+    <string name="shelf_take_off_several">Убрать книги: %1$d?</string>
+    <string name="shelf_taken_off">Книга убрана с полки</string>
 </resources>

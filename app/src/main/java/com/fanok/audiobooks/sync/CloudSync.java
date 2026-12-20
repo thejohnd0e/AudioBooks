@@ -117,6 +117,7 @@ public final class CloudSync {
         com.fanok.audiobooks.policy.CustomCover.setUserListener(() -> request(app, 0));
         // a slider moved step by step: its last step goes in one sync
         com.fanok.audiobooks.policy.BookSound.setUserListener(() -> request(app, 10_000));
+        com.fanok.audiobooks.model.Shelves.setUserListener(() -> request(app, 10_000)); // books put one by one
         ListenStore.setFinishedListener(() -> DriveListExport.onFinishedChanged(app));
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network != null) {

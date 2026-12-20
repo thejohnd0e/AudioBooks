@@ -1290,6 +1290,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         } else if (id == R.id.favoriteAuthor || id == R.id.favoriteReader) {
             togglePerson(id == R.id.favoriteAuthor ? FavoritePeople.AUTHOR : FavoritePeople.READER);
             return true;
+        } else if (id == R.id.toShelf) {
+            if (mBookPOJO != null) {
+                com.fanok.audiobooks.dialogs.ShelfDialog.pick(this, java.util.Collections.singletonList(mBookPOJO),
+                        mFavorites::refresh);
+            }
+            return true;
         } else if (id == R.id.bookmarks) {
             showBookmarks();
             return true;

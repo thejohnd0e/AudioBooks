@@ -62,10 +62,12 @@ import com.fanok.audiobooks.adapter.BookSheetPeople;
 import com.fanok.audiobooks.adapter.BooksListAddapter;
 import com.fanok.audiobooks.adapter.ListFocus;
 import com.fanok.audiobooks.databinding.FragmentFavoriteBinding;
+import com.fanok.audiobooks.dialogs.ShelfDialog;
 import com.fanok.audiobooks.interface_pacatge.favorite.FavoriteView;
 import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.HistoryFilter;
 import com.fanok.audiobooks.model.SavedFilter;
+import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.util.DeletionPlanner;
 import com.fanok.audiobooks.policy.CustomCover;
@@ -74,6 +76,7 @@ import com.fanok.audiobooks.policy.ParentalControl;
 import com.fanok.audiobooks.presenter.FavoritePresenter;
 import com.fanok.audiobooks.search.Provider;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.chip.Chip;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.BaseTransientBottomBar;
 import com.google.android.material.snackbar.Snackbar;
@@ -123,6 +126,10 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
      * listening status of the history, or the downloads manager of Загруженные.
      */
     private boolean switcher;
+
+    /** The bin of the toolbar empties the favourites: not offered on a shelf. */
+    @Nullable
+    private MenuItem clearItem;
 
     /** The subtitle the presenter set last (a filter); the history puts its period before it. */
     @NonNull
@@ -270,7 +277,8 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
                 if (table == TABLE_FAVORITE || table == TABLE_HISTORY) {
                     MenuItem clear = menu.findItem(R.id.clear_list);
-                    clear.setVisible(true);
+                    clearItem = clear;
+                    clear.setVisible(mPresenter.shelf() == null);
                     setColorPrimeriTextInIconItemMenu(clear, requireContext());
                 }
             }
@@ -319,7 +327,13 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
         mAddapterBooks = new BooksListAddapter(pref.getBoolean("history_procent", true));
         binding.list.setAdapter(mAddapterBooks);
-        selection = new BookSelection((MainActivity) requireActivity(), mAddapterBooks, this::confirmRemove);
+        selection = new BookSelection((MainActivity) requireActivity(), mAddapterBooks, this::confirmRemove,
+                books -> ShelfDialog.pick(requireContext(), books, () -> {
+                    if (selection != null) {
+                        selection.finish();
+                    }
+                    shelvesChanged();
+                }));
         mAddapterBooks.setListener((view, position) -> {
             if (selection != null && selection.isActive()) {
                 selection.toggle(position);
@@ -430,6 +444,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         }
         mAddapterBooks = null;
         searchView = null;
+        clearItem = null;
         FavoritesSwitcher.uninstall(this);
         super.onDestroyView();
         binding = null;
@@ -457,10 +472,99 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             mAddapterBooks.setItem(bookPOJOS);
         }
         if (binding != null) {
-            showPlaceholder(bookPOJOS.isEmpty() ? R.string.list_empty : 0, false);
+            showShelves();
+            showPlaceholder(!bookPOJOS.isEmpty() ? 0
+                    : mPresenter.shelfIsEmpty() ? R.string.shelf_empty : R.string.list_empty, false);
         }
         if (selection != null) {
             selection.refresh();
+        }
+    }
+
+    /**
+     * The row of the shelves over the favourite books: «Все», every shelf and «+»; none until the user has made a
+     * shelf. A long press on a shelf renames or deletes it. Rebuilt only when the shelves change, so that a remote
+     * keeps its place in it.
+     */
+    private void showShelves() {
+        if (table != TABLE_FAVORITE || requireArguments().containsKey(ARG_SOURCE)) {
+            return;
+        }
+        String shown = mPresenter.shelf();
+        if (clearItem != null) {
+            clearItem.setVisible(shown == null);
+        }
+        List<Shelves.Shelf> shelves = Shelves.all();
+        binding.shelvesScroll.setVisibility(shelves.isEmpty() ? View.GONE : View.VISIBLE);
+        StringBuilder signature = new StringBuilder();
+        for (Shelves.Shelf shelf : shelves) {
+            signature.append(shelf.id).append(shelf.name).append('\n');
+        }
+        if (!signature.toString().equals(binding.shelves.getTag())) {
+            binding.shelves.setTag(signature.toString());
+            binding.shelves.removeAllViews();
+            addShelfChip(getString(R.string.all), "").setOnClickListener(v -> chooseShelf(null));
+            for (Shelves.Shelf shelf : shelves) {
+                Chip chip = addShelfChip(shelf.name, shelf.id);
+                chip.setOnClickListener(v -> chooseShelf(shelf.id));
+                chip.setOnLongClickListener(v -> {
+                    ShelfDialog.manage(requireContext(), shelf, this::shelvesChanged);
+                    return true;
+                });
+            }
+            Chip plus = addShelfChip("+", null);
+            plus.setCheckable(false);
+            plus.setContentDescription(getString(R.string.shelf_new));
+            plus.setOnClickListener(v -> ShelfDialog.create(requireContext(), this::chooseShelf));
+        }
+        for (int i = 0; i < binding.shelves.getChildCount(); i++) {
+            Chip chip = (Chip) binding.shelves.getChildAt(i);
+            boolean on = (shown == null ? "" : shown).equals(chip.getTag());
+            if (on && !chip.isChecked()) {
+                // a shelf just made may be past the edge
+                binding.shelvesScroll.post(() -> chip.requestRectangleOnScreen(
+                        new android.graphics.Rect(0, 0, chip.getWidth(), chip.getHeight())));
+            }
+            chip.setChecked(on);
+        }
+    }
+
+    private Chip addShelfChip(@NonNull String text, @Nullable String tag) {
+        Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_review_source_chip, binding.shelves, false);
+        chip.setText(text);
+        chip.setTag(tag);
+        chip.setCheckedIconVisible(false);
+        // the chosen one filled with the palette's accent: a tint alone is faint on a dark screen, on a TV most of all
+        Context context = requireContext();
+        int accent = com.fanok.audiobooks.PaletteBinder.accent(context);
+        int onAccent = androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.18 ? 0xFF000000 : 0xFFFFFFFF;
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        chip.setChipBackgroundColor(new android.content.res.ColorStateList(states,
+                new int[]{accent, getAttributeColor(context, R.attr.backgroundItem)}));
+        chip.setTextColor(new android.content.res.ColorStateList(states,
+                new int[]{onAccent, getAttributeColor(context, R.attr.colorPrimaryText)}));
+        binding.shelves.addView(chip);
+        return chip;
+    }
+
+    private void chooseShelf(@Nullable String id) {
+        if (binding == null) {
+            return;
+        }
+        if (selection != null) {
+            selection.finish();
+        }
+        if (Objects.equals(id, mPresenter.shelf())) {
+            showShelves(); // the tap took the mark off the chosen one
+            return;
+        }
+        mPresenter.showShelf(id);
+    }
+
+    /** The shelves or their books were changed here. */
+    private void shelvesChanged() {
+        if (binding != null) {
+            mPresenter.loadBooks();
         }
     }
 
@@ -670,7 +774,8 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         for (BookPOJO book : books) {
             own += isOwnFiles(book) ? 1 : 0;
         }
-        String title = getString(table == TABLE_FAVORITE ? R.string.remove_books_favorite
+        String title = getString(mPresenter.shelf() != null ? R.string.shelf_take_off_several
+                : table == TABLE_FAVORITE ? R.string.remove_books_favorite
                 : table == TABLE_HISTORY ? R.string.remove_books_history : R.string.remove_books, books.size());
         String message = table != TABLE_SAVED ? "" : own == 0 ? getString(R.string.remove_books_downloaded)
                 : own == books.size() ? getString(R.string.remove_books_own)
@@ -678,12 +783,23 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         if (books.size() == 1) {
             message = message.isEmpty() ? books.get(0).getName() : books.get(0).getName() + "\n\n" + message;
         }
-        final Runnable remove = () -> {
+        final java.util.function.Consumer<Boolean> removeBooks = shelfOnly -> {
             if (selection != null) {
                 selection.finish();
             }
-            mPresenter.removeAll(books);
+            mPresenter.removeAll(books, shelfOnly);
         };
+        final Runnable remove = () -> removeBooks.accept(false);
+        if (mPresenter.shelf() != null) {
+            new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(requireContext())
+                    .setTitle(title)
+                    .setMessage(message.isEmpty() ? null : message)
+                    .setPositiveButton(R.string.shelf_take_off, (d, which) -> removeBooks.accept(true))
+                    .setNeutralButton(R.string.remove_favorite, (d, which) -> remove.run())
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+            return;
+        }
         if (own > 0) {
             confirmClear(requireContext(), title, message, remove);
             return;
@@ -703,7 +819,8 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             mPresenter.commitRemove();
             return;
         }
-        Snackbar.make(binding.getRoot(), R.string.book_removed, Snackbar.LENGTH_LONG)
+        Snackbar.make(binding.getRoot(), mPresenter.leavesShelfOnly() ? R.string.shelf_taken_off
+                : R.string.book_removed, Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> mPresenter.undoRemove())
                 .addCallback(new BaseTransientBottomBar.BaseCallback<Snackbar>() {
                     @Override
@@ -786,7 +903,15 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
         add.setVisibility(View.GONE);
         remove.setVisibility(View.VISIBLE);
-        remove.setText(R.string.remove);
+        // on a shelf: off it only, or out of the favourites altogether
+        boolean onShelf = mPresenter.shelf() != null;
+        remove.setText(onShelf ? R.string.remove_favorite : R.string.remove);
+        TextView takeOff = layout.findViewById(R.id.takeOffShelf);
+        takeOff.setVisibility(onShelf ? View.VISIBLE : View.GONE);
+        takeOff.setOnClickListener(view1 -> {
+            dialog.dismiss();
+            mPresenter.onRemove(book);
+        });
         remove.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_minus_circle, 0, 0, 0);
 
         open.setOnClickListener(view1 -> {
@@ -798,6 +923,8 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             dialog.dismiss();
             if (isOwnFiles(book)) {
                 confirmRemove(Collections.singletonList(book));
+            } else if (onShelf) {
+                mPresenter.removeFromFavorites(book);
             } else {
                 mPresenter.onRemove(book);
             }
@@ -837,6 +964,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         });
         BookSheetPeople.bind(layout, book); // the stars of the author and reader rows, once their visibility is set
         BookSheetDownload.bind(layout, book, dialog);
+        ShelfDialog.bindRow(layout, book, dialog, this::shelvesChanged);
         dialog.show();
         com.fanok.audiobooks.PaletteBinder.forRemote(dialog, layout);
     }
