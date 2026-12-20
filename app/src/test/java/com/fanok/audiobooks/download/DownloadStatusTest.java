@@ -49,6 +49,31 @@ public class DownloadStatusTest {
     }
 
     @Test
+    public void chaptersHeldInTheDownloadFolderCountTheirBytes() {
+        // two chapters saved to the folder, their transfers gone; the third still has only its transfer
+        List<DownloadStatus.Part> parts = Arrays.asList(
+                DownloadStatus.Part.copy("/books/001.mp3", 60 * MB),
+                DownloadStatus.Part.copy("/books/002.mp3", 70 * MB),
+                part("c", STATE_COMPLETED, 5 * MB, 5 * MB));
+        DownloadStatus s = DownloadStatus.compute(parts, 3, 3, 3, DownloadStatus.Live.NONE);
+
+        assertTrue(s.isCompleteBook());
+        assertEquals(135 * MB, s.bytesDone);
+    }
+
+    @Test
+    public void savedChaptersCountInTheProgressOfTheRest() {
+        List<DownloadStatus.Part> parts = Arrays.asList(
+                DownloadStatus.Part.copy("/books/001.mp3", 30 * MB),
+                part("b", STATE_DOWNLOADING, 5 * MB, 10 * MB));
+        DownloadStatus s = DownloadStatus.compute(parts, 1, 2, 2, running(MB));
+
+        assertEquals(DownloadStatus.DOWNLOADING, s.state);
+        assertEquals(88, s.percent());
+        assertEquals(5, s.etaSeconds);
+    }
+
+    @Test
     public void noLengthAnywhereMeansNoTotalAndNoEta() {
         DownloadStatus s = DownloadStatus.compute(Collections.singletonList(part("a", STATE_DOWNLOADING, 3 * MB, UNKNOWN)),
                 0, 1, 1, running(MB));

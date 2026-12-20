@@ -133,6 +133,7 @@ public class ClearSavedModel {
         List<Integer> exported = new ArrayList<>();
         List<Download> pending = new ArrayList<>();
         Map<String, Download> parts = new LinkedHashMap<>(); // the book's transfers, one per id
+        List<DownloadStatus.Part> copies = new ArrayList<>(); // files whose transfer is gone
         if (!rows.isEmpty()) {
             total = rows.size();
             List<DownloadIds.Entry> entries = DownloadUtil.entriesOf(g.bookUrl, rows);
@@ -143,6 +144,9 @@ public class ClearSavedModel {
                 boolean remote = DeletionPlanner.isRemote(row.urlAudio);
                 Download d = remote ? DownloadUtil.find(byId, entries.get(i), row.urlAudio) : null;
                 if (d != null) parts.put(d.request.id, d);
+                DownloadStatus.Part file = copy && d == null
+                        ? DownloadStorageHelper.partOfCopy(mContext, row.localUri) : null;
+                if (file != null) copies.add(file);
                 if (copy || !remote || (d != null && d.state == Download.STATE_COMPLETED)) {
                     completed++;
                     selected++;
@@ -193,6 +197,7 @@ public class ClearSavedModel {
         String source = DownloadStorageHelper.getSourceName(g.bookUrl);
         List<DownloadStatus.Part> statusParts = new ArrayList<>(parts.size());
         for (Download d : parts.values()) statusParts.add(DownloadMonitor.partOf(d));
+        statusParts.addAll(copies);
         return new DownloadItem(DownloadIds.bookKey(g.bookUrl), g.bookUrl,
                 cover, book != null ? book.getName() : nameOf(rows),
 

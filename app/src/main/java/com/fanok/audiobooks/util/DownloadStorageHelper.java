@@ -334,6 +334,11 @@ public class DownloadStorageHelper {
             failed++;
             if (error == null) error = e.getMessage() != null ? e.getMessage() : e.toString();
         }
+
+        void add(@NonNull Tally other) {
+            failed += other.failed;
+            if (error == null) error = other.error;
+        }
     }
 
     /** True when playback clips the chapter out of its stream (the rule of the player's clipping). */
@@ -364,6 +369,7 @@ public class DownloadStorageHelper {
             }
             Download download = DownloadUtil.find(index, entries.get(i), row.urlAudio);
             if (download == null || download.state != Download.STATE_COMPLETED) continue;
+            if (DELETING.contains(download.request.id)) continue; // the index lists it until the manager is done
             if (book == null) book = DownloadUtil.bookOf(download.request);
             if (folder == null) folder = bookFolder(app, bookUrl, book, rows, row.booksName);
             if (DownloadUtil.isProgressive(download.request) && !isClipped(row)) {
@@ -373,6 +379,7 @@ public class DownloadStorageHelper {
                     row.localUri = uri;
                     bookExported++;
                 } catch (Exception e) {
+                    if (isGone(index, download.request.id)) continue; // deleted while it was copied: no failure
                     tally.fail(e);
                     android.util.Log.e("DownloadStorageHelper", "Export failed: " + download.request.id, e);
                 }
@@ -384,8 +391,10 @@ public class DownloadStorageHelper {
             }
         }
         for (java.util.Map.Entry<String, Download> stream : streams.entrySet()) {
+            Tally clips = new Tally();
             bookExported += exportClips(app, cache, stream.getValue(), folder, rows, clipped.get(stream.getKey()),
-                    model, tally);
+                    model, clips);
+            if (clips.failed > 0 && !isGone(index, stream.getKey())) tally.add(clips);
         }
         if (bookExported > 0) exportCover(app, book, folder);
         tally.exported += bookExported;
@@ -533,6 +542,35 @@ public class DownloadStorageHelper {
     /** The manager removed the download {@code id}. */
     public static void forgetReleased(@NonNull String id) {
         RELEASED.remove(id);
+    }
+
+    /**
+     * Downloads the user deleted, until the manager is done: it works through them one by one, and meanwhile the index
+     * still lists them as completed. An export must not read them, nor write their chapters back.
+     */
+    private static final Set<String> DELETING =
+            Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+
+    /** The user deletes the download {@code id}: to be called before the manager is asked to remove it. */
+    public static void markDeleting(@NonNull String id) {
+        DELETING.add(id);
+    }
+
+    /** The manager removed the download {@code id}, or it is being downloaded again. */
+    public static void forgetDeleting(@NonNull String id) {
+        DELETING.remove(id);
+    }
+
+    /** True when the download {@code id} is deleted or on its way out, so its bytes may be missing. */
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+    private static boolean isGone(@NonNull DownloadIndex index, @NonNull String id) {
+        if (DELETING.contains(id)) return true;
+        try {
+            Download now = index.getDownload(id);
+            return now == null || now.state != Download.STATE_COMPLETED;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /**
@@ -1212,6 +1250,25 @@ public class DownloadStorageHelper {
         }
     }
 
+    /** The file of an exported copy as a part of its book's status, or null when its size cannot be read. */
+    @Nullable
+    public static com.fanok.audiobooks.download.DownloadStatus.Part partOfCopy(@NonNull Context context,
+                                                                               @NonNull String uriOrPath) {
+        long bytes = 0;
+        try {
+            if (uriOrPath.startsWith("content://")) {
+                DocumentFile doc = DocumentFile.fromSingleUri(context, Uri.parse(uriOrPath));
+                if (doc != null) bytes = doc.length();
+            } else {
+                String path = uriOrPath.startsWith("file://") ? Uri.parse(uriOrPath).getPath() : uriOrPath;
+                if (path != null) bytes = new File(path).length();
+            }
+        } catch (Exception e) {
+            android.util.Log.w("DownloadStorageHelper", "Size of a copy unreadable", e);
+        }
+        return bytes > 0 ? com.fanok.audiobooks.download.DownloadStatus.Part.copy(uriOrPath, bytes) : null;
+    }
+
     /** The row's own playable local copy: its recorded export, else a local url_audio (imported books); or null. */
     @Nullable
     public static String localCopyOf(@NonNull Context context, @NonNull BooksAudioEntity row) {
@@ -1480,10 +1537,12 @@ public class DownloadStorageHelper {
         for (String id : plan.downloadIdsToRemove) {
             try {
                 if (index == null || index.getDownload(id) != null) {
+                    markDeleting(id);
                     DownloadService.sendRemoveDownload(context, ExoDownloadService.class, id, false);
                 }
                 removedIds.add(id);
             } catch (Exception e) {
+                forgetDeleting(id);
                 failed.add(id);
                 android.util.Log.w("DownloadStorageHelper", "Error removing download " + id, e);
             }

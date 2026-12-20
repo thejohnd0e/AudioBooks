@@ -269,9 +269,10 @@ public final class DownloadMonitor implements DownloadManager.Listener {
     public DownloadStatus statusOf(@NonNull List<DownloadStatus.Part> parts, int chaptersDone, int chaptersSelected,
                                    int chaptersTotal) {
         String key = null;
-        if (!parts.isEmpty()) {
-            key = keyOfId.get(parts.get(0).id);
-            if (key == null) key = DownloadIds.bookKeyOfId(parts.get(0).id);
+        for (DownloadStatus.Part part : parts) { // a copy in the download folder names no book
+            key = keyOfId.get(part.id);
+            if (key == null) key = DownloadIds.bookKeyOfId(part.id);
+            if (key != null) break;
         }
         return DownloadStatus.compute(refresh(parts, currentById()), chaptersDone, chaptersSelected, chaptersTotal,
                 live(key != null ? key : ""));
@@ -601,6 +602,7 @@ public final class DownloadMonitor implements DownloadManager.Listener {
         boolean own = key.equals(restingKey);
         // a download removed once its chapters are exported: the book did not move on, its notice stays
         boolean released = download.state == Download.STATE_REMOVING && DownloadStorageHelper.isReleased(id);
+        if (running || download.state == Download.STATE_QUEUED) DownloadStorageHelper.forgetDeleting(id); // asked again
         if (!released && (own ? download.state != Download.STATE_FAILED
                 : running && restingState != DownloadStatus.FAILED)) {
             cancelResting();
@@ -614,6 +616,7 @@ public final class DownloadMonitor implements DownloadManager.Listener {
     @Override
     public void onDownloadRemoved(@NonNull DownloadManager downloadManager, @NonNull Download download) {
         DownloadStorageHelper.forgetReleased(download.request.id);
+        DownloadStorageHelper.forgetDeleting(download.request.id);
         meterOf(bookKeyOf(download)).forget(download.request.id);
         failures.remove(download.request.id);
         keyOfId.remove(download.request.id);

@@ -32,6 +32,7 @@ import com.fanok.audiobooks.download.DownloadMonitor;
 import com.fanok.audiobooks.download.DownloadStatus;
 import com.fanok.audiobooks.pojo.AudioPOJO;
 import com.fanok.audiobooks.util.DeletionPlanner;
+import com.fanok.audiobooks.util.DownloadStorageHelper;
 import com.fanok.audiobooks.util.DownloadUtil;
 import com.github.lzyzsd.circleprogress.DonutProgress;
 
@@ -63,6 +64,8 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
     private int mChaptersTotal;
     /** Positions of the chapters held as exported copies in the download folder (their download may be gone). */
     private final java.util.Set<Integer> exported = new HashSet<>();
+    /** The files of those copies, for the size of the book. */
+    private final Map<Integer, DownloadStatus.Part> exportedParts = new HashMap<>();
 
     private AudioAdapter.OnListItemSelectedInterface mListener;
 
@@ -186,6 +189,11 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
             if (!DeletionPlanner.isRemote(url) || exported.contains(i)) {
                 done++;
                 selected++;
+                // its completed transfer, when still there, stands for the same bytes (a stream: of all its chapters)
+                Download held = allDownloads.get(url);
+                DownloadStatus.Part part = held != null && held.state == Download.STATE_COMPLETED
+                        ? DownloadMonitor.partOf(held) : exportedParts.get(i);
+                if (part != null) parts.put(part.id, part);
                 continue;
             }
             Download d = allDownloads.get(url);
@@ -220,16 +228,29 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
             } catch (Exception e) {
                 Log.w(TAG, "Failed to query downloads", e);
             }
-            java.util.Set<Integer> copies = new HashSet<>();
+            final java.util.Set<Integer> exportedNow = new HashSet<>();
+            final Map<Integer, DownloadStatus.Part> exportedPartsNow = new HashMap<>();
             try {
-                copies = DownloadUtil.exportedChapters(App.getInstance(), book, urls);
+                for (Map.Entry<Integer, String> e : DownloadUtil.exportedCopies(
+                        App.getInstance(), book, urls).entrySet()) {
+                    exportedNow.add(e.getKey());
+                    DownloadStatus.Part part = DownloadStorageHelper.partOfCopy(App.getInstance(), e.getValue());
+                    if (part != null) exportedPartsNow.put(e.getKey(), part);
+                }
+                for (int i = 0; i < urls.size(); i++) { // listed by its file
+                    String url = urls.get(i);
+                    if (url == null || DeletionPlanner.isRemote(url) || exportedPartsNow.containsKey(i)) continue;
+                    DownloadStatus.Part part = DownloadStorageHelper.partOfCopy(App.getInstance(), url);
+                    if (part != null) exportedPartsNow.put(i, part);
+                }
             } catch (Exception e) {
                 Log.w(TAG, "Failed to read exported chapters", e);
             }
-            final java.util.Set<Integer> exportedNow = copies;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 exported.clear();
                 exported.addAll(exportedNow);
+                exportedParts.clear();
+                exportedParts.putAll(exportedPartsNow);
                 allDownloads.clear();
                 allDownloads.putAll(byUrl);
                 notifyDataSetChanged();

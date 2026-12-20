@@ -313,12 +313,20 @@ public class DownloadUtil {
     @NonNull
     public static Set<Integer> exportedChapters(@NonNull Context context, @Nullable String bookUrl,
                                                 @NonNull List<String> urls) {
-        Set<Integer> exported = new HashSet<>();
+        return exportedCopies(context, bookUrl, urls).keySet();
+    }
+
+    /** {@link #exportedChapters} with the copy of each. */
+    @NonNull
+    public static Map<Integer, String> exportedCopies(@NonNull Context context, @Nullable String bookUrl,
+                                                      @NonNull List<String> urls) {
+        Map<Integer, String> exported = new HashMap<>();
         if (bookUrl == null || bookUrl.isEmpty()) return exported;
         List<BooksAudioEntity> rows = new AudioListDBModel(context).getRows(bookUrl);
         int[] at = alignRows(rows, urls);
         for (int i = 0; i < urls.size(); i++) {
-            if (at[i] >= 0 && ownCopyOf(context, rows.get(at[i])) != null) exported.add(i);
+            String copy = at[i] >= 0 ? ownCopyOf(context, rows.get(at[i])) : null;
+            if (copy != null) exported.put(i, copy);
         }
         return exported;
     }

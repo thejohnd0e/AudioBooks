@@ -66,6 +66,11 @@ public final class DownloadStatus {
             this.failure = failure;
         }
 
+        /** A chapter held as a file of {@code bytes} in the download folder; its transfer may be gone. */
+        public static Part copy(String uri, long bytes) {
+            return new Part("copy:" + uri, STATE_COMPLETED, bytes, bytes, 100, 0, null);
+        }
+
         public Part withFailure(String failure) {
             return new Part(id, state, bytes, length, percent, stopReason, failure);
         }
@@ -167,7 +172,8 @@ public final class DownloadStatus {
     }
 
     /**
-     * The status of a book. {@code parts} are its transfers in any state but removing; {@code chaptersDone} chapters
+     * The status of a book. {@code parts} are its transfers in any state but removing, and the copies in the download
+     * folder that no transfer stands for ({@link Part#copy}), so the bytes are the whole book's; {@code chaptersDone} chapters
      * are held (a completed transfer or a local copy), {@code chaptersSelected} were chosen, of {@code chaptersTotal}.
      */
     public static DownloadStatus compute(List<Part> parts, int chaptersDone, int chaptersSelected, int chaptersTotal,

@@ -18,6 +18,7 @@ import androidx.media3.exoplayer.offline.DownloadService;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.download.DownloadMonitor;
 import com.fanok.audiobooks.service.ExoDownloadService;
+import com.fanok.audiobooks.util.DownloadStorageHelper;
 import com.fanok.audiobooks.util.DownloadUtil;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -94,6 +95,7 @@ public class DownloadActionReceiver extends BroadcastReceiver {
             Set<String> remove = new LinkedHashSet<>(ids);
             if (id != null) remove.addAll(DownloadUtil.downloadIdsOfBook(idx, id));
             for (String one : remove) {
+                DownloadStorageHelper.markDeleting(one);
                 DownloadService.sendRemoveDownload(c, ExoDownloadService.class, one, false);
             }
         } else if ("RESTART".equals(a)) {
