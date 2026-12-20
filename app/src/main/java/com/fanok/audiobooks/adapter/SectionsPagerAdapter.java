@@ -1,6 +1,5 @@
 package com.fanok.audiobooks.adapter;
 
-import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -17,14 +16,15 @@ import com.fanok.audiobooks.fragment.SeriesBookFragment;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.OtherArtistPOJO;
 import com.fanok.audiobooks.reviews.ReviewSettings;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
  * The book screen's tabs, kept by kind (one of the six known tabs) in that fixed order. Each tab has a stable id
  * derived from its kind, so a tab inserted before an already-created one keeps the created fragment (UI-11); the
- * "other source" and "other artist" tabs' ids also carry a version that changes with their data, so a stale fragment
- * is replaced rather than kept. Titles are for display only: the comments tab's carries the count, and the ★ tab
+ * "other artist" tab's id also carries a version that changes with its data, so a stale fragment is replaced rather
+ * than kept. The "other source" tab's list only grows, and its fragment is given the new rows. Titles are for display only: the comments tab's carries the count, and the ★ tab
  * (FAVORITES, always shown and always last) has none: BookActivity gives it an icon.
  */
 public class SectionsPagerAdapter extends FragmentStateAdapter {
@@ -37,25 +37,31 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
     public static final int OTHER_SOURCE = 5;
     public static final int FAVORITES = 6;
 
-    private static final long OTHER_SOURCE_VERSION_STEP = 100;
+    private static final long VERSION_STEP = 100;
 
     /** The kinds of the shown tabs, in order. */
     private final ArrayList<Integer> tabItems;
     private final BookPOJO mBookPOJO;
     private ArrayList<OtherArtistPOJO> mArtistPOJO;
     private ArrayList<OtherArtistPOJO> mOtherArtists;
-    private final Context mContext;
+    private final FragmentActivity mContext;
+    /** The "other source" fragment made last: it may be not attached yet, and so unknown to the fragment manager. */
+    private WeakReference<OtherSourceFragment> mOtherSource = new WeakReference<>(null);
     private final String[] knownTabs;
-    private long otherSourceVersion = 0;
     private long otherArtistVersion = 0;
     private int comentsCount;
 
-    public void setArtistPOJO(ArrayList<OtherArtistPOJO> artistPOJO) {
-        mArtistPOJO = artistPOJO == null ? null : new ArrayList<>(artistPOJO);
-        otherSourceVersion++;
-        int position = tabItems.indexOf(OTHER_SOURCE);
-        if (position >= 0) {
-            notifyItemChanged(position);
+    /** The sites the "other source" tab lists; each call has the former ones and new ones after them. */
+    public void setArtistPOJO(@NonNull ArrayList<OtherArtistPOJO> artistPOJO) {
+        mArtistPOJO = new ArrayList<>(artistPOJO);
+        OtherSourceFragment made = mOtherSource.get();
+        if (made != null) {
+            made.addNew(mArtistPOJO);
+        }
+        for (Fragment fragment : mContext.getSupportFragmentManager().getFragments()) {
+            if (fragment instanceof OtherSourceFragment && fragment != made) { // restored with the activity
+                ((OtherSourceFragment) fragment).addNew(mArtistPOJO);
+            }
         }
     }
 
@@ -90,11 +96,8 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
     }
 
     private long idOf(int kind) {
-        if (kind == OTHER_SOURCE) {
-            return kind + OTHER_SOURCE_VERSION_STEP * (otherSourceVersion + 1);
-        }
         if (kind == OTHER_ARTIST) {
-            return kind + OTHER_SOURCE_VERSION_STEP * (otherArtistVersion + 1);
+            return kind + VERSION_STEP * (otherArtistVersion + 1);
         }
         return kind;
     }
@@ -131,7 +134,10 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
                 return OtherArtistFragment.newInstance(mBookPOJO,
                         mOtherArtists == null ? new ArrayList<>() : mOtherArtists);
             case OTHER_SOURCE:
-                return OtherSourceFragment.newInstance(mArtistPOJO == null ? new ArrayList<>() : mArtistPOJO);
+                OtherSourceFragment made = OtherSourceFragment.newInstance(
+                        mArtistPOJO == null ? new ArrayList<>() : mArtistPOJO);
+                mOtherSource = new WeakReference<>(made);
+                return made;
             default:
                 return DescriptionBookFragment.newInstance(mBookPOJO);
         }

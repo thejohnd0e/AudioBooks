@@ -157,7 +157,7 @@ public class OtherSourceModelTest {
     }
 
     @Test
-    public void slowSourceTimesOutAtItsLimitWhileTheOthersAreDelivered() {
+    public void everyFindIsDeliveredAtOnceAndASlowSourceTimesOut() {
         TestScheduler time = new TestScheduler();
         List<Single<ArrayList<OtherArtistPOJO>>> lookups = Arrays.asList(
                 Single.just(found("https://akniga.org/a")),
@@ -169,15 +169,25 @@ public class OtherSourceModelTest {
 
         TestObserver<ArrayList<OtherArtistPOJO>> observer =
                 OtherSourceModel.searchAll(lookups, Arrays.asList(10L, 10L, 10L, 10L, 30L), time).test();
-        time.advanceTimeBy(11, TimeUnit.SECONDS);
-        observer.assertNoValues().assertNotComplete();
-        time.advanceTimeBy(1, TimeUnit.SECONDS);
-        observer.assertComplete().assertNoErrors().assertValueCount(1);
-        List<OtherArtistPOJO> all = observer.values().get(0);
+        observer.assertValueCount(1).assertNotComplete(); // nobody waits for the slow ones
+        time.advanceTimeBy(5, TimeUnit.SECONDS);
+        observer.assertValueCount(2).assertNotComplete();
+        time.advanceTimeBy(7, TimeUnit.SECONDS);
+        observer.assertComplete().assertNoErrors().assertValueCount(3);
+        assertEquals(1, observer.values().get(0).size()); // a delivered list is not changed later
+        List<OtherArtistPOJO> all = observer.values().get(2);
         assertEquals(3, all.size());
         assertEquals("https://akniga.org/a", all.get(0).getUrl());
         assertEquals("https://izib.uk/b", all.get(1).getUrl());
         assertEquals("https://audioknigi.fun/c", all.get(2).getUrl());
+    }
+
+    @Test
+    public void nothingFoundCompletesWithoutAList() {
+        OtherSourceModel.searchAll(Arrays.asList(Single.just(new ArrayList<>()), Single.error(new IOException())),
+                Arrays.asList(10L, 10L), new TestScheduler()).test().assertNoValues().assertComplete();
+        OtherSourceModel.searchAll(new ArrayList<>(), new ArrayList<>(), new TestScheduler()).test()
+                .assertNoValues().assertComplete();
     }
 
     @Test

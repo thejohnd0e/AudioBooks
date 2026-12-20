@@ -31,6 +31,15 @@ public class OtherArtistListAddapter extends
         notifyDataSetChanged();
     }
 
+    /** The rows of {@code model} past the shown ones are added below; the shown rows, and the focus in them, stay. */
+    public void addNew(@NonNull ArrayList<OtherArtistPOJO> model) {
+        int shown = getItemCount();
+        if (model.size() > shown) {
+            mModel = new ArrayList<>(model);
+            notifyItemRangeInserted(shown, model.size() - shown);
+        }
+    }
+
     public void clearItem() {
         if (mModel != null) {
             int oldSize = mModel.size();

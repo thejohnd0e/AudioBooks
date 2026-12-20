@@ -40,6 +40,15 @@ public class OtherSourceFragment extends Fragment {
         return fragment;
     }
 
+    /** More sites have answered: {@code all} is the shown list with theirs at its end. */
+    public void addNew(@NonNull ArrayList<OtherArtistPOJO> all) {
+        requireArguments().putString(ARG_URL, new Gson().toJson(all)); // for a view created later
+        if (binding != null) {
+            mOtherArtistListAddapter.addNew(all);
+            binding.placeholder.setVisibility(View.GONE);
+        }
+    }
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,

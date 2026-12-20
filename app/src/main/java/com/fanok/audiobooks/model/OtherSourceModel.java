@@ -24,7 +24,7 @@ import org.jsoup.nodes.Element;
 
 /**
  * "The same book on other sites": one search per other provider, run in parallel, each bounded by
- * {@link #SOURCE_TIMEOUT_SECONDS}; a provider that fails or is slow simply contributes nothing.
+ * {@link #SOURCE_TIMEOUT_SECONDS}; a provider that fails or is slow simply contributes nothing, and holds up nobody.
  * Also holds the shared provider table, search URLs, search-page parsers and matching used by
  * {@link OtherArtistModel} and {@link SeriesModel}. Parsers are pure (no Android, no network).
  */
@@ -95,33 +95,29 @@ public class OtherSourceModel implements
                 limits.add(Math.max(SOURCE_TIMEOUT_SECONDS, site.requestSeconds()));
             }
         }
-        return searchAll(lookups, limits, Schedulers.computation()).toObservable();
+        return searchAll(lookups, limits, Schedulers.computation());
     }
 
     /**
      * Runs the lookups in parallel; each is cut off after its {@code limits} seconds on {@code timer} (at least
      * {@link #SOURCE_TIMEOUT_SECONDS}; longer for a site that declares slow pages), and a failed or timed-out lookup
-     * counts as "not found". Results keep the order of {@code lookups}.
+     * counts as "not found". Every find is delivered at once, as a new list of all found so far with the newest last:
+     * what is already shown keeps its place. Nothing found at all completes without a value.
      */
-    static Single<ArrayList<OtherArtistPOJO>> searchAll(List<Single<ArrayList<OtherArtistPOJO>>> lookups,
+    static Observable<ArrayList<OtherArtistPOJO>> searchAll(List<Single<ArrayList<OtherArtistPOJO>>> lookups,
             List<Long> limits, Scheduler timer) {
-        if (lookups.isEmpty()) {
-            return Single.just(new ArrayList<>());
-        }
         List<Single<ArrayList<OtherArtistPOJO>>> bounded = new ArrayList<>();
         for (int i = 0; i < lookups.size(); i++) {
             bounded.add(lookups.get(i).timeout(limits.get(i), TimeUnit.SECONDS, timer)
                     .onErrorReturn(e -> new ArrayList<>()));
         }
-        return Single.zip(bounded, results -> {
-            ArrayList<OtherArtistPOJO> all = new ArrayList<>();
-            for (Object result : results) {
-                for (Object pojo : (List<?>) result) {
-                    all.add((OtherArtistPOJO) pojo);
-                }
-            }
-            return all;
-        });
+        return Single.merge(bounded).toObservable()
+                .filter(found -> !found.isEmpty())
+                .scan((before, found) -> {
+                    ArrayList<OtherArtistPOJO> all = new ArrayList<>(before);
+                    all.addAll(found);
+                    return all;
+                });
     }
 
     /** Searches {@code site} for {@code book}: an empty list or the one matching page. */

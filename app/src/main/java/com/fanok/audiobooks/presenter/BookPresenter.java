@@ -191,7 +191,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     private SharedPreferences pref;
 
-    private ArrayList<OtherArtistPOJO> mOtherArtistPOJOS;
+    /** The same book on other sites, in the order the sites answered. */
+    private final ArrayList<OtherArtistPOJO> mOtherArtistPOJOS = new ArrayList<>();
 
     /** The other narrators are being loaded or were loaded; the description asks on every show. */
     private boolean mOtherArtistsRequested = false;
@@ -1027,9 +1028,6 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 .subscribe(new Observer<ArrayList<OtherArtistPOJO>>() {
                     @Override
                     public void onComplete() {
-                        if (!mOtherArtistPOJOS.isEmpty()) {
-                            getViewState().showOtherSource();
-                        }
                     }
 
                     @Override
@@ -1039,7 +1037,21 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
                     @Override
                     public void onNext(@NotNull ArrayList<OtherArtistPOJO> bookPOJOS) {
-                        mOtherArtistPOJOS = bookPOJOS;
+                        // added to what a load before this one (a retry) found: a shown site is not taken away
+                        boolean added = false;
+                        for (OtherArtistPOJO found : bookPOJOS) {
+                            boolean known = false;
+                            for (OtherArtistPOJO shown : mOtherArtistPOJOS) {
+                                known |= shown.getUrl().equals(found.getUrl());
+                            }
+                            if (!known) {
+                                mOtherArtistPOJOS.add(found);
+                                added = true;
+                            }
+                        }
+                        if (added) {
+                            getViewState().showOtherSource();
+                        }
                     }
 
                     @Override
