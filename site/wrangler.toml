@@ -2,9 +2,8 @@ name = "abooks"
 compatibility_date = "2026-12-13"
 pages_build_output_dir = "public"
 
-# The counts of downloads (lib/stats.js) start once the database is made (docs/howto.md) and its id is here;
-# without it the site works and counts nothing.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "abooks-stats"
-# database_id = ""
+# the counts of downloads (lib/stats.js)
+[[d1_databases]]
+binding = "DB"
+database_name = "abooks-stats"
+database_id = "7ace1f9e-625d-4a58-84aa-fc3da1ad41a7"
