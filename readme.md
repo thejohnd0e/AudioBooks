@@ -12,6 +12,12 @@
 
 [Download](https://github.com/thejohnd0e/AudioBooks/releases/latest) · [Report an issue](https://github.com/thejohnd0e/AudioBooks/issues)
 
+## Video
+
+<a href="https://thejohnd0e.github.io/abooks-video/overview.mp4"><img src="docs/assets/screenshots/video.webp" width="220" alt="Watch the overview of ABooks++"></a>
+
+[Watch the two-minute overview](https://thejohnd0e.github.io/abooks-video/overview.mp4) (in Russian): search, the player, the sleep timer, downloads, shelves, and sharing a book with a friend.
+
 ## Screenshots
 
 <table>
@@ -40,6 +46,7 @@
 <details>
 <summary>Contents</summary>
 
+- [Video](#video)
 - [Screenshots](#screenshots)
 - [What you can do](#what-you-can-do)
 - [Book sources](#book-sources)

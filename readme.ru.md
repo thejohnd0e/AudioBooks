@@ -12,6 +12,12 @@
 
 [Скачать](https://github.com/thejohnd0e/AudioBooks/releases/latest) · [Сообщить об ошибке](https://github.com/thejohnd0e/AudioBooks/issues)
 
+## Ролик
+
+<a href="https://thejohnd0e.github.io/abooks-video/overview.mp4"><img src="docs/assets/screenshots/video.webp" width="220" alt="Посмотреть обзорный ролик ABooks++"></a>
+
+[Посмотрите обзорный ролик, 2 минуты](https://thejohnd0e.github.io/abooks-video/overview.mp4): поиск, плеер, таймер сна, скачивание, полки и как поделиться книгой с другом.
+
 ## Скриншоты
 
 <table>
@@ -40,6 +46,7 @@
 <details>
 <summary>Содержание</summary>
 
+- [Ролик](#ролик)
 - [Скриншоты](#скриншоты)
 - [Возможности](#возможности)
 - [Источники книг](#источники-книг)
