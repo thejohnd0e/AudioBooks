@@ -4,6 +4,7 @@
 
 import { descriptionOf } from '../../lib/description.js';
 import { SITES, coverUrl, isOf } from '../../lib/sites.js';
+import { renderSVG } from '../../lib/vendor/uqr.js';
 
 const PACKAGE = 'link.intertop.audiobooks';
 
@@ -17,14 +18,35 @@ function about(data) {
     const code = data.slice(1, data.length % 4 === 2 ? -1 : undefined); // a lost character must not lose the rest
     const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
     const text = new TextDecoder(data[0] === '1' ? 'windows-1251' : 'utf-8').decode(bytes);
-    const [name = '', author = '', reader = '', cover = ''] = text.split('\n').map((s) => s.trim().slice(0, 300));
-    return { name, author, reader, cover };
+    const [name = '', author = '', reader = '', cover = '', via = ''] = text.split('\n').map((s) => s.trim().slice(0, 300));
+    return { name, author, reader, cover, via };
   } catch (e) {
-    return { name: '', author: '', reader: '', cover: '' }; // a link cut on its way still opens the book
+    return { name: '', author: '', reader: '', cover: '', via: '' }; // a link cut on its way still opens the book
+  }
+}
+
+/** The same data without the cover and marked as read from a QR code, as ShareLink.ofQr makes it. */
+function shortened(data) {
+  try {
+    const bytes = atob(data.slice(1).replace(/-/g, '+').replace(/_/g, '/'));
+    const texts = bytes.split('\n').slice(0, 3); // both charsets keep the line break as it is
+    return data[0] + btoa([...texts, '', 'q', ''].join('\n')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  } catch (e) {
+    return '';
   }
 }
 
 const lines = (text) => esc(text).replace(/\n/g, '<br>');
+
+/** For who opened the link on a computer: the code takes the page to the phone. */
+function qr(page, query, data) {
+  try {
+    const link = `${page.origin}${page.pathname}?${query ? query + '&' : ''}_=${shortened(data)}`;
+    return `<div class="qr">${renderSVG(link, { ecc: 'L', border: 4 })}<p>Или наведите на этот код камеру телефона.</p></div>`;
+  } catch (e) {
+    return ''; // too long for a code
+  }
+}
 
 function plot(text) {
   if (!text) return '';
@@ -53,7 +75,8 @@ export function onRequestGet({ request, waitUntil }) {
     return Response.redirect(page.origin + '/', 302);
   }
 
-  const { name, author, reader, cover } = about(data);
+  const { name, author, reader, cover, via } = about(data);
+  const download = `/download?from=${via === 'q' ? 'book-qr' : 'book'}`;
   const title = name || 'Аудиокнига';
   const from = coverUrl(cover, book.hostname);
   // through this site (functions/c), for who cannot reach the book's site: a VPN abroad, a refusal of another site's page
@@ -67,14 +90,14 @@ export function onRequestGet({ request, waitUntil }) {
   const steps = android ? `
    <ol>
     <li><h2>Установите ABooks++</h2><p>Это бесплатное приложение для аудиокниг. Скачайте файл, откройте его и разрешите установку.</p>
-     <a class="get" href="/download">Скачать ABooks++</a></li>
+     <a class="get" href="${download}">Скачать ABooks++</a></li>
     <li><h2>Вернитесь сюда и откройте книгу</h2><p>Если приложение уже установлено, сразу нажимайте эту кнопку.</p>
      <a class="get" href="${esc(open)}">Открыть книгу</a>
      <p id="no" role="status">Приложение не открылось. Сначала установите ABooks++ по кнопке выше, затем нажмите «Открыть книгу» ещё раз.</p></li>
    </ol>` : `
    <div class="other"><h2>Книга открывается в приложении ABooks++</h2>
     <p>Оно бесплатное и работает на телефонах, планшетах и телевизорах с Android. Откройте эту ссылку на таком устройстве.</p>
-    <a class="get" href="/download">Скачать ABooks++</a>
+    ${qr(page, query, data)}<a class="get" href="${download}">Скачать ABooks++</a>
     <p><a href="/">Узнать о приложении</a></p></div>`;
 
   const nonce = crypto.randomUUID();
@@ -127,6 +150,10 @@ li+li .get{background:#8AA3BC}
 #no{display:none;color:#fff;border-left:4px solid #8AA3BC;padding-left:14px;margin-top:18px}
 #no:target{display:block}
 .other{margin-top:40px}
+.qr{display:none;align-items:center;gap:24px;margin-top:24px}
+.qr svg{flex:none;width:220px;height:220px;border-radius:10px}
+.other .qr p{margin:0;max-width:22ch}
+@media (hover:hover) and (pointer:fine){.qr{display:flex}}
 .other a:not(.get){color:#A9C0D6}
 @media (min-width:760px){main{padding:40px 40px 72px}.book{grid-template-columns:240px 1fr;gap:44px;margin-top:48px}ol{grid-template-columns:1fr 1fr;gap:48px}.get{display:inline-block}}
 </style>

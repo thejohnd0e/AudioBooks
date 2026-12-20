@@ -23,6 +23,7 @@ import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AlertDialog;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.Url;
+import com.fanok.audiobooks.dialogs.QrDialog;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.util.DeletionPlanner;
 import com.fanok.audiobooks.util.ShareLink;
@@ -45,6 +46,7 @@ final class BookLinks {
         List<Integer> items = new ArrayList<>();
         if (!DeletionPlanner.hasNoPage(url)) {
             items.add(R.string.book_link_send);
+            items.add(R.string.book_link_qr);
             items.add(R.string.book_link_copy);
         }
         items.add(R.string.book_link_open);
@@ -71,6 +73,9 @@ final class BookLinks {
                                         a.getString(R.string.book_share_app), link))
                                 .putExtra(Intent.EXTRA_SUBJECT, book.getName());
                         a.startActivity(Intent.createChooser(send, null));
+                    } else if (item == R.string.book_link_qr) {
+                        QrDialog.show(a, book.getName(), R.string.book_qr_text,
+                                ShareLink.ofQr(url, book.getName(), book.getAutor(), book.getArtist()));
                     } else if (item == R.string.book_link_copy) {
                         copy(a, book.getName(), link);
                     } else if (item == R.string.book_link_open) {

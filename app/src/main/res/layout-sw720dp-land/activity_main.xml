@@ -278,6 +278,21 @@
                 tools:textColor="" />
 
             <TextView
+                android:id="@+id/layout_nav_share_app"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?android:selectableItemBackground"
+                android:drawablePadding="20dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_share_app"
+                android:textColor="?attr/prefIconColor"
+                app:drawableStartCompat="@drawable/ic_menu_share_app"
+                tools:textColor="" />
+
+            <TextView
                 android:id="@+id/layout_nav_exit"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"

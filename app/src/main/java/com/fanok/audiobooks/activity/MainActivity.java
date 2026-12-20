@@ -51,6 +51,7 @@ import com.fanok.audiobooks.BuildConfig;
 import com.fanok.audiobooks.Consts;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.adapter.ListFocus;
+import com.fanok.audiobooks.dialogs.QrDialog;
 import com.fanok.audiobooks.fragment.BooksFragment;
 import com.fanok.audiobooks.fragment.FavoriteFragment;
 import com.fanok.audiobooks.fragment.ProxyDialogFragment;
@@ -872,6 +873,10 @@ public class MainActivity extends MvpAppCompatActivity
                     if (view instanceof TextView) {
                         mTextViewArrayList.add((TextView) view);
                         view.setOnClickListener(view1 -> {
+                            if (view1.getId() == R.id.layout_nav_share_app) {
+                                QrDialog.showApp(this);
+                                return;
+                            }
                             if (view1.getId() == R.id.layout_nav_exit) {
                                 MediaPlayerService.exitApp(this);
                                 return;
@@ -948,7 +953,11 @@ public class MainActivity extends MvpAppCompatActivity
             MediaPlayerService.exitApp(this);
             return true;
         }
-        mPresenter.onItemSelected(item.getItemId());
+        if (item.getItemId() == R.id.nav_share_app) {
+            QrDialog.showApp(this);
+        } else {
+            mPresenter.onItemSelected(item.getItemId());
+        }
         DrawerLayout drawer = findViewById(R.id.drawer_layout);
         if (drawer != null) {
             drawer.closeDrawer(GravityCompat.START);

@@ -63,6 +63,19 @@ public class ShareLinkTest {
     }
 
     @Test
+    public void theLinkOfAQrCodeIsShortAndMarked() {
+        String url = "https://otrub.in/book.html?id=5";
+        String link = ShareLink.ofQr(url, new String(new char[300]).replace('\0', 'я'), "Автор", null);
+        assertEquals(url, ShareLink.unwrap(link));
+        String[] lines = about(link).split("\n", -1);
+        assertEquals(60, lines[0].length());
+        assertEquals("Автор", lines[1]);
+        assertEquals("", lines[3]); // no cover
+        assertEquals("q", lines[4]);
+        assertTrue(link, link.matches(".*[A-Za-z0-9]"));
+    }
+
+    @Test
     public void theFirstAddressOfTheSiteIsStillRead() {
         assertEquals("https://akniga.org/kniga?a=1", ShareLink.unwrap("https://abooks.pages.dev/b/akniga.org/kniga?a=1&_=1x"));
     }

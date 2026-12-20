@@ -89,6 +89,12 @@
             android:id="@+id/nav_about"
             android:icon="@drawable/ic_menu_about"
             android:title="@string/menu_about" />
+        <!-- the QR code of the app's page (dialogs.QrDialog); never left checked -->
+        <item
+            android:id="@+id/nav_share_app"
+            android:checkable="false"
+            android:icon="@drawable/ic_menu_share_app"
+            android:title="@string/menu_share_app" />
         <!-- ends playback and closes the app (MediaPlayerService.exitApp); never left checked -->
         <item
             android:id="@+id/nav_exit"

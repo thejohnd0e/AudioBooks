@@ -91,8 +91,8 @@ android {
         resValue "string", "suggestion_authority", applicationId + ".MySuggestionProvider"
         minSdkVersion 24 // 24+: network_security_config trust anchors (ISRG Root X1) work without bundling Conscrypt
         targetSdkVersion 34
-        versionCode 246
-        versionName "8.9.29"
+        versionCode 247
+        versionName "8.9.30"
         // the app speaks Russian only: the libraries' other translations would be dead weight in every APK
         resourceConfigurations += ['ru']
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -188,6 +188,8 @@ dependencies {
     implementation 'androidx.media:media:1.7.0'
 
     implementation 'com.hierynomus:smbj:0.15.0'
+    // the QR codes of «Поделиться» (dialogs/QrDialog): only its QR writer is left after R8
+    implementation 'com.google.zxing:core:3.5.3'
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'tech.schoolhelper:moxy-x-androidx:1.7.0'
     implementation 'tech.schoolhelper:moxy-x:1.7.0'

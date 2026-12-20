@@ -34,6 +34,14 @@
     <string name="book_share_author">Автор: %1$s</string>
     <string name="book_share_reader">Читает: %1$s</string>
     <string name="book_share_app">Слушай бесплатно в ABooks++:</string>
+    <string name="book_link_qr">Показать QR-код</string>
+    <string name="book_qr_text">Наведите на код камеру телефона. Откроется страница книги, а если ABooks++ ещё нет, его можно будет там скачать.</string>
+    <!-- «Поделиться приложением» in the main menu (QrDialog.showApp) -->
+    <string name="menu_share_app">Поделиться приложением</string>
+    <string name="app_qr_text">Наведите на код камеру телефона. Откроется страница, с которой можно скачать ABooks++.</string>
+    <string name="app_share_send">Отправить ссылку</string>
+    <string name="app_share_message">ABooks++: бесплатное приложение для аудиокниг на Android\n%1$s</string>
+    <string name="qr_image">QR-код со ссылкой</string>
     <string name="book_link_copy">Скопировать ссылку</string>
     <string name="book_link_open">Открыть книгу по ссылке…</string>
     <string name="book_link_defaults">Открывать ссылки сайтов в приложении…</string>

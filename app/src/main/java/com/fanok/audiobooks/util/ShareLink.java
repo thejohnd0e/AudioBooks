@@ -23,6 +23,11 @@ public final class ShareLink {
     private static final String ABOUT = "_";
     private static final int MAX_TEXT = 120;
     private static final int MAX_COVER = 300;
+    /** In a QR code: the shorter the link, the bigger its squares and the farther it is read from. */
+    private static final int MAX_QR_TEXT = 60;
+    /** The app's page, as its QR code gives it: the site counts the downloads that came this way. */
+    public static final String APP_QR = "https://" + HOST + "/?qr";
+    public static final String APP = "https://" + HOST + "/";
 
     private ShareLink() {
     }
@@ -32,13 +37,25 @@ public final class ShareLink {
     public static String of(@NonNull String url, @Nullable String name, @Nullable String author,
             @Nullable String reader, @Nullable String cover) {
         HttpUrl book = HttpUrl.parse(url.trim());
-        if (book == null) {
-            return url;
-        }
+        return book == null ? url : page(book, text(name, MAX_TEXT) + "\n" + text(author, MAX_TEXT) + "\n"
+                + text(reader, MAX_TEXT) + "\n" + cover(cover, book.host()) + "\n");
+    }
+
+    /** {@link #of} for a QR code: without the cover, and marked "q" for the site's count of downloads. */
+    @NonNull
+    public static String ofQr(@NonNull String url, @Nullable String name, @Nullable String author,
+            @Nullable String reader) {
+        HttpUrl book = HttpUrl.parse(url.trim());
+        return book == null ? url : page(book, text(name, MAX_QR_TEXT) + "\n" + text(author, MAX_QR_TEXT) + "\n"
+                + text(reader, MAX_QR_TEXT) + "\n\nq\n");
+    }
+
+    /** {@code about} ends with a line break: never a '-' or '_' at the link's end, where messengers cut. */
+    private static String page(HttpUrl book, String about) {
         String query = book.encodedQuery();
         return "https://" + HOST + PATH + book.host() + book.encodedPath() + "?"
                 + (query == null || query.isEmpty() ? "" : query + "&") + ABOUT + "="
-                + encode(text(name) + "\n" + text(author) + "\n" + text(reader) + "\n" + cover(cover, book.host()) + "\n"); // the line break: never a '-' or '_' at the end, where messengers cut
+                + encode(about);
     }
 
     /** The book's own address when {@code link} is its page on the app's site; any other link as it is. */
@@ -54,12 +71,12 @@ public final class ShareLink {
                 + (query == null || query.isEmpty() ? "" : "?" + query);
     }
 
-    private static String text(@Nullable String value) {
+    private static String text(@Nullable String value, int max) {
         String s = value == null ? "" : value.replaceAll("\\s+", " ").trim();
-        if (s.length() <= MAX_TEXT) {
+        if (s.length() <= max) {
             return s;
         }
-        int end = Character.isHighSurrogate(s.charAt(MAX_TEXT - 2)) ? MAX_TEXT - 2 : MAX_TEXT - 1;
+        int end = Character.isHighSurrogate(s.charAt(max - 2)) ? max - 2 : max - 1;
         return s.substring(0, end).trim() + "…";
     }
 
