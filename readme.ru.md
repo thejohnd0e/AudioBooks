@@ -10,7 +10,7 @@
 
 **Больше книг в вашей повседневной жизни.** ABooks++ — бесплатное приложение для Android, которое помогает находить и слушать аудиокниги из 29 онлайн-каталогов. Включайте истории по дороге на работу, скачивайте книги перед поездкой или засыпайте под любимую озвучку с таймером сна.
 
-[Скачать](https://github.com/thejohnd0e/AudioBooks/releases/latest) · [Сообщить об ошибке](https://github.com/thejohnd0e/AudioBooks/issues)
+[Сайт приложения](https://abooks.intertop.link/) · [Скачать](https://github.com/thejohnd0e/AudioBooks/releases/latest) · [Сообщить об ошибке](https://github.com/thejohnd0e/AudioBooks/issues)
 
 ## Ролик
 

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /download
+Disallow: /b/
+Disallow: /c/
+Disallow: /s/
+
+Sitemap: https://abooks.intertop.link/sitemap.xml

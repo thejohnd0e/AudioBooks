@@ -3,18 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ABooks++: аудиокниги на Android бесплатно</title>
-<meta name="description" content="Бесплатное приложение для Android: 29 каталогов аудиокниг, скачивание, таймер сна, синхронизация между телефоном, планшетом и телевизором.">
+<meta name="google-site-verification" content="_K7vaxiX_bMdJeEf96KvS5y4cA6R835cF327QTky33E">
+<meta name="yandex-verification" content="b55bd8afe1bac566">
+<title>ABooks++ — аудиокниги на Android и Android TV бесплатно</title>
+<meta name="description" content="Бесплатное приложение для Android и Android TV без рекламы и подписки: 29 каталогов аудиокниг, скачивание циклов, SMB и синхронизация через Google Диск.">
+<link rel="canonical" href="https://abooks.intertop.link/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://abooks.intertop.link/">
-<meta property="og:title" content="ABooks++: аудиокниги на Android">
-<meta property="og:description" content="29 каталогов аудиокниг в одном бесплатном приложении для телефона, планшета и телевизора.">
+<meta property="og:title" content="ABooks++ — бесплатные аудиокниги на Android и Android TV">
+<meta property="og:description" content="29 каталогов аудиокниг без рекламы и подписки: телефон, планшет и Android TV, скачивание офлайн и прослушивание по SMB.">
 <meta property="og:image" content="https://abooks.intertop.link/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#24252D">
 <link rel="icon" href="/img/mark.svg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"ABooks++","operatingSystem":"Android 7.0+, Android TV","applicationCategory":"MultimediaApplication","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"},"url":"https://abooks.intertop.link/","downloadUrl":"https://abooks.intertop.link/download","inLanguage":"ru","description":"Бесплатное приложение для поиска, скачивания и прослушивания аудиокниг из 29 каталогов и сетевых папок SMB на Android и Android TV без рекламы и подписки."},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Приложение действительно бесплатное и без рекламы?","acceptedAnswer":{"@type":"Answer","text":"Да. ABooks++ полностью бесплатно: в нём нет рекламы, платных подписок, ограничений по времени прослушивания и обязательной регистрации."}},{"@type":"Question","name":"Почему ABooks++ нет в Google Play и безопасно ли ставить APK?","acceptedAnswer":{"@type":"Answer","text":"Приложение объединяет сторонние каталоги аудиокниг и распространяется напрямую через GitHub. Исходный код открыт на GitHub, сборки подписываются ключом разработчика, а обновления проверяются по контрольным суммам SHA-256."}},{"@type":"Question","name":"Можно ли скачать аудиокниги и слушать без интернета?","acceptedAnswer":{"@type":"Answer","text":"Да. Можно скачать отдельную главу, книгу целиком или весь цикл в одно касание. Скачанные книги доступны в разделе «Загруженные» без подключения к сети."}},{"@type":"Question","name":"Работает ли ABooks++ на Android TV с пульта?","acceptedAnswer":{"@type":"Answer","text":"Да. Интерфейс адаптирован для телевизоров и ТВ-приставок с Android 7.0 и новее: поддерживается полное управление с пульта, а позиция прослушивания синхронизируется с телефоном через Google Диск."}},{"@type":"Question","name":"Как слушать свои аудиокниги с компьютера или NAS?","acceptedAnswer":{"@type":"Answer","text":"В ABooks++ встроена поддержка сетевых папок SMB 2/3. Приложение находит компьютеры и NAS в домашней сети и воспроизводит аудиокниги напрямую без копирования в память телефона или телевизора."}}]}]}
+</script>
 <link rel="preload" href="https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Unbounded;src:url(https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/fonts/unbounded-cyrillic.woff2) format("woff2"),url(/fonts/unbounded-cyrillic.woff2) format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -81,8 +87,16 @@ img{display:block;max-width:100%;height:auto}
 .install li{counter-increment:s}
 .install li::before{content:counter(s);font:700 44px/1 Unbounded,sans-serif;display:block;margin-bottom:14px}
 .install .tail{margin-top:20px}
-footer{padding-block:40px;font-size:16px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
+.faq{padding-block:clamp(56px,8vw,96px)}
+.faq-list{margin-top:32px;max-width:74ch;border-top:1px solid var(--silver)}
+.faq details{border-bottom:1px solid var(--silver);padding-block:18px}
+.faq summary{font-weight:700;font-size:19px;line-height:1.35;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:600 22px/1 Unbounded,sans-serif;color:var(--soft);flex:none}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin-top:12px;color:var(--soft)}
+footer{padding-block:40px;font-size:16px;border-top:1px solid var(--silver)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:baseline}
 
 @media (max-width:860px){
  .hero .wrap{grid-template-columns:1fr;gap:28px;min-height:0;padding-block:36px 56px}
@@ -105,7 +119,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
   <div>
    <div class="name">ABooks++</div>
    <h1>Аудиокниги из 29 каталогов в&nbsp;одном приложении</h1>
-   <p class="lead">Найдите книгу, выберите голос и слушайте. Бесплатно, с интернетом и без него.</p>
+   <p class="lead">Найдите книгу на русском, выберите голос и слушайте. Бесплатно, без рекламы и подписки — с интернетом и без него.</p>
    <a class="get" href="/download?from=home">Скачать ABooks++</a>
    <p class="note">Для телефонов, планшетов и телевизоров с Android 7.0 и новее.</p>
    <a class="see" href="#film">Посмотреть ролик, 2 минуты</a>
@@ -154,11 +168,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
 
  <section class="devices"><div class="wrap">
   <h2>Начните на телефоне, продолжите на телевизоре</h2>
-  <p class="intro">Включите синхронизацию через Google Диск или Яндекс Диск, и место в книге, избранное, история и закладки будут одинаковыми на всех устройствах. Телевизором можно управлять с пульта.</p>
+  <p class="intro">Включите синхронизацию через Google Диск, и место в книге, избранное, история и закладки будут одинаковыми на всех устройствах. Телевизором можно управлять с пульта.</p>
   <img class="tv" src="https://raw.githubusercontent.com/thejohnd0e/AudioBooks/master/site/public/img/tv.webp" onerror="this.onerror=null;this.src='/img/tv.webp'" width="1280" height="720" loading="lazy" alt="Плеер ABooks++ на телевизоре">
   <div class="more">
-   <div><h3>Свои аудиокниги</h3><p>Положите файлы в папку приложения, и они появятся среди загруженных.</p></div>
-   <div><h3>Циклы по порядку</h3><p>Когда книга дослушана, плеер предложит следующую.</p></div>
+   <div><h3>Свои аудиокниги и сеть SMB</h3><p>Слушайте файлы из папки на телефоне или напрямую с домашнего ПК и NAS по локальной сети (<a href="/smb/">подробнее про SMB</a>).</p></div>
+   <div><h3>Циклы по порядку</h3><p>Когда книга дослушана, плеер предложит следующую. Цикл можно <a href="/offline/">скачать целиком без интернета</a>.</p></div>
    <div><h3>Оформление на ваш вкус</h3><p>Чёрная тема, спокойные тёмные оттенки или полностью свои цвета.</p></div>
    <div><h3>Статистика и родительский контроль</h3><p>Список дослушанных книг, PIN-код на настройки и книги 18+.</p></div>
   </div>
@@ -167,15 +181,29 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline}
  <section class="install" id="install"><div class="wrap">
   <h2>Как установить</h2>
   <ol>
-   <li><h3>Скачайте файл</h3><p>Откройте эту страницу на своём устройстве и нажмите «Скачать ABooks++». Файл занимает около 6&nbsp;МБ.</p></li>
+   <li><h3>Скачайте файл</h3><p>Откройте эту страницу на своём устройстве и нажмите «Скачать ABooks++». Файл занимает около 7,5&nbsp;МБ.</p></li>
    <li><h3>Откройте его</h3><p>Android спросит, можно ли устанавливать приложения из браузера. Разрешите это.</p></li>
    <li><h3>Нажмите «Установить»</h3><p>Приложения нет в Google Play, поэтому Android может предупредить об этом и предложить проверку.</p></li>
   </ol>
   <a class="get" href="/download?from=home">Скачать ABooks++</a>
   <p class="tail">О новых версиях приложение сообщит само.</p>
  </div></section>
+
+ <section class="faq" id="faq"><div class="wrap">
+  <h2>Частые вопросы</h2>
+  <div class="faq-list">
+   <details><summary>Приложение действительно бесплатное и без рекламы?</summary><p>Да. ABooks++ полностью бесплатно: в нём нет рекламы, платных подписок, ограничений по времени прослушивания и обязательной регистрации.</p></details>
+   <details><summary>Почему ABooks++ нет в Google Play и безопасно ли ставить APK?</summary><p>Приложение объединяет сторонние каталоги аудиокниг и распространяется напрямую через GitHub. Исходный код открыт на GitHub, сборки подписываются ключом разработчика, а обновления проверяются по контрольным суммам SHA-256.</p></details>
+   <details><summary>Можно ли скачать аудиокниги и слушать без интернета?</summary><p>Да. Можно скачать отдельную главу, книгу целиком или весь цикл в одно касание. Скачанные книги доступны в разделе «Загруженные» без подключения к сети. <a href="/offline/">Подробнее об офлайн-режиме</a>.</p></details>
+   <details><summary>Работает ли ABooks++ на Android TV с пульта?</summary><p>Да. Интерфейс адаптирован для телевизоров и ТВ-приставок с Android 7.0 и новее: поддерживается полное управление с пульта, а позиция прослушивания синхронизируется с телефоном через Google Диск. <a href="/android-tv/">Подробнее про Android TV</a>.</p></details>
+   <details><summary>Как слушать свои аудиокниги с компьютера или NAS?</summary><p>В ABooks++ встроена поддержка сетевых папок SMB 2/3. Приложение находит компьютеры и NAS в домашней сети и воспроизводит аудиокниги напрямую без копирования в память телефона или телевизора. <a href="/smb/">Подробнее про SMB</a>.</p></details>
+  </div>
+ </div></section>
 </main>
 <footer><div class="wrap">
+ <a href="/android-tv/">Android TV</a>
+ <a href="/offline/">Без интернета</a>
+ <a href="/smb/">С компьютера и NAS (SMB)</a>
  <a href="https://github.com/thejohnd0e/AudioBooks">Исходный код на GitHub</a>
 </div></footer>
 <script>
