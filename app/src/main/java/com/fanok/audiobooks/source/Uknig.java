@@ -17,6 +17,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
@@ -355,10 +356,26 @@ public final class Uknig implements SourceParser {
     }
 
     /** The page's "what next" books (same author or genre); the next of the series is left to {@link #parseSeries}. */
+    /** The block a "whats-next" book comes from, by its {@code data-whats-next-source}: author, genre and so on. */
+    static int relation(String source) {
+        switch (source) {
+            case "author":
+                return RelatedRows.AUTHOR;
+            case "reader":
+            case "narrator":
+                return RelatedRows.READER;
+            case "series":
+                return RelatedRows.SERIES;
+            default:
+                return RelatedRows.SIMILAR;
+        }
+    }
+
     public static ArrayList<BookPOJO> parseRecommendations(Document doc) {
         ArrayList<BookPOJO> books = new ArrayList<>();
         for (Element a : doc.select("a.whats-next__book")) {
             BookPOJO book = new BookPOJO();
+            book.setRelation(relation(a.attr("data-whats-next-source")));
             book.setUrl(a.absUrl("href"));
             book.setName(text(a, ".whats-next__title"));
             Element img = a.selectFirst("img.whats-next__cover");

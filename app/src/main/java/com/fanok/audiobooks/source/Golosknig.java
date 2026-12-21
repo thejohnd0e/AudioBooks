@@ -28,6 +28,7 @@ import com.google.gson.JsonPrimitive;
 
 import org.jsoup.Connection;
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
@@ -345,6 +346,12 @@ public final class Golosknig implements SourceParser {
     public static ArrayList<BookPOJO> parseRecommendations(Document doc) {
         return cards(doc.select("div.books-block-desc"), item -> {
             BookPOJO book = new BookPOJO();
+            // "Другие произведения автора"; the other block is "Еще из раздела <жанр>"
+            Element block = item.closest(".books-block");
+            Element heading = block == null ? null : block.selectFirst(".books-block-header");
+            if (heading != null && heading.text().startsWith("Другие произведения автора")) {
+                book.setRelation(RelatedRows.AUTHOR);
+            }
             book.setUrl(href(item, "a[href]"));
             book.setName(text(item, ".books-block-title strong"));
             book.setAutor(text(item, ".books-block-title small"));

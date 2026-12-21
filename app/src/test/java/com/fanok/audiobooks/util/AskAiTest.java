@@ -45,4 +45,20 @@ public class AskAiTest {
         assertTrue(address, address.startsWith("https://claude.ai/new?q="));
         assertTrue(address, address.endsWith("%D0%9E+%D1%87%D1%91%D0%BC%3F+%D0%90%26%D0%91"));
     }
+
+    @Test
+    public void theLastPickStandsFirstThenTheInstalledApps() {
+        java.util.Set<AskAi.App> installed = java.util.EnumSet.of(AskAi.App.GEMINI, AskAi.App.CLAUDE);
+        assertEquals(java.util.Arrays.asList(AskAi.App.DEEPSEEK, AskAi.App.CLAUDE, AskAi.App.GEMINI,
+                AskAi.App.CHATGPT, AskAi.App.GROK, AskAi.App.PERPLEXITY), AskAi.order("deepseek", installed));
+        assertEquals(java.util.Arrays.asList(AskAi.App.values()),
+                AskAi.order(null, java.util.EnumSet.noneOf(AskAi.App.class)));
+        assertEquals(AskAi.App.values().length, AskAi.order("gemini", installed).size());
+    }
+
+    @Test
+    public void aSiteThatIgnoresTheQuestionGetsItsPlainAddress() {
+        assertEquals("https://gemini.google.com/app", AskAi.webAddress(AskAi.App.GEMINI, "О чём?"));
+        assertEquals("https://chat.deepseek.com/", AskAi.webAddress(AskAi.App.DEEPSEEK, "О чём?"));
+    }
 }

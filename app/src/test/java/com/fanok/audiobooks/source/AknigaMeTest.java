@@ -463,6 +463,9 @@ public class AknigaMeTest {
         assertEquals(S + "/artwork/album/1556784?size=320&v=f6e450e11b78b9c7", first.getPhoto());
         assertEquals(S + "/book/taynaya-voyna-sssr-protiv-upyrey", more.get(1).getUrl());
         assertEquals(S + "/book/laboratoriya-1", more.get(12).getUrl());
+        assertEquals(com.fanok.audiobooks.util.RelatedRows.AUTHOR, first.getRelation());
+        assertEquals(com.fanok.audiobooks.util.RelatedRows.SIMILAR, more.get(1).getRelation());
+        assertEquals(com.fanok.audiobooks.util.RelatedRows.READER, more.get(12).getRelation());
         assertEquals("each once", 18, AknigaMe.parseRecommendations(json("book-editions.json", EDITIONS_BOOK)).size());
     }
 

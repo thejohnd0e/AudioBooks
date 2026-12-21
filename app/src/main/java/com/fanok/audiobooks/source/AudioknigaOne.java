@@ -39,6 +39,7 @@ import okhttp3.HttpUrl;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
@@ -505,6 +506,7 @@ public final class AudioknigaOne implements SourceParser {
                 book.setName(caption == null ? "" : caption.ownText().trim()); // without the LitRes badge
                 book.setPhoto(Html.imgSrc(a.selectFirst("img")));
                 if (byAuthor) {
+                    book.setRelation(RelatedRows.AUTHOR);
                     book.setArtist(text(a, ".author"));
                 } else {
                     book.setAutor(text(a, ".author"));

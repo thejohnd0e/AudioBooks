@@ -11,40 +11,52 @@ import android.net.Uri;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import java.net.URLEncoder;
 
 /**
- * «Спросить AI»: hands a question about the book to the AI app the user chose in the settings. Nothing is sent by
+ * «AI: узнать о книге», «AI: похожие книги» and «Что ещё послушать»: hand a question to the AI app the user picks from
+ * the list shown on every tap ({@link com.fanok.audiobooks.dialogs.AiChooser}); the last pick stands first. Nothing is sent by
  * the app itself and no key is needed: the question (the title and the author only) goes through the system's share,
- * straight to that app; without the app installed, its site opens with the question in the address. The pure parts
+ * straight to that app; without the app installed, its site opens with the question in the address, or, on a site
+ * that does not read it there (Gemini, DeepSeek), with the question copied for pasting. The pure parts
  * (the apps, the question, the site address) are tested; {@link #ask} is the thin Android part.
  */
 public final class AskAi {
 
     public static final String PREF = "pref_ai_app";
 
-    /** The apps on offer; the first is the default. {@code web} takes the question after "q=". */
+    /**
+     * The apps on offer; the first is the default. {@code web} takes the question after "q="; {@code null} when the
+     * site ignores it (checked 21.12.2026: Gemini opens an empty chat, DeepSeek asks to sign in and drops it).
+     */
     public enum App {
-        CHATGPT("chatgpt", "ChatGPT", "com.openai.chatgpt", "https://chatgpt.com/?q=", "https://chatgpt.com/"),
-        CLAUDE("claude", "Claude", "com.anthropic.claude", "https://claude.ai/new?q=", "https://claude.ai/new"),
-        GROK("grok", "Grok", "ai.x.grok", "https://grok.com/?q=", "https://grok.com/"),
+        CHATGPT("chatgpt", "ChatGPT", "com.openai.chatgpt", "https://chatgpt.com/?q=", "https://chatgpt.com/", false),
+        CLAUDE("claude", "Claude", "com.anthropic.claude", "https://claude.ai/new?q=", "https://claude.ai/new", false),
+        GROK("grok", "Grok", "ai.x.grok", "https://grok.com/?q=", "https://grok.com/", false),
         PERPLEXITY("perplexity", "Perplexity", "ai.perplexity.app.android",
-                "https://www.perplexity.ai/search?q=", "https://www.perplexity.ai/");
+                "https://www.perplexity.ai/search?q=", "https://www.perplexity.ai/", true),
+        GEMINI("gemini", "Gemini", "com.google.android.apps.bard", null, "https://gemini.google.com/app", false),
+        DEEPSEEK("deepseek", "DeepSeek", "com.deepseek.chat", null, "https://chat.deepseek.com/", true);
 
         public final String id;
         public final String label;
         public final String pkg;
+        @Nullable
         final String web;
         public final String siteUrl;
+        /** Opens in Russia without a VPN, as far as known on 21.12.2026: said in the list, may change. */
+        public final boolean withoutVpn;
 
-        App(String id, String label, String pkg, String web, String siteUrl) {
+        App(String id, String label, String pkg, @Nullable String web, String siteUrl, boolean withoutVpn) {
             this.id = id;
             this.label = label;
             this.pkg = pkg;
             this.web = web;
             this.siteUrl = siteUrl;
+            this.withoutVpn = withoutVpn;
         }
 
         /** The app of {@code id}; anything else is the default. */
@@ -62,10 +74,40 @@ public final class AskAi {
     private AskAi() {
     }
 
-    /** The AI app currently chosen in preferences. */
+    /** The AI app picked last time; the default before any pick. */
     @NonNull
     public static App selected(@NonNull SharedPreferences prefs) {
         return App.parse(prefs.getString(PREF, null));
+    }
+
+    /** Remembers the pick: it stands first in the list next time. */
+    public static void remember(@NonNull SharedPreferences prefs, @NonNull App app) {
+        prefs.edit().putString(PREF, app.id).apply();
+    }
+
+    /**
+     * The order of the list: the last pick first (none before the first pick), then the installed apps, then the
+     * rest, each part in the order of {@link App}.
+     */
+    @NonNull
+    public static java.util.List<App> order(@Nullable String lastId, @NonNull java.util.Set<App> installed) {
+        java.util.List<App> list = new java.util.ArrayList<>();
+        for (App app : App.values()) {
+            if (app.id.equals(lastId)) {
+                list.add(app);
+            }
+        }
+        for (App app : App.values()) {
+            if (!list.contains(app) && installed.contains(app)) {
+                list.add(app);
+            }
+        }
+        for (App app : App.values()) {
+            if (!list.contains(app)) {
+                list.add(app);
+            }
+        }
+        return list;
     }
 
     /** The question about the book: its title and, when known, its author. Never the user's own data. */
@@ -76,9 +118,12 @@ public final class AskAi {
         return String.format(template, name, by.isEmpty() ? "—" : by);
     }
 
-    /** The site address of {@code app} with the question in it. */
+    /** The site address of {@code app} with the question in it; its plain address when the site cannot take it. */
     @NonNull
     public static String webAddress(@NonNull App app, @NonNull String question) {
+        if (app.web == null) {
+            return app.siteUrl;
+        }
         try {
             return app.web + URLEncoder.encode(question, "UTF-8");
         } catch (java.io.UnsupportedEncodingException e) {
@@ -86,11 +131,20 @@ public final class AskAi {
         }
     }
 
-    /** Opens the chosen app with the question; its site when the app is not installed. */
+    /** Lets the user pick the app, then opens it with the question; its site when the app is not installed. */
     public static void ask(@NonNull Activity activity, @NonNull SharedPreferences prefs, @Nullable String title,
             @Nullable String author) {
-        App app = selected(prefs);
-        String question = question(activity.getString(R.string.ask_ai_question), title, author);
+        ask(activity, prefs, R.string.ask_ai_question, title, author);
+    }
+
+    /** As {@link #ask}, with the question of {@code template}: «AI: похожие книги» asks for similar books. */
+    public static void ask(@NonNull Activity activity, @NonNull SharedPreferences prefs, @StringRes int template,
+            @Nullable String title, @Nullable String author) {
+        String question = question(activity.getString(template), title, author);
+        com.fanok.audiobooks.dialogs.AiChooser.show(activity, prefs, app -> askWith(activity, app, question));
+    }
+
+    private static void askWith(@NonNull Activity activity, @NonNull App app, @NonNull String question) {
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, question)
                 .setPackage(app.pkg);
         try {
@@ -98,6 +152,11 @@ public final class AskAi {
             return;
         } catch (ActivityNotFoundException | SecurityException e) {
             // not installed (or does not take shared text): the site below
+        }
+        if (app.web == null) {
+            // the site would open an empty chat: the question goes with the clipboard
+            copyToClipboard(activity, question);
+            Toast.makeText(activity, activity.getString(R.string.ask_ai_pasted, app.label), Toast.LENGTH_LONG).show();
         }
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(webAddress(app, question))));
@@ -112,7 +171,10 @@ public final class AskAi {
      */
     public static void askRecommendation(@NonNull Activity activity, @NonNull SharedPreferences prefs,
             @NonNull String question) {
-        App app = selected(prefs);
+        com.fanok.audiobooks.dialogs.AiChooser.show(activity, prefs, app -> recommendWith(activity, app, question));
+    }
+
+    private static void recommendWith(@NonNull Activity activity, @NonNull App app, @NonNull String question) {
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, question)
                 .setPackage(app.pkg);
         try {

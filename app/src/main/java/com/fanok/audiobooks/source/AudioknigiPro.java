@@ -37,6 +37,7 @@ import java.util.Map;
 import okhttp3.HttpUrl;
 
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
@@ -290,6 +291,11 @@ public final class AudioknigiPro implements SourceParser {
             item.setName(text(a, ".book-seo-card__name"));
             item.setPhoto(Html.imgSrc(a.selectFirst("img")));
             item.setAutor(text(a, ".book-seo-card__meta"));
+            Element block = a.closest(".book-seo-block");
+            Element heading = block == null ? null : block.selectFirst(".book-seo-block__title");
+            if (heading != null && heading.text().startsWith("Еще книги автора")) {
+                item.setRelation(RelatedRows.AUTHOR);
+            }
             return item;
         })) {
             if (!book.getUrl().equals(bookUrl) && !books.containsKey(book.getUrl())) {

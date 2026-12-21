@@ -629,9 +629,13 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 consumeContinueReveal();
                 startProgress();
                 onSleepTimerPlaying(true);
+                forceStop.playing(true, SystemClock.elapsedRealtime());
+                scheduleForceStop();
             } else {
                 stopProgress();
                 onSleepTimerPlaying(false);
+                forceStop.playing(false, SystemClock.elapsedRealtime());
+                handler.removeCallbacks(forceStopCheck);
                 sendProgress();
             }
             publishState();
@@ -704,6 +708,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             updateFlip();
         } else if (SkipSilenceProcessor.PREF.equals(key) || SkipSilenceProcessor.PREF_LEVEL.equals(key)) {
             applySkipSilence();
+        } else if (ForceStop.PREF.equals(key)) {
+            touchForceStop(); //the new limit counts from now
         }
     };
 
@@ -1031,6 +1037,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         heldPlay = 0; //a Play that goes on drops one still waiting
         cancelSleepFadeOut();
+        touchForceStop();
         resumeOnSkip = false;
         wantPlaying = true;
         untouched = false;
@@ -1112,6 +1119,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     /** Pauses in every state; pending retries and source resolution can no longer start audio. */
     public void pause() {
         cancelSleepFadeOut();
+        touchForceStop();
         //also before the book or the player exists: a pending restore or resolution reads this when it lands
         resumeOnSkip = false;
         resetFlip(); //a pause ends the face-down countdown and resume, even with the player already paused
@@ -1162,6 +1170,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return;
         }
         untouched = false;
+        touchForceStop();
         long target = Math.max(0, positionMs);
         if (resolving || player.getMediaItemCount() == 0) {
             startPositionMs = target;
@@ -1217,6 +1226,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     public void next() {
         if (player != null && hasBook() && chapterIndex < chapters.size() - 1) {
             untouched = false;
+            touchForceStop();
             resumeAfterGiveUp();
             loadChapter(chapterIndex + 1, 0, true);
         }
@@ -1237,6 +1247,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return;
         }
         untouched = false;
+        touchForceStop();
         if (chapterIndex > 0) {
             resumeAfterGiveUp();
             loadChapter(chapterIndex - 1, 0, true);
@@ -1251,6 +1262,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return;
         }
         resumeOnSkip = false;
+        touchForceStop();
         wantPlaying = play;
         if (play) {
             armContinueReveal(bookUrl);
@@ -2896,6 +2908,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             @Override
             public void onSetPlaybackSpeed(float speed) {
                 BookSound.setSpeed(bookUrl, speed);
+                touchForceStop();
                 setSpeed(currentSpeed());
             }
 
@@ -3068,6 +3081,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 }
                 break;
             case Broadcast_SET_SPEED: // a book's speed or pitch changed: this book's are taken up as they are
+                touchForceStop(); //changed on the book's screen: the listener is awake
                 setSpeed(currentSpeed());
                 break;
             case Broadcast_CHAPTERS_RENAMED:
@@ -3151,6 +3165,55 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         } else {
             seekTo(positionMs);
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // «Остановить, если долго не трогать» (ForceStop)
+
+    private final ForceStop forceStop = new ForceStop();
+    /** The sleep fade runs for the force stop: at its end the book pauses instead of the timer's stop. */
+    private boolean forceStopping;
+    private final Runnable forceStopCheck = this::onForceStopCheck;
+
+    /** The listener did something: the count starts over, and a force stop's fade gives the book its volume back. */
+    private void touchForceStop() {
+        if (forceStopping) {
+            cancelSleepFadeOut();
+        }
+        forceStop.touch(SystemClock.elapsedRealtime());
+        scheduleForceStop();
+    }
+
+    /** Checks again when the time set may be up; nothing while it is off or the book does not play. */
+    private void scheduleForceStop() {
+        handler.removeCallbacks(forceStopCheck);
+        long limit = mPreferences == null ? 0 : ForceStop.limitMs(mPreferences);
+        if (limit <= 0 || !forceStop.isPlaying()) {
+            return;
+        }
+        handler.postDelayed(forceStopCheck,
+                Math.max(1_000, forceStop.leftMs(SystemClock.elapsedRealtime(), limit)));
+    }
+
+    private void onForceStopCheck() {
+        long limit = ForceStop.limitMs(mPreferences);
+        long now = SystemClock.elapsedRealtime();
+        if (limit <= 0 || !forceStop.isPlaying()) {
+            return;
+        }
+        if (forceStop.leftMs(now, limit) > 0) {
+            scheduleForceStop();
+            return;
+        }
+        if (sleepTimer != null || fadingOut || !wantPlaying) {
+            //a sleep timer the listener set decides when the book stops; the count starts over after it
+            forceStop.touch(now);
+            scheduleForceStop();
+            return;
+        }
+        Log.i(TAG, "force stop: played " + forceStop.playedMs(now) / 60_000L + " min untouched");
+        forceStopping = true;
+        startSleepFadeOut();
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -3253,6 +3316,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
      * end, since only {@link #onChapterEnded()} consumes it.
      */
     private void onSleepTimerCommand(@NonNull Intent intent) {
+        touchForceStop(); //the timer the listener set is an action too
         if (intent.hasExtra("extend")) {
             extendSleepTimer(intent.getLongExtra("extend", 0));
             return;
@@ -3403,6 +3467,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
     /** The timer ran out: the volume glides to silence, then the stop the timer always made. */
     private void startSleepFadeOut() {
+        if (fadingOut) {
+            forceStopping = false; //the sleep timer fired during the force stop's fade: its stop ends the fade
+            return;
+        }
         if (player == null || !wantPlaying || !player.getPlayWhenReady() || !player.isPlaying()) {
             finishSleepFadeOut(); //nothing audible to fade: the stop as it always was
             return;
@@ -3431,7 +3499,12 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
     /** The fade is over: the volume comes back first (the next play is normal), then the timed stop as before. */
     private void finishSleepFadeOut() {
+        boolean forced = forceStopping;
         cancelSleepFadeOut();
+        if (forced) {
+            pause(); //«Остановить, если долго не трогать»: the book waits paused where it stopped
+            return;
+        }
         if (sleepShake && wantPlaying && hasAccelerometer()) {
             pause();
             openWakeWindow();
@@ -3444,6 +3517,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private void cancelSleepFadeOut() {
         handler.removeCallbacks(sleepFadeOutTick);
         fadingOut = false;
+        forceStopping = false;
         if (volumeBeforeFadeOut >= 0) {
             if (player != null) {
                 player.setVolume(volumeBeforeFadeOut);

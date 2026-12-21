@@ -476,8 +476,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
 
         if (com.fanok.audiobooks.util.Tv.is(requireContext())) {
-            // no «Спросить AI», no phone sensor and no touch buttons of the player on a TV
-            for (String key : new String[] {"pref_ai_app", "flip_pause", SeekStep.PREF_LONG}) {
+            // no phone sensor and no touch buttons of the player on a TV
+            for (String key : new String[] {"flip_pause", SeekStep.PREF_LONG}) {
                 Preference unneeded = findPreference(key);
                 if (unneeded != null) {
                     unneeded.setVisible(false);
@@ -1288,6 +1288,11 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                     : SeekStep.PREF_LONG.equals(p.getKey())
                             ? getString(R.string.seek_step_long_summary,
                                     String.valueOf(listPref.getEntry()).toLowerCase(new java.util.Locale("ru")))
+                    : "force_stop".equals(p.getKey())
+                            ? ("0".equals(listPref.getValue()) || listPref.getValue() == null
+                                    ? getString(R.string.force_stop_off)
+                                    : getString(R.string.force_stop_summary,
+                                            String.valueOf(listPref.getEntry()).replace(' ', '\u00A0')))
                     : DownloadStorageHelper.PREF_FOLDER_LAYOUT.equals(p.getKey())
                             ? getString(R.string.folder_layout_summary, listPref.getEntry())
                             : listPref.getEntry());

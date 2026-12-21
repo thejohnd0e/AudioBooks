@@ -85,6 +85,7 @@ import com.fanok.audiobooks.service.Checkpoint;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.util.BookHeader;
 import com.fanok.audiobooks.util.BookProgress;
+import com.fanok.audiobooks.util.RelatedRows;
 import com.fanok.audiobooks.util.RemainingTime;
 import com.fanok.audiobooks.util.SeriesPeek;
 import com.google.android.material.button.MaterialButton;
@@ -180,6 +181,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     @InjectPresenter
     BookDescriptionPresenter mPresenter;
     private BooksOtherAdapter mAdapterBooksRecomended;
+    /** The rows after the first one of the recommended books (a title and a list each), added by {@link #showOtherBooks}. */
+    private final List<View> mRelatedExtra = new ArrayList<>();
+    /** The last row of the recommended books: «вниз» on its last book goes to the player (TV). */
+    private RecyclerView mLastRelatedRow;
     /** Whether the description is unfolded; survives re-binds of the same view. */
     private boolean descExpanded;
     /** The bound description, for unfolding it once there are no recommendations below. */
@@ -556,9 +561,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mScrollView.setClipToPadding(false);
             mScrollView.setPadding(mScrollView.getPaddingLeft(), mScrollView.getPaddingTop(),
                     Math.round(48 * density), mScrollView.getPaddingBottom());
-            View ask = view.findViewById(R.id.btnAskAi);
-            if (ask != null) {
-                ask.setVisibility(View.GONE);
+            for (int id : new int[] {R.id.askAiRow, R.id.btnAskAi}) {
+                View ask = view.findViewById(id);
+                if (ask != null) {
+                    ask.setVisibility(View.GONE);
+                }
             }
         }
         mProgressBar = view.findViewById(R.id.progressBar);
@@ -594,6 +601,18 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 }
             });
         }
+        sideBySideOnWideScreen(view.findViewById(R.id.askAiRow));
+        View askSimilar = view.findViewById(R.id.btnAskAiSimilar);
+        if (askSimilar != null) {
+            askSimilar.setOnClickListener(v -> {
+                BookPOJO asked = book();
+                if (asked != null && getActivity() != null) {
+                    com.fanok.audiobooks.util.AskAi.ask(requireActivity(),
+                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()),
+                            R.string.ask_ai_similar_question, asked.getName(), asked.getAutor());
+                }
+            });
+        }
 
         mBtnBookmarks = view.findViewById(R.id.btnBookmarksBook);
         if (mBtnBookmarks != null) {
@@ -623,6 +642,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         int margin = (int) requireContext().getResources().getDimension(R.dimen.books_other_margin);
         mRecommendedBooks.addItemDecoration(new MarginItemDecoration(margin));
+        mLastRelatedRow = mRecommendedBooks;
         mBookUrl = bookUrl();
         bindFavoriteControls();
         UiModeManager uiModeManager = (UiModeManager) requireContext().getApplicationContext().getSystemService(UI_MODE_SERVICE);
@@ -645,44 +665,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             });
         } else {
 
-            // Вешаем слушатель на ПОСЛЕДНИЙ интерактивный элемент в этом фрагменте.
-            // В данном случае, это RecyclerView с рекомендованными книгами.
-            mRecommendedBooks.setOnKeyListener((v, keyCode, event) -> {
-                // Реагируем только на нажатие кнопки
-                if (event.getAction() != KeyEvent.ACTION_DOWN) {
-                    return false;
-                }
-
-                RecyclerView.LayoutManager layoutManager = mRecommendedBooks.getLayoutManager();
-                if (layoutManager == null) {
-                    return false;
-                }
-
-                // Получаем позицию текущего сфокусированного элемента
-                View focusedChild = layoutManager.getFocusedChild();
-                if (focusedChild == null) {
-                    return false;
-                }
-                int focusedPos = layoutManager.getPosition(focusedChild);
-
-                // Получаем общее количество элементов
-                int itemCount = layoutManager.getItemCount();
-
-                // Если нажата кнопка "ВНИЗ" и фокус на ПОСЛЕДНЕМ элементе списка
-                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && focusedPos == itemCount - 1) {
-                    // Находим плеер в родительской Activity
-                    View playerView = requireActivity().findViewById(R.id.player);
-                    if (playerView != null) {
-                        // Передаем фокус плееру
-                        playerView.requestFocus();
-                    }
-                    // Возвращаем true, говоря, что мы обработали это событие
-                    return true;
-                }
-
-                // Для всех остальных случаев позволяем RecyclerView работать как обычно
-                return false;
-            });
+            mRecommendedBooks.setOnKeyListener(this::onRelatedRowKey);
         }
 
 
@@ -822,6 +805,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mBtnBookmarks = null;
         mBtnAskAi = null;
         mAdapterBooksRecomended = null;
+        mRelatedExtra.clear();
+        mLastRelatedRow = null;
         super.onDestroyView();
     }
 
@@ -1105,21 +1090,133 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
     }
 
+    /**
+     * The recommended books in rows by where the site took them from: similar, the author's, the reader's, the
+     * series ({@link RelatedRows}). The layout's title and list are the first row; the others are made like them.
+     */
     public void showOtherBooks(@NonNull ArrayList<BookPOJO> data) {
         if (mAdapterBooksRecomended == null || mRecommendedBooks == null) {
             return;
         }
-        mAdapterBooksRecomended.setData(data);
-        if (!data.isEmpty()) {
-            mRecommendedBooks.setVisibility(View.VISIBLE);
-            mRecommendedBooksTitle.setVisibility(View.VISIBLE);
-            showOtherBooksLine(true);
-        } else {
+        removeRelatedExtra();
+        List<RelatedRows.Row> rows = RelatedRows.of(data);
+        if (rows.isEmpty()) {
+            mAdapterBooksRecomended.setData(new ArrayList<>());
             mRecommendedBooks.setVisibility(View.GONE);
             mRecommendedBooksTitle.setVisibility(View.GONE);
             showOtherBooksLine(false);
+            return;
         }
+        mRecommendedBooksTitle.setText(RelatedRows.title(rows.get(0).kind));
+        mAdapterBooksRecomended.setData(rows.get(0).books);
+        mRecommendedBooks.setVisibility(View.VISIBLE);
+        mRecommendedBooksTitle.setVisibility(View.VISIBLE);
+        mLastRelatedRow = mRecommendedBooks;
+        if (mRecommendedBooks.getParent() instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) mRecommendedBooks.getParent();
+            int at = parent.indexOfChild(mRecommendedBooks) + 1;
+            for (int i = 1; i < rows.size(); i++) {
+                TextView title = relatedTitle(rows.get(i).kind);
+                RecyclerView list = relatedList(rows.get(i).books);
+                parent.addView(title, at++);
+                parent.addView(list, at++);
+                mRelatedExtra.add(title);
+                mRelatedExtra.add(list);
+                mLastRelatedRow = list;
+            }
+        }
+        showOtherBooksLine(true);
+    }
 
+    /**
+     * The two «AI» buttons stand one under the other on a phone (their words do not fit in half its width), and side
+     * by side on a tablet, where there is room. The landscape layout has them side by side already.
+     */
+    private void sideBySideOnWideScreen(@Nullable View row) {
+        if (!(row instanceof LinearLayout) || getResources().getConfiguration().screenWidthDp < 600) {
+            return;
+        }
+        LinearLayout buttons = (LinearLayout) row;
+        if (buttons.getOrientation() == LinearLayout.HORIZONTAL) {
+            return;
+        }
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        int gap = Math.round(8 * getResources().getDisplayMetrics().density);
+        for (int i = 0; i < buttons.getChildCount(); i++) {
+            View button = buttons.getChildAt(i);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, button.getLayoutParams().height, 1f);
+            params.setMarginStart(i == 0 ? 0 : gap);
+            button.setLayoutParams(params);
+        }
+    }
+
+    private void removeRelatedExtra() {
+        for (View row : mRelatedExtra) {
+            if (row.getParent() instanceof ViewGroup) {
+                ((ViewGroup) row.getParent()).removeView(row);
+            }
+        }
+        mRelatedExtra.clear();
+    }
+
+    /** A row's title, as the layout's first one but with room above it. */
+    @NonNull
+    private TextView relatedTitle(int kind) {
+        TextView title = new TextView(requireContext());
+        title.setText(RelatedRows.title(kind));
+        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, mRecommendedBooksTitle.getTextSize());
+        title.setTypeface(mRecommendedBooksTitle.getTypeface());
+        title.setTextColor(mRecommendedBooksTitle.getTextColors());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = Math.round(16 * getResources().getDisplayMetrics().density);
+        title.setLayoutParams(params);
+        return title;
+    }
+
+    /** A row's list of books, as the layout's first one. */
+    @NonNull
+    private RecyclerView relatedList(@NonNull ArrayList<BookPOJO> books) {
+        RecyclerView list = new RecyclerView(requireContext());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (mRecommendedBooks.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            params.topMargin = ((ViewGroup.MarginLayoutParams) mRecommendedBooks.getLayoutParams()).topMargin;
+        }
+        list.setLayoutParams(params);
+        list.setPadding(mRecommendedBooks.getPaddingLeft(), mRecommendedBooks.getPaddingTop(),
+                mRecommendedBooks.getPaddingRight(), mRecommendedBooks.getPaddingBottom());
+        list.setClipToPadding(mRecommendedBooks.getClipToPadding());
+        list.setOverScrollMode(mRecommendedBooks.getOverScrollMode());
+        list.setFocusableInTouchMode(false); // as the first row: a touch screen never scrolls the page to it
+        list.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        list.addItemDecoration(new MarginItemDecoration(
+                (int) requireContext().getResources().getDimension(R.dimen.books_other_margin)));
+        BooksOtherAdapter adapter = new BooksOtherAdapter();
+        adapter.setData(books);
+        list.setAdapter(adapter);
+        if (mTv) {
+            list.setOnKeyListener(this::onRelatedRowKey);
+        }
+        return list;
+    }
+
+    /** TV: «вниз» on the last book of the last row goes to the player. */
+    private boolean onRelatedRowKey(View row, int keyCode, KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN || keyCode != KeyEvent.KEYCODE_DPAD_DOWN
+                || row != mLastRelatedRow) {
+            return false;
+        }
+        RecyclerView.LayoutManager layoutManager = ((RecyclerView) row).getLayoutManager();
+        View focused = layoutManager == null ? null : layoutManager.getFocusedChild();
+        if (focused == null || layoutManager.getPosition(focused) != layoutManager.getItemCount() - 1) {
+            return false;
+        }
+        View player = requireActivity().findViewById(R.id.player);
+        if (player != null) {
+            player.requestFocus();
+        }
+        return true;
     }
 
     /** The card around {@code inside}: an empty one would stay on the page as a grey bar. */

@@ -37,6 +37,13 @@
         </intent>
         <!-- widgets.ExternalWidgetsProvider.TRUSTED: their signature is checked, their CHANGED sent to them -->
         <package android:name="ru.genesis.launcher" />
+        <!-- util.AskAi: the AI apps, to say in the list which are installed -->
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.anthropic.claude" />
+        <package android:name="ai.x.grok" />
+        <package android:name="ai.perplexity.app.android" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="com.deepseek.chat" />
     </queries>
 
     <uses-feature

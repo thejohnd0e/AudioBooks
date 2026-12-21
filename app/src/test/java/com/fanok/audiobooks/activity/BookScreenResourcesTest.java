@@ -94,8 +94,8 @@ public class BookScreenResourcesTest {
                 "layout-land/fragment_book_description.xml",
                 "layout-television/fragment_book_description.xml"}) {
             NodeList buttons = resource(layout).getElementsByTagName("com.google.android.material.button.MaterialButton");
-            // listen, favourites, bookmarks, download, ask AI; the TV page has no «Спросить AI»
-            assertEquals(layout, layout.startsWith("layout-television") ? 4 : 5, buttons.getLength());
+            // listen, favourites, bookmarks, download, ask AI, similar through AI; the TV page has no AI buttons
+            assertEquals(layout, layout.startsWith("layout-television") ? 4 : 6, buttons.getLength());
             for (int i = 0; i < buttons.getLength(); i++) {
                 Element button = (Element) buttons.item(i);
                 assertEquals(layout, "1", button.getAttribute("android:maxLines"));

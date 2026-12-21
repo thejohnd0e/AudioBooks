@@ -35,6 +35,7 @@ import okhttp3.HttpUrl;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 
 /**
@@ -470,9 +471,11 @@ public final class AknigaMe implements SourceParser {
         seen.add(absolute(string(object(props, "album"), "url")));
         ArrayList<BookPOJO> out = new ArrayList<>();
         for (String group : new String[]{"author", "similar", "narrator"}) {
+            int relation = "author".equals(group) ? RelatedRows.AUTHOR
+                    : "narrator".equals(group) ? RelatedRows.READER : RelatedRows.SIMILAR;
             for (BookPOJO book : cards(objects(groups, group), null, false)) {
                 if (seen.add(book.getUrl())) {
-                    out.add(book);
+                    out.add(book.setRelation(relation));
                 }
             }
         }

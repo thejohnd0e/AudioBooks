@@ -37,6 +37,7 @@ import io.reactivex.functions.BooleanSupplier;
 
 import org.jsoup.Connection;
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
@@ -772,6 +773,10 @@ public final class Audioboo implements SourceParser {
         //the related block: one cell per book, a cover link and a title link to the same page
         Element root = document.getElementById("somids");
         if (root != null) {
+            // the block's tab says what it holds: "Книги из цикла" are the series
+            Element tabs = root.closest(".tabs-block");
+            Element tab = tabs == null ? null : tabs.selectFirst(".tabs-block__select");
+            int relation = tab != null && tab.text().contains("цикл") ? RelatedRows.SERIES : RelatedRows.SIMILAR;
             Set<String> seen = new HashSet<>();
             for (Element cell : root.getElementsByTag("td")) {
                 Element img = cell.selectFirst("a[href$=.html] img");
@@ -780,7 +785,7 @@ public final class Audioboo implements SourceParser {
                         || !seen.add(title.absUrl("href"))) {
                     continue;
                 }
-                BookPOJO bookPOJO = new BookPOJO();
+                BookPOJO bookPOJO = new BookPOJO().setRelation(relation);
                 bookPOJO.setUrl(title.absUrl("href"));
                 bookPOJO.setName(title.text().trim());
                 if (img != null) {

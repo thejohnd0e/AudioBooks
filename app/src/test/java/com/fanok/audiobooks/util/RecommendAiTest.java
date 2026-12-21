@@ -94,7 +94,7 @@ public class RecommendAiTest {
         assertTrue(bothPrompt.startsWith("Что ещё мне послушать или почитать?\n"));
         assertTrue(bothPrompt.contains("В избранное я добавил: Фрэнк Герберт — «Дюна»."));
         assertTrue(bothPrompt.contains("До конца я дослушал: Фрэнк Герберт — «Дюна»; «Безымянный рассказ»."));
-        assertTrue(bothPrompt.contains("Посоветуй пять других книг, которые могут меня заинтересовать."));
+        assertTrue(bothPrompt.contains("Посоветуй шесть других книг, которые могут меня заинтересовать."));
         assertTrue(bothPrompt.contains("Без спойлеров."));
         assertFalse(bothPrompt.contains("http"));
 

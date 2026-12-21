@@ -1,0 +1,84 @@
+package com.fanok.audiobooks.util;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.pojo.BookPOJO;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The books a book's page recommends, in rows by where they came from: the similar ones, the author's other books,
+ * the reader's other books, the series. A site that does not say gives similar books, one row. A book listed in two
+ * blocks stays in the first row it appears in.
+ */
+public final class RelatedRows {
+
+    public static final int SIMILAR = 0;
+    public static final int AUTHOR = 1;
+    public static final int READER = 2;
+    public static final int SERIES = 3;
+
+    /** The order of the rows on the page. */
+    private static final int[] ORDER = {SIMILAR, AUTHOR, READER, SERIES};
+
+    /** One row: its kind and its books, in the site's order. */
+    public static final class Row {
+        public final int kind;
+        @NonNull
+        public final ArrayList<BookPOJO> books;
+
+        Row(int kind, @NonNull ArrayList<BookPOJO> books) {
+            this.kind = kind;
+            this.books = books;
+        }
+    }
+
+    private RelatedRows() {
+    }
+
+    /** The non-empty rows of {@code books} in {@link #ORDER}; an unknown kind counts as similar. */
+    @NonNull
+    public static List<Row> of(@NonNull List<BookPOJO> books) {
+        if (books.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Row> rows = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (int kind : ORDER) {
+            ArrayList<BookPOJO> row = new ArrayList<>();
+            for (BookPOJO book : books) {
+                if (kindOf(book) == kind && seen.add(book.getUrl())) {
+                    row.add(book);
+                }
+            }
+            if (!row.isEmpty()) {
+                rows.add(new Row(kind, row));
+            }
+        }
+        return rows;
+    }
+
+    private static int kindOf(@NonNull BookPOJO book) {
+        int kind = book.getRelation();
+        return kind == AUTHOR || kind == READER || kind == SERIES ? kind : SIMILAR;
+    }
+
+    /** The heading of a row of {@code kind}. */
+    @StringRes
+    public static int title(int kind) {
+        switch (kind) {
+            case AUTHOR:
+                return R.string.related_author;
+            case READER:
+                return R.string.related_reader;
+            case SERIES:
+                return R.string.related_series;
+            default:
+                return R.string.other_recomended_books;
+        }
+    }
+}

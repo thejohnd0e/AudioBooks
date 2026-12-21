@@ -44,6 +44,7 @@ import io.reactivex.functions.BooleanSupplier;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.parser.Parser;
 import org.jsoup.select.Elements;
@@ -586,6 +587,10 @@ public final class Akniga implements SourceParser {
         }
         for (Element element : booksConteiner) {
             BookPOJO bookPOJO = new BookPOJO();
+            // "Другие книги <автор>" is the author's block; the other one is the genre's
+            if (element.closest(".same-authors-block") != null) {
+                bookPOJO.setRelation(RelatedRows.AUTHOR);
+            }
             Elements aTag = element.getElementsByTag("a");
             if (aTag.size() > 0) {
                 Element a = aTag.first();

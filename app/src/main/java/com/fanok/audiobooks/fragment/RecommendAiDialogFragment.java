@@ -66,8 +66,6 @@ public class RecommendAiDialogFragment extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Context context = requireContext();
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        AskAi.App app = AskAi.selected(prefs);
 
         binding = DialogRecommendAiBinding.inflate(LayoutInflater.from(context));
         adapter = new BookAdapter();
@@ -93,7 +91,7 @@ public class RecommendAiDialogFragment extends DialogFragment {
         AlertDialog dialog = new PaletteDialogBuilder(context)
                 .setTitle(R.string.recommend_ai_title)
                 .setView(binding.getRoot())
-                .setPositiveButton(getString(R.string.recommend_ai_ask_service, app.label), (d, which) -> sendPrompt())
+                .setPositiveButton(R.string.recommend_ai_ask_service, (d, which) -> sendPrompt())
                 .setNegativeButton(R.string.cancel, null)
                 .create();
 

@@ -27,6 +27,7 @@ import io.reactivex.functions.BooleanSupplier;
 import org.jsoup.HttpStatusException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import com.fanok.audiobooks.util.RelatedRows;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
@@ -427,6 +428,9 @@ public final class Aknigi24 implements SourceParser {
             book.setUrl(a.absUrl("href"));
             book.setName(a.text().trim());
             book.setPhoto(Html.imgSrc(card.selectFirst("img")));
+            if (byAuthor.contains(card)) {
+                book.setRelation(RelatedRows.AUTHOR);
+            }
             Elements authors = card.select("a[href*=/author/]");
             if (authors.isEmpty() && author != null && byAuthor.contains(card)) {
                 authors = new Elements(author);

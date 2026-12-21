@@ -44,6 +44,9 @@ public class BookPOJO {
 
     private String desc;
 
+    /** Which block of a book's page recommended it, a {@code RelatedRows} kind; only for that list, never stored. */
+    private transient int relation;
+
     public String getName() {
         return name;
     }
@@ -262,6 +265,16 @@ public class BookPOJO {
 
     public void setReting(String reting) {
         this.reting = reting == null ? "" : reting;
+    }
+
+    public int getRelation() {
+        return relation;
+    }
+
+    /** Sets the block it came from and returns the book itself, for a parser's one-line tagging. */
+    public BookPOJO setRelation(int relation) {
+        this.relation = relation;
+        return this;
     }
 
     /** True when the item cannot be shown: no URL or no (non-empty) name. */
