@@ -4,7 +4,7 @@ export const SITES = [
   'otrub.in', 'poleknig.com', 'uknig.com', 'audioknigi.fun', 's2.aknig.xyz', 'audiokniga.life', 'aknigi24.com',
   'lis10book.com', 'audiokniga.one', 'biblus.org', 'audiokniga-online.ru', 'slushat-knigi.com', 'audioknigi.pro',
   'bookish.site', 'golosknig.com', 'golosom.org', 'yakniga.org', 'bookinfo.net', 'audio-kniga.biz', 'baza-knig.info',
-  '4read.org', 'akniga.me',
+  '4read.org', 'akniga.me', 'azbyka.ru', 'staroeradio.ru',
 ];
 
 // Where they keep covers besides their own hosts, and the site such a host must see as the Referer.

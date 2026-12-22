@@ -39,6 +39,11 @@ const RULES = {
   'golosknig.com': { in: 'article.topic .topic-content', skip: '.block-sametitle' },
   'golosom.org': { in: '#BookDescriptionContent .BookDescriptionContentInner' },
   '4read.org': { in: '.pmovie__book-description' },
+  'azbyka.ru': {
+    in: '.article-single-content',
+    skip: '.playlist-total-time, .playlist-player, .player-footer, a.book, strong',
+  },
+  'staroeradio.ru': { in: '.audio .grid_6' },
   'lis10book.com': { api: ([, slug]) => ['/api/books/' + slug], text: (o) => o.description },
   'bookinfo.net': {
     api: ([, author, slug]) => [`/api/v1/books/${slug}/${author}`],
