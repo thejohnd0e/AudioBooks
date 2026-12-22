@@ -571,6 +571,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
      */
     public static void exitApp(@NonNull Context context) {
         stopPlayback(context);
+        RadioService.stop(context);
         App.finishActivities();
     }
 
@@ -623,6 +624,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
+            if (isPlaying) {
+                RadioService.stop(MediaPlayerService.this); // a paused radio has no sound focus to lose
+            }
             if (isPlaying) {
                 checkpointNow(false); //the book now really plays: it is the last played, however short the session
                 recordPendingChapter();
@@ -2964,6 +2968,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) {
             return true;
         }
+        if (!wantPlaying && RadioService.mediaKey(code)) {
+            return true; // the radio is on, or was paused last
+        }
         switch (code) {
             case KeyEvent.KEYCODE_MEDIA_PLAY:
                 play();
@@ -3012,6 +3019,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 break;
             case ACTION_EXIT:
                 stop();
+                RadioService.stop(MediaPlayerService.this);
                 App.finishActivities();
                 break;
             case ACTION_TIMER:

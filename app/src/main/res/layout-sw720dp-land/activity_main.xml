@@ -141,6 +141,21 @@
                 app:drawableStartCompat="@drawable/ic_menu_sources"
                 tools:textColor="" />
 
+            <TextView
+                android:id="@+id/layout_nav_radio"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="?android:selectableItemBackground"
+                android:drawablePadding="20dp"
+                android:gravity="center_vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/menu_radio"
+                android:textColor="?attr/prefIconColor"
+                app:drawableStartCompat="@drawable/ic_menu_radio"
+                tools:textColor="" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1px"

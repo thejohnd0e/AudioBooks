@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_radio">Радио</string>
+    <string name="radio_staroe">Старое радио</string>
+    <string name="radio_staroe_about">Радиоспектакли, чтения и передачи прошлых лет</string>
+    <string name="radio_detskoe">Детское радио</string>
+    <string name="radio_detskoe_about">Сказки и детские радиоспектакли</string>
+    <string name="radio_music">Музыка</string>
+    <string name="radio_music_about">Музыка прошлых лет</string>
+    <string name="radio_choose">Нажмите на станцию, и она заиграет</string>
+    <string name="radio_connecting">Подключаюсь…</string>
+    <string name="radio_slow">Связь плохая, продолжаю подключаться…</string>
+    <string name="radio_on_air">В эфире: %s</string>
+    <string name="radio_paused">Пауза: %s</string>
+    <string name="radio_silent">Радио сейчас не отвечает. Попробуйте позже</string>
+    <string name="radio_moved">Радио сменило адрес. Обновите приложение</string>
+    <string name="radio_sleep_off">Без таймера</string>
+    <string name="radio_note">Прямой эфир: перемотать или скачать нельзя. Расход интернета — около 60 МБ в час.</string>
+    <string name="radio_site">Эфир сайта staroeradio.ru</string>
+</resources>

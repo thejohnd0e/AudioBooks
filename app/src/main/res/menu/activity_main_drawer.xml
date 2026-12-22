@@ -43,6 +43,11 @@
             android:icon="@drawable/ic_menu_sources"
             android:title="@string/menu_sources"
             app:actionLayout="@layout/nav_action_catalog" />
+        <!-- the live streams of staroeradio.ru (fragment.RadioFragment) -->
+        <item
+            android:id="@+id/nav_radio"
+            android:icon="@drawable/ic_menu_radio"
+            android:title="@string/menu_radio" />
     </group>
 
     <group

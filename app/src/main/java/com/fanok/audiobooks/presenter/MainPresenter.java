@@ -21,6 +21,7 @@ import com.fanok.audiobooks.fragment.HomeFragment;
 import com.fanok.audiobooks.fragment.SettingsFragment;
 import com.fanok.audiobooks.fragment.SourcesFragment;
 import com.fanok.audiobooks.fragment.NetworkFragment;
+import com.fanok.audiobooks.fragment.RadioFragment;
 import com.fanok.audiobooks.fragment.StatsFragment;
 import com.fanok.audiobooks.interface_pacatge.main.MainView;
 import com.fanok.audiobooks.model.BooksDBModel;
@@ -90,6 +91,10 @@ public class MainPresenter extends MvpPresenter<MainView> implements
         }
         if (id == R.id.nav_network || id == R.id.layout_nav_network) {
             getViewState().showFragment(new NetworkFragment(), NetworkFragment.TAG);
+            return;
+        }
+        if (id == R.id.nav_radio || id == R.id.layout_nav_radio) {
+            getViewState().showFragment(new RadioFragment(), RadioFragment.TAG);
             return;
         }
         if (id == R.id.nav_stats || id == R.id.layout_nav_stats) {

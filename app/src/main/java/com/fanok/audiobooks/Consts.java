@@ -213,6 +213,9 @@ public class Consts {
         if (action == null) {
             return false;
         }
+        if (com.fanok.audiobooks.service.RadioService.mediaKey(keycode)) {
+            return true; // the radio is on, or paused: the key is its
+        }
         context.sendBroadcast(new Intent(action).setPackage(context.getPackageName()));
         return true;
     }

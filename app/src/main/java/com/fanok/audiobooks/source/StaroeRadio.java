@@ -65,6 +65,12 @@ public final class StaroeRadio implements SourceParser {
 
     // ---------------------------------------------------------------- SourceParser
 
+    /** The live streams' server follows the site's proxy route. */
+    @Override
+    public java.util.Set<String> hosts() {
+        return Collections.singleton(com.fanok.audiobooks.service.RadioStation.HOST);
+    }
+
     @Override
     public ProviderPage<BookPOJO> listing(Document page, String url, int pageNo) {
         return cut(parseListing(page, url), pageNo);

@@ -10,4 +10,8 @@
             <certificates src="@raw/isrg_root_x2" />
         </trust-anchors>
     </base-config>
+    <!-- the one server without HTTPS: the live streams of staroeradio.ru (service.RadioStation) -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">195.91.237.50</domain>
+    </domain-config>
 </network-security-config>

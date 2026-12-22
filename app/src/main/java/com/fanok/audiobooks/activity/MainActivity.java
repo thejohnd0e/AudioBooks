@@ -96,6 +96,8 @@ public class MainActivity extends MvpAppCompatActivity
     private static final String SOURCES_SETTINGS = "settings";
     private static final String SOURCES_CATALOG = "catalog";
     private static final String SOURCES_LIBRARY = "library";
+    /** «Радио», from the radio's notification. */
+    private static final String SOURCES_RADIO = "radio";
     /** With {@link #SOURCES_LIBRARY}: the list ({@code Consts.TABLE_*}) and the {@code sourceId} it is narrowed to. */
     private static final String EXTRA_TABLE = "sourcesTable";
     private static final String EXTRA_SOURCE_ID = "sourcesSourceId";
@@ -231,6 +233,13 @@ public class MainActivity extends MvpAppCompatActivity
                 .putExtra(EXTRA_SOURCE_ID, provider.sourceId));
     }
 
+    /** The radio's screen, for its notification. */
+    @NonNull
+    public static Intent radioIntent(@NonNull Context context) {
+        return sourcesIntent(context, SOURCES_RADIO).setAction(Intent.ACTION_VIEW)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     @NonNull
     private static Intent sourcesIntent(@NonNull Context context, @NonNull String what) {
         return new Intent(context, MainActivity.class).putExtra(EXTRA_SOURCES, what)
@@ -288,6 +297,8 @@ public class MainActivity extends MvpAppCompatActivity
             openCatalog(SourceSnapshot.decode(undo), SourceSnapshot.decode(after), text);
         } else if (SOURCES_LIBRARY.equals(what) && library != null) {
             showLibrary(library, table);
+        } else if (SOURCES_RADIO.equals(what)) {
+            mPresenter.onItemSelected(R.id.nav_radio);
         }
     }
 
