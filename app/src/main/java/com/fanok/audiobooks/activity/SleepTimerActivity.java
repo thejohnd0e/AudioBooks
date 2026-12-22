@@ -317,17 +317,9 @@ public class SleepTimerActivity extends MvpAppCompatActivity implements SleepTim
             startBtn.setBackgroundTintList(accentList);
             startBtn.setTextColor(bg);
         }
-        for (int id : new int[] {R.id.endOfChapter, R.id.cancel}) {
-            View v = findViewById(id);
-            if (v instanceof com.google.android.material.button.MaterialButton) {
-                com.google.android.material.button.MaterialButton b =
-                        (com.google.android.material.button.MaterialButton) v;
-                b.setStrokeColor(accentList);
-                b.setTextColor(accent);
-            }
-        }
-        if (mExtend instanceof com.google.android.material.button.MaterialButton) {
-            ((com.google.android.material.button.MaterialButton) mExtend).setTextColor(accent);
+        for (int id : new int[] {R.id.endOfChapter, R.id.extend, R.id.cancel}) {
+            // as the book page's outlined buttons: the style's text and outline, the accent on the icon only
+            ((com.google.android.material.button.MaterialButton) findViewById(id)).setIconTint(accentList);
         }
         if (mClockTime != null) {
             mClockTime.setTextColor(accent);

@@ -21,4 +21,41 @@
         <item name="textStartPadding">4dp</item>
         <item name="textEndPadding">4dp</item>
     </style>
+
+    <!-- The screen's buttons are the book page's: «Слушать» for the start, its outlined pills for the rest -->
+    <style name="Widget.App.SleepTimer.Start" parent="Widget.MaterialComponents.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorBackgroundMain</item>
+        <item name="backgroundTint">?attr/colorAccentPrimary</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconTint">?attr/colorBackgroundMain</item>
+    </style>
+
+    <style name="Widget.App.SleepTimer.Quiet" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/colorPrimaryText</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconTint">?attr/colorAccentPrimary</item>
+        <item name="strokeColor">?attr/colorTextMuted</item>
+    </style>
+
+    <!-- «Через» and «В»: one pill of two halves, its checked half as the theme colours it -->
+    <style name="Widget.App.SleepTimer.Mode" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:minHeight">44dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="strokeColor">?attr/colorTextMuted</item>
+    </style>
 </resources>

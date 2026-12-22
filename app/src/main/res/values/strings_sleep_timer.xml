@@ -32,4 +32,11 @@
     <string name="sleep_timer_extend">+10 мин</string>
     <string name="sleep_timer_cancel">Отменить таймер</string>
     <string name="sleep_timer_started_clock">Таймер сработает в %s, даже если книга на паузе</string>
+    <!-- the player's timer button and the timer's notification -->
+    <string name="sleep_timer_short_minutes">%1$d мин</string>
+    <string name="sleep_timer_short_seconds">%1$d с</string>
+    <string name="sleep_timer_button_left">Таймер сна, осталось %1$s</string>
+    <string name="sleep_timer_notice_paused">На паузе, осталось %1$s</string>
+    <string name="sleep_timer_notice_chapter">Остановится в конце главы</string>
+    <string name="sleep_timer_notice_off">Выключить</string>
 </resources>

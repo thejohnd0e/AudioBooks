@@ -39,7 +39,7 @@ public class SleepTimerPresenter extends MvpPresenter<SleepTimerView>
     private static final String PREF_LAST_CLOCK = "sleep_timer_last_clock";
     private static final String PREF_WARN = "sleep_timer_warn";
     private static final String PREF_SHAKE = "sleep_timer_shake";
-    private static final long EXTEND_MS = 10 * 60_000L;
+    public static final long EXTEND_MS = 10 * 60_000L;
 
     private static boolean timerStarted = false;
 

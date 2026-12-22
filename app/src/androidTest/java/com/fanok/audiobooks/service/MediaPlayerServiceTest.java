@@ -639,6 +639,42 @@ public class MediaPlayerServiceTest {
                 || player(service).getPlayWhenReady() || service.isWantPlaying()));
     }
 
+    /** The timer's own notification: counts down while playing, stands on a pause, takes more time, goes with it. */
+    @Test
+    public void theSleepTimerHasANotificationOfItsOwn() throws Exception {
+        MediaPlayerService service = startAndBind(book("timer-notice", 60), true);
+        await("playing", 8_000, () -> player(service).isPlaying());
+        context.sendBroadcast(new Intent(SleepTimerPresenter.Broadcast_SleepTimer).putExtra("start", true)
+                .putExtra("time", 20 * 60_000L).setPackage(context.getPackageName()));
+        await("the countdown", 3_000, () -> timerNoticeLeft() > 19 * 60_000L && timerNoticeLeft() <= 20 * 60_000L);
+
+        sendAction(MediaPlayerService.ACTION_TIMER_EXTEND);
+        await("ten minutes more", 3_000, () -> timerNoticeLeft() > 29 * 60_000L);
+
+        sendAction(MediaPlayerService.ACTION_PAUSE);
+        await("no countdown on a pause", 3_000, () -> timerNoticeLeft() == 0);
+        sendAction(MediaPlayerService.ACTION_PLAY);
+        await("counting again", 5_000, () -> timerNoticeLeft() > 29 * 60_000L);
+
+        sendAction(MediaPlayerService.ACTION_TIMER_OFF);
+        await("gone with the timer", 3_000, () -> timerNoticeLeft() < 0);
+        assertFalse(SleepTimerPresenter.isTimerStarted());
+        assertTrue(describe(service), onMain(() -> player(service).isPlaying()));
+    }
+
+    /** The time the timer's notification counts down from now; 0 when it stands, -1 without one. */
+    private long timerNoticeLeft() {
+        for (android.service.notification.StatusBarNotification shown
+                : context.getSystemService(android.app.NotificationManager.class).getActiveNotifications()) {
+            if (shown.getId() == 105) {
+                android.app.Notification n = shown.getNotification();
+                return n.extras.getBoolean(android.app.Notification.EXTRA_SHOW_CHRONOMETER)
+                        ? n.when - System.currentTimeMillis() : 0;
+            }
+        }
+        return -1;
+    }
+
     @Test
     public void pauseInEndedStaysPaused() throws Exception {
         MediaPlayerService service = startAndBind(book("ended", 2), true);

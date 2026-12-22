@@ -318,6 +318,51 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     };
 
+    private final BroadcastReceiver sleepTimerUpdate = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            showSleepLeft(intent.getLongExtra("time", 0));
+        }
+    };
+
+    private final BroadcastReceiver sleepTimerFinish = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            showSleepLeft(0);
+        }
+    };
+
+    /** The time left the timer button shows; empty while it is an icon only. */
+    private String mSleepLeft = "";
+
+    /** The running sleep timer's time left beside the icon of its button; 0 or less: the icon alone. */
+    private void showSleepLeft(long remainingMs) {
+        com.google.android.material.button.MaterialButton button = findViewById(R.id.player_action_timer);
+        String left = remainingMs > 0 ? com.fanok.audiobooks.util.SleepTimerText.shortLeft(this, remainingMs) : "";
+        if (button == null || left.equals(mSleepLeft)) {
+            return;
+        }
+        if (left.isEmpty() != mSleepLeft.isEmpty()) {
+            float density = getResources().getDisplayMetrics().density;
+            boolean on = !left.isEmpty();
+            int side = on ? Math.round(9 * density) : 0;
+            button.setPadding(side, 0, side, 0);
+            android.content.res.Configuration screen = getResources().getConfiguration();
+            boolean tight = screen.fontScale > 1.1f && screen.screenWidthDp < 400; // five buttons, one row
+            button.setIcon(on && tight ? null : androidx.appcompat.content.res.AppCompatResources.getDrawable(this,
+                    R.drawable.ic_timer));
+            button.setIconSize(Math.round((on ? 16 : 22) * density));
+            button.setIconPadding(on ? Math.round(4 * density) : 0);
+            android.view.ViewGroup.LayoutParams params = button.getLayoutParams();
+            params.width = on ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT : Math.round(48 * density);
+            button.setLayoutParams(params);
+        }
+        mSleepLeft = left;
+        button.setText(left);
+        button.setContentDescription(left.isEmpty() ? getString(R.string.sleep_timer)
+                : getString(R.string.sleep_timer_button_left, left));
+    }
+
     private final BroadcastReceiver showRating = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -1567,6 +1612,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         registerInternalReceiver(showEqualizer, Broadcast_SHOW_EQUALIZER);
         registerInternalReceiver(bookmarkAdded, Broadcast_BOOKMARK_ADDED);
         registerInternalReceiver(nextBookChanged, Broadcast_NEXT_BOOK);
+        registerInternalReceiver(sleepTimerUpdate, SleepTimerActivity.bradcast_UpdateTimer);
+        registerInternalReceiver(sleepTimerFinish, SleepTimerActivity.bradcast_FinishTimer);
+        if (com.fanok.audiobooks.presenter.SleepTimerPresenter.isTimerStarted()) {
+            broadcastSend(new Intent(SleepTimerActivity.Broadcast_UPDATE_TIMER_START));
+        } else {
+            showSleepLeft(0); // it fired or was cancelled while away
+        }
         mPresenter.refreshNextBook();
         if (!MediaPlayerService.isPlay()) {
             //stopped while away (the sleep timer with the screen off): no player is left to answer below
@@ -1593,6 +1645,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         unregisterReceiver(showEqualizer);
         unregisterReceiver(bookmarkAdded);
         unregisterReceiver(nextBookChanged);
+        unregisterReceiver(sleepTimerUpdate);
+        unregisterReceiver(sleepTimerFinish);
         mPresenter.dismissSpeedDialog();
         mPresenter.onStop();
         super.onStop();

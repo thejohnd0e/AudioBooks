@@ -52,7 +52,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/modeCountdown"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.App.SleepTimer.Mode"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -60,7 +60,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/modeClock"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.App.SleepTimer.Mode"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -231,9 +231,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/endOfChapter"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.App.SleepTimer.Quiet"
                     android:layout_marginTop="8dp"
                     android:text="@string/sleep_timer_end_of_chapter" />
 
@@ -309,13 +307,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/start"
-                    style="@style/Widget.MaterialComponents.Button"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.App.SleepTimer.Start"
                     android:layout_marginTop="12dp"
-                    android:minHeight="56dp"
                     android:text="@string/sleep_timer_start"
-                    android:textSize="16sp" />
+                    app:icon="@drawable/ic_timer" />
 
             </LinearLayout>
 
@@ -361,23 +356,16 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/extend"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.App.SleepTimer.Quiet"
                     android:layout_marginTop="24dp"
-                    android:minWidth="120dp"
-                    android:text="@string/sleep_timer_extend"
-                    android:textSize="16sp" />
+                    android:text="@string/sleep_timer_extend" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/cancel"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/Widget.App.SleepTimer.Quiet"
                     android:layout_marginTop="8dp"
-                    android:minHeight="56dp"
                     android:text="@string/sleep_timer_cancel"
-                    android:textSize="16sp" />
+                    app:icon="@drawable/ic_stop" />
 
             </LinearLayout>
 

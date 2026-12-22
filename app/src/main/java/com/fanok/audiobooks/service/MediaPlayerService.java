@@ -192,6 +192,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
     /** The notification's timer button: starts the sleep timer with the last duration set, or cancels it. */
     public static final String ACTION_TIMER = "audioBook.ACTION_TIMER";
+    /** The buttons of the sleep timer's own notification ({@link SleepTimerNotice}). */
+    static final String ACTION_TIMER_EXTEND = "audioBook.ACTION_TIMER_EXTEND";
+    static final String ACTION_TIMER_OFF = "audioBook.ACTION_TIMER_OFF";
 
     public static final String ACTION_STOP = "audioBook.ACTION_STOP";
 
@@ -726,6 +729,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         ListenedMarks.preload(this);
         mAudioDBModel = new AudioDBModel(this);
         createNotificationChannel();
+        sleepNotice = new SleepTimerNotice(this);
         initMediaSession();
         initPlayer();
         registerCommandReceiver();
@@ -3022,6 +3026,14 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 RadioService.stop(MediaPlayerService.this);
                 App.finishActivities();
                 break;
+            case ACTION_TIMER_EXTEND:
+                if (sleepTimer != null || fadingOut) {
+                    onSleepTimerCommand(new Intent().putExtra("extend", SleepTimerPresenter.EXTEND_MS));
+                }
+                break;
+            case ACTION_TIMER_OFF:
+                onSleepTimerCommand(new Intent().putExtra("start", false));
+                break;
             case ACTION_TIMER:
                 toggleSleepTimer();
                 break;
@@ -3350,6 +3362,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
     }
 
+    private SleepTimerNotice sleepNotice;
+
     /** Starts a timer in {@link #sleepMode}: a countdown counts only while the book plays, a clock-mode one always. */
     private void armSleepTimer(long timeMs) {
         Hourglass timer = new Hourglass(timeMs, sleepMode == SleepTimerPresenter.MODE_END_OF_CHAPTER) {
@@ -3357,6 +3371,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             public void onTimerFinish() {
                 if (sleepTimer == this) {
                     sleepTimer = null;
+                    sleepNotice.cancel();
                     onSleepTimerFired(isEndOfChapter());
                 }
             }
@@ -3579,6 +3594,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (sleepTimer != null) {
             sleepTimer.cancel();
             sleepTimer = null;
+            sleepNotice.cancel();
         }
         stopSleepWarning();
         closeWakeWindow();
@@ -3825,6 +3841,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 : (System.currentTimeMillis() + remaining + 500) / 1000 * 1000;
         sendInternal(new Intent(bradcast_UpdateTimer).putExtra("time", remaining).putExtra("endAt", endAt)
                 .putExtra("paused", sleepTimer != null && sleepTimer.isPaused()).putExtra("mode", sleepMode));
+        if (sleepTimer != null) {
+            sleepNotice.update(remaining, sleepTimer.isPaused(), sleepMode);
+        }
     }
 
     /** Media time left in the chapter at the current speed. */
