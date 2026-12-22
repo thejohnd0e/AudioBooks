@@ -519,3 +519,33 @@ Warhammer 40,000	SF_FANTASY	SF_FANTASY
 Популярно о науке	SCIENCE	SCIENCE
 Аудиокниги на иностранном языке	FOREIGN	FOREIGN
 На английском	-	-
+# azbyka.ru
+Священное Писание	RELIGION	RELIGION
+Новый Завет	RELIGION	RELIGION
+Ветхий Завет	RELIGION	RELIGION
+Пятикнижие	-	-
+Псалтирь	RELIGION	RELIGION
+Толкование Св. Писания	RELIGION	RELIGION
+Жития святых	RELIGION	RELIGION
+Молитвы и богослужения	RELIGION	RELIGION
+Божественная Литургия	RELIGION	RELIGION
+Всенощное бдение	-	-
+Великий пост	-	-
+Великий канон	-	-
+Страстная седмица	-	-
+Келейные (домашние) молитвы	RELIGION	RELIGION
+Монастырские	-	-
+Пасха	-	-
+Акафисты	RELIGION	RELIGION
+Творения святых отцов	RELIGION	RELIGION
+Православные аудиокниги	RELIGION	RELIGION
+Лекции	EDUCATION	EDUCATION
+Музыка и песни	-	-
+Детям	KIDS	KIDS
+Детям о Церкви	KIDS	KIDS
+Музыка детям	KIDS	KIDS
+Православная психология	PSYCHOLOGY	PSYCHOLOGY
+# staroeradio.ru
+Комедии	HUMOR	HUMOR
+Стихи и поэмы	POETRY	POETRY
+Литературные чтения	PERFORMANCE	PERFORMANCE

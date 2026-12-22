@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="ru-RU" prefix="og: https://ogp.me/ns#" class="sidebar-toggle">
+<head>
+		<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<!-- Favicons -->
+	<link rel="icon" type="image/svg+xml" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/favicon.svg?ver=9.14">
+	<link rel="icon" type="image/ico" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/favicon.ico?ver=9.14">
+	<link rel="apple-touch-icon" sizes="57x57" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-57x57.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="60x60" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-60x60.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="72x72" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-72x72.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="76x76" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-76x76.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="114x114" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-114x114.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="120x120" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-120x120.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="144x144" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-144x144.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="152x152" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-152x152.png?ver=9.14">
+	<link rel="apple-touch-icon" sizes="180x180" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/apple-icon-180x180.png?ver=9.14">
+	<link rel="icon" type="image/png" sizes="192x192"  href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/android-icon-192x192.png?ver=9.14">
+	<link rel="icon" type="image/png" sizes="32x32" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/favicon-32x32.png?ver=9.14">
+	<link rel="icon" type="image/png" sizes="96x96" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/favicon-96x96.png?ver=9.14">
+	<link rel="icon" type="image/png" sizes="16x16" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/favicon-16x16.png?ver=9.14">
+	<link rel="manifest" href="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/manifest.json?ver=1739701726">
+	<meta name="msapplication-TileColor" content="#da532c">
+	<meta name="msapplication-TileImage" content="https://azbyka.ru/audio/wp-content/themes/azbyka-audio/assets/images/favicons/ms-icon-144x144.png?ver=9.14">
+	<meta name="theme-color" content="#f1e9d6">
+	
+			<link rel='preload' href='https://azbyka.ru/audio/wp-content/themes/azbyka/assets/font-awesome/fonts/fontawesome-subset.woff2?v=4.7.0-5' as='font' type='font/woff2' crossorigin='anonymous' />
+	<script id="az_settings_js">
+		var AZ = window.AZ || {};
+				AZ.ready = AZ.ready || (fn => { if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(fn)); else setTimeout(fn); });
+		AZ.theme_path = "https:\/\/azbyka.ru\/audio\/wp-content\/themes\/azbyka-audio";
+		AZ.ajax_path = "https:\/\/azbyka.ru\/audio\/wp-admin\/admin-ajax.php";
+		AZ.post_id = "3462";
+		AZ.logged_in = false;
+		AZ.sso_logged_in = !!localStorage.getItem('az_sso_email');
+		AZ.tooltip_selector = ".az-tip, abbr, [data-tip-text]";
+					localStorage.setItem('az_sso_reflink', location.href);
+				/*
+		if(localStorage.getItem('az_sso_email') && !AZ.logged_in){
+			let tries = parseInt(localStorage.getItem('login_refresh_tries'));
+			if(isNaN(tries)) tries = 0;
+			if(tries < 2){
+				tries++;
+				localStorage.setItem('login_refresh_tries', tries);
+				location.reload();
+			}else
+				console.log('tried to login too much');
+		}else{
+			localStorage.removeItem('login_refresh_tries');
+		}
+		*/
+		
+		AZ.project = "audio";
+		AZ.settingVars = { "theme" : 0, "body-bg": 0, "side-bg" : 0, "widget-bg" : 0, "text-color" : 0, "link-color" : 0, "accent-color" : 0, "backdrop-color":0, "font-base-size" : 0, "text-font" : 0, "title-font" : 0, "text-align" : 0, "pagination-autoload" : 0 }; //0 - cross-site; 1 - local
+		AZ.sessionToggles = ["sidebar-hide"];
+		AZ.settings = {};
+		
+				AZ.colorThemes = {"light":{"scheme":"light","scope":"portal","colors":{}},"dark":{"scheme":"dark","scope":"portal","colors":{"body-bg":"#1C130A","side-bg":"#1C130A","widget-bg":"#2B1E12","text-color":"#FFF","link-color":"#DDC07A","accent-color":"#AB343A"}}};
+		AZ.colorSettings = ["body-bg","side-bg","widget-bg","text-color","link-color","accent-color"];
+				AZ.projectTheme = () => {
+			let t = localStorage.getItem('az_' + AZ.project + '_theme');
+			return (t && AZ.colorThemes[t] && AZ.colorThemes[t].scope === 'project') ? t : '';
+		};
+		AZ.isLocalSetting = name => !!AZ.settingVars[name] || ((name === 'theme' || AZ.colorSettings.includes(name)) && !!AZ.projectTheme());
+		AZ.nameSetting = name => 'az_' + (AZ.isLocalSetting(name) ? AZ.project + '_' : '' ) + name;
+		AZ.getSetting = name => localStorage.getItem(AZ.nameSetting(name));
+		AZ.setSetting = (name, val) => {localStorage.setItem(AZ.nameSetting(name), val); AZ.applySettings();};
+
+		AZ.applySettings = ()=>{
+			let docStyle = '', docClasses = document.documentElement.classList;
+
+			if(!AZ.settings.length){
+				docClasses.remove('sidebar-show');
+				docClasses.remove('sidebar-hide');
+			}
+
+			let gf_loaded = false;
+			let theme = AZ.getSetting('theme');
+						let themeColors = (theme && AZ.colorThemes[theme] && AZ.colorThemes[theme].colors) || {};
+			if(!theme || theme === 'undefined'){
+				document.documentElement.removeAttribute('data-theme');
+				document.documentElement.removeAttribute('data-color-theme');
+			}
+
+			for(let name in AZ.settingVars){
+				let val = AZ.getSetting(name);
+				if((!val || val === 'undefined') && themeColors[name])
+					val = themeColors[name];
+				if(val && val !== 'undefined'){
+					//google fonts
+					if (name.includes('-font') && !val.includes(',')) {
+						let head = document.getElementsByTagName('head')[0];
+						if (!gf_loaded) {
+							let pre_lnk = document.createElement('link');
+							pre_lnk.rel = 'preconnect';
+							pre_lnk.href = 'https://fonts.gstatic.com';
+							head.appendChild(pre_lnk);
+							gf_loaded = true;
+							console.log(pre_lnk);
+						}
+						let link = document.createElement('link');
+						link.href = 'https://fonts.googleapis.com/css2?family=' + val.replace(' ', '+') + ':wght@400;700&display=swap';
+						link.rel = 'stylesheet';
+						link.type = 'text/css';
+						head.appendChild(link);
+						console.log(link);
+					}
+
+					AZ.settings[name] = val;
+					docStyle+='--'+name+':'+ val+';';
+					
+					if(name === 'theme'){							let t = AZ.colorThemes[val];
+						document.documentElement.setAttribute('data-theme', t ? t.scheme : val);
+						document.documentElement.setAttribute('data-color-theme', val);
+					}
+				}
+			}
+			
+			for(let name of AZ.sessionToggles){
+				if(sessionStorage.getItem(name) === 'true')
+					document.documentElement.classList.add(name);
+			}
+
+			document.documentElement.style.cssText = docStyle;
+		};
+
+		AZ.applySettings();
+	</script>
+	
+<!-- SEO от Rank Math - https://rankmath.com/ -->
+<title>Письма Баламута – К. С. Льюис, слушать онлайн | Православное аудио</title>
+<link data-rocket-prefetch href="https://mc.yandex.ru" rel="dns-prefetch"><link rel="preload" data-rocket-preload as="image" href="https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg" imagesrcset="https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg 300w, https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817-150x150.jpg 150w" imagesizes="(max-width: 150px) 100vw, 150px" fetchpriority="high">
+<meta name="description" content="«Письма Баламута» Клайва Стейплза Льюиса – роман в письмах старого беса Баламута племяннику Гнусику об искушении человека. Слушать онлайн."/>
+<meta name="robots" content="follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large"/>
+<link rel="canonical" href="https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html" />
+<meta property="og:locale" content="ru_RU" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Письма Баламута – К. С. Льюис, слушать онлайн | Православное аудио" />
+<meta property="og:description" content="«Письма Баламута» Клайва Стейплза Льюиса – роман в письмах старого беса Баламута племяннику Гнусику об искушении человека. Слушать онлайн." />
+<meta property="og:url" content="https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html" />
+<meta property="og:site_name" content="Православное аудио" />
+<meta property="article:tag" content="Смерть" />
+<meta property="og:updated_time" content="2024-08-28T08:09:08+03:00" />
+<meta property="og:image" content="https://azbyka.ru/audio/wp-content/uploads/og/16939-3e800108-1200x630.jpg" />
+<meta property="og:image:secure_url" content="https://azbyka.ru/audio/wp-content/uploads/og/16939-3e800108-1200x630.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Письма Баламута. Льюис Клайв Стейплз" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Письма Баламута – К. С. Льюис, слушать онлайн | Православное аудио" />
+<meta name="twitter:description" content="«Письма Баламута» Клайва Стейплза Льюиса – роман в письмах старого беса Баламута племяннику Гнусику об искушении человека. Слушать онлайн." />
+<meta name="twitter:image" content="https://azbyka.ru/audio/wp-content/uploads/og/16939-3e800108-1200x630.jpg" />
+<script type="application/ld+json" class="rank-math-schema">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://azbyka.ru/audio/#website","url":"https://azbyka.ru/audio/","name":"\u041f\u0440\u0430\u0432\u043e\u0441\u043b\u0430\u0432\u043d\u043e\u0435 \u0430\u0443\u0434\u0438\u043e","publisher":{"@id":"https://azbyka.ru/#organization"},"inLanguage":"ru-RU"},{"@type":"ImageObject","@id":"https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg","url":"https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg","width":"300","height":"300","inLanguage":"ru-RU"},{"@type":"WebPage","@id":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html#webpage","url":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html","name":"\u041f\u0438\u0441\u044c\u043c\u0430 \u0411\u0430\u043b\u0430\u043c\u0443\u0442\u0430 \u2013 \u041a. \u0421. \u041b\u044c\u044e\u0438\u0441, \u0441\u043b\u0443\u0448\u0430\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d | \u041f\u0440\u0430\u0432\u043e\u0441\u043b\u0430\u0432\u043d\u043e\u0435 \u0430\u0443\u0434\u0438\u043e","datePublished":"2013-02-18T20:31:55+04:00","dateModified":"2024-08-28T08:09:08+03:00","isPartOf":{"@id":"https://azbyka.ru/audio/#website"},"primaryImageOfPage":{"@id":"https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg"},"inLanguage":"ru-RU"},{"@type":"Article","headline":"\u041f\u0438\u0441\u044c\u043c\u0430 \u0411\u0430\u043b\u0430\u043c\u0443\u0442\u0430. \u041b\u044c\u044e\u0438\u0441 \u041a\u043b\u0430\u0439\u0432 \u0421\u0442\u0435\u0439\u043f\u043b\u0437","datePublished":"2013-02-18T20:31:55+04:00","dateModified":"2024-08-28T08:09:08+03:00","articleSection":"\u041b\u044c\u044e\u0438\u0441 \u041a\u043b\u0430\u0439\u0432 \u0421\u0442\u0435\u0439\u043f\u043b\u0437","author":{"@id":"https://azbyka.ru/#organization"},"publisher":{"@id":"https://azbyka.ru/#organization"},"description":"\u00ab\u041f\u0438\u0441\u044c\u043c\u0430 \u0411\u0430\u043b\u0430\u043c\u0443\u0442\u0430\u00bb \u041a\u043b\u0430\u0439\u0432\u0430 \u0421\u0442\u0435\u0439\u043f\u043b\u0437\u0430 \u041b\u044c\u044e\u0438\u0441\u0430 \u2013 \u0440\u043e\u043c\u0430\u043d \u0432 \u043f\u0438\u0441\u044c\u043c\u0430\u0445 \u0441\u0442\u0430\u0440\u043e\u0433\u043e \u0431\u0435\u0441\u0430 \u0411\u0430\u043b\u0430\u043c\u0443\u0442\u0430 \u043f\u043b\u0435\u043c\u044f\u043d\u043d\u0438\u043a\u0443 \u0413\u043d\u0443\u0441\u0438\u043a\u0443 \u043e\u0431 \u0438\u0441\u043a\u0443\u0448\u0435\u043d\u0438\u0438 \u0447\u0435\u043b\u043e\u0432\u0435\u043a\u0430. \u0421\u043b\u0443\u0448\u0430\u0442\u044c \u043e\u043d\u043b\u0430\u0439\u043d.","name":"\u041f\u0438\u0441\u044c\u043c\u0430 \u0411\u0430\u043b\u0430\u043c\u0443\u0442\u0430. \u041b\u044c\u044e\u0438\u0441 \u041a\u043b\u0430\u0439\u0432 \u0421\u0442\u0435\u0439\u043f\u043b\u0437","@id":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html#richSnippet","isPartOf":{"@id":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html#webpage"},"image":{"@id":"https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg"},"inLanguage":"ru-RU","mainEntityOfPage":{"@id":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html#webpage"}},{"@type":"Organization","@id":"https://azbyka.ru/#organization","name":"\u041f\u0440\u0430\u0432\u043e\u0441\u043b\u0430\u0432\u043d\u044b\u0439 \u043f\u043e\u0440\u0442\u0430\u043b \u00ab\u0410\u0437\u0431\u0443\u043a\u0430 \u0432\u0435\u0440\u044b\u00bb","alternateName":"\u0410\u0437\u0431\u0443\u043a\u0430 \u0432\u0435\u0440\u044b","url":"https://azbyka.ru/","logo":{"@type":"ImageObject","@id":"https://azbyka.ru/#logo","url":"https://azbyka.ru/wp-content/themes/azbyka-av/assets/images/favicons/android-icon-192x192.png","contentUrl":"https://azbyka.ru/wp-content/themes/azbyka-av/assets/images/favicons/android-icon-192x192.png","width":"192","height":"192","caption":"\u0410\u0437\u0431\u0443\u043a\u0430 \u0432\u0435\u0440\u044b","inLanguage":"ru-RU"},"image":{"@id":"https://azbyka.ru/#logo"}}]}</script>
+<!-- /Rank Math WordPress SEO плагин -->
+
+<link rel='dns-prefetch' href='//azbyka.ru' />
+
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+
+
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Az-Counter-GitHub/css/styles.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='bg_counter_styles-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Az-Counter-GitHub/css/styles.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Personal/css/myBooks.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='myBooks-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Personal/css/myBooks.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/bg-playlist/css/playlist-player.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='bg_playlist_styles-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/bg-playlist/css/playlist-player.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/assets/css/download-popup.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='az-download-popup-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/assets/css/download-popup.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/notifications.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='az_notifications-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/notifications.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/styles.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='azbyka-styles-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/styles.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/style.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='azbyka-style-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/style.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/singular.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='az-singular-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/singular.css?ver=1797853239'  media='all' />
+			
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/top-menu.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='top-menu-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/css/top-menu.css?ver=1797853239'  media='all' />
+			<script data-minify="1" id="jquery-js" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/vendor/azjeycuery.js?ver=1797853239"></script>
+<script type="text/plain" id="az-stats-code">(function(m,e,t,r,i,k,a){
+    m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+})(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=5565880', 'ym');
+
+ym(5565880, 'init', {ssr:true, webvisor:true, trackHash:true, clickmap:true, referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});</script>
+<script id="az-stats">(function(w,d,delay){
+	var done=false,timer;
+	function run(e){
+		if(done||(e&&e.screenX===0&&e.screenY===0))return;
+		done=true;
+		clearTimeout(timer);
+		d.removeEventListener('mousemove',run);
+		d.removeEventListener('touchstart',run);
+		var c=d.getElementById('az-stats-code'),s=d.createElement('script');
+		s.text=c.textContent;
+		c.parentNode.insertBefore(s,c);
+	}
+	function wait(){timer=setTimeout(run,delay)}
+	d.addEventListener('mousemove',run,{passive:true});
+	d.addEventListener('touchstart',run,{passive:true});
+	if(d.readyState==='complete')wait();else w.addEventListener('load',wait);
+})(window,document,5000);</script>
+				<style id="square_pics_style">
+			.article-image img,
+			.article-single-image img {
+				width: 130px;
+				height: 130px;
+				object-fit: cover;
+			}
+		</style>
+		
+	<script type="text/javascript">
+	    var templateURI = "https:\/\/azbyka.ru\/audio\/wp-content\/themes\/azbyka";
+	</script>
+
+			<link data-minify="1" rel='preload' as='style' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/az-subscribe/assets/subscribe.css?ver=1797853239'  media='all' />
+			<link data-minify="1" rel='stylesheet' id='az-subscribe-css'  href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/az-subscribe/assets/subscribe.css?ver=1797853239'  media='all' />
+			
+<style id="rocket-lazyrender-inline-css">[data-wpr-lazyrender] {content-visibility: auto;}</style></head>
+
+<body class="wp-singular post-template-default single single-post postid-3462 single-format-standard wp-theme-azbyka wp-child-theme-azbyka-audio" id="main-body">
+	
+	<noscript><div><img src="https://mc.yandex.ru/watch/5565880" width="1" height="1" style="position:absolute; left:-9999px;" alt="Яндекс.Метрика" /></div></noscript>
+	<!-- Mobile Top menu -->
+		<div  class="main-nav-list">
+			<ul>
+			<li><span id="main-nav-0" data-target="#nav-box" role="button" tabindex="0" aria-label="Сайты портала"><span class="av-logo"></span></span></li><li><a id="main-nav-1" href="https://azbyka.ru/audio/" tabindex="0" aria-label="Меню сайта"><i class="fa fa-bars" aria-hidden="true"></i></a></li><li><span id="main-nav-3" data-target="#widgets" role="button" tabindex="0" aria-label="Дополнительно"><i class="fa fa-info-circle" aria-hidden="true"></i></span></li><li><span id="main-nav-2" data-target="#header_search" role="button" tabindex="0" aria-label="Поиск"><i class="fa fa-search" aria-hidden="true"></i></span></li><li><a id="main-nav-6" href="https://azbyka.ru/audio/personal" tabindex="0" aria-label="Личный кабинет"><i class="fa fa-user user-only" aria-hidden="true"></i><i class="fa fa-sign-in guest-only" aria-hidden="true"></i></a></li>			</ul>
+		</div>
+		<!-- End of Mobile Top menu -->
+		
+<!-- Header -->
+<div  class="main-box">
+	<header  class="header" id="header"> 
+		<div  class="header-top">
+			<div class="header-breadcrumbs"><ul class="breadcrumbs" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop='itemListElement' itemscope itemtype='https://schema.org/ListItem'>
+				<a itemprop='item' href='https://azbyka.ru/' title='Азбука веры'>
+					<span itemprop='name'>Азбука веры</span>
+				</a>
+				<meta itemprop='position' content='1'>
+			</li><li itemprop='itemListElement' itemscope itemtype='https://schema.org/ListItem'>
+				<a itemprop='item' href='https://azbyka.ru/audio/' title='Православное аудио'>
+					<span itemprop='name' content='🔊 Православное аудио'><span class="m-hide">Православное</span><span class="m-capitalize"> аудио</span></span>
+				</a>
+				<meta itemprop='position' content='2'>
+			</li><li itemprop='itemListElement' itemscope itemtype='https://schema.org/ListItem'>
+				<a itemprop='item' href='https://azbyka.ru/audio/1/knigi' title='Православные аудиокниги'>
+					<span itemprop='name'><span class="m-hide">Православные</span><span class="m-capitalize"> аудиокниги</span></span>
+				</a>
+				<meta itemprop='position' content='3'>
+			</li><li itemprop='itemListElement' itemscope itemtype='https://schema.org/ListItem'>
+				<a itemprop='item' href='https://azbyka.ru/audio/1/knigi/klajv-stejplz-lyuis' title='Льюис Клайв Стейплз'>
+					<span itemprop='name'>Льюис Клайв Стейплз</span>
+				</a>
+				<meta itemprop='position' content='4'>
+			</li></ul></div>		<!-- Вход в личный кабинет, если установлен плагин Profile Builder -->
+						<div class="header-login m-hide">
+				<a href="https://azbyka.ru/audio/personal" rel="nofollow" class=user-only title="Личное" aria-label="Личное"><i class="fa fa-user" aria-hidden="true"></i></a>
+								<a data-az-href="https://azbyka.ru/auth/" role="link" tabindex="0" title="Войти в личный кабинет" class=guest-only>Вход <i class="fa fa-sign-in"></i></a>
+			</div>
+						<!-- End ¬ход в личный кабинет -->
+	<!-- Settings -->
+<!--noindex-->
+<div class="settings" id="settings" data-nosnippet>
+<a class="settings-button btn-settings" id="settings-button" role="button" title="Настройки" aria-label="Настройки">
+		<i class="fa fa-gear" aria-hidden="true"></i>
+	</a>
+</div>
+<!--/noindex-->
+<!-- End Settings -->
+<div class="header-search" id="header_search">	
+		<form id="labnol" data-az-action="https://azbyka.ru/audio/yandex_search" method="get" target="_self" accept-charset="utf-8" class="search-form">
+		<input type="hidden" name="searchid" value="2137913">
+		<input type="hidden" name="l10n" value="ru">
+		<input type="hidden" name="reqenc" value="">
+		<input type="search" name="text" id="transcript" value="" class="search-form-field">
+		<div class="speech start-dictation"><i class="fa fa-microphone"></i></div>
+		<button type="submit" class="search-form-button"><i class="fa fa-search"></i></button>
+	</form>
+	</div>		</div>
+				<div  class="header-main header-wrap">
+			<div class="logo"><div class="main-title"><a href="https://azbyka.ru/audio/" title="Православное аудио">Православное аудио</a></div><p class="header-subtitle">Каталог аудиокниг, песен, молитв</p></div><a class="button header-help-btn" href="https://azbyka.ru/kak-pomoch">Пожертвовать</a>		</div>
+		
+		
+	</header>
+</div>
+<!-- End Header -->
+<!-- Main area -->
+<div  class="main-box">
+	<main  class="main-area" id="main-area">
+				<!-- Content -->
+		<section  class="main-area-content">
+			
+				<!-- Article -->
+<article class="article article-single" id="post-3462">
+	<header class="article-single-header">
+					<div class="article-single-image">
+				<img fetchpriority="high" width="150" height="150" src="https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg" class="attachment-thumb size-thumb wp-post-image" alt="Письма Баламута. Льюис Клайв Стейплз" loading="eager" data-no-lazy="1" decoding="async" srcset="https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg 300w, https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817-150x150.jpg 150w" sizes="(max-width: 150px) 100vw, 150px" title="Письма Баламута. Льюис Клайв Стейплз">			</div>
+		
+		<div class="article-single-info">
+						<ul class="article-categories article-loop-categories">
+																							<li class="category"><a href="https://azbyka.ru/audio/1/knigi/klajv-stejplz-lyuis"  title="Категория: Льюис Клайв Стейплз">Льюис Клайв Стейплз</a></li>
+												</ul>
+					<h1>Письма Баламута. Льюис Клайв Стейплз</h1>				<div class="my-book loading" data-post_id="3462" data-page="1" data-paragraph="0" data-my_book="0">
+		<a data-az-href="https://azbyka.ru/auth/" role="link" tabindex="0" class="register-link guest-only" title="Вход и регистрация"><i class="fa fa-heart-o"></i></a>
+		<span class="bg_favorite user-only"><i class="fa fa-heart-o"></i></span>
+		<span class="bg_response"></span>
+	</div>
+						<div class="article-single-rating">
+<div class="bg_counter_rating">
+	<ul id="bg_counter_rate_box" style="--star-index:0">
+		<li></li>
+		<li></li>
+		<li></li>
+		<li></li>
+		<li></li>
+	</ul>
+	<span class="bg_counter_rate_text">
+		(<span id="bg_counter_votes">323</span>&nbsp;<span id="bg_counter_votes_txt">голоса</span>:&nbsp;<span id="bg_counter_score" data-voted="false">4.3</span>&nbsp;из&nbsp;<span id="bg_counter_rating_max">5</span>)
+	</span>
+	<div id="bg_counter_popup_help"></div>
+</div></div>
+							</div>
+	</header>
+
+	<div class="article-single-content main-page-content">
+		<p>Жанр этого произведения — роман в письмах, но если быть точнее — это письма старого умудренного беса Баламута своему племяннику Гнусику, который послан на землю для искушения некоего человека.<span id="more-3462"></span> Баламут дает своему племяннику советы, как лучше достичь своей цели (а цель у них все та же — отправить человека в ад). Место действия — Англия, время — 40-е гг. XX в. Жизнь искушаемого (или пациента, как называет его Баламут) является фоном к рассуждениям старого беса. В течение их переписки человек обратился к Богу, затем охладел к вере, раскаялся, вернулся в <a class='bg_hlnames' href='https://azbyka.ru/1/tserkov' target='_blank' title='Церковь'>церковь</a>, потом встретился с девушкой-христианкой, полюбил ее и погиб на войне. Жизненные перипетии «пациента», а также попытки Гнусика погубить его душу подробно комментируются Баламутом. Этот текст представляет собой взгляд беса на человечество и на наш мир. Соответственно, в нем все вывернуто наизнанку: добро называется злом, белое — черным. В «Письмах» перед нами предстает ад (не лубочная картинка с котлами и смолой, а настоящий ад), где нет любви, где существуют по принципу «или ты или я», где нет тишины, радости и даже простых удовольствий, а есть постоянная мука, злоба и зависть. Пусть никто не обольщается: бесы людей ненавидят. Если покопаться в рассуждениях старого беса, можно ответить на многие «вечные», да и просто злободневные вопросы. Кто есть Бог, зачем нужна <a class='bg_hlnames' href='https://azbyka.ru/1/tserkov' target='_blank' title='Церковь'>церковь</a>, какими должны быть отношения между мужчиной и женщиной, что такое брак, что такое любовь, что такое время. Здесь можно научиться различать ловушки, расставляемые нам бесами. А некоторые догадки Льюиса о ходе и направлении мировой истории кажутся гениальными прозрениями.</p>
+<p><strong>Издатель:</strong> «Азбука веры»<br />
+<strong>Читает:</strong> Андрей Кабилов (<small>1981–2022</small>)<br />
+<strong>Год издания:</strong> 2020</p>
+<p><a class="book" href="/fiction/pisma-balamuta/">«Письма Баламута»</a></p>
+<!-- Playlist START download unset--><div class=playlist-total-time title="Общее время звучания"><i class="fa fa-clock-o"></i> 4:02:28</div><div class="playlist-player" data-autoplay="1">
+			<audio src="" preload="none" controls style="display:none!important"></audio>
+			<div class="player-controls">
+				<i class="player-play fa fa-play-circle" data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/00_vstuplenie.mp3"></i>
+				<label class="player-speed"><select class="player-speed__input"><option value="0.8">x0,8</option><option value="0.9">x0,9</option><option selected value="1">x1</option><option value="1.1">x1,1</option><option value="1.2">x1,2</option><option value="1.3">x1,3</option><option value="1.4">x1,4</option><option value="1.5">x1,5</option><option value="1.75">x1,75</option><option value="2">x2</option></select></label>
+				<span class="player-time">--:--</span>
+				<progress class="player-timeline" max="100" value="0"></progress>
+				<span class="player-total">01:45</span>
+				<span class="player-volume__wrap"><i class="fa fa-volume-up"></i> <progress class="player-volume" max="100" value="0"></progress></span>
+				<span class="player-current-track"></span>
+			</div><ol class="playlist"><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/00_vstuplenie.mp3" data-rand-id="16">
+				<div class="track-title">1. Вступление</div>
+				<div class="track-length">01:45</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/00_vstuplenie.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/01_pisjmo_pervoe.mp3" data-rand-id="10">
+				<div class="track-title">2. Письмо первое</div>
+				<div class="track-length">07:22</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/01_pisjmo_pervoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/02_pisjmo_vtoroe.mp3" data-rand-id="26">
+				<div class="track-title">3. Письмо второе</div>
+				<div class="track-length">07:33</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/02_pisjmo_vtoroe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/03_pisjmo_tretje.mp3" data-rand-id="6">
+				<div class="track-title">4. Письмо третье</div>
+				<div class="track-length">07:24</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/03_pisjmo_tretje.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/04_pisjmo_chetvertoe.mp3" data-rand-id="28">
+				<div class="track-title">5. Письмо четвертое</div>
+				<div class="track-length">07:56</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/04_pisjmo_chetvertoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/05_pisjmo_pyatoe.mp3" data-rand-id="21">
+				<div class="track-title">6. Письмо пятое</div>
+				<div class="track-length">07:24</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/05_pisjmo_pyatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/06_pisjmo_shestoe.mp3" data-rand-id="9">
+				<div class="track-title">7. Письмо шестое</div>
+				<div class="track-length">07:06</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/06_pisjmo_shestoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/07_pisjmo_sedjmoe.mp3" data-rand-id="31">
+				<div class="track-title">8. Письмо седьмое</div>
+				<div class="track-length">07:42</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/07_pisjmo_sedjmoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/08_pisjmo_vosjmoe.mp3" data-rand-id="24">
+				<div class="track-title">9. Письмо восьмое</div>
+				<div class="track-length">07:39</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/08_pisjmo_vosjmoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/09_pisjmo_devyatoe.mp3" data-rand-id="1">
+				<div class="track-title">10. Письмо девятое</div>
+				<div class="track-length">07:49</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/09_pisjmo_devyatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/10_pisjmo_desyatoe.mp3" data-rand-id="12">
+				<div class="track-title">11. Письмо десятое</div>
+				<div class="track-length">07:31</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/10_pisjmo_desyatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/11_pisjmo_odinnadcatoe.mp3" data-rand-id="0">
+				<div class="track-title">12. Письмо одиннадцатое</div>
+				<div class="track-length">07:30</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/11_pisjmo_odinnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/12_pisjmo_dvenadcatoe.mp3" data-rand-id="18">
+				<div class="track-title">13. Письмо двенадцатое</div>
+				<div class="track-length">08:13</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/12_pisjmo_dvenadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/13_pisjmo_trinadcatoe.mp3" data-rand-id="27">
+				<div class="track-title">14. Письмо тринадцатое</div>
+				<div class="track-length">07:56</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/13_pisjmo_trinadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/14_pisjmo_chetyrnadcatoe.mp3" data-rand-id="2">
+				<div class="track-title">15. Письмо четырнадцатое</div>
+				<div class="track-length">07:13</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/14_pisjmo_chetyrnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/15_pisjmo_pyatnadcatoe.mp3" data-rand-id="25">
+				<div class="track-title">16. Письмо пятнадцатое</div>
+				<div class="track-length">07:58</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/15_pisjmo_pyatnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/16_pisjmo_shestnadcatoe.mp3" data-rand-id="19">
+				<div class="track-title">17. Письмо шестнадцатое</div>
+				<div class="track-length">07:32</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/16_pisjmo_shestnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/17_pisjmo_semnadcatoe.mp3" data-rand-id="8">
+				<div class="track-title">18. Письмо семнадцатое</div>
+				<div class="track-length">07:41</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/17_pisjmo_semnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/18_pisjmo_vosemnadcatoe.mp3" data-rand-id="20">
+				<div class="track-title">19. Письмо восемнадцатое</div>
+				<div class="track-length">07:38</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/18_pisjmo_vosemnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/19_pisjmo_devyatnadcatoe.mp3" data-rand-id="4">
+				<div class="track-title">20. Письмо девятнадцатое</div>
+				<div class="track-length">07:15</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/19_pisjmo_devyatnadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/20_pisjmo_dvadcatoe.mp3" data-rand-id="13">
+				<div class="track-title">21. Письмо двадцатое</div>
+				<div class="track-length">07:39</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/20_pisjmo_dvadcatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/21_pisjmo_dvadcatj_pervoe.mp3" data-rand-id="14">
+				<div class="track-title">22. Письмо двадцать первое</div>
+				<div class="track-length">07:49</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/21_pisjmo_dvadcatj_pervoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/22_pisjmo_dvadcatj_vtoroe.mp3" data-rand-id="29">
+				<div class="track-title">23. Письмо двадцать второе</div>
+				<div class="track-length">08:11</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/22_pisjmo_dvadcatj_vtoroe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/23_pisjmo_dvadcatj_tretje.mp3" data-rand-id="17">
+				<div class="track-title">24. Письмо двадцать третье</div>
+				<div class="track-length">08:32</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/23_pisjmo_dvadcatj_tretje.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/24_pisjmo_dvadcatj_chetvertoe.mp3" data-rand-id="22">
+				<div class="track-title">25. Письмо двадцать четвертое</div>
+				<div class="track-length">07:36</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/24_pisjmo_dvadcatj_chetvertoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/25_pisjmo_dvadcatj_pyatoe.mp3" data-rand-id="7">
+				<div class="track-title">26. Письмо двадцать пятое</div>
+				<div class="track-length">08:09</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/25_pisjmo_dvadcatj_pyatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/26_pisjmo_dvadcatj_shestoe.mp3" data-rand-id="23">
+				<div class="track-title">27. Письмо двадцать шестое</div>
+				<div class="track-length">07:38</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/26_pisjmo_dvadcatj_shestoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/27_pisjmo_dvadcatj_sedjmoe.mp3" data-rand-id="15">
+				<div class="track-title">28. Письмо двадцать седьмое</div>
+				<div class="track-length">07:58</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/27_pisjmo_dvadcatj_sedjmoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/28_pisjmo_dvadcatj_vosjmoe.mp3" data-rand-id="3">
+				<div class="track-title">29. Письмо двадцать восьмое</div>
+				<div class="track-length">07:56</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/28_pisjmo_dvadcatj_vosjmoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/29_pisjmo_dvadcatj_devyatoe.mp3" data-rand-id="11">
+				<div class="track-title">30. Письмо двадцать девятое</div>
+				<div class="track-length">08:06</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/29_pisjmo_dvadcatj_devyatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/30_pisjmo_dvadcatj_devyatoe.mp3" data-rand-id="5">
+				<div class="track-title">31. Письмо тридцатое</div>
+				<div class="track-length">08:09</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/30_pisjmo_dvadcatj_devyatoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li><li data-src="https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/31_pisjmo_tridcatj_pervoe.mp3" data-rand-id="30">
+				<div class="track-title">32. Письмо тридцать первое</div>
+				<div class="track-length">08:38</div><a download href="https://azbyka.ru/audio/audio1/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/31_pisjmo_tridcatj_pervoe.mp3" class="track-download"><i class="fa fa-download"></i></a></li></ol>		<div class="player-footer">
+						<div class="post-playlist ex-bg_download_m3u"><a href="https://azbyka.ru/audio/wp-content/uploads/bg_playlist/3462.m3u" download="Письма Баламута. Льюис Клайв Стейплз.m3u">Скачать M3U</a> <span class="btn-info m3u-info"><i class="fa fa-info-circle"></i><span class="btn-info-inner">плейлист для воспроизведения в плеере</span></span></div>
+			<div class="post-playlist ex-down-m4b"><a title="Скачать всю книгу в формате M4B " href="https://azbyka.ru/audio/audio1/audiobooks/parts/3462_part_0.m4b?v=1797910240" download="Письма Баламута. Льюис Клайв Стейплз.m4b">Скачать M4B </a> <span class="btn-info m4b-info"><i class="fa fa-info-circle"></i><span class="btn-info-inner">если m4b не воспроизводится, попробуйте другой плеер</span></span></div><div class="post-playlist ex-info"><a href="https://azbyka.ru/audio/info.html#m4b">Инструкция</a></div><div class="post-playlist player-timeout"><label>Стоп через <input class="player-timeout__input" type="number" value="15"> мин. <input class="player-timeout__checkbox" type="checkbox"></label></div>		</div>
+		<script type="application/json" class="wp-playlist-script">{"type":"audio","tracklist":true,"tracknumbers":true,"images":true,"artists":true,"tracks":[{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/00_vstuplenie.mp3","type":"audio\/mpeg","title":"Вступление","caption":"","description":"","textLink":"","meta":{"length":105,"length_formatted":"01:45","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/01_pisjmo_pervoe.mp3","type":"audio\/mpeg","title":"Письмо первое","caption":"","description":"","textLink":"","meta":{"length":442,"length_formatted":"07:22","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/02_pisjmo_vtoroe.mp3","type":"audio\/mpeg","title":"Письмо второе","caption":"","description":"","textLink":"","meta":{"length":453,"length_formatted":"07:33","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/03_pisjmo_tretje.mp3","type":"audio\/mpeg","title":"Письмо третье","caption":"","description":"","textLink":"","meta":{"length":444,"length_formatted":"07:24","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/04_pisjmo_chetvertoe.mp3","type":"audio\/mpeg","title":"Письмо четвертое","caption":"","description":"","textLink":"","meta":{"length":476,"length_formatted":"07:56","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/05_pisjmo_pyatoe.mp3","type":"audio\/mpeg","title":"Письмо пятое","caption":"","description":"","textLink":"","meta":{"length":444,"length_formatted":"07:24","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/06_pisjmo_shestoe.mp3","type":"audio\/mpeg","title":"Письмо шестое","caption":"","description":"","textLink":"","meta":{"length":426,"length_formatted":"07:06","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/07_pisjmo_sedjmoe.mp3","type":"audio\/mpeg","title":"Письмо седьмое","caption":"","description":"","textLink":"","meta":{"length":462,"length_formatted":"07:42","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/08_pisjmo_vosjmoe.mp3","type":"audio\/mpeg","title":"Письмо восьмое","caption":"","description":"","textLink":"","meta":{"length":459,"length_formatted":"07:39","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/09_pisjmo_devyatoe.mp3","type":"audio\/mpeg","title":"Письмо девятое","caption":"","description":"","textLink":"","meta":{"length":469,"length_formatted":"07:49","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/10_pisjmo_desyatoe.mp3","type":"audio\/mpeg","title":"Письмо десятое","caption":"","description":"","textLink":"","meta":{"length":451,"length_formatted":"07:31","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/11_pisjmo_odinnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо одиннадцатое","caption":"","description":"","textLink":"","meta":{"length":450,"length_formatted":"07:30","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/12_pisjmo_dvenadcatoe.mp3","type":"audio\/mpeg","title":"Письмо двенадцатое","caption":"","description":"","textLink":"","meta":{"length":493,"length_formatted":"08:13","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/13_pisjmo_trinadcatoe.mp3","type":"audio\/mpeg","title":"Письмо тринадцатое","caption":"","description":"","textLink":"","meta":{"length":476,"length_formatted":"07:56","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/14_pisjmo_chetyrnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо четырнадцатое","caption":"","description":"","textLink":"","meta":{"length":433,"length_formatted":"07:13","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/15_pisjmo_pyatnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо пятнадцатое","caption":"","description":"","textLink":"","meta":{"length":478,"length_formatted":"07:58","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/16_pisjmo_shestnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо шестнадцатое","caption":"","description":"","textLink":"","meta":{"length":452,"length_formatted":"07:32","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/17_pisjmo_semnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо семнадцатое","caption":"","description":"","textLink":"","meta":{"length":461,"length_formatted":"07:41","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/18_pisjmo_vosemnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо восемнадцатое","caption":"","description":"","textLink":"","meta":{"length":458,"length_formatted":"07:38","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/19_pisjmo_devyatnadcatoe.mp3","type":"audio\/mpeg","title":"Письмо девятнадцатое","caption":"","description":"","textLink":"","meta":{"length":435,"length_formatted":"07:15","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/20_pisjmo_dvadcatoe.mp3","type":"audio\/mpeg","title":"Письмо двадцатое","caption":"","description":"","textLink":"","meta":{"length":459,"length_formatted":"07:39","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/21_pisjmo_dvadcatj_pervoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать первое","caption":"","description":"","textLink":"","meta":{"length":469,"length_formatted":"07:49","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/22_pisjmo_dvadcatj_vtoroe.mp3","type":"audio\/mpeg","title":"Письмо двадцать второе","caption":"","description":"","textLink":"","meta":{"length":491,"length_formatted":"08:11","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/23_pisjmo_dvadcatj_tretje.mp3","type":"audio\/mpeg","title":"Письмо двадцать третье","caption":"","description":"","textLink":"","meta":{"length":512,"length_formatted":"08:32","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/24_pisjmo_dvadcatj_chetvertoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать четвертое","caption":"","description":"","textLink":"","meta":{"length":456,"length_formatted":"07:36","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/25_pisjmo_dvadcatj_pyatoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать пятое","caption":"","description":"","textLink":"","meta":{"length":489,"length_formatted":"08:09","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/26_pisjmo_dvadcatj_shestoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать шестое","caption":"","description":"","textLink":"","meta":{"length":458,"length_formatted":"07:38","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/27_pisjmo_dvadcatj_sedjmoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать седьмое","caption":"","description":"","textLink":"","meta":{"length":478,"length_formatted":"07:58","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/28_pisjmo_dvadcatj_vosjmoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать восьмое","caption":"","description":"","textLink":"","meta":{"length":476,"length_formatted":"07:56","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/29_pisjmo_dvadcatj_devyatoe.mp3","type":"audio\/mpeg","title":"Письмо двадцать девятое","caption":"","description":"","textLink":"","meta":{"length":486,"length_formatted":"08:06","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/30_pisjmo_dvadcatj_devyatoe.mp3","type":"audio\/mpeg","title":"Письмо тридцатое","caption":"","description":"","textLink":"","meta":{"length":489,"length_formatted":"08:09","artist":"","album":""}},{"src":"https:\/\/azbyka.ru\/audio\/audio1\/knigi\/Klajv_Stejplz_Ljuis\/pisma-balamuta\/31_pisjmo_tridcatj_pervoe.mp3","type":"audio\/mpeg","title":"Письмо тридцать первое","caption":"","description":"","textLink":"","meta":{"length":518,"length_formatted":"08:38","artist":"","album":""}}]}</script>
+		</div><!-- Playlist END -->
+		
+	
+	</div>
+
+	<div class="page-pagination "></div>			<section class="related-posts by-tags">
+				<h2 class="related-posts-title">Рекомендуемые аудио</h2>
+				<div class="related-posts-list">
+					<ul class="related-posts-item">
+											<li><a href="https://azbyka.ru/audio/angelskoe-otkrovenie-prepodobnomu-makariyu-aleksandrijskomu.html">Ангельское Откровение преподобному Макарию Александрийскому</a> </li>
+											<li><a href="https://azbyka.ru/audio/dusha-posle-smerti.html">Душа после смерти — иеромонах Серафим (Роуз)</a> </li>
+											<li><a href="https://azbyka.ru/audio/zhizn-dlya-vechnosti.html">Жизнь для вечности</a> </li>
+											<li><a href="https://azbyka.ru/audio/instrukciya-dlya-bessmertnyx.html">Инструкция для бессмертных, или Что делать, если Вы все-таки умерли — священник Даниил Сысоев</a> </li>
+											<li><a href="https://azbyka.ru/audio/moi-posmertnye-priklyucheniya-yuliya-voznesenskaya.html">Мои посмертные приключения</a> </li>
+										</ul>
+				</div>
+			</section>
+				<footer class="article-footer">
+					<ul class="article-bar">
+					<li class="help-btn-wrap"><a class="help-btn" href="https://azbyka.ru/kak-pomoch">Пожертвовать</a></li>
+					
+							<li class="article-footer__count"><span class="bg-az-counter" data-type="post" data-ID="3462"><i title="Всего просмотров" class="fa fa-eye"></i> <span class="bg-az-counter-views"></span> <i title="Сейчас читают" class="fa fa-user-o" style="display:none"></i> <span class="bg-az-counter-now"></span> <i title="Оценка пользователей" class="fa fa-star-o" style="display:none"></i> <span class="bg-az-counter-score"></span></span></li>
+						
+							<li class="article-footer__comments">
+					<a href="https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html#comments"  title="Перейти к комментариям"><i class="fa fa-comments-o" aria-hidden="true"></i> 41</a>
+				</li>
+						
+							<li class="article-bar-has-menu article-footer__tags">
+					<i class="fa fa-tags" title="Метки"></i>
+							<ul class="article-bar-submenu">
+																	<li><a href="https://azbyka.ru/audio/metka/smert"  title="Перейти к: Смерть">Смерть</a></li>
+									</ul>
+						</li>
+					</ul>
+				</footer>
+				<div class="article-post-footer">
+			
+			<div class="social-share__wrap">
+				<a href="https://vk.ru/share.php?url=https%3A%2F%2Fazbyka.ru%2Faudio%2Fpisma-balamuta-lyuis-klajv-stejplz.html&image=https%3A%2F%2Fazbyka.ru%2Faudio%2Fwp-content%2Fuploads%2F2013%2F02%2F24095e024f04586b282738b630693817-150x150.jpg" title="Поделиться в ВК" aria-label="Поделиться в ВК"><i class="fa fa-vk" aria-hidden="true"></i></a>
+				<a href="https://connect.ok.ru/offer?url=https%3A%2F%2Fazbyka.ru%2Faudio%2Fpisma-balamuta-lyuis-klajv-stejplz.html&image=https%3A%2F%2Fazbyka.ru%2Faudio%2Fwp-content%2Fuploads%2F2013%2F02%2F24095e024f04586b282738b630693817-150x150.jpg" title="Поделиться в ОК" aria-label="Поделиться в ОК"><i class="fa fa-odnoklassniki" aria-hidden="true"></i></a>
+				<a href="https://t.me/share/url?text=%D0%9F%D0%B8%D1%81%D1%8C%D0%BC%D0%B0+%D0%91%D0%B0%D0%BB%D0%B0%D0%BC%D1%83%D1%82%D0%B0.+%D0%9B%D1%8C%D1%8E%D0%B8%D1%81+%D0%9A%D0%BB%D0%B0%D0%B9%D0%B2+%D0%A1%D1%82%D0%B5%D0%B9%D0%BF%D0%BB%D0%B7&image=https%3A%2F%2Fazbyka.ru%2Faudio%2Fwp-content%2Fuploads%2F2013%2F02%2F24095e024f04586b282738b630693817-150x150.jpg&url=https%3A%2F%2Fazbyka.ru%2Faudio%2Fpisma-balamuta-lyuis-klajv-stejplz.html" title="Поделиться в Telegram" aria-label="Поделиться в Telegram"><i class="fa fa-paper-plane" aria-hidden="true"></i></a>
+			</div>		<div class="social-links">
+			<a rel="nofollow" href="https://azbyka.ru/social-media" class="social-links__tg"><i class="fa fa-users" aria-hidden="true"></i> Vk·Tg·Max</a> 
+		</div>
+				</div>
+			
+</article>
+<!-- End Article -->
+
+
+<!-- Comment form -->
+	<details class="comments-area">
+
+	  	<summary class="comments-send">
+				<span class="button comments-send-text">Комментировать</span>
+	  	</summary>
+		
+		<div id="respond" class="comment-respond">
+		<h3 id="reply-title" class="comment-reply-title"> <small><a rel="nofollow" id="cancel-comment-reply-link" href="/audio/pisma-balamuta-lyuis-klajv-stejplz.html#respond" style="display:none;">Отменить ответ</a></small></h3><form action="https://azbyka.ru/audio/wp-admin/admin-ajax.php" method="post" id="commentform" class="comment-form">
+	<p class="comment-input-item comment-form-author"><input id="author" name="author" class="comment-field" type="text" placeholder="Имя*" value="" size="30">
+		</p>
+
+		<p class="comment-input-item comment-form-email">
+			<input id="email" name="email" class="comment-field" type="text" placeholder="Email адрес*" value="" size="30">
+		</p>
+
+		<p class="comment-form-comment">
+			<span class="comment-main-box"><textarea id="comment" name="comment" placeholder="Комментарий" cols="45" rows="2" aria-required="true"></textarea></span>
+		</p><p class="comment-form-cookies-consent"><input id="wp-comment-cookies-consent" name="wp-comment-cookies-consent" type="checkbox" value="yes" checked="checked"><label for="wp-comment-cookies-consent"> Запомнить</label></p>
+<p id="lstc-comment-subscription" class="cnns-comment-subscription"><input type="checkbox" value="1" name="lstc_subscribe" id="lstc_subscribe" checked="checked"/>&nbsp;<label id="cnns-label" class="lstc-label" for="lstc_subscribe">Сообщать об ответах на электронную почту</label></p><p class="form-submit"><input name="submit" type="submit" id="submit" class="submit" value="Отправить" /> <input type='hidden' name='comment_post_ID' value='3462' id='comment_post_ID' />
+<input type='hidden' name='comment_parent' id='comment_parent' value='0' />
+</p><p style="display: none;"><input type="hidden" id="akismet_comment_nonce" name="akismet_comment_nonce" value="549c5712b4" /></p><input type="hidden" id="az_comment_nonce" name="az_comment_nonce" value="ac4bbd0dc8" /><input type="hidden" name="_wp_http_referer" value="/audio/pisma-balamuta-lyuis-klajv-stejplz.html" /><input type="hidden" name="action" value="submit_comment"><p style="display: none !important;" class="akismet-fields-container" data-prefix="ak_"><label>&#916;<textarea name="ak_hp_textarea" cols="45" rows="8" maxlength="100"></textarea></label><input type="hidden" id="ak_js_1" name="ak_js" value="31"/><script>
+document.getElementById( "ak_js_1" ).setAttribute( "value", ( new Date() ).getTime() );
+</script>
+</p></form>	</div><!-- #respond -->
+	
+	</details>
+
+<!-- End Comment form -->
+
+
+	<!-- Comments -->
+	<section class="comments" id="comments">
+		<h2 class="comments-heading">
+			41 комментарий		</h2>
+
+		
+		<ul class="comments-list">
+			        <li class="comment even thread-even depth-1" id="comment-181375" data-thread-order="0">
+        
+            <span class="comment-author">
+                				Татьяна                				            </span>
+			<span class="comment-date">29 апр.</span>
+			<span class="btn-comment-collapse"><span class="minus-toggle"></span></span>
+            <div class="comment-content">
+                <div class="comment-message">
+                                        <div class="comment-text">
+                        Спасибо за возможность послушать эту книгу бесплатно. Замечательный писатель, автор также и «Хроник Нарнии».                    </div>
+					<div class="comment-actions">
+								<span class="comment-replylink">
+			<a rel="nofollow" class="comment-reply-link" href="#comment-181375" data-commentid="181375" data-postid="3462" data-belowelement="comment-181375" data-respondelement="respond" data-replyto="Комментарий к записи Татьяна" aria-label="Комментарий к записи Татьяна"><i class="fa fa-reply" title="Ответить"></i></a>		</span>
+		                    </div>
+					<span class="comment-like-wrap"><i class="fa fa-heart-o comment-like-btn loading" data-id="181375"></i><span class="comment-like-count"></span></span>                </div>
+            </div>
+
+        </li><!-- #comment-## -->
+        <li class="comment byuser odd alt thread-odd thread-alt depth-1" id="comment-178748" data-thread-order="0">
+        
+            <span class="comment-author">
+                				Елена                				            </span>
+			<span class="comment-date">26 янв.</span>
+			<span class="btn-comment-collapse"><span class="minus-toggle"></span></span>
+            <div class="comment-content">
+                <div class="comment-message">
+                                        <div class="comment-text">
+                        Потрясающе! Спасибо!                    </div>
+					<div class="comment-actions">
+								<span class="comment-replylink">
+			<a rel="nofollow" class="comment-reply-link" href="#comment-178748" data-commentid="178748" data-postid="3462" data-belowelement="comment-178748" data-respondelement="respond" data-replyto="Комментарий к записи Елена" aria-label="Комментарий к записи Елена"><i class="fa fa-reply" title="Ответить"></i></a>		</span>
+		                    </div>
+					<span class="comment-like-wrap"><i class="fa fa-heart-o comment-like-btn loading" data-id="178748"></i><span class="comment-like-count"></span></span>                </div>
+            </div>
+
+        </li><!-- #comment-## -->
+        <li class="comment even thread-even depth-1" id="comment-176783" data-thread-order="0">
+        
+            <span class="comment-author">
+                				Станислав                				            </span>
+			<span class="comment-date">10.12.25</span>
+			<span class="btn-comment-collapse"><span class="minus-toggle"></span></span>
+            <div class="comment-content">
+                <div class="comment-message">
+                                        <div class="comment-text">
+                        Спасибо большое за книгу!                    </div>
+					<div class="comment-actions">
+								<span class="comment-replylink">
+			<a rel="nofollow" class="comment-reply-link" href="#comment-176783" data-commentid="176783" data-postid="3462" data-belowelement="comment-176783" data-respondelement="respond" data-replyto="Комментарий к записи Станислав" aria-label="Комментарий к записи Станислав"><i class="fa fa-reply" title="Ответить"></i></a>		</span>
+		                    </div>
+					<span class="comment-like-wrap"><i class="fa fa-heart-o comment-like-btn loading" data-id="176783"></i><span class="comment-like-count"></span></span>                </div>
+            </div>
+
+        </li><!-- #comment-## -->
+        <li class="comment odd alt thread-odd thread-alt depth-1" id="comment-162513" data-thread-order="0">
+        
+            <span class="comment-author">
+                				Константин                				            </span>
+			<span class="comment-date">05.05.25</span>
+			<span class="btn-comment-collapse"><span class="minus-toggle"></span></span>
+            <div class="comment-content">
+                <div class="comment-message">
+                                        <div class="comment-text">
+                        Сильно написано. Видимо чистой души человек и ангел хранитель ему помог.                    </div>
+					<div class="comment-actions">
+								<span class="comment-replylink">
+			<a rel="nofollow" class="comment-reply-link" href="#comment-162513" data-commentid="162513" data-postid="3462" data-belowelement="comment-162513" data-respondelement="respond" data-replyto="Комментарий к записи Константин" aria-label="Комментарий к записи Константин"><i class="fa fa-reply" title="Ответить"></i></a>		</span>
+		                    </div>
+					<span class="comment-like-wrap"><i class="fa fa-heart-o comment-like-btn loading" data-id="162513"></i><span class="comment-like-count"></span></span>                </div>
+            </div>
+
+        </li><!-- #comment-## -->
+        <li class="comment even thread-even depth-1" id="comment-159808" data-thread-order="0">
+        
+            <span class="comment-author">
+                				Елена                				            </span>
+			<span class="comment-date">29.01.24</span>
+			<span class="btn-comment-collapse"><span class="minus-toggle"></span></span>
+            <div class="comment-content">
+                <div class="comment-message">
+                                        <div class="comment-text">
+                        Добрый день, письма воспроизводятся не по порядку.А при чтении не получается начать с главы, где остановился приходится листать всё с начала.                    </div>
+					<div class="comment-actions">
+								<span class="comment-replylink">
+			<a rel="nofollow" class="comment-reply-link" href="#comment-159808" data-commentid="159808" data-postid="3462" data-belowelement="comment-159808" data-respondelement="respond" data-replyto="Комментарий к записи Елена" aria-label="Комментарий к записи Елена"><i class="fa fa-reply" title="Ответить"></i></a>		</span>
+		                    </div>
+					<span class="comment-like-wrap"><i class="fa fa-heart-o comment-like-btn loading" data-id="159808"></i><span class="comment-like-count"></span></span>                </div>
+            </div>
+
+        </li><!-- #comment-## -->
+		</ul>
+
+				<div class="comments-more">
+			<button type="button" class="button comments-show-all" data-url="https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html?az_comments=1">Показать все отзывы (41)</button>
+		</div>
+		
+			</section>
+	<!-- End Comments -->
+
+
+
+
+					</section>
+		<!-- End Content -->
+			<!-- Sidebar -->
+	<section data-wpr-lazyrender="1" class="main-area-sidebar">
+			<span class="btn-sidebar-toggle"><i class="fa fa-chevron-left"></i></span>
+<div class="sidebar-header header-wrap"><div class="logo"><div class="main-title"><a href="https://azbyka.ru/audio/" title="Православное аудио">Православное аудио</a></div><p class="header-subtitle">Каталог аудиокниг, песен, молитв</p></div><a class="button header-help-btn" href="https://azbyka.ru/kak-pomoch">Пожертвовать</a></div><!-- Main sidebar area-->
+<aside class="widgets-area">
+<!-- Специальный блок -->
+	<!-- End Специальный блок -->
+
+<!-- Left menu -->
+		<div class="widget-navi">
+			<!-- Специальное меню -->
+		<div class="widget"><div class="widget-item  opened_child opened_child--mobile"><ul id="left-navigation" class="left-nav cat-menu" data-branch-url="https://azbyka.ru/audio/wp-json/az/v1/cat-menu/"><li class="menu-item"><a  href='https://azbyka.ru/audio/radio.html' aria-label='Православное радио'>Православное радио</a></li><li class="menu-item menu-item-has-children"><a  href='https://azbyka.ru/audio/1/svyashhennoe-pisanie' aria-label='Священное Писание' class='active initial-active'>Священное Писание</a><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/audio/1/svyashhennoe-pisanie/novij-zavet' aria-label='Новый Завет'>Новый Завет</a></li><li class="menu-item menu-item-has-children"><a  href='https://azbyka.ru/audio/1/svyashhennoe-pisanie/vetxij-zavet' aria-label='Ветхий Завет' class='active initial-active'>Ветхий Завет</a><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/audio/1/svyashhennoe-pisanie/vetxij-zavet/pjatiknizhie' aria-label='Пятикнижие'>Пятикнижие</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/svyashhennoe-pisanie/vetxij-zavet/psaltir' aria-label='Псалтирь'>Псалтирь</a></li></ul></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/svyashhennoe-pisanie/tolkovanie-sv-pisanija' aria-label='Толкование Св. Писания'>Толкование Св. Писания</a></li></ul></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/zhitiya-i-tvoreniya-svyatyx/zhitiya-svyatyx-zhitiya-i-tvoreniya-svyatyx' aria-label='Жития святых'>Жития святых</a></li><li class="menu-item menu-item-has-children"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya' aria-label='Молитвы и богослужения' class='active initial-active'>Молитвы и богослужения</a><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/liturgia' aria-label='Божественная Литургия'>Божественная Литургия</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/vsenoshnaya' aria-label='Всенощное бдение'>Всенощное бдение</a></li><li class="menu-item menu-item-has-children"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/velikij-post' aria-label='Великий пост' class='active initial-active'>Великий пост</a><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/velikij-post/velikij-kanon' aria-label='Великий канон'>Великий канон</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/velikij-post/strastnaya-sedmica' aria-label='Страстная седмица'>Страстная седмица</a></li></ul></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/kelejnye-domashnie-molitvy' aria-label='Келейные (домашние) молитвы'>Келейные (домашние) молитвы</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/monastyrskie' aria-label='Монастырские'>Монастырские</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/pasxa' aria-label='Пасха'>Пасха</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/akafisty' aria-label='Акафисты'>Акафисты</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/molitvy-i-bogosluzheniya/raznie' aria-label='Разные'>Разные</a></li></ul></li><li class="menu-item menu-item-has-children menu-item-lazy"><a  href='https://azbyka.ru/audio/1/zhitiya-i-tvoreniya-svyatyx/tvorenija-svyatyx-otzov' aria-label='Творения святых отцов' data-term='164'>Творения святых отцов</a></li><li class="menu-item menu-item-has-children current-menu-ancestor"><a  href='https://azbyka.ru/audio/1/knigi' aria-label='Православные аудиокниги'>Православные аудиокниги</a><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/avdiugin' aria-label='Авдюгин Александр, протоиерей'>Авдюгин Александр, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/nikolaj-agafonov-protoierej' aria-label='Агафонов Николай, протоиерей'>Агафонов Николай, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/agrikov-pantelejmon-shiarhimandrit' aria-label='(Агриков) Пантелеймон, схиархимандрит'>(Агриков) Пантелеймон, схиархимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/aleksandra-feodorovna-strastoterpica' aria-label='Александра Феодоровна, страстотерпица'>Александра Феодоровна, страстотерпица</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/aleppskij-pavel-arxidiakon' aria-label='Алеппский Павел, архидиакон'>Алеппский Павел, архидиакон</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/afonskij-kirik-sxiarximandrit' aria-label='Афонский Кирик, схиархимандрит'>Афонский Кирик, схиархимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/bahmeteva-aleksandra-nikolaevna' aria-label='Бахметева Александра Николаевна'>Бахметева Александра Николаевна</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/biryukov-valentin-protoierej' aria-label='Бирюков Валентин, протоиерей'>Бирюков Валентин, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/mitropolit-surozhskij-antonij' aria-label='Блюм Антоний, митр. Сурожский'>Блюм Антоний, митр. Сурожский</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/bulgakov-makarij-mitropolit' aria-label='Булгаков Макарий, митрополит'>Булгаков Макарий, митрополит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/vesnin-sergij-ieromonax' aria-label='Веснин Сергий, иеросхимонах'>Веснин Сергий, иеросхимонах</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/artemij-vladimirov' aria-label='Владимиров Артемий, протоиерей'>Владимиров Артемий, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/vlaxos-ierofej-mitropolit' aria-label='(Влахос) Иерофей, митрополит'>(Влахос) Иерофей, митрополит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/yuliya-voznesenskaya' aria-label='Вознесенская Юлия'>Вознесенская Юлия</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/vorobyov-vladimir-protoierej' aria-label='Воробьёв Владимир, протоиерей'>Воробьёв Владимир, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/vorobev-nikon-igumen' aria-label='Воробьёв Никон, игумен'>Воробьёв Никон, игумен</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/voskobojnikov-valerij-mihajlovich' aria-label='Воскобойников Валерий Михайлович'>Воскобойников Валерий Михайлович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/gaginskij-aleksej' aria-label='Гагинский Алексей'>Гагинский Алексей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/protoierej-aleksandr-glebov' aria-label='Глебов Александр, протоиерей'>Глебов Александр, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/gogol-nikolaj-vasilevich' aria-label='Гоголь Николай Васильевич'>Гоголь Николай Васильевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/protoierej-evgenij-goryachev' aria-label='Горячев Евгений, протоиерей'>Горячев Евгений, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/gofman-vladimir-protoierej' aria-label='Гофман Владимир, протоиерей'>Гофман Владимир, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/grigoriev' aria-label='Григорьев Григорий, священник'>Григорьев Григорий, священник</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/gruzdev-pavel-arximandrit' aria-label='Груздев Павел, архимандрит'>Груздев Павел, архимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/gumerov-pavel-svyashhennik' aria-label='Гумеров Павел, священник'>Гумеров Павел, священник</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/guryanov-nikolaj-protoierej' aria-label='Гурьянов Николай, протоиерей'>Гурьянов Николай, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/dvorkin-aleksandr' aria-label='Дворкин Александр Леонидович'>Дворкин Александр Леонидович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/dyomyshev-aleksandr' aria-label='Дёмышев Александр Васильевич'>Дёмышев Александр Васильевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/dobronravin-germogen-episkop' aria-label='Добронравин Гермоген, епископ'>Добронравин Гермоген, епископ</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/dobykin' aria-label='Добыкин Дмитрий Георгиевич'>Добыкин Дмитрий Георгиевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/doxtorova-mariya-sxiigumeniya' aria-label='Дохторова Мария, схиигумения'>Дохторова Мария, схиигумения</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/valerij-duhanin' aria-label='Духанин Валерий Николаевич'>Духанин Валерий Николаевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/zhivova-elena' aria-label='Живова Елена Владимировна'>Живова Елена Владимировна</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/zvezdinski' aria-label='Звездинский Серафим, свт.'>Звездинский Серафим, свт.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/arximandrit-iannuarij-ivliev' aria-label='Ивлиев Ианнуарий, архимандрит'>Ивлиев Ианнуарий, архимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/iljin' aria-label='Ильин Иван Александрович'>Ильин Иван Александрович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/ilyunina-lyudmila-aleksandrovna' aria-label='Ильюнина Людмила Александровна'>Ильюнина Людмила Александровна</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/flavij-iosif' aria-label='Иосиф Флавий'>Иосиф Флавий</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/irzabekov' aria-label='Ирзабеков Василий Давудович'>Ирзабеков Василий Давудович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/kamyshnikov-aleksandr-protoierej' aria-label='Камышников Александр, протоиерей'>Камышников Александр, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/karambelas-xeruvim-arximandrit' aria-label='Карамбелас Херувим, архим.'>Карамбелас Херувим, архим.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/spiridon' aria-label='Кисляков Спиридон, архим.'>Кисляков Спиридон, архим.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/korzhevskij-vadim-svjashhennik' aria-label='Коржевский Вадим, священник'>Коржевский Вадим, священник</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/ioann-krestyankin' aria-label='Крестьянкин Иоанн, архим.'>Крестьянкин Иоанн, архим.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/kropotov-roman-ieromonax' aria-label='Кропотов Роман, иеромонах'>Кропотов Роман, иеромонах</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/lepeshinskaja-feofila-igumenija' aria-label='(Лепешинская) Феофила, игумения'>(Лепешинская) Феофила, игумения</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/leskov-nikolaj-semyonovich' aria-label='Лесков Николай Семёнович'>Лесков Николай Семёнович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/vladimir-nikolaevich-losskij' aria-label='Лосский Владимир Николаевич'>Лосский Владимир Николаевич</a></li><li class="menu-item current-menu-parent current-menu-ancestor"><a  href='https://azbyka.ru/audio/1/knigi/klajv-stejplz-lyuis' aria-label='Льюис Клайв Стейплз'>Льюис Клайв Стейплз</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/lyalin' aria-label='Лялин Валерий Николаевич'>Лялин Валерий Николаевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/maksimov-georgij-svjashhennik' aria-label='Максимов Георгий, священник'>Максимов Георгий, священник</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/mamontov-viktor-arximandrit' aria-label='Мамонтов Виктор, архимандрит'>Мамонтов Виктор, архимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/mahnach' aria-label='Махнач Владимир Леонидович'>Махнач Владимир Леонидович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/mejendorf-ioann-protoierej' aria-label='Мейендорф Иоанн, протопресвитер'>Мейендорф Иоанн, протопресвитер</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/igumen-petr-mesherinov' aria-label='Мещеринов Петр, игумен'>Мещеринов Петр, игумен</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/moraitis-efrem-arhimandrit' aria-label='(Мораитис) Ефрем, архимандрит'>(Мораитис) Ефрем, архимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/muratov-sergij-protoierej' aria-label='Муратов Сергий, протоиерей'>Муратов Сергий, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/nechaev-leonid-evgenevich' aria-label='Нечаев Леонид Евгеньевич'>Нечаев Леонид Евгеньевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/nikiforov-volgin-vasilij' aria-label='Никифоров-Волгин Василий'>Никифоров-Волгин Василий</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/nikolaeva-olesya' aria-label='Николаева Олеся'>Николаева Олеся</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/novikov-nikolaj-mihajlovich' aria-label='Новиков Николай Михайлович'>Новиков Николай Михайлович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/oberucheva-amvrosiya-monaxinya' aria-label='Оберучева Амвросия, монахиня'>Оберучева Амвросия, монахиня</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/ovchinnikov-andrej-protoierej' aria-label='Овчинников Андрей, протоиерей'>Овчинников Андрей, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/professor-a-i-osipov' aria-label='Осипов Алексей Ильич, проф.'>Осипов Алексей Ильич, проф.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/ostapenko-savva-sxiigumen' aria-label='Остапенко Савва, схиигумен'>Остапенко Савва, схиигумен</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/pavlova-nina' aria-label='Павлова Нина'>Павлова Нина</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/svyashhennik-konstantin-parkhomenko' aria-label='Пархоменко Константин, прот.'>Пархоменко Константин, прот.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/nikolaj-evgrafovich-pestov' aria-label='Пестов Николай Евграфович'>Пестов Николай Евграфович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/poselyanin-evgenij-nikolaevich' aria-label='Поселянин Евгений Николаевич'>Поселянин Евгений Николаевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/rogalyova-irina' aria-label='Рогалёва Ирина'>Рогалёва Ирина</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/rodzjanko-vasilij-episkop' aria-label='Родзянко Василий, епископ'>Родзянко Василий, епископ</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/rozhnjova-olga-leonidovna' aria-label='Рожнёва Ольга Леонидовна'>Рожнёва Ольга Леонидовна</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/rouz-serafim' aria-label='Роуз Серафим, иеромонах'>Роуз Серафим, иеромонах</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/sanin-varnava-monah' aria-label='(Санин) Варнава, монах'>(Санин) Варнава, монах</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/valentin-svencickij' aria-label='Свенцицкий Валентин, прот.'>Свенцицкий Валентин, прот.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/semjonov-tjan-shanskij-aleksandr-episkop' aria-label='(Семёнов-Тян-Шанский) Александр, епископ'>(Семёнов-Тян-Шанский) Александр, епископ</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/sergeev' aria-label='Сергеев Валерий'>Сергеев Валерий</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/slobodskoj-serafim-protoierej' aria-label='Слободской Серафим, протоиерей'>Слободской Серафим, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/smirnov' aria-label='Смирнов Димитрий, протоиерей'>Смирнов Димитрий, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/solodkov-andrej-ivanovich' aria-label='Солодков Андрей Иванович'>Солодков Андрей Иванович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/solopova-taisiya-igumeniya' aria-label='Солопова Таисия, игумения'>Солопова Таисия, игумения</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/saxarov-sofronij-arximandrit' aria-label='Софроний (Сахаров), прп.'>Софроний (Сахаров), прп.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/oleg-stenyaev' aria-label='Стеняев Олег, протоиерей'>Стеняев Олег, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/silvestr-stojchev-arximandrit' aria-label='Стойчев Сильвестр, архиеп.'>Стойчев Сильвестр, архиеп.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/sysoev-daniil' aria-label='Сысоев Даниил, иерей'>Сысоев Даниил, иерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/taushev-averkij-arxiepiskop' aria-label='Таушев Аверкий, архиепископ'>Таушев Аверкий, архиепископ</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/tolstikov-nikolaj-svjashhennik' aria-label='Толстиков Николай, священник'>Толстиков Николай, священник</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/torik-aleksandr-protoierej' aria-label='Торик Александр, протоиерей'>Торик Александр, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/tulupov-vjacheslav-protoierej' aria-label='Тулупов Вячеслав, протоиерей'>Тулупов Вячеслав, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/uminski' aria-label='Уминский Алексий, протоиерей'>Уминский Алексий, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/fast-gennadij-protoierej' aria-label='Фаст Геннадий, протоиерей'>Фаст Геннадий, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/mitropolit-veniamin-fedchenkov' aria-label='Федченков Вениамин, митр.'>Федченков Вениамин, митр.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/fudel-sergej-iosifovich' aria-label='Фудель Сергей Иосифович'>Фудель Сергей Иосифович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/xolchev-boris-arximandrit' aria-label='Холчев Борис, архимандрит'>Холчев Борис, архимандрит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/hudiev-sergej-lvovich' aria-label='Худиев Сергей Львович'>Худиев Сергей Львович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/chehov-anton-pavlovich' aria-label='Чехов Антон Павлович'>Чехов Антон Павлович</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shargunov-aleksandr-protoierej' aria-label='Шаргунов Александр, протоиерей'>Шаргунов Александр, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shaxovskoj-ioann-arxiepiskop-knigi' aria-label='Шаховской Иоанн, архиепископ'>Шаховской Иоанн, архиепископ</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shevkunov-tixon-mitropolit' aria-label='Шевкунов Тихон, митрополит'>Шевкунов Тихон, митрополит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shiposhina' aria-label='Шипошина Татьяна'>Шипошина Татьяна</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/lev-shixlyarov' aria-label='Шихляров Лев, протоиерей'>Шихляров Лев, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shmelyov-ivan-sergeevich' aria-label='Шмелёв Иван Сергеевич'>Шмелёв Иван Сергеевич</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/knigi-protopresviter-aleksandr-shmeman' aria-label='Шмеман Александр, протопр.'>Шмеман Александр, протопр.</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shpiller-vsevolod-protoierej' aria-label='Шпиллер Всеволод, протоиерей'>Шпиллер Всеволод, протоиерей</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/shugaev-iliya-svyashhennik' aria-label='Шугаев Илия, священник'>Шугаев Илия, священник</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/javorskij-stefan-mitropolit' aria-label='(Яворский) Стефан, митрополит'>(Яворский) Стефан, митрополит</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/prochie_avtory' aria-label='Прочие авторы'>Прочие авторы</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/audioteatr' aria-label='Аудиотеатр (аудиоспектакли)'>Аудиотеатр (аудиоспектакли)</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/metka/english' aria-label='English'>English</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/knigi/sborniki' aria-label='Сборники'>Сборники</a></li></ul></li><li class="menu-item menu-item-has-children menu-item-lazy"><a  href='https://azbyka.ru/audio/1/lekcii' aria-label='Лекции' data-term='771'>Лекции</a></li><li class="menu-item menu-item-has-children menu-item-lazy"><a  href='https://azbyka.ru/audio/1/muzyka-i-pesni' aria-label='Музыка и песни' data-term='134'>Музыка и песни</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/ringtony-dlya-pravoslavnyx.html' aria-label='Рингтоны'>Рингтоны</a></li><li class="menu-item menu-item-has-children"><a  href='https://azbyka.ru/audio/1/detyam' aria-label='Детям' class='active initial-active'>Детям</a><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/audio/1/detyam/detyam-o-tserkvi' aria-label='Детям о Церкви'>Детям о Церкви</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/detyam/skazki' aria-label='Сказки'>Сказки</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/1/detyam/muzyka-detyam' aria-label='Музыка детям'>Музыка детям</a></li></ul></li><li class="menu-item menu-item-has-children menu-item-lazy"><a  href='https://azbyka.ru/audio/1/pravoslavnaya-psixologiya' aria-label='Православная психология' data-term='358'>Православная психология</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/radio.html' aria-label='Трансляции'>Трансляции</a></li></ul></div></div>	<!-- End Специальное меню -->
+	
+			<p class="btn-more-widgets-wrap m-show">
+						<button id="widgets_more" class="btn-more-widgets"><i class="fa fa-info-circle" aria-hidden="true"></i> ещё</button>
+		</p>
+		</div>
+<!-- End Left menu -->
+	
+	<div class="widgets" id="widgets">
+		
+<!-- Dynamic menus -->
+		<div class="widgets-sidebar" id="widgets-sidebar">
+			<div id="bg_counter_top_widget-5" class="widget widget_bg_counter_top_widget"><p class="widget-title">Самое популярное</p>
+	<div class="widget-item">
+		<div class="widget-inner">
+			<ul class="bg-az-top-posts">
+<li><a href="https://azbyka.ru/audio/molitvy-utrennie-i-vechernie.html" title="Молитвы утренние и вечерние" data-ID="1050" data-type="post" data-value="16975578" data-status="publish">Молитвы утренние и вечерние</a> <span class="bg-az-count">17<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/molitvy-ko-svyatomu-prichashheniyu.html" title="Молитвы ко Святому Причащению" data-ID="1083" data-type="post" data-value="6090351" data-status="publish">Молитвы ко Святому Причащению</a> <span class="bg-az-count">6.1<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/radio.html" title="Православные радиостанции" data-ID="18658" data-type="post" data-value="4164959" data-status="publish">Православные радиостанции</a> <span class="bg-az-count">4.2<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/psalmy-davidovy-polnaya-psaltir-s-troparyami-i-molitvami-ierodiakon-german-ryabcev.html" title="Псалмы Давидовы на церковнославянском языке (иеродиакон Герман (Рябцев))" data-ID="3012" data-type="post" data-value="4034356" data-status="publish">Псалмы Давидовы на церковнославянском языке (иеродиакон Герман (Рябцев))</a> <span class="bg-az-count">4<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/voprosy-very-i-fomy-ili-chaj-s-varenem.html" title="Вопросы Веры и Фомы, или Чай с вареньем" data-ID="12520" data-type="post" data-value="2525776" data-status="publish">Вопросы Веры и Фомы, или Чай с вареньем</a> <span class="bg-az-count">2.5<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/zhitiya-svyatyx-po-imenam.html" title="Жития святых по именам" data-ID="1274" data-type="post" data-value="1312279" data-status="publish">Жития святых по именам</a> <span class="bg-az-count">1.3<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/evangelie-na-russkom-yazyke-alekseev.html" title="Евангелие на русском языке" data-ID="18653" data-type="post" data-value="1291625" data-status="publish">Евангелие на русском языке</a> <span class="bg-az-count">1.3<span class=bg-counter-multiplier>M</span></span></li>
+<li><a href="https://azbyka.ru/audio/populjarnaja-klassicheskaja-muzyka.html" title="Популярная классическая музыка" data-ID="23571" data-type="post" data-value="991274" data-status="publish">Популярная классическая музыка</a> <span class="bg-az-count">991<span class=bg-counter-multiplier>K</span></span></li>
+<li><a href="https://azbyka.ru/audio/put-kassandry-ili-priklyucheniya-s-makaronami-yuliya-voznesenskaya.html" title="Путь Кассандры, или Приключения с макаронами" data-ID="4265" data-type="post" data-value="934313" data-status="publish">Путь Кассандры, или Приключения с макаронами</a> <span class="bg-az-count">934<span class=bg-counter-multiplier>K</span></span></li>
+</ul>
+		</div>
+	</div>
+</div>
+<div id="azbyka_tags_cloud-2" class="widget widget_azbyka_tags_cloud"><p class="widget-title">Метки</p>
+
+		<div class="widget-item">
+			<div class="widget-inner">
+				<div class="tags-cloud">
+					<a href="https://azbyka.ru/audio/metka/akafist" class="tag-cloud-link tag-link-329 tag-link-position-1" style="font-size: 11.647887323944pt;" aria-label="Акафист (13 элементов)">Акафист</a>
+<a href="https://azbyka.ru/audio/metka/apokalipsis" class="tag-cloud-link tag-link-166 tag-link-position-2" style="font-size: 9.6760563380282pt;" aria-label="Апокалипсис (8 элементов)">Апокалипсис</a>
+<a href="https://azbyka.ru/audio/metka/apostol" class="tag-cloud-link tag-link-182 tag-link-position-3" style="font-size: 9.6760563380282pt;" aria-label="Апостол (8 элементов)">Апостол</a>
+<a href="https://azbyka.ru/audio/metka/asketika" class="tag-cloud-link tag-link-184 tag-link-position-4" style="font-size: 15.295774647887pt;" aria-label="Аскетика (32 элемента)">Аскетика</a>
+<a href="https://azbyka.ru/audio/metka/bibliya" class="tag-cloud-link tag-link-56 tag-link-position-5" style="font-size: 20.225352112676pt;" aria-label="Библия (104 элемента)">Библия</a>
+<a href="https://azbyka.ru/audio/metka/biblija-bondarenko" class="tag-cloud-link tag-link-762 tag-link-position-6" style="font-size: 12.732394366197pt;" aria-label="Библия (Бондаренко) (17 элементов)">Библия (Бондаренко)</a>
+<a href="https://azbyka.ru/audio/metka/biblija-kabilov" class="tag-cloud-link tag-link-763 tag-link-position-7" style="font-size: 8pt;" aria-label="Библия (Кабилов) (5 элементов)">Библия (Кабилов)</a>
+<a href="https://azbyka.ru/audio/metka/biblija-kozlov" class="tag-cloud-link tag-link-764 tag-link-position-8" style="font-size: 11.253521126761pt;" aria-label="Библия (Козлов) (12 элементов)">Библия (Козлов)</a>
+<a href="https://azbyka.ru/audio/metka/biblija-prudovskij" class="tag-cloud-link tag-link-761 tag-link-position-9" style="font-size: 17.169014084507pt;" aria-label="Библия (Прудовский) (50 элементов)">Библия (Прудовский)</a>
+<a href="https://azbyka.ru/audio/metka/bogorodica" class="tag-cloud-link tag-link-346 tag-link-position-10" style="font-size: 10.957746478873pt;" aria-label="Богородица (11 элементов)">Богородица</a>
+<a href="https://azbyka.ru/audio/metka/bogoslovie" class="tag-cloud-link tag-link-172 tag-link-position-11" style="font-size: 14.112676056338pt;" aria-label="Богословие (24 элемента)">Богословие</a>
+<a href="https://azbyka.ru/audio/metka/bogosluzheniya" class="tag-cloud-link tag-link-110 tag-link-position-12" style="font-size: 14.408450704225pt;" aria-label="Богослужения (26 элементов)">Богослужения</a>
+<a href="https://azbyka.ru/audio/metka/velikij-kanon" class="tag-cloud-link tag-link-208 tag-link-position-13" style="font-size: 9.1830985915493pt;" aria-label="Великий канон (7 элементов)">Великий канон</a>
+<a href="https://azbyka.ru/audio/metka/vera" class="tag-cloud-link tag-link-178 tag-link-position-14" style="font-size: 13.718309859155pt;" aria-label="Вера (22 элемента)">Вера</a>
+<a href="https://azbyka.ru/audio/metka/deti" class="tag-cloud-link tag-link-304 tag-link-position-15" style="font-size: 13.521126760563pt;" aria-label="Дети (21 элемент)">Дети</a>
+<a href="https://azbyka.ru/audio/metka/dety" class="tag-cloud-link tag-link-183 tag-link-position-16" style="font-size: 19.140845070423pt;" aria-label="Детям (80 элементов)">Детям</a>
+<a href="https://azbyka.ru/audio/metka/evangelie" class="tag-cloud-link tag-link-20 tag-link-position-17" style="font-size: 15pt;" aria-label="Евангелие (30 элементов)">Евангелие</a>
+<a href="https://azbyka.ru/audio/metka/ispoved" class="tag-cloud-link tag-link-76 tag-link-position-18" style="font-size: 10.957746478873pt;" aria-label="Исповедь (11 элементов)">Исповедь</a>
+<a href="https://azbyka.ru/audio/metka/istoriya-cerkvi" class="tag-cloud-link tag-link-41 tag-link-position-19" style="font-size: 14.211267605634pt;" aria-label="История Церкви (25 элементов)">История Церкви</a>
+<a href="https://azbyka.ru/audio/metka/katexizaciya" class="tag-cloud-link tag-link-73 tag-link-position-20" style="font-size: 15.394366197183pt;" aria-label="Катехизация (33 элемента)">Катехизация</a>
+<a href="https://azbyka.ru/audio/metka/knigi-2" class="tag-cloud-link tag-link-231 tag-link-position-21" style="font-size: 21.901408450704pt;" aria-label="Книги (154 элемента)">Книги</a>
+<a href="https://azbyka.ru/audio/metka/liturgiya" class="tag-cloud-link tag-link-321 tag-link-position-22" style="font-size: 11.253521126761pt;" aria-label="Литургия (12 элементов)">Литургия</a>
+<a href="https://azbyka.ru/audio/metka/lyubov" class="tag-cloud-link tag-link-36 tag-link-position-23" style="font-size: 12.43661971831pt;" aria-label="Любовь (16 элементов)">Любовь</a>
+<a href="https://azbyka.ru/audio/metka/molitvy" class="tag-cloud-link tag-link-109 tag-link-position-24" style="font-size: 18.154929577465pt;" aria-label="Молитвы (63 элемента)">Молитвы</a>
+<a href="https://azbyka.ru/audio/metka/osmoglasie" class="tag-cloud-link tag-link-775 tag-link-position-25" style="font-size: 8pt;" aria-label="Осьмогласие (5 элементов)">Осьмогласие</a>
+<a href="https://azbyka.ru/audio/metka/pasxa" class="tag-cloud-link tag-link-338 tag-link-position-26" style="font-size: 13.718309859155pt;" aria-label="Пасха (22 элемента)">Пасха</a>
+<a href="https://azbyka.ru/audio/metka/pesni" class="tag-cloud-link tag-link-180 tag-link-position-27" style="font-size: 17.366197183099pt;" aria-label="Песни (53 элемента)">Песни</a>
+<a href="https://azbyka.ru/audio/metka/post" class="tag-cloud-link tag-link-202 tag-link-position-28" style="font-size: 14.901408450704pt;" aria-label="Пост (29 элементов)">Пост</a>
+<a href="https://azbyka.ru/audio/metka/svyatootecheskie-poucheniya" class="tag-cloud-link tag-link-294 tag-link-position-29" style="font-size: 21.507042253521pt;" aria-label="Поучения (139 элементов)">Поучения</a>
+<a href="https://azbyka.ru/audio/metka/prazdniki" class="tag-cloud-link tag-link-185 tag-link-position-30" style="font-size: 9.6760563380282pt;" aria-label="Праздники (8 элементов)">Праздники</a>
+<a href="https://azbyka.ru/audio/metka/prichashhenie" class="tag-cloud-link tag-link-116 tag-link-position-31" style="font-size: 9.6760563380282pt;" aria-label="Причащение (8 элементов)">Причащение</a>
+<a href="https://azbyka.ru/audio/metka/propovedi" class="tag-cloud-link tag-link-186 tag-link-position-32" style="font-size: 15.887323943662pt;" aria-label="Проповеди (37 элементов)">Проповеди</a>
+<a href="https://azbyka.ru/audio/metka/psalmy" class="tag-cloud-link tag-link-204 tag-link-position-33" style="font-size: 15.492957746479pt;" aria-label="Псалмы (34 элемента)">Псалмы</a>
+<a href="https://azbyka.ru/audio/metka/psixologiya" class="tag-cloud-link tag-link-350 tag-link-position-34" style="font-size: 12.43661971831pt;" aria-label="Психология (16 элементов)">Психология</a>
+<a href="https://azbyka.ru/audio/metka/rozhdestvo-xristovo" class="tag-cloud-link tag-link-220 tag-link-position-35" style="font-size: 11.253521126761pt;" aria-label="Рождество Христово (12 элементов)">Рождество Христово</a>
+<a href="https://azbyka.ru/audio/metka/svyatye" class="tag-cloud-link tag-link-176 tag-link-position-36" style="font-size: 22pt;" aria-label="Святые (159 элементов)">Святые</a>
+<a href="https://azbyka.ru/audio/metka/semya" class="tag-cloud-link tag-link-192 tag-link-position-37" style="font-size: 13.521126760563pt;" aria-label="Семья (21 элемент)">Семья</a>
+<a href="https://azbyka.ru/audio/metka/smert" class="tag-cloud-link tag-link-188 tag-link-position-38" style="font-size: 12.43661971831pt;" aria-label="Смерть (16 элементов)">Смерть</a>
+<a href="https://azbyka.ru/audio/metka/strastnaya-sedmica" class="tag-cloud-link tag-link-237 tag-link-position-39" style="font-size: 10.56338028169pt;" aria-label="Страстная седмица (10 элементов)">Страстная седмица</a>
+<a href="https://azbyka.ru/audio/metka/tolkovaniya" class="tag-cloud-link tag-link-190 tag-link-position-40" style="font-size: 19.338028169014pt;" aria-label="Толкования (84 элемента)">Толкования</a>
+<a href="https://azbyka.ru/audio/metka/cerkovnoe-penie" class="tag-cloud-link tag-link-285 tag-link-position-41" style="font-size: 17.464788732394pt;" aria-label="Церковное пение (54 элемента)">Церковное пение</a>
+<a href="https://azbyka.ru/audio/metka/cerkov" class="tag-cloud-link tag-link-313 tag-link-position-42" style="font-size: 11.943661971831pt;" aria-label="Церковь (14 элементов)">Церковь</a>				</div>
+			</div>
+		</div>
+
+		</div>
+<div id="bg_counter_online_widget-4" class="widget widget_bg_counter_online_widget">	<div class="widget-item">
+		<div class="widget-inner">
+			<span class="bg-az-counter">
+				<p><span class="bg-az-counter-title">Сейчас в разделе</span> <span><span class="bg-az-counter-now">1456</span>&nbsp;<span class="bg-az-counter-unit">чел.</span></span></p>
+				<p><span class="bg-az-counter-title">Просмотров</span> <span class="bg-az-counter-views" data-format="long">157&nbsp;млн.</span></p>
+							<p><span class="bg-az-counter-title">Альбомов</span> <span class="bg-az-counter-posts">1162</span></p>
+										</span>
+		</div>
+	</div>
+</div>
+		</div>
+	<!-- Хук для дополнительных действий -->
+				<div class="widgets-sidebar" id="widgets-sidebar2">
+			<div id="az_subscribe-2" class="widget widget_az_subscribe"><p class="widget-title">Подписка на рассылку</p>
+<form class="az-subscribe" method="post" action="https://azbyka.ru/audio/" data-az-subscribe novalidate><input type="hidden" name="az_subscribe" value="subscribe"><input type="hidden" name="az_ts" value="1797910240.1027391779c3a9e4"><input type="hidden" name="az_elapsed" value=""><div class="az-subscribe__hp" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;"><label>Не заполняйте это поле <input type="text" name="az_website" value="" tabindex="-1" autocomplete="off"></label></div><div class="az-subscribe__row"><label class="az-subscribe__label" for="az-subscribe-1">E-mail</label><input class="az-subscribe__email" id="az-subscribe-1" type="email" name="az_email" value="" placeholder="Ваш e-mail" required autocomplete="email" inputmode="email" maxlength="190"><button class="az-subscribe__button" type="submit">Подписаться</button></div><p class="az-subscribe__consent">Нажимая «Подписаться», вы соглашаетесь с <a href="https://azbyka.ru/audio/privacy-policy" target="_blank" rel="noopener">политикой конфиденциальности</a>.</p><div class="az-subscribe__message" role="status" aria-live="polite"></div></form></div>
+		</div>
+<!-- End Dynamic menus -->
+	
+<!-- Footer -->
+		<footer class="footer">
+			<!-- Donate button -->
+			<p class="text-center">
+			<a href="https://azbyka.ru/kak-pomoch" class="help-btn footer-help-btn">Пожертвовать</a>
+			</p>
+			<!-- //Donate button -->
+			
+			<div class="footer-info">
+				<!-- Footer menu-->
+				<ul id="footer-navigation" class="footer-nav"><li class="menu-item"><a href="https://azbyka.ru/audio/karta-sajta">Карта раздела</a></li><li class="menu-item"><a href="https://azbyka.ru/obratnaja-svjaz" data-az-return="the_url">Обратная связь</a></li><li class="menu-item"><a href="https://azbyka.ru/azbuka-very-na-vashem-sajte">Вебмастеру</a></li></ul>				<!-- Socializing buttons -->
+				<div class="social-share__pre"><i class="fa fa-share-alt"></i> поделиться:</div>
+				
+			<div class="social-share__wrap">
+				<a href="https://vk.ru/share.php?url=https%3A%2F%2Fazbyka.ru%2Faudio%2Fpisma-balamuta-lyuis-klajv-stejplz.html&image=https%3A%2F%2Fazbyka.ru%2Faudio%2Fwp-content%2Fuploads%2F2013%2F02%2F24095e024f04586b282738b630693817-150x150.jpg" title="Поделиться в ВК" aria-label="Поделиться в ВК"><i class="fa fa-vk" aria-hidden="true"></i></a>
+				<a href="https://connect.ok.ru/offer?url=https%3A%2F%2Fazbyka.ru%2Faudio%2Fpisma-balamuta-lyuis-klajv-stejplz.html&image=https%3A%2F%2Fazbyka.ru%2Faudio%2Fwp-content%2Fuploads%2F2013%2F02%2F24095e024f04586b282738b630693817-150x150.jpg" title="Поделиться в ОК" aria-label="Поделиться в ОК"><i class="fa fa-odnoklassniki" aria-hidden="true"></i></a>
+				<a href="https://t.me/share/url?text=%D0%9F%D0%B8%D1%81%D1%8C%D0%BC%D0%B0+%D0%91%D0%B0%D0%BB%D0%B0%D0%BC%D1%83%D1%82%D0%B0.+%D0%9B%D1%8C%D1%8E%D0%B8%D1%81+%D0%9A%D0%BB%D0%B0%D0%B9%D0%B2+%D0%A1%D1%82%D0%B5%D0%B9%D0%BF%D0%BB%D0%B7&image=https%3A%2F%2Fazbyka.ru%2Faudio%2Fwp-content%2Fuploads%2F2013%2F02%2F24095e024f04586b282738b630693817-150x150.jpg&url=https%3A%2F%2Fazbyka.ru%2Faudio%2Fpisma-balamuta-lyuis-klajv-stejplz.html" title="Поделиться в Telegram" aria-label="Поделиться в Telegram"><i class="fa fa-paper-plane" aria-hidden="true"></i></a>
+			</div>			</div>
+
+			<div class="footer-box">
+				<!-- ReTypos logo -->
+					
+<div class="retypos-banner">Ошибка? Выделение + кнопка!<div class=info>Если заметили ошибку, выделите текст и нажмите кнопку 'Сообщить об ошибке' или Ctrl+Enter.</div></div>
+				<!-- //ReTypos logo -->
+			</div>
+			<!-- Copyright -->
+			<div class="footer-copy">
+				<p>©2026 Православное аудио</p>
+			</div>
+			<!--//Copyright -->
+
+		</footer>
+<!-- End Footer -->
+		<p class="btn-more-widgets-wrap m-show">
+			<button id="widgets_contents" class="btn-more-widgets"><i class="fa fa-bars" aria-hidden="true"></i> к содержанию</button>
+		</p>
+		
+	</div>
+</aside>
+
+	</section>
+	<!-- End Sidebar -->
+		</main> 
+</div>
+<!-- End Main area -->
+
+
+	
+	<nav id="nav-box" class="top-panel">
+		<div class=main-box>
+			<div class="pre-header-nav m-show">Разделы портала «Азбука&nbsp;веры»</div>
+			<ul id="main-nav" class="nav">
+			<li class="menu-item"><a  href='https://azbyka.ru/' aria-label='Главная'><img class="nav-logo" src="https://azbyka.ru/wp-content/themes/azbyka-av/assets/images/favicons/favicon.svg" alt="Азбука веры" width="19" height="19" loading="lazy"><span class="nav-home-label"> Главная</span></a></li><li class="menu-item menu-item-has-children"><span  class='link'>Гид <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/gid' aria-label='Гид по порталу'><i class="fa fa-question-circle-o" aria-hidden="true"></i> Гид по порталу</a></li><li class="menu-item"><a  href='https://azbyka.ru/drevo-sajta' aria-label='Древо портала'><i class="fa fa-sitemap" aria-hidden="true"></i> Древо портала</a></li><li class="menu-item"><a  href='https://azbyka.ru/1/s-chego-nachat' aria-label='С чего начать'><i class="fa fa-user-plus" aria-hidden="true"></i> С чего начать</a></li><li class="menu-item"><a  href='https://t.me/AzbykaruBot' aria-label='TG бот'><i class="fa fa-search" aria-hidden="true"></i> TG бот</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Библиотеки <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/biblia/' aria-label='Библия'><i class="fa fa-book" aria-hidden="true"></i> Библия</a></li><li class="menu-item"><a  href='https://azbyka.ru/otechnik/' aria-label='«Отечник»'><i class="fa fa-files-o" aria-hidden="true"></i> «Отечник»</a></li><li class="menu-item"><a  href='https://azbyka.ru/fiction/' aria-label='Художественная литература'><i class="fa fa-copyright" aria-hidden="true"></i> Художественная литература</a></li><li class="menu-item"><a  href='https://azbyka.ru/pravo/' aria-label='Церковное право'><i class="fa fa-balance-scale" aria-hidden="true"></i> Церковное право</a></li><li class="menu-item"><a  href='https://azbyka.ru/dictionary' aria-label='Энциклопедия'><i class="fa fa-graduation-cap" aria-hidden="true"></i> Энциклопедия</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Календарь <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/days/' aria-label='Церковный календарь'><i class="fa fa-calendar" aria-hidden="true"></i> Церковный календарь</a></li><li class="menu-item"><a  href='https://azbyka.ru/days/p-audio-calendar' aria-label='Аудиокалендарь'><i class="fa fa-headphones" aria-hidden="true"></i> Аудиокалендарь</a></li><li class="menu-item m-hide"><a  href='https://azbyka.ru/extension' aria-label='Расширение Chrome'><i class="fa fa-chrome" aria-hidden="true"></i> Расширение Chrome</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Молитва <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/palomnik/' aria-label='Азбука паломника'><i class="fa fa-globe" aria-hidden="true"></i> Азбука паломника</a></li><li class="menu-item"><a  href='https://azbyka.ru/kliros/' aria-label='Азбука певческая'><i class="fa fa-music" aria-hidden="true"></i> Азбука певческая</a></li><li class="menu-item"><a  href='https://azbyka.ru/worships/' aria-label='Богослужение сегодня'><i class="fa fa-file-text" aria-hidden="true"></i> Богослужение сегодня</a></li><li class="menu-item"><a  href='https://azbyka.ru/chaso-slov/' aria-label='Молимся по часам'><i class="fa fa-clock-o" aria-hidden="true"></i> Молимся по часам</a></li><li class="menu-item"><a  href='https://azbyka.ru/molitvoslov/' aria-label='Молитвослов'><i class="fa fa-fire" aria-hidden="true"></i> Молитвослов</a></li><li class="menu-item"><a  href='https://azbyka.ru/bogosluzhenie/' aria-label='Переводы Богослужений'><i class="fa fa-bell" aria-hidden="true"></i> Переводы Богослужений</a></li><li class="menu-item"><a  href='https://azbyka.ru/psalms/' aria-label='Читаем Псалтирь'><i class="fa fa-group" aria-hidden="true"></i> Читаем Псалтирь</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Медиа <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/news/' aria-label='Азбука новостей'><i class="fa fa-newspaper-o" aria-hidden="true"></i> Азбука новостей</a></li><li class="menu-item"><a  href='https://azbyka.ru/foto/' aria-label='Азбука фото'><i class="fa fa-camera-retro" aria-hidden="true"></i> Азбука фото</a></li><li class="menu-item"><a  href='https://azbyka.ru/video/' aria-label='Видео'><i class="fa fa-video-camera" aria-hidden="true"></i> Видео</a></li><li class="menu-item"><a  href='https://azbyka.ru/bozhestvennaja-liturgija' aria-label='Литургия'><i class="fa fa-bell" aria-hidden="true"></i> Литургия</a></li><li class="menu-item"><a  href='https://azbyka.ru/audio/radio.html' aria-label='Радио'><i class="fa fa-volume-up" aria-hidden="true"></i> Радио</a></li><li class="menu-item"><a  href='https://azbyka.ru/bogosluzhenie-online' aria-label='Трансляция из храма'><i class="fa fa-video-camera" aria-hidden="true"></i> Трансляция из храма</a></li><li class="menu-item"><a  href='https://azbyka.ru/parkhomenko/foto/' aria-label='Фоторассказы'><i class="fa fa-camera" aria-hidden="true"></i> Фоторассказы</a></li><li class="menu-item"><a  href='https://azbyka.ru/life/' aria-label='Христианская жизнь'><i class="fa fa-road" aria-hidden="true"></i> Христианская жизнь</a></li><li class="menu-item"><a  href='https://azbyka.ru/social-media' aria-label='Социальные медиа'><i class="fa fa-users" aria-hidden="true"></i> Социальные медиа</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Проверь себя <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/quiz/' aria-label='Квизы'><i class="fa fa-code-fork" aria-hidden="true"></i> Квизы</a></li><li class="menu-item"><a  href='https://azbyka.ru/crosswords/' aria-label='Кроссворды'><i class="fa fa-pencil" aria-hidden="true"></i> Кроссворды</a></li><li class="menu-item"><a  href='https://azbyka.ru/test/' aria-label='Тесты'><i class="fa fa-check-square-o" aria-hidden="true"></i> Тесты</a></li><li class="menu-item"><a  href='https://azbyka.ru/viktorina/' aria-label='Фотовикторины'><i class="fa fa-image" aria-hidden="true"></i> Фотовикторины</a></li><li class="menu-item"><a  href='https://azbyka.ru/games/' aria-label='Игры'><i class="fa fa-gamepad" aria-hidden="true"></i> Игры</a></li><li class="menu-item"><a  href='https://azbyka.ru/memo/' aria-label='Учим Писания'><i class="fa fa-refresh" aria-hidden="true"></i> Учим Писания</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Тематическое <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/death/' aria-label='Азбука бессмертия'><i class="fa fa-cloud-upload" aria-hidden="true"></i> Азбука бессмертия</a></li><li class="menu-item"><a  href='https://azbyka.ru/art/' aria-label='Азбука искусства'><i class="fa fa-paint-brush" aria-hidden="true"></i> Азбука искусства</a></li><li class="menu-item"><a  href='https://azbyka.ru/apokalipsis/' aria-label='Апокалипсис'><i class="fa fa-font" aria-hidden="true"></i> Апокалипсис</a></li><li class="menu-item"><a  href='https://azbyka.ru/vopros/' aria-label='Вопросы и ответы'><i class="fa fa-question-circle" aria-hidden="true"></i> Вопросы и ответы</a></li><li class="menu-item"><a  href='https://azbyka.ru/ikona' aria-label='Иконы'><i class="fa fa-plus-square" aria-hidden="true"></i> Иконы</a></li><li class="menu-item"><a  href='https://azbyka.ru/katehizacija/' aria-label='Катехизация'><i class="fa fa-bullhorn" aria-hidden="true"></i> Катехизация</a></li><li class="menu-item"><a  href='https://azbyka.ru/way/' aria-label='Мой путь к Богу'><i class="fa fa-location-arrow" aria-hidden="true"></i> Мой путь к Богу</a></li><li class="menu-item"><a  href='https://azbyka.ru/opros/' aria-label='Опросы'><i class="fa fa-bar-chart" aria-hidden="true"></i> Опросы</a></li><li class="menu-item"><a  href='https://azbyka.ru/shemy/' aria-label='Пособия'><i class="fa fa-table" aria-hidden="true"></i> Пособия</a></li><li class="menu-item"><a  href='https://azbyka.ru/propovedi/' aria-label='Проповеди'><i class="fa fa-pencil" aria-hidden="true"></i> Проповеди</a></li><li class="menu-item"><a  href='https://azbyka.ru/sueverie/' aria-label='Суевериям.нет'><i class="fa fa-street-view" aria-hidden="true"></i> Суевериям.нет</a></li><li class="menu-item"><a  href='https://azbyka.ru/forum/' aria-label='Форум'><i class="fa fa-comments-o" aria-hidden="true"></i> Форум</a></li><li class="menu-item"><a  href='https://azbyka.ru/quotes/' aria-label='Цитаты Св. отцов'><i class="fa fa-bookmark" aria-hidden="true"></i> Цитаты Св. отцов</a></li><li class="menu-item"><a  href='https://azbyka.ru/chinaorthodox/' aria-label='东正教信仰入门'><i class="fa fa-handshake-o" aria-hidden="true"></i> 东正教信仰入门</a></li><li class="menu-item"><a  href='https://azbyka.ru/japanorthodox/' aria-label='正教の本'><i class="fa fa-circle" aria-hidden="true"></i> 正教の本</a></li></ul></li><li class="menu-item menu-item-has-children"><span  class='link'>Семья и здоровье <i class="fa fa-angle-down"></i></span><ul class="sub-menu"><li class="menu-item"><a  href='https://azbyka.ru/znakomstva/' aria-label='Азбука верности'><i class="fa fa-link" aria-hidden="true"></i> Азбука верности</a></li><li class="menu-item"><a  href='https://azbyka.ru/deti/' aria-label='Азбука воспитания'><i class="fa fa-child" aria-hidden="true"></i> Азбука воспитания</a></li><li class="menu-item"><a  href='https://azbyka.ru/trezvost/' aria-label='Азбука трезвости'><i class="fa fa-unlink" aria-hidden="true"></i> Азбука трезвости</a></li><li class="menu-item"><a  href='https://azbyka.ru/zdorovie/' aria-label='Азбука здоровья'><i class="fa fa-medkit" aria-hidden="true"></i> Азбука здоровья</a></li><li class="menu-item"><a  href='https://azbyka.ru/recept/' aria-label='Азбука рецептов'><i class="fa fa-cutlery" aria-hidden="true"></i> Азбука рецептов</a></li><li class="menu-item"><a  href='https://azbyka.ru/garden/' aria-label='Азбука садовода'><i class="fa fa-envira" aria-hidden="true"></i> Азбука садовода</a></li><li class="menu-item"><a  href='https://azbyka.ru/semya/' aria-label='Азбука супружества'><i class="fa fa-home" aria-hidden="true"></i> Азбука супружества</a></li></ul></li>			</ul>
+					<a class="top-nav-donate" href="https://azbyka.ru/kak-pomoch" data-donate-place="topmenu" title="Пожертвовать" aria-label="Пожертвовать"><svg class="az-donate-icon" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><g transform="translate(288 150) scale(1.18) translate(-288 -150)"><path class="az-donate-heart" d="M279.6 31C265.5 11.5 242.9 0 218.9 0 177.5 0 144 33.5 144 74.9l0 2.4c0 64.4 82 133.4 122.2 163.3 13 9.7 30.5 9.7 43.5 0 40.2-30 122.2-98.9 122.2-163.3l0-2.4c0-41.4-33.5-74.9-74.9-74.9-24 0-46.6 11.5-60.7 31L288 42.7 279.6 31z"/></g><path d="M109.3 341.5L66.7 384 32 384c-17.7 0-32 14.3-32 32l0 64c0 17.7 14.3 32 32 32l320.5 0c29 0 57.3-9.3 80.7-26.5l126.6-93.3c17.8-13.1 21.6-38.1 8.5-55.9s-38.1-21.6-55.9-8.5L392.6 416 280 416c-13.3 0-24-10.7-24-24s10.7-24 24-24l72 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-152.2 0c-33.9 0-66.5 13.5-90.5 37.5z"/></svg><span>Пожертвовать</span></a>
+				</div>
+	</nav>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Audiobook","@id":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html#album","url":"https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html","name":"Письма Баламута. Льюис Клайв Стейплз","description":"Жанр этого произведения — роман в письмах, но если быть точнее — это письма старого умудренного беса Баламута своему племяннику Гнусику, который послан на землю для искушения некоего человека.","image":"https://azbyka.ru/audio/wp-content/uploads/2013/02/24095e024f04586b282738b630693817.jpg","author":{"@type":"Person","name":"Льюис Клайв Стейплз","url":"https://azbyka.ru/audio/1/knigi/klajv-stejplz-lyuis"},"bookFormat":"https://schema.org/AudiobookFormat","readBy":{"@type":"Person","name":"Андрей Кабилов"},"duration":"PT4H2M28S","encodingFormat":"audio/mpeg","hasPart":[{"@type":"AudioObject","name":"Вступление","duration":"PT1M45S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/00_vstuplenie.mp3"},{"@type":"AudioObject","name":"Письмо первое","duration":"PT7M22S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/01_pisjmo_pervoe.mp3"},{"@type":"AudioObject","name":"Письмо второе","duration":"PT7M33S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/02_pisjmo_vtoroe.mp3"},{"@type":"AudioObject","name":"Письмо третье","duration":"PT7M24S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/03_pisjmo_tretje.mp3"},{"@type":"AudioObject","name":"Письмо четвертое","duration":"PT7M56S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/04_pisjmo_chetvertoe.mp3"},{"@type":"AudioObject","name":"Письмо пятое","duration":"PT7M24S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/05_pisjmo_pyatoe.mp3"},{"@type":"AudioObject","name":"Письмо шестое","duration":"PT7M6S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/06_pisjmo_shestoe.mp3"},{"@type":"AudioObject","name":"Письмо седьмое","duration":"PT7M42S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/07_pisjmo_sedjmoe.mp3"},{"@type":"AudioObject","name":"Письмо восьмое","duration":"PT7M39S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/08_pisjmo_vosjmoe.mp3"},{"@type":"AudioObject","name":"Письмо девятое","duration":"PT7M49S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/09_pisjmo_devyatoe.mp3"},{"@type":"AudioObject","name":"Письмо десятое","duration":"PT7M31S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/10_pisjmo_desyatoe.mp3"},{"@type":"AudioObject","name":"Письмо одиннадцатое","duration":"PT7M30S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/11_pisjmo_odinnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо двенадцатое","duration":"PT8M13S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/12_pisjmo_dvenadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо тринадцатое","duration":"PT7M56S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/13_pisjmo_trinadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо четырнадцатое","duration":"PT7M13S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/14_pisjmo_chetyrnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо пятнадцатое","duration":"PT7M58S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/15_pisjmo_pyatnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо шестнадцатое","duration":"PT7M32S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/16_pisjmo_shestnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо семнадцатое","duration":"PT7M41S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/17_pisjmo_semnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо восемнадцатое","duration":"PT7M38S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/18_pisjmo_vosemnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо девятнадцатое","duration":"PT7M15S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/19_pisjmo_devyatnadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцатое","duration":"PT7M39S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/20_pisjmo_dvadcatoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать первое","duration":"PT7M49S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/21_pisjmo_dvadcatj_pervoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать второе","duration":"PT8M11S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/22_pisjmo_dvadcatj_vtoroe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать третье","duration":"PT8M32S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/23_pisjmo_dvadcatj_tretje.mp3"},{"@type":"AudioObject","name":"Письмо двадцать четвертое","duration":"PT7M36S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/24_pisjmo_dvadcatj_chetvertoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать пятое","duration":"PT8M9S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/25_pisjmo_dvadcatj_pyatoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать шестое","duration":"PT7M38S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/26_pisjmo_dvadcatj_shestoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать седьмое","duration":"PT7M58S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/27_pisjmo_dvadcatj_sedjmoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать восьмое","duration":"PT7M56S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/28_pisjmo_dvadcatj_vosjmoe.mp3"},{"@type":"AudioObject","name":"Письмо двадцать девятое","duration":"PT8M6S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/29_pisjmo_dvadcatj_devyatoe.mp3"},{"@type":"AudioObject","name":"Письмо тридцатое","duration":"PT8M9S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/30_pisjmo_dvadcatj_devyatoe.mp3"},{"@type":"AudioObject","name":"Письмо тридцать первое","duration":"PT8M38S","contentUrl":"https://media.azbyka.ru/audio/knigi/Klajv_Stejplz_Ljuis/pisma-balamuta/31_pisjmo_tridcatj_pervoe.mp3"}],"isAccessibleForFree":true,"aggregateRating":{"@type":"AggregateRating","ratingValue":4.3,"bestRating":5,"ratingCount":323}}</script>
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/audio/*"},{"not":{"href_matches":["/audio/wp-*.php","/audio/wp-admin/*","/audio/wp-content/uploads/*","/audio/wp-content/*","/audio/wp-content/plugins/*","/audio/wp-content/themes/azbyka-audio/*","/audio/wp-content/themes/azbyka/*","/audio/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+	<script>
+		// Таймер выключения плеера (без jQuery с 9.10)
+		document.addEventListener('DOMContentLoaded', ()=>{
+			let pto_interval;
+			let pto_inputs = document.querySelectorAll('.player-timeout__input');
+			let pto_boxes = document.querySelectorAll('.player-timeout__checkbox');
+			let pto_value = () => pto_inputs.length ? pto_inputs[0].value : undefined;
+			pto_boxes.forEach(box => box.addEventListener('change', function(e){
+				clearInterval(pto_interval);
+				if(this.checked && pto_value()>0){
+					console.log('checked player timeout');
+					pto_interval = setInterval(()=>{
+						console.log('pausing audio on interval');
+						let c_num = pto_value()-1;
+						pto_inputs.forEach(inp => inp.value = c_num);
+						if(c_num <= 0){
+							document.querySelectorAll('.mejs-container').forEach(el=>{mejs.players[el.id].pause()});
+							document.querySelectorAll('.playlist-player audio').forEach(el=>{el.pause()});
+							pto_boxes.forEach(b => { b.checked = false; b.removeAttribute('checked'); });
+							clearInterval(pto_interval);
+						}
+					}, 60000);
+				}
+			}));
+		});
+	</script>
+	<style>
+		.player-timeout__input{
+			width:4rem;
+			vertical-align:top;
+		}
+	</style>
+			<div  id="notification_container"></div>
+		<aside id="az_toolbox">
+					<div id="toolbox_play" title="Старт/Пауза"><i class="fa fa-play"></i></div>
+		<div id="toolbox_backward" title="Промотать назад"><i class="fa fa-backward"></i></div>
+		<div id="toolbox_forward" title="Промотать вперёд"><i class="fa fa-forward"></i></div>
+		<div id="toolbox_playmode">
+			<i class="fa fa-refresh" data-mode="auto" title="Воспроизвести всё"></i>
+			<i class="fa fa-refresh" data-mode="single" title="Только один трек"></i>
+			<i class="fa fa-undo" data-mode="loop" title="Повторять один трек"></i>
+			<i class="fa fa-random" data-mode="random" title="Случайный порядок"></i>
+		</div>
+		<i class="fa fa-cog btn-settings"></i>		<a class="rub-help-btn" href="https://azbyka.ru/kak-pomoch" title="Пожертвовать" aria-label="Пожертвовать"><svg class="az-donate-icon" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><g transform="translate(288 150) scale(1.18) translate(-288 -150)"><path class="az-donate-heart" d="M279.6 31C265.5 11.5 242.9 0 218.9 0 177.5 0 144 33.5 144 74.9l0 2.4c0 64.4 82 133.4 122.2 163.3 13 9.7 30.5 9.7 43.5 0 40.2-30 122.2-98.9 122.2-163.3l0-2.4c0-41.4-33.5-74.9-74.9-74.9-24 0-46.6 11.5-60.7 31L288 42.7 279.6 31z"/></g><path d="M109.3 341.5L66.7 384 32 384c-17.7 0-32 14.3-32 32l0 64c0 17.7 14.3 32 32 32l320.5 0c29 0 57.3-9.3 80.7-26.5l126.6-93.3c17.8-13.1 21.6-38.1 8.5-55.9s-38.1-21.6-55.9-8.5L392.6 416 280 416c-13.3 0-24-10.7-24-24s10.7-24 24-24l72 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-152.2 0c-33.9 0-66.5 13.5-90.5 37.5z"/></svg></a>
+				<i class="scroll-top fa fa-arrow-up active invert" id="scroll-top" title="Вверх"></i>
+			</aside>
+			<div  class="settings-wrap" id="settings_wrap" style="display: none;">
+		<div  class="settings-box" id="settings-box">
+			<div  class="settings-item" data-setting="font-base-size">
+				<span class="settings-caption">Размер шрифта: </span>
+				<span class="settings-field letter-button" id="decrease_letter" title="Уменьшить шрифт">A-</span>
+				<span class="settings-field letter-size" id="size_letter" title="Размер шрифта основного текста">15</span>
+				<span class="settings-field letter-button" id="increase_letter" title="Увеличить шрифт">A+</span>
+			</div>
+
+						<div  class="settings-item theme-settings-item" data-setting="theme">
+				<span class="settings-caption">Тёмная тема:</span>
+									<span data-id="1" data-value="light" class="settings-field selectedBox" title="Светлая" aria-label="Светлая" role="button"><i class="fa fa-lightbulb-o" aria-hidden="true"></i></span>
+									<span data-id="2" data-value="dark" class="settings-field" title="Тёмная" aria-label="Тёмная" role="button"><i class="fa fa-moon-o" aria-hidden="true"></i></span>
+							</div>
+
+			<details class="settings-colors-wrap">
+				<summary>Цвета</summary>
+
+				<div class="settings-item" data-setting="body-bg">
+					<span class="settings-caption">Цвет фона: </span>
+					<span data-id="1" class="settings-field settings-color-box"></span>
+					<span data-id="3" class="settings-field settings-color-box"></span>
+					<span data-id="4" class="settings-field settings-color-box selectedBox"></span>
+					<input type="color" data-id="0" value="#999999" class="settings-field settings-color-box">
+				</div>
+				
+				<div class="settings-item" data-setting="text-color">
+					<span class="settings-caption">Цвет текста: </span>
+					<span data-id="1" class="settings-field settings-color-box"></span>
+					<span data-id="3" class="settings-field settings-color-box"></span>
+					<span data-id="4" class="settings-field settings-color-box selectedBox"></span>
+					<input type="color" data-id="0" value="#999999" class="settings-field settings-color-box">
+				</div>
+				
+				<div class="settings-item" data-setting="link-color">
+					<span class="settings-caption">Цвет ссылок: </span>
+					<span data-id="1" class="settings-field settings-color-box"></span>
+					<span data-id="3" class="settings-field settings-color-box"></span>
+					<span data-id="4" class="settings-field settings-color-box selectedBox"></span>
+					<input type="color" data-id="0" value="#999999" class="settings-field settings-color-box">
+				</div>
+				
+				<div class="settings-item" data-setting="accent-color">
+					<span class="settings-caption">Цвет акцентов <i class="fa fa-question-circle btn-details" title="Особо выделяемые цветом элементы"></i></span>
+					<span data-id="1" class="settings-field settings-color-box"></span>
+					<span data-id="3" class="settings-field settings-color-box"></span>
+					<span data-id="4" class="settings-field settings-color-box selectedBox"></span>
+					<input type="color" data-id="0" value="#999999" class="settings-field settings-color-box">
+				</div>
+
+				<div class="settings-item m-hide" data-setting="side-bg">
+					<span class="settings-caption">Цвет полей <i class="fa fa-question-circle btn-details" title="Боковые области экрана"></i></span>
+					<span data-id="1" class="settings-field settings-color-box"></span>
+					<span data-id="3" class="settings-field settings-color-box"></span>
+					<span data-id="4" class="settings-field settings-color-box selectedBox"></span>
+					<input type="color" data-id="0" value="#999999" class="settings-field settings-color-box">
+				</div>
+				
+				<div class="settings-item" data-setting="widget-bg">
+					<span class="settings-caption">Фон подложек <i class="fa fa-question-circle btn-details" title="Цвет фона окон и панелей"></i></span>
+					<span data-id="1" class="settings-field settings-color-box"></span>
+					<span data-id="3" class="settings-field settings-color-box"></span>
+					<span data-id="4" class="settings-field settings-color-box selectedBox"></span>
+					<input type="color" data-id="0" value="#999999" class="settings-field settings-color-box">
+				</div>
+
+			</details>
+
+			<div  class="settings-item font-settings-item" data-setting="title-font">
+				<span class="settings-caption">Заголовки:</span>
+				<select class="settings-field settings-field-select" data-id="0">
+					<option value="'Lucida Sans Unicode', 'Lucida Grande', sans-serif">Прямой (Lucida)</option>
+					<option value="'Times New Roman', sans">С засечками (Times)</option>
+					<option value="Georgia-my, sans">Georgia</option>
+					<option value="Courier, mono">Моноширинный</option>
+					<option value="Roboto Condensed">Сжатый</option>
+					<option value="Caveat">Рукописный</option>
+					<option value="IBM Plex Serif">IBM Plex Serif</option>
+					<option value="Vollkorn">Vollkorn</option>
+					<option value="Oranienbaum">Oranienbaum</option>
+				</select>
+			</div>
+
+			<div  class="settings-item font-settings-item" data-setting="text-font">
+				<span class="settings-caption">Текст:</span>
+				<select class="settings-field settings-field-select" data-id="0">
+					<option value="system-ui, sans-serif">Прямой (Системный)</option>
+					<option value="'Times New Roman', sans">С засечками (Times)</option>
+					<option value="Georgia-my, sans">Georgia</option>
+					<option value="Courier, mono">Моноширинный</option>
+					<option value="Roboto Condensed">Сжатый</option>
+					<option value="Caveat">Рукописный</option>
+					<option value="IBM Plex Serif">IBM Plex Serif</option>
+					<option value="Vollkorn">Vollkorn</option>
+					<option value="Oranienbaum">Oranienbaum</option>
+				</select>
+			</div>
+
+			<div  class="settings-item" data-setting="text-align">
+				<span class="settings-caption">Выравнивание:</span>
+				<span data-id="1" data-value="left" class="settings-field selectedBox" title="по левому краю"><i class="fa fa-align-left"></i></span>
+				<span data-id="2" data-value="justify" class="settings-field" title="по ширине"><i class="fa fa-align-justify"></i></span>
+			</div>
+			
+			<div  class="settings-item" data-setting="pagination-autoload">
+				<span class="settings-caption">Загрузка страниц:</span>
+				<span data-id="1" data-value="false" class="settings-field selectedBox" title="вручную"><i class="fa fa-hand-o-down"></i></span>
+				<span data-id="2" data-value="true" class="settings-field" title="автоматически"><i class="fa fa-refresh"></i></span>
+			</div>
+
+			<span class="settings-reset" id="settings-reset"><i class="fa fa-undo"></i> Сбросить настройки</span>
+			<span class="settings-close" id="settings-close"></span>
+		</div>
+	</div>
+	<script id="bg_counter_websocket-js" defer="defer" src="https://azbyka.ru/audio/wp-content/plugins/Bg-Az-Counter-GitHub/js/reconnecting-websocket.min.js?ver=2.10.2"></script>
+<script data-minify="1" id="bg_counter_comment_likes-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Az-Counter-GitHub/js/comment-likes.js?ver=1797853239"></script>
+<script data-minify="1" id="bg_counter_rating-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Az-Counter-GitHub/js/rating.js?ver=1797853239"></script>
+<script id="bg_counter_proc-js-extra">
+var bg_counter = {"counterurl":"https://stat.azbyka.ru/counters","rateurl":"https://stat.azbyka.ru/rate","scoreurl":"https://stat.azbyka.ru/item-score","batch":"https://stat.azbyka.ru/batch-query","batch_rating":"https://stat.azbyka.ru/batch-rating","websocket":"wss://stat.azbyka.ru/realtime-view","updatesocket":"wss://stat.azbyka.ru/updates","updatetime":"3000","maxreconnect":"5","project":"/project/audio","type":"post","ID":"3462","countviews":"on","votes5":"\u0433\u043e\u043b\u043e\u0441\u043e\u0432","votes2":"\u0433\u043e\u043b\u043ec\u0430","vote1":"\u0433\u043e\u043b\u043e\u0441","short_num":{"K":" \u0442\u044b\u0441.","M":" \u043c\u043b\u043d.","MM":" \u043c\u043b\u0440\u0434."},"voted":"\u0423\u0436\u0435 \u0433\u043e\u043b\u043e\u0441\u043e\u0432\u0430\u043b\u0438","price":["\u0445\u0443\u0434\u043e","\u0441\u043b\u0430\u0431\u043e","\u0441\u043d\u043e\u0441\u043d\u043e","\u0434\u043e\u0441\u0442\u043e\u0439\u043d\u043e","\u0447\u0443\u0434\u0435\u0441\u043d\u043e"],"debug":""};
+//# sourceURL=bg_counter_proc-js-extra
+</script>
+<script data-minify="1" id="bg_counter_proc-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Az-Counter-GitHub/js/counter.js?ver=1797853239"></script>
+<script id="wp-hooks-js" defer="defer" src="https://azbyka.ru/audio/wp-includes/js/dist/hooks.min.js?ver=f0f188028580e8dc1255"></script>
+<script id="myBooks-js-extra">
+var myBooks = {"ajaxurl":"https://azbyka.ru/audio/wp-admin/admin-ajax.php","siteurl":"https://azbyka.ru/audio","pageurl":"https://azbyka.ru/audio/audio/pisma-balamuta-lyuis-klajv-stejplz.html","auth_url":"https://azbyka.ru/auth","post_id":"3462","page":"1","is_single":"1","is_personal":"","template":"https://azbyka.ru/audio/wp-content/plugins/Bg-Personal/","allow_bookmarks":"1","refresh_interval":"900","fields":["src","track_no","time","volume"],"key_fields":[],"labels":{"add_book":"\u0412 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0435","remove_book":"\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0438\u0437 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e","add_bookmark":"\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0417\u0430\u043a\u043b\u0430\u0434\u043a\u0443","remove_bookmark":"\u0423\u0431\u0440\u0430\u0442\u044c \u0437\u0430\u043a\u043b\u0430\u0434\u043a\u0443","no_position":"\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u0435\u0434\u0435\u043d\u0438\u0435, \u0447\u0442\u043e\u0431\u044b \u043f\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043a\u043b\u0430\u0434\u043a\u0443","personal":"\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u0432 \u041b\u0438\u0447\u043d\u044b\u0439 \u043a\u0430\u0431\u0438\u043d\u0435\u0442","confirm_del_book":"\u0412\u044b \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043b\u044c\u043d\u043e \u0445\u043e\u0442\u0438\u0442\u0435 \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u044d\u0442\u0443 \u043a\u043d\u0438\u0433\u0443 \u0438\u0437 \u0441\u043f\u0438\u0441\u043a\u0430 \u0438\u0437\u0431\u0440\u0430\u043d\u043d\u044b\u0445?","confirm_del_bookmark":"\u0412\u044b \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043b\u044c\u043d\u043e \u0445\u043e\u0442\u0438\u0442\u0435 \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u044d\u0442\u0443 \u0437\u0430\u043a\u043b\u0430\u0434\u043a\u0443?","confirm_del_user":"\u0412\u044b \u0443\u0432\u0435\u0440\u0435\u043d\u044b, \u0447\u0442\u043e \u0445\u043e\u0442\u0438\u0442\u0435 \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0432\u0441\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0432 \u044d\u0442\u043e\u043c \u0440\u0430\u0437\u0434\u0435\u043b\u0435?"},"owner_cookie":"bg_personal_owner_049fff179aea5950238b9aefee476225"};
+//# sourceURL=myBooks-js-extra
+</script>
+<script data-minify="1" id="myBooks-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-Personal/js/myBooks.js?ver=1797853239"></script>
+<script id="retypos_proc-js-extra">
+var retypos = {"contextmenu":"0","container":"article.article","correctTypo":"https://azbyka.ru/audio/wp-content/plugins/Bg-ReTypos/correctTypo.php"};
+//# sourceURL=retypos_proc-js-extra
+</script>
+<script data-minify="1" id="retypos_proc-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-ReTypos/js/retypos.js?ver=1797853239"></script>
+<script id="bg_bibrefs_proc-js-extra">
+var bg_bibrefs = {"main_script":"https://azbyka.ru/audio/wp-content/plugins/bg-biblie-references/js/bg_bibrefs.js?ver=3.19.1","ajaxurl":"https://ajax.azbyka.ru/bibrefs","content":"#content","preq":"0"};
+//# sourceURL=bg_bibrefs_proc-js-extra
+</script>
+<script id="bg_playlist_proc-js-extra">
+var bg_playlist = {"nonce":"e7bd42fabf","header":"","download":"1","play_pause":"1","noloop":"","get_duration":"","step":"30","media_map":{"https://azbyka.ru/audio/audio1/":"https://media.azbyka.ru/audio/"},"title_play":"\u0412\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u0435\u0441\u0442\u0438","title_pause":"\u041f\u0430\u0443\u0437\u0430","title_next":"\u0412\u043f\u0435\u0440\u0435\u0434","title_prev":"\u041d\u0430\u0437\u0430\u0434","url_to_clipboard":"\u041a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c URL \u043f\u043b\u0435\u0439\u043b\u0438\u0441\u0442\u0430 M3U","already_copied":"URL \u043f\u043b\u0435\u0439\u043b\u0438\u0441\u0442\u0430 \u0441\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u043d \u0432 \u0431\u0443\u0444\u0435\u0440 \u043e\u0431\u043c\u0435\u043d\u0430"};
+//# sourceURL=bg_playlist_proc-js-extra
+</script>
+<script data-minify="1" id="bg_playlist_proc-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/bg-playlist/js/playlist-player.js?ver=1797853239"></script>
+<script data-minify="1" id="azbyka-audio-personal-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/assets/js/personal-audio.js?ver=1797853239"></script>
+<script data-minify="1" id="az-dom-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/az-dom.js?ver=1797853239"></script>
+<script data-minify="1" id="azbyka-audio-radio-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/assets/js/radio.js?ver=1797853239"></script>
+<script id="az-download-popup-js-extra">
+var azDownloadPopupCfg = {"campaign":"audio"};
+//# sourceURL=az-download-popup-js-extra
+</script>
+<script data-minify="1" id="az-download-popup-js" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka-audio/assets/js/download-popup.js?ver=1797853239"></script>
+<script id="az-download-popup-js-after">
+azDownloadPopup.bind('.track-download[download], .ex-down-m4b a[href], .ex-bg_download_m3u a[href]', function (a) {
+	var li = a.closest('.playlist li');
+	var t = li && li.querySelector('.track-title');
+	return t ? t.textContent.replace(/^\s*\d+\.\s*/, '') : '';
+});
+//# sourceURL=az-download-popup-js-after
+</script>
+<script data-minify="1" id="az_notifications-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/notifications.js?ver=1797853239"></script>
+<script id="az-settings-js-extra">
+var azbyka = {"root_url":"https://azbyka.ru/audio","project":"/audio","darktheme":"https://azbyka.ru/audio/wp-content/themes/azbyka/settings/js/darktheme.css?ver=4.12.20.9.14","yellowtheme":"https://azbyka.ru/audio/wp-content/themes/azbyka/settings/js/yellowtheme.css?ver=4.12.20.9.14","is_home":"","video_js":"https://azbyka.ru/audio/wp-content/themes/azbyka/inc/youtube-optimizer/youtube.optimizer.js?ver=4.12.20.9.14"};
+//# sourceURL=az-settings-js-extra
+</script>
+<script data-minify="1" id="az-settings-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/settings/js/az-settings.js?ver=1797853239"></script>
+<script data-minify="1" id="top-menu-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/top-menu.js?ver=1797853239"></script>
+<script data-minify="1" id="speech-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/speech.js?ver=1797853239"></script>
+<script data-minify="1" id="azbyka-social-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/social.js?ver=1797853239"></script>
+<script data-minify="1" id="azbyka-main-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/main.js?ver=1797853239"></script>
+<script data-minify="1" id="az-tooltip-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/tooltip.js?ver=1797853239"></script>
+<script data-minify="1" id="az-comment-reply-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/comment-reply.js?ver=1797853239"></script>
+<script data-minify="1" id="ajax-comments-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/ajax-comments.js?ver=1797853239"></script>
+<script id="az-seo-js-before">
+window.azDonateProject="audio";
+//# sourceURL=az-seo-js-before
+</script>
+<script data-minify="1" id="az-seo-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/js/seo.js?ver=1797853239"></script>
+<script id="heartbeat-js" defer="defer" src="https://azbyka.ru/audio/wp-content/plugins/wp-rocket/assets/js/heartbeat.js?ver=3.24.4"></script>
+<script data-minify="1" defer id="akismet-frontend-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/akismet/_inc/akismet-frontend.js?ver=1797853239"></script>
+<script data-minify="1" data-wp-strategy="defer" defer id="az-subscribe-js" defer="defer" src="https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/az-subscribe/assets/subscribe.js?ver=1797853239"></script>
+<noscript data-load="defer"><link data-minify="1" rel='stylesheet' id='retypos_styles-css' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/Bg-ReTypos/css/styles.css?ver=1797853239' media='all' />
+<link data-minify="1" rel='stylesheet' id='bg_bibrefs_styles-css' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/plugins/bg-biblie-references/css/styles.css?ver=1797853239' media='all' />
+<link data-minify="1" rel='stylesheet' id='font-awesome-css' href='https://azbyka.ru/audio/wp-content/cache/min/1/audio/wp-content/themes/azbyka/assets/font-awesome/css/font-awesome.min.css?ver=1797853239' media='all' />
+</noscript><script>window.bz_opt_deferred_scripts = {"bg_bibrefs_proc":"https://azbyka.ru/audio/wp-content/plugins/bg-biblie-references/js/bg_bibrefs_loader.js?ver=3.19.1",}; window.bz_opt_defer_all_scripts = true;</script>		
+		<script>
+		let doc = document;
+		let addScript = (src, attrs, append = true)=>{
+			el = doc.createElement("script");
+			el.src = src;
+			for(at in attrs)
+				el.setAttribute(at, attrs[at]);
+			
+			if(append)
+				doc.body.append(el);
+			
+			return el;
+		};
+		let addScriptNode = (n)=>{
+			let src = n.getAttribute('data-src');
+			let el = doc.createElement("script");
+			if(src)
+				el.src = src;
+			else{
+				let s = doc.createTextNode(n.textContent);
+				el.appendChild(s);
+			}
+			
+			if(n && n.parentNode)
+				n.parentNode.insertBefore(el,n);
+			else
+				doc.body.append(el);
+			
+			if(!src && n){
+				n.remove();
+			}
+		}
+		let addStyleNode = (el, par)=>{
+			let val = el.textContent;
+			//if(el.parentNode)
+				//el.parentNode.removeChild(el);
+			par.innerHTML += val;
+		}
+		
+		let nNode = doc.createElement('div');
+			nNode.classList.add('bz-defer-loaded');
+		
+		let deferredLoaded = false;
+		let loadDeferredStyles = function() {
+			if(deferredLoaded)
+				return;
+			
+			deferredLoaded = true;
+			
+			let nds = doc.querySelectorAll("noscript[data-load='defer']");
+			nds.forEach(
+			(el)=>{
+				let func = (el.getAttribute('data-type') === 'script') ? addScriptNode : addStyleNode;
+				let timer = el.getAttribute('data-delay');
+				if(timer)
+					setTimeout(func, timer, el, nNode)
+				else
+					func(el, nNode);
+			});
+			doc.body.append(nNode);
+			
+			//deferred scripts SRC
+			if(window.bz_opt_deferred_scripts && !window.bz_opt_defer_all_scripts){
+				for(id in bz_opt_deferred_scripts){
+					addScript(bz_opt_deferred_scripts[id], {'id': id + '-js', 'defer':'defer'});	//суффикс как у ядра: голый хэндл совпадал с id элементов плагинов
+				}
+			}
+		};
+		
+		let goNext = (f)=>{
+			if(typeof window.requestAnimationFrame !== undefined)
+				requestAnimationFrame(f);
+			else
+				setTimeout(f, 10); 
+		}
+		
+		window.addEventListener('load', function() {
+			goNext(loadDeferredStyles);
+		});
+		
+		//on scroll/click/touch
+		let addScrollNodes = () => {
+			let sn = doc.querySelectorAll("noscript[data-load='scroll']");
+			sn.forEach((el)=>{
+				addScriptNode(el);
+			});
+			
+			//deferred scripts SRC
+			if(window.bz_opt_deferred_scripts && window.bz_opt_defer_all_scripts){
+				for(id in bz_opt_deferred_scripts){
+					addScript(bz_opt_deferred_scripts[id], {'id': id + '-js', 'defer':'defer'});	//суффикс как у ядра: голый хэндл совпадал с id элементов плагинов
+				}
+			}
+		}
+		
+		let bz_first_scroll = true;
+		let on_fst_scroll = (e) => {
+			if (bz_first_scroll) {
+				if(e && e.screenX === 0 && e.screenY === 0) return;
+				bz_first_scroll = false;
+				goNext(addScrollNodes);
+				//window.removeEventListener('scroll', on_fst_scroll);
+				doc.removeEventListener('mousemove', on_fst_scroll);
+				doc.removeEventListener('touchstart', on_fst_scroll);
+				doc.dispatchEvent(new Event('firstInteraction'));
+			}
+		};
+		//window.addEventListener('scroll', on_fst_scroll);
+		doc.addEventListener('mousemove', on_fst_scroll);
+		doc.addEventListener('touchstart', on_fst_scroll);
+		
+		window.BZOPT = {addScript};
+		</script>
+	
+</body>
+</html>
+
+<!-- Performance optimized by Redis Object Cache. Learn more: https://wprediscache.com -->
+
+<!-- This website is like a Rocket, isn't it? Performance optimized by WP Rocket. Learn more: https://wp-rocket.me -->

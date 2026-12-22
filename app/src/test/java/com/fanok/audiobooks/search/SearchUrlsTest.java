@@ -54,6 +54,8 @@ public class SearchUrlsTest {
         PAGE_FORMAT.put(Provider.BOOKINFO, "&page=%d");
         PAGE_FORMAT.put(Provider.FOUR_READ, "&search_start=%d&");
         PAGE_FORMAT.put(Provider.AKNIGA_ME, "&page=%d");
+        PAGE_FORMAT.put(Provider.STAROE_RADIO, "&page=%d");
+        PAGE_FORMAT.put(Provider.AZBYKA, "/page/%d?");
     }
 
     private static String pageToken(Provider provider, Category category, int page) {
@@ -66,6 +68,9 @@ public class SearchUrlsTest {
         }
         if (provider == Provider.GOLOSKNIG && page == 1) {
             return "/books/?"; // page 1 is the bare search path
+        }
+        if (provider == Provider.AZBYKA && page == 1) {
+            return "/audio/?"; // as above
         }
         return String.format(format, page);
     }
@@ -174,6 +179,7 @@ public class SearchUrlsTest {
                     } else {
                         String name = provider == Provider.ABMP3 || provider == Provider.AUDIO_KNIGA_BIZ
                                 || provider == Provider.BAZA_KNIG_INFO ? "text"
+                                : provider == Provider.AZBYKA ? "s"
                                 : provider == Provider.AKNIGI24 && category != Category.BOOKS ? "search"
                                 : provider == Provider.BOOKINFO
                                         ? (category == Category.BOOKS ? "search[title]" : "search[name]")

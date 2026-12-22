@@ -114,7 +114,7 @@
                 android:contentDescription="@string/sources_count_title"
                 android:stepSize="1"
                 android:valueFrom="0"
-                android:valueTo="29"
+                android:valueTo="31"
                 app:thumbColor="?attr/colorPrimaryText"
                 app:thumbElevation="0dp"
                 app:thumbHeight="38dp"

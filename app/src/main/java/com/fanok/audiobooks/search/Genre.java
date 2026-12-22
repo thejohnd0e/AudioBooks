@@ -47,7 +47,7 @@ public enum Genre {
             + "стих+дет детск+стих школьн children child kids kid fairy"),
     TEENS(R.string.genre_teens, "подрост юношеск young+adult teen juvenile"),
     POETRY(R.string.genre_poetry, "поэз поэм стих вирш лирик poem poetry verse"),
-    PERFORMANCE(R.string.genre_performance, "спектак вистав постанов театр литературн+чтен play audio+drama "
+    PERFORMANCE(R.string.genre_performance, "спектак радиоспектак вистав постанов театр литературн+чтен play audio+drama "
             + "audiodrama dramatic+reading"),
     RANOBE(R.string.genre_ranobe, "ранобэ манга манхва аниме light+novel ranobe manga anime"),
     HISTORY(R.string.genre_history, "истор культуролог античн средневек histor antiqu"),
@@ -63,7 +63,8 @@ public enum Genre {
     EDUCATION(R.string.genre_education, "обучен учебн лекци образован ораторск риторик education learning "
             + "lecture textbook"),
     FOREIGN(R.string.genre_foreign, "иностран foreign"),
-    RELIGION(R.string.genre_religion, "религ христиан православ духовн библ богослов притч ислам religio christian "
+    RELIGION(R.string.genre_religion, "религ христиан православ духовн библ богослов притч ислам писани завет псалт молитв богослуж литург акафист святы "
+            + "religio christian "
             + "bible theolog"),
     ESOTERIC(R.string.genre_esoteric, "эзотер оккульт астролог мистиц esoteric occult astrolog"),
     PODCASTS(R.string.genre_podcasts, "подкаст интервью podcast interview"),

@@ -286,6 +286,20 @@
                 <data android:host="www.4read.org" />
                 <data android:host="akniga.me" />
                 <data android:host="www.akniga.me" />
+                <data android:host="staroeradio.ru" />
+                <data android:host="www.staroeradio.ru" />
+            </intent-filter>
+            <!-- azbyka.ru is a whole portal: only its audio section is the app's -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="azbyka.ru"
+                    android:pathPrefix="/audio/"
+                    android:scheme="https" />
             </intent-filter>
             <!-- a text shared from another app (Telegram, a browser): its first link to a site of the app opens -->
             <intent-filter>

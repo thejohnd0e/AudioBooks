@@ -11,6 +11,7 @@ import com.fanok.audiobooks.source.Abmp3;
 import com.fanok.audiobooks.source.AknigXyz;
 import com.fanok.audiobooks.source.Akniga;
 import com.fanok.audiobooks.source.AknigaMe;
+import com.fanok.audiobooks.source.Azbyka;
 import com.fanok.audiobooks.source.Aknigi24;
 import com.fanok.audiobooks.source.AudioKnigaBiz;
 import com.fanok.audiobooks.source.Audioboo;
@@ -35,6 +36,7 @@ import com.fanok.audiobooks.source.Otrub;
 import com.fanok.audiobooks.source.Poleknig;
 import com.fanok.audiobooks.source.SlushatKnigi;
 import com.fanok.audiobooks.source.SourceParser;
+import com.fanok.audiobooks.source.StaroeRadio;
 import com.fanok.audiobooks.source.Uknig;
 import com.fanok.audiobooks.source.Yakniga;
 
@@ -121,7 +123,11 @@ public enum Provider {
     FOUR_READ(FourRead.SERVER, "4Read (укр)", "four_read", "search_four_read", 27, "FourRead",
             FourRead.INDEX, FourRead.GENRES, FourRead.AUTHORS, FourRead.READERS, new FourRead()),
     AKNIGA_ME(AknigaMe.SERVER, "Akniga.me", "akniga_me", "search_akniga_me", 28, "AknigaMe",
-            AknigaMe.INDEX, AknigaMe.GENRES, AknigaMe.AUTHORS, AknigaMe.READERS, new AknigaMe());
+            AknigaMe.INDEX, AknigaMe.GENRES, AknigaMe.AUTHORS, AknigaMe.READERS, new AknigaMe()),
+    AZBYKA(Azbyka.SERVER, "Азбука веры", "azbyka", "search_azbyka", 29, "Azbyka",
+            Azbyka.INDEX, Azbyka.GENRES, Azbyka.AUTHORS, null, new Azbyka()),
+    STAROE_RADIO(StaroeRadio.SERVER, "Старое радио", "staroe_radio", "search_staroe_radio", 30, "StaroeRadio",
+            StaroeRadio.INDEX, StaroeRadio.GENRES, StaroeRadio.AUTHORS, null, new StaroeRadio());
 
     /** {@code https://host} without a trailing slash. */
     public final String server;

@@ -52,6 +52,8 @@ public final class BookPageFixtures {
                     + "v-akademii-lda-i-ognja-julija-hanevskaja"},
             {"4read/book-hls.html", "https://4read.org/8628-klub-otello-dzhej-di-pennington.html"},
             {"akniga-me/book.json", "https://akniga.me/book/ryadom-s-toboy"},
+            {"staroeradio/book.html", "https://staroeradio.ru/audio/42414"},
+            {"azbyka/book.html", "https://azbyka.ru/audio/pisma-balamuta-lyuis-klajv-stejplz.html"},
     };
 
     private BookPageFixtures() {

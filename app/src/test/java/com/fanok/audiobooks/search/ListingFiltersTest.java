@@ -133,10 +133,11 @@ public class ListingFiltersTest {
         assertFalse(ListingFilters.listsDuration(Provider.OTRUB, Url.BEST_WEEK_OTRUB));
         assertFalse(ListingFilters.listsDuration(null, Url.INDEX));
         for (Provider p : Provider.values()) {
-            if (p != Provider.OTRUB) {
+            if (p != Provider.OTRUB && p != Provider.AZBYKA && p != Provider.STAROE_RADIO) {
                 assertTrue(p.name(), ListingFilters.listsDuration(p, Url.INDEX));
             }
         }
+        assertFalse(ListingFilters.listsDuration(Provider.AZBYKA, Provider.AZBYKA.index));
         // akniga's collections list collections, not books
         assertTrue(ListingFilters.listsDuration(Provider.AKNIGA, Url.BEST_WEEK_AKNIGA));
         assertFalse(ListingFilters.listsDuration(Provider.AKNIGA, Url.COLLECTIONS_AKNIGA));
@@ -387,7 +388,8 @@ public class ListingFiltersTest {
     public void topSortResolvesARankingForEverySourceThatHasOne() {
         for (Provider provider : Provider.values()) {
             Sort top = ListingFilters.topSort(provider);
-            if (provider == Provider.BAZA_KNIG_INFO || provider == Provider.GOLOSOM) {
+            if (provider == Provider.BAZA_KNIG_INFO || provider == Provider.GOLOSOM
+                    || provider == Provider.AZBYKA || provider == Provider.STAROE_RADIO) {
                 assertNull(top);
                 assertNull(ListingFilters.topUrl(provider));
             } else {
