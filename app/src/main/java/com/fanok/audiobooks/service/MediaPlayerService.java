@@ -48,8 +48,6 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.media.AudioManager;
-import android.media.audiofx.Equalizer;
-import android.media.audiofx.PresetReverb;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
@@ -84,7 +82,6 @@ import androidx.core.content.IntentCompat;
 import androidx.media.MediaBrowserServiceCompat;
 import androidx.media.session.MediaButtonReceiver;
 import androidx.media3.common.AudioAttributes;
-import androidx.media3.common.AuxEffectInfo;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem.ClippingConfiguration;
 import androidx.media3.common.PlaybackException;
@@ -107,8 +104,6 @@ import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.BookActivity;
 import com.fanok.audiobooks.activity.LoadBook;
 import com.fanok.audiobooks.activity.SearchableActivity;
-import com.fanok.audiobooks.android_equalizer.EqualizerModel;
-import com.fanok.audiobooks.android_equalizer.Settings;
 import com.fanok.audiobooks.broadcasts.OnCancelBroadcastReceiver;
 import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
@@ -492,9 +487,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     @Nullable
     private Hourglass sleepTimer;
 
-    private boolean mEqualizerEnabled = true;
-    private Equalizer mEqualizer;
-    private PresetReverb presetReverb;
+    /** The player's equalizer and 3D room; lives as long as the player. */
+    @Nullable
+    private PlayerEffects effects;
 
     /**
      * Re-enables {@link MediaPlayerService} if an OEM auto-start/power manager (such as Lenovo ZUI
@@ -678,7 +673,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
         @Override
         public void onAudioSessionIdChanged(int audioSessionId) {
-            attachEffects();
+            if (effects != null) {
+                effects.attach();
+            }
         }
     };
 
@@ -762,7 +759,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         BookSound.unlisten(bookSound);
 
         //3. effects, player, session
-        stopEqualizer();
+        if (effects != null) {
+            effects.release();
+            effects = null;
+        }
         if (player != null) {
             try {
                 player.release();
@@ -3123,15 +3123,13 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 adoptSyncedPlace();
                 break;
             case Broadcast_ReverbChanged:
-                applyReverb();
+                if (effects != null) {
+                    effects.applyReverb();
+                }
                 break;
             case Broadcast_EqualizerEnabled:
-                mEqualizerEnabled = intent.getBooleanExtra("enabled", false);
-                if (!mEqualizerEnabled) {
-                    stopEqualizer();
-                } else {
-                    storage.loadEqualizerSettings();
-                    startEqualizer();
+                if (effects != null) {
+                    effects.onDialog(!intent.getBooleanExtra("enabled", false));
                 }
                 break;
             default:
@@ -3880,7 +3878,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         player.addListener(playerListener);
         player.setPlaybackParameters(parameters(currentSpeed()));
         applySkipSilence();
-        attachEffects();
+        effects = new PlayerEffects(this, player);
+        effects.attach();
     }
 
     /** Skip silence as set: its level, and on or off (the player's switch drives the sink's skipper). */
@@ -3906,82 +3905,6 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (Math.abs(currentPositionMs() - expected) >= SESSION_DRIFT_MS) {
             mediaSession.setPlaybackState(shownState = buildPlaybackState());
             tellListener(); //the launcher widget extrapolates the same way
-        }
-    }
-
-    /** Effects belong to the audio session, which outlives chapter changes: attached once and on a new session. */
-    private void attachEffects() {
-        if (!mEqualizerEnabled) {
-            return;
-        }
-        storage.loadEqualizerSettings(); //also the sink's balance and night sound, which play with the equalizer off too
-        if (Settings.isEqualizerEnabled) {
-            startEqualizer();
-        } else {
-            stopEqualizer();
-        }
-    }
-
-    private void startEqualizer() {
-        if (player == null) return;
-        stopEqualizer();
-        int audioSesionId = player.getAudioSessionId();
-        if (audioSesionId > 0) {
-            if (Settings.equalizerModel == null) {
-                Settings.equalizerModel = new EqualizerModel();
-                Settings.equalizerModel.setReverbPreset(PresetReverb.PRESET_NONE);
-                Settings.equalizerModel.setBassStrength((short) 0);
-            }
-
-            try {
-                mEqualizer = new Equalizer(0, audioSesionId);
-
-                mEqualizer.setEnabled(Settings.isEqualizerEnabled);
-                //the same mapping as the dialog: the sound heard while editing is the one kept after closing it
-                Settings.applyTo(mEqualizer);
-            } catch (RuntimeException e) {
-                stopEqualizer();
-            }
-        }
-    }
-
-    private void stopEqualizer() {
-        if (mEqualizer != null) {
-            mEqualizer.release();
-            mEqualizer = null;
-        }
-
-        applyReverb(); //the room follows the equalizer's switch
-    }
-
-    /**
-     * The 3D room, played as an auxiliary send effect of the player: a PresetReverb on the session itself is an insert
-     * effect and passes only the reverb's own wet sound, which on some devices is silence. The send keeps the dry
-     * sound; no room chosen, or the equalizer off, takes the send away.
-     */
-    private void applyReverb() {
-        short preset = Settings.equalizerModel == null ? PresetReverb.PRESET_NONE
-                : Settings.equalizerModel.getReverbPreset();
-        boolean on = player != null && Settings.isReverbOn(preset);
-        try {
-            if (on) {
-                if (presetReverb == null) {
-                    presetReverb = new PresetReverb(0, 0);
-                }
-                presetReverb.setPreset(preset);
-                presetReverb.setEnabled(true);
-                player.setAuxEffectInfo(new AuxEffectInfo(presetReverb.getId(), 1f));
-                return;
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "No reverb", e);
-        }
-        if (player != null) {
-            player.clearAuxEffectInfo();
-        }
-        if (presetReverb != null) {
-            presetReverb.release();
-            presetReverb = null;
         }
     }
 

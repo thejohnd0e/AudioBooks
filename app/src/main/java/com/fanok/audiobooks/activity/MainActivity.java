@@ -30,6 +30,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBarDrawerToggle;
@@ -65,6 +66,7 @@ import com.fanok.audiobooks.pojo.StorageUtil;
 import com.fanok.audiobooks.presenter.MainPresenter;
 import com.fanok.audiobooks.service.ExoDownloadService;
 import com.fanok.audiobooks.service.MediaPlayerService;
+import com.fanok.audiobooks.service.RadioService;
 import com.fanok.audiobooks.region.AppRegion;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.search.SourceSnapshot;
@@ -461,6 +463,7 @@ public class MainActivity extends MvpAppCompatActivity
             });
         }
         updateNowPlayingEntry();
+        updateRadioEntry(); // a sync may have changed it
         updateSourcesEntry();
         if (pendingSources != null) {
             Intent sources = pendingSources;
@@ -589,14 +592,24 @@ public class MainActivity extends MvpAppCompatActivity
 
     /** "Now playing" is offered only while the player service holds a book. */
     private void updateNowPlayingEntry() {
-        boolean visible = MediaPlayerService.isRunning() && MediaPlayerService.currentBook() != null;
+        showEntry(R.id.nav_now_playing, R.id.layout_nav_now_playing,
+                MediaPlayerService.isRunning() && MediaPlayerService.currentBook() != null);
+    }
+
+    /** «Радио» can be taken out of the menu in the settings. */
+    public void updateRadioEntry() {
+        showEntry(R.id.nav_radio, R.id.layout_nav_radio, RadioService.isShown(this));
+    }
+
+    /** Shows or hides an entry of the menu: the drawer's item, or the one of the column on a wide screen and a TV. */
+    private void showEntry(@IdRes int menuItem, @IdRes int columnItem, boolean visible) {
         if (navigationView != null) {
-            MenuItem item = navigationView.getMenu().findItem(R.id.nav_now_playing);
+            MenuItem item = navigationView.getMenu().findItem(menuItem);
             if (item != null) {
                 item.setVisible(visible);
             }
         }
-        View textView = findViewById(R.id.layout_nav_now_playing);
+        View textView = findViewById(columnItem);
         if (textView != null) {
             textView.setVisibility(visible ? View.VISIBLE : View.GONE);
         }

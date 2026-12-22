@@ -5,18 +5,21 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.fanok.audiobooks.PaletteBinder;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.MainActivity;
+import com.fanok.audiobooks.android_equalizer.DialogEqualizerFragment;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import com.fanok.audiobooks.service.RadioService;
 import com.fanok.audiobooks.service.RadioState;
@@ -26,14 +29,22 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.navigation.NavigationView;
 import java.util.Date;
 
-/** «Радио»: the live streams of «Старое радио», one big button each; press and it plays ({@link RadioService}). */
+/**
+ * «Радио»: the live streams of «Старое радио», one big button each: press and it plays, press again and it stops
+ * ({@link RadioService}).
+ */
 public class RadioFragment extends Fragment {
 
     public static final String TAG = "radio";
 
     private static final String SITE = "https://staroeradio.ru/";
+    private static final String EQUALIZER = "eq";
+    private static final long DOUBLE_PRESS_MS = 1_500;
     private static final int[] SLEEP_MINUTES = {15, 30, 45, 60, 90, 0};
     private static final int[] BUTTONS = {R.id.radioStaroe, R.id.radioDetskoe, R.id.radioMusic};
+
+    /** When a station was last started here, {@link SystemClock#elapsedRealtime}. */
+    private long startedAt;
 
     @Nullable
     @Override
@@ -49,8 +60,12 @@ public class RadioFragment extends Fragment {
             MaterialButton button = view.findViewById(BUTTONS[station.ordinal()]);
             button.setOnClickListener(v -> {
                 RadioState now = RadioService.state().getValue();
+                long time = SystemClock.elapsedRealtime();
                 if (now == null || !now.isOn() || now.station != station) {
+                    startedAt = time;
                     RadioService.play(requireContext(), station);
+                } else if (stopsOnPress(now.status, time - startedAt)) {
+                    RadioService.stop(requireContext());
                 }
             });
         }
@@ -63,6 +78,7 @@ public class RadioFragment extends Fragment {
             RadioService.stop(requireContext());
         });
         view.findViewById(R.id.radioSleep).setOnClickListener(v -> chooseSleep());
+        view.findViewById(R.id.radioEqualizer).setOnClickListener(v -> openEqualizer());
         view.findViewById(R.id.radioSite).setOnClickListener(v -> openSite());
         RadioService.state().observe(getViewLifecycleOwner(), state -> show(view, state));
         // a TV: the menu's entry leads to the first station
@@ -85,6 +101,14 @@ public class RadioFragment extends Fragment {
                 activity.highlightNav(R.id.layout_nav_radio);
             }
         }
+    }
+
+    /**
+     * Whether a press on the station that is on ends it. Not while it connects, nor right after it was started: a
+     * habitual double press would silence it at once. «Остановить» ends it at any time.
+     */
+    static boolean stopsOnPress(@NonNull RadioState.Status status, long sinceStartMs) {
+        return status == RadioState.Status.PLAYING && sinceStartMs > DOUBLE_PRESS_MS;
     }
 
     private void show(@NonNull View view, @NonNull RadioState state) {
@@ -129,6 +153,9 @@ public class RadioFragment extends Fragment {
         details.setVisibility(on && state.programme != null && !state.programme.details.isEmpty()
                 ? View.VISIBLE : View.GONE);
 
+        view.findViewById(R.id.radioMotto).setVisibility(
+                state.status == RadioState.Status.OFF ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.radioEqualizer).setVisibility(on ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.radioStop).setVisibility(on ? View.VISIBLE : View.GONE);
         MaterialButton sleep = view.findViewById(R.id.radioSleep);
         sleep.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -152,6 +179,17 @@ public class RadioFragment extends Fragment {
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /** The books' equalizer: its settings are one for the books and the radio. */
+    private void openEqualizer() {
+        int session = RadioService.audioSession();
+        if (session <= 0) {
+            Toast.makeText(requireContext(), R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show();
+        } else if (!getParentFragmentManager().isStateSaved()
+                && getParentFragmentManager().findFragmentByTag(EQUALIZER) == null) {
+            DialogEqualizerFragment.newInstance(session).showNow(getParentFragmentManager(), EQUALIZER);
+        }
     }
 
     private void openSite() {

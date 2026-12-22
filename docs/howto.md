@@ -132,7 +132,7 @@ differs writes its own lines or overrides the default, never a branch in the sha
 | A card that is a list of books (a collection) | `opensAsListing(url)`: the catalog opens it as a listing, never as a book page |
 | Search cards with a title and a link only | `searchHitsNeedBook()`: the search opens such a book by its URL and loads its card first (`Abmp3Engine`) |
 | Several sites on one engine | one engine class with the per-site data (`source/Abmp3Engine` with `Site`: audiobook-mp3.com, audio-kniga.biz, baza-knig.info), never a branch on the host |
-| The live radio («Радио») | `service/RadioService` (a player of its own), `RadioStation` (the streams), `fragment/RadioFragment`, `view/LogoEyesView`; the streams have no HTTPS: their one address is in `xml/network_security_config.xml`, checked by `RadioTest` |
+| The live radio («Радио») | `service/RadioService` (a player of its own; the equalizer is the books', `service/PlayerEffects`), `RadioStation` (the streams), `fragment/RadioFragment`, `view/LogoEyesView`; the streams have no HTTPS: their one address is in `xml/network_security_config.xml`, checked by `RadioTest`; the menu entry is hidden by the setting `show_radio` |
 | A site behind a new root certificate | the anchor in `res/raw` and `xml/network_security_config.xml`, its fingerprint in `IsrgRootTest` (ISRG Root X2: Let's Encrypt's ECDSA chains, absent before Android 14) |
 | Chapters that are time ranges of one file (a whole-book MP3) | `AudioPOJO` `timeStart`/`timeFinish`, and `downloadsSharedFiles()` so the file downloads once (`DownloadIds`), not once per chapter |
 | A session cookie, a wall that lets only POST pass | `cookies()` (sent to the site's own host only; `mediaCookies(bookUrl)` for audio), `postsPages()` |

@@ -412,6 +412,14 @@
             android:key="pref_start_screen"
             android:title="@string/setting_start_menu" />
 
+        <!-- RadioService.PREF_SHOWN: the menu's «Радио» -->
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:icon="@drawable/ic_menu_radio"
+            android:key="show_radio"
+            android:summary="@string/show_radio_desc"
+            android:title="@string/show_radio" />
+
         <CheckBoxPreference
             android:defaultValue="false"
             android:icon="@drawable/ic_autoload_book"

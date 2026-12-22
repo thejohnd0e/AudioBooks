@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «Радио»: what is on the air, the stations, stop and the sleep timer (fragment.RadioFragment). -->
+<!-- «Радио»: what is on the air, the stations, stop, the sleep timer and the equalizer (fragment.RadioFragment). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -15,6 +15,16 @@
         android:background="@drawable/bg_book_card"
         android:orientation="vertical"
         android:padding="16dp">
+
+        <TextView
+            android:id="@+id/radioMotto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/radio_motto"
+            android:textColor="?attr/colorPrimaryText"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/radioStatus"
@@ -72,6 +82,12 @@
         style="@style/RadioButton.Quiet"
         android:text="@string/sleep_timer"
         app:icon="@drawable/ic_timer" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/radioEqualizer"
+        style="@style/RadioButton.Quiet"
+        android:text="@string/equalizer"
+        app:icon="@drawable/ic_equalizer" />
 
     <TextView
         android:layout_width="match_parent"

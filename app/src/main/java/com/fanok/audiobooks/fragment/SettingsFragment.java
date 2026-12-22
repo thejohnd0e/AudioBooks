@@ -64,6 +64,7 @@ import com.fanok.audiobooks.pojo.BackupPOJO;
 import com.fanok.audiobooks.pojo.BookmarkPOJO;
 import com.fanok.audiobooks.pojo.FinishedBookPOJO;
 import com.fanok.audiobooks.pojo.ListenDayPOJO;
+import com.fanok.audiobooks.service.RadioService;
 import com.fanok.audiobooks.service.SeekStep;
 import com.fanok.audiobooks.service.SkipSilenceProcessor;
 import com.fanok.audiobooks.pojo.BookPOJO;
@@ -930,6 +931,12 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
         if (AppThemes.PREF_PALETTE.equals(key) && getActivity() != null) {
             requireActivity().getWindow().getDecorView().post(App::recreateActivities);
+        }
+        if (RadioService.PREF_SHOWN.equals(key) && getActivity() instanceof MainActivity) {
+            if (!RadioService.isShown(requireContext())) {
+                RadioService.stop(requireContext());
+            }
+            ((MainActivity) requireActivity()).updateRadioEntry();
         }
         if (Sources.PREF.equals(key) && getView() != null) {
             // posted: the save that wrote the list moves the catalog source right after it (an undo too)

@@ -14,6 +14,7 @@ import com.fanok.audiobooks.pojo.StorageUtil;
 import com.fanok.audiobooks.search.GenrePicks;
 import com.fanok.audiobooks.search.Provider;
 import com.fanok.audiobooks.search.Sources;
+import com.fanok.audiobooks.service.RadioService;
 import com.fanok.audiobooks.service.SkipSilenceProcessor;
 import com.google.gson.Gson;
 import java.util.ArrayList;
@@ -45,7 +46,8 @@ final class SyncedSettings {
             "toolbar_speed", "toolbar_download", "toolbar_sleep_timer", "toolbar_car_mode", "toolbar_equalizer", "toolbar_settings",
             "toolbar_open_site", "toolbar_main_screen", "toolbar_refresh", "autoPlayPref", "reproductionPref",
             "seekButtonsPref", "seekToPausePref", "rewind_back",
-            "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF));
+            "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF,
+            RadioService.PREF_SHOWN));
     /**
      * A setting of the {@link StorageUtil#STORAGE} file, a JSON text. The speed and the pitch are each book's now
      * ({@link com.fanok.audiobooks.policy.BookSound}), synced with the book.

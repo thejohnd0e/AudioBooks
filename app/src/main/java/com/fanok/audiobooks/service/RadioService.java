@@ -5,8 +5,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Bundle;
@@ -43,6 +45,7 @@ import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.Consts;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.activity.MainActivity;
+import com.fanok.audiobooks.android_equalizer.EqualizerFragment;
 import com.fanok.audiobooks.net.SiteHttp;
 import java.io.IOException;
 
@@ -59,6 +62,9 @@ import java.io.IOException;
 public final class RadioService extends Service {
 
     private static final String TAG = "RadioService";
+
+    /** Whether the menu has «Радио» (default preferences), on unless turned off. */
+    public static final String PREF_SHOWN = "show_radio";
 
     private static final String ACTION_PLAY = "radio.PLAY";
     private static final String ACTION_PAUSE = "radio.PAUSE";
@@ -95,6 +101,22 @@ public final class RadioService extends Service {
 
     @Nullable
     private ExoPlayer player;
+    /** The player's equalizer and 3D room, the books' settings; lives as long as the player. */
+    @Nullable
+    private PlayerEffects effects;
+    private final BroadcastReceiver soundChanges = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (effects == null) {
+                return;
+            }
+            if (EqualizerFragment.Broadcast_ReverbChanged.equals(intent.getAction())) {
+                effects.applyReverb();
+            } else {
+                effects.onDialog(!intent.getBooleanExtra("enabled", false));
+            }
+        }
+    };
     private MediaSessionCompat session;
     @Nullable
     private RadioStation station;
@@ -122,6 +144,10 @@ public final class RadioService extends Service {
         return STATE;
     }
 
+    public static boolean isShown(@NonNull Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_SHOWN, true);
+    }
+
     public static void play(@NonNull Context context, @NonNull RadioStation station) {
         ContextCompat.startForegroundService(context, command(context, ACTION_PLAY).putExtra(EXTRA_STATION, station.name()));
     }
@@ -138,6 +164,11 @@ public final class RadioService extends Service {
         if (running != null) {
             context.startService(command(context, ACTION_SLEEP).putExtra(EXTRA_MINUTES, minutes));
         }
+    }
+
+    /** The audio session of the radio's sound, for the equalizer's dialog; 0 without one. */
+    public static int audioSession() {
+        return running == null || running.player == null ? 0 : running.player.getAudioSessionId();
     }
 
     /**
@@ -215,6 +246,9 @@ public final class RadioService extends Service {
                 }
             }
         });
+        IntentFilter sound = new IntentFilter(EqualizerFragment.Broadcast_EqualizerEnabled);
+        sound.addAction(EqualizerFragment.Broadcast_ReverbChanged);
+        ContextCompat.registerReceiver(this, soundChanges, sound, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     @Nullable
@@ -246,6 +280,11 @@ public final class RadioService extends Service {
     public void onDestroy() {
         running = null;
         handler.removeCallbacksAndMessages(null);
+        unregisterReceiver(soundChanges);
+        if (effects != null) {
+            effects.release();
+            effects = null;
+        }
         if (player != null) {
             player.release();
             player = null;
@@ -295,6 +334,8 @@ public final class RadioService extends Service {
         handler.removeCallbacks(reconnect);
         if (player == null) {
             player = newPlayer();
+            effects = new PlayerEffects(this, player);
+            effects.attach();
         }
         suppressedAt = 0;
         player.stop();
@@ -311,7 +352,8 @@ public final class RadioService extends Service {
                 .setUserAgent(Consts.USER_AGENT)
                 .setConnectTimeoutMs(SiteHttp.TIMEOUT_MS)
                 .setReadTimeoutMs(SiteHttp.TIMEOUT_MS);
-        ExoPlayer made = new ExoPlayer.Builder(this)
+        //the books' renderers for their sink: the balance, the bass, the night sound and the boost
+        ExoPlayer made = new ExoPlayer.Builder(this, new EndAwareRenderersFactory(this))
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(http)
                         .setLoadErrorHandlingPolicy(new PatientLoadErrorPolicy(this::isOnAnyThread)))
                 .setAudioAttributes(new AudioAttributes.Builder()
@@ -332,6 +374,13 @@ public final class RadioService extends Service {
     }
 
     private final Player.Listener listener = new Player.Listener() {
+        @Override
+        public void onAudioSessionIdChanged(int audioSessionId) {
+            if (effects != null) {
+                effects.attach();
+            }
+        }
+
         @Override
         public void onIsPlayingChanged(boolean isPlaying) {
             if (isPlaying && isOn()) {
