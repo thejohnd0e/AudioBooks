@@ -440,6 +440,8 @@
     <string name="switched_to_this_book">Воспроизведение переключено на эту книгу</string>
     <string name="autoplay">Автовоспроизведение</string>
     <string name="autoplay_desc">Запускать книги сразу после открытия</string>
+    <string name="app_site">Сайт приложения</string>
+    <string name="app_site_host" translatable="false">abooks.intertop.link</string>
     <string name="open_github">Открыть на GitHub</string>
     <string name="open_telegram">Группа в Telegram</string>
     <string name="about_region">Регион: %1$s</string>

@@ -39,4 +39,6 @@
     <string name="sleep_timer_notice_paused">На паузе, осталось %1$s</string>
     <string name="sleep_timer_notice_chapter">Остановится в конце главы</string>
     <string name="sleep_timer_notice_off">Выключить</string>
+    <string name="sleep_timer_allow_notice">Показывать в шторке</string>
+    <string name="sleep_timer_allow_notice_hint">Чтобы видеть в шторке, сколько осталось, разрешите приложению уведомления</string>
 </resources>

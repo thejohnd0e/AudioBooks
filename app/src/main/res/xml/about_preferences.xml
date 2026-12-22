@@ -48,6 +48,14 @@
         android:summary="@string/screen_off_hint"
         android:title="@string/screen_off_hint_title" />
 
+    <!-- in a browser; on a TV its QR code -->
+    <Preference
+        android:icon="@drawable/ic_web"
+        android:key="open_site"
+        android:persistent="false"
+        android:summary="@string/app_site_host"
+        android:title="@string/app_site" />
+
     <Preference
         android:icon="@drawable/ic_github"
         android:key="open_github"

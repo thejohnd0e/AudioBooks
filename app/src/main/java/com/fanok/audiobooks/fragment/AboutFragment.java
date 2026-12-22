@@ -149,6 +149,16 @@ public class AboutFragment extends PreferenceFragmentCompat {
         });
 
 
+        preferenceClickListner("open_site", preference -> {
+            if (com.fanok.audiobooks.util.Tv.is(requireContext())) { // hardly a browser there: for the phone's camera
+                com.fanok.audiobooks.dialogs.QrDialog.show(requireActivity(), getString(R.string.app_site),
+                        R.string.app_qr_text, com.fanok.audiobooks.util.ShareLink.APP_QR);
+            } else {
+                openInBrowser(com.fanok.audiobooks.util.ShareLink.APP);
+            }
+            return true;
+        });
+
         preferenceClickListner("open_github", preference -> {
             openInBrowser("https://github.com/thejohnd0e/AudioBooks");
             return true;

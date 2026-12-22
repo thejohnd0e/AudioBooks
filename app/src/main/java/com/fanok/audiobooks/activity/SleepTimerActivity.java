@@ -104,6 +104,14 @@ public class SleepTimerActivity extends MvpAppCompatActivity implements SleepTim
                     bindWarnSound();
                 }
             });
+    private final androidx.activity.result.ActivityResultLauncher<String> mNoticePermission = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
+                bindAllowNotice();
+                if (!granted && !shouldShowRequestPermissionRationale(
+                        android.Manifest.permission.POST_NOTIFICATIONS)) {
+                    openNotificationSettings(); // refused for good: Android no longer asks
+                }
+            });
     private View mStart;
     private TextView mRemaining;
     private TextView mEndCaption;
@@ -215,6 +223,15 @@ public class SleepTimerActivity extends MvpAppCompatActivity implements SleepTim
         mStart.setOnClickListener(view -> mPresenter.start());
         mExtend.setOnClickListener(view -> mPresenter.extend());
         mCancel.setOnClickListener(view -> mPresenter.cancel());
+        findViewById(R.id.allowNotice).setOnClickListener(view -> {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                    && ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                mNoticePermission.launch(android.Manifest.permission.POST_NOTIFICATIONS);
+            } else {
+                openNotificationSettings();
+            }
+        });
     }
 
     /** The chosen sound's name under the row: the kind's, or the picked sound's own title. */
@@ -288,6 +305,28 @@ public class SleepTimerActivity extends MvpAppCompatActivity implements SleepTim
             mPreview.stop();
         }
         super.onStop();
+    }
+
+    /** The way to the timer's notification, while the app may not show any; a TV has no shade. */
+    private void bindAllowNotice() {
+        int shown = com.fanok.audiobooks.util.Tv.is(this)
+                || androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+                ? View.GONE : View.VISIBLE;
+        findViewById(R.id.allowNotice).setVisibility(shown);
+        findViewById(R.id.allowNoticeHint).setVisibility(shown);
+    }
+
+    private void openNotificationSettings() {
+        Intent settings = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                ? new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())
+                : new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", getPackageName(), null));
+        try {
+            startActivity(settings);
+        } catch (android.content.ActivityNotFoundException e) {
+            Log.w("SleepTimerActivity", "no notification settings", e);
+        }
     }
 
     private void stylePaletteControls() {
@@ -370,6 +409,7 @@ public class SleepTimerActivity extends MvpAppCompatActivity implements SleepTim
     @Override
     protected void onResume() {
         super.onResume();
+        bindAllowNotice(); // allowed in the system's settings meanwhile
         handler.post(minuteTick);
     }
 

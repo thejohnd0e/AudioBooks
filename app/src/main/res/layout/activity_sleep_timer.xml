@@ -367,6 +367,25 @@
                     android:text="@string/sleep_timer_cancel"
                     app:icon="@drawable/ic_stop" />
 
+                <!-- only while the app may not show notifications: without them the shade has no countdown -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/allowNotice"
+                    style="@style/Widget.App.SleepTimer.Quiet"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/sleep_timer_allow_notice"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/allowNoticeHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/sleep_timer_allow_notice_hint"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
             </LinearLayout>
 
         </FrameLayout>
