@@ -292,6 +292,7 @@ public class SnapshotTest {
         s.prefs.put("seek_step", "30");
         s.sound.put(A, "1.25|-1");
         s.shelves.put("s:1", "5|Стихи");
+        s.questions.put("q1", "5|claude|Имя|Две\nстроки");
         s.count("phone");
         Snapshot back = Snapshot.parse(s.toBytes());
         assertTrue(s.sameData(back));
@@ -301,6 +302,7 @@ public class SnapshotTest {
         assertEquals(99, back.pos.get(A).t);
         assertEquals("1.25|-1", back.sound.get(A));
         assertEquals("5|Стихи", back.shelves.get("s:1"));
+        assertEquals("5|claude|Имя|Две\nстроки", back.questions.get("q1"));
 
         String json = "{\"v\":1,\"seq\":{},\"books\":{},\"fav\":{\"" + A + "\":0,\"" + B + "\":null},"
                 + "\"hist\":{\"" + A + "\":\"bad\",\"" + B + "\":7},\"people\":{},"
@@ -409,5 +411,26 @@ public class SnapshotTest {
         base = cloud.copy();
         base.dropUnknownTo(Snapshot.sections()); // kept by this version: a deletion here is one
         assertTrue(Snapshot.merge(base, mine, cloud).shelves.isEmpty());
+    }
+
+    /** The questions to an AI go one by one; a version that knew the shelves but not them deletes none. */
+    @Test
+    public void questions_mergedEntryByEntry_andSurviveTheUpdateOfAnotherDevice() {
+        Snapshot base = new Snapshot();
+        base.questions.put("a", "5||А|Текст");
+        base.questions.put("b", "6||Б|Текст");
+        Snapshot mine = base.copy();
+        mine.questions.remove("a");
+        mine.questions.put("c", "7||В|Текст");
+        Snapshot theirs = base.copy();
+        theirs.questions.put("b", "6|grok|Б|Другой");
+        assertFalse(theirs.sameData(base));
+        Snapshot out = Snapshot.merge(base, mine, theirs);
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("b", "c")), out.questions.keySet());
+        assertEquals("6|grok|Б|Другой", out.questions.get("b"));
+
+        Snapshot kept = theirs.copy(); // by the version before the questions, unread
+        kept.dropUnknownTo(Snapshot.FIRST_SECTIONS + ",shelves");
+        assertEquals(theirs.questions, Snapshot.merge(kept, new Snapshot(), theirs).questions);
     }
 }

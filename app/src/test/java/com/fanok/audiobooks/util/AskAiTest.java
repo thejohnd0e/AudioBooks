@@ -5,21 +5,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** The question about a book and the choice of the AI app: only the title and the author leave the app. */
+/** The choice of the AI app and the site address with the question. */
 public class AskAiTest {
-
-    private static final String TEMPLATE = "О книге «%1$s», автор: %2$s.";
-
-    @Test
-    public void theQuestionHoldsTheTitleAndTheAuthor() {
-        assertEquals("О книге «Дюна», автор: Герберт.", AskAi.question(TEMPLATE, " Дюна ", "Герберт"));
-    }
-
-    @Test
-    public void anUnknownAuthorIsADash() {
-        assertEquals("О книге «Дюна», автор: —.", AskAi.question(TEMPLATE, "Дюна", null));
-        assertEquals("О книге «Дюна», автор: —.", AskAi.question(TEMPLATE, "Дюна", "  "));
-    }
 
     @Test
     public void anUnknownAppIsTheDefault() {
@@ -27,7 +14,10 @@ public class AskAiTest {
         assertEquals(AskAi.App.CHATGPT, AskAi.App.parse("bard"));
         for (AskAi.App app : AskAi.App.values()) {
             assertEquals(app, AskAi.App.parse(app.id));
+            assertEquals(app, AskAi.App.of(app.id));
         }
+        assertEquals("a question's app gone: the list is shown", null, AskAi.App.of("bard"));
+        assertEquals(null, AskAi.App.of(""));
     }
 
     @Test
@@ -44,6 +34,18 @@ public class AskAiTest {
         String address = AskAi.webAddress(AskAi.App.CLAUDE, "О чём? А&Б");
         assertTrue(address, address.startsWith("https://claude.ai/new?q="));
         assertTrue(address, address.endsWith("%D0%9E+%D1%87%D1%91%D0%BC%3F+%D0%90%26%D0%91"));
+    }
+
+    /** Servers refuse a long address: the question is then copied, and the plain site opened. */
+    @Test
+    public void aLongQuestionDoesNotGoIntoTheAddress() {
+        StringBuilder question = new StringBuilder();
+        for (int i = 0; i < 1100; i++) {
+            question.append('я');
+        }
+        assertEquals("https://claude.ai/new", AskAi.webAddress(AskAi.App.CLAUDE, question.toString()));
+        question.setLength(900);
+        assertTrue(AskAi.webAddress(AskAi.App.CLAUDE, question.toString()).contains("?q="));
     }
 
     @Test

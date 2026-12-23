@@ -6,9 +6,12 @@ import androidx.annotation.Nullable;
 import com.fanok.audiobooks.Url;
 import com.fanok.audiobooks.model.AudioDBModel;
 import com.fanok.audiobooks.model.AudioListDBModel;
+import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.ListenedExport;
 import com.fanok.audiobooks.model.ListenedMarks;
 import com.fanok.audiobooks.model.ListeningProgress;
+import com.fanok.audiobooks.model.Shelves;
+import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.room.AppDatabase;
 import com.fanok.audiobooks.room.FavoriteEntity;
 import com.fanok.audiobooks.room.HistoryEntity;
@@ -22,8 +25,14 @@ import java.util.Set;
 /**
  * «Что ещё послушать или почитать?»: collects books from Favorites and Finished lists, deduplicates them, and formats
  * a clean recommendation prompt containing only titles, authors, and list membership (no dates, progress, or URLs).
+ * «AI: что ещё добавить на полку» does the same with the books of one shelf and its name.
  */
 public final class RecommendAi {
+
+    /** What every question asks for besides its own words. */
+    private static final String LISTEN_FIRST =
+            "В первую очередь предложи, что послушать, но если книга хорошо подходит для чтения — тоже включи её. "
+                    + "Если не уверен, что есть аудиоверсия, не утверждай, что она есть. Без спойлеров.";
 
     /** Raw book entry from Favorites or Finished before deduplication. */
     public static final class InputBook {
@@ -208,9 +217,36 @@ public final class RecommendAi {
         }
         sb.append("Посоветуй шесть других книг, которые могут меня заинтересовать. ")
                 .append("Для каждой укажи автора и название и коротко объясни, почему ты её выбрал. ")
-                .append("В первую очередь предложи, что послушать, но если книга хорошо подходит для чтения — тоже включи её. ")
-                .append("Если не уверен, что есть аудиоверсия, не утверждай, что она есть. Без спойлеров.");
+                .append(LISTEN_FIRST);
         return sb.toString();
+    }
+
+    /** The question what else to put on the shelf named so, with these of its books; empty without any. */
+    @NonNull
+    public static String buildShelfPrompt(@NonNull String shelf, @NonNull List<Item> selectedItems) {
+        if (selectedItems.isEmpty()) {
+            return "";
+        }
+        List<String> names = new ArrayList<>();
+        for (Item item : selectedItems) {
+            names.add(item.formatForPrompt());
+        }
+        return "Что ещё добавить на мою полку «" + shelf + "»?\n"
+                + "Сейчас на ней: " + join(names) + ".\n"
+                + "Определи, что объединяет эти книги, и посоветуй шесть других в том же духе. "
+                + "Книги из этого списка не предлагай. "
+                + "Для каждой укажи автора и название и коротко объясни, почему она подходит к этой полке. "
+                + LISTEN_FIRST;
+    }
+
+    /** The books of the shelf {@code id}, newest favourites first, deduplicated. Call off the main thread. */
+    @NonNull
+    public static List<Item> loadFromShelf(@NonNull Context context, @NonNull String id) {
+        List<InputBook> books = new ArrayList<>();
+        for (BookPOJO book : Shelves.only(new BooksDBModel(context).getAllFavorite(), id)) {
+            books.add(new InputBook(book.getUrl(), book.getName(), book.getAutor()));
+        }
+        return merge(books, new ArrayList<>());
     }
 
     /** Loads Favorites and Finished books from local storage (newest first), deduplicated. Call off the main thread. */

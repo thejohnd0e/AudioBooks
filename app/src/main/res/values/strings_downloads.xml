@@ -3,6 +3,21 @@
 <resources>
     <string name="folder_layout">Папки при сохранении</string>
     <string name="folder_layout_summary">Стратегия создания папок при сохранении: %s</string>
+    <!-- dialogs/FolderTemplateDialogFragment -->
+    <string name="folder_template">Свой шаблон папок</string>
+    <string name="folder_template_summary">Свой шаблон: %s</string>
+    <string name="folder_template_hint">Знак «/» создаёт папку в папке. Уже скачанные книги останутся в своих папках.</string>
+    <string name="folder_template_insert">Вставить в шаблон:</string>
+    <string name="folder_template_slash">/ папка</string>
+    <string name="folder_template_example">Получится:\n%s</string>
+    <string name="folder_template_example_less">Без серии и чтеца:\n%s</string>
+    <string name="folder_template_no_title">Добавьте {название}, иначе все книги попадут в одну папку.</string>
+    <string name="folder_template_too_deep">Папок одна в другой может быть не больше %1$d.</string>
+    <string name="folder_template_no_reader">Без {чтец} разные озвучки одной книги попадут в одну папку.</string>
+    <string name="folder_template_book_author" translatable="false">Джон Толкин</string>
+    <string name="folder_template_book_title" translatable="false">Две крепости</string>
+    <string name="folder_template_book_series" translatable="false">Властелин колец</string>
+    <string name="folder_template_book_reader" translatable="false">Иван Петров</string>
 
     <!-- Загруженные: the toolbar's switcher (FavoriteFragment.installSavedSwitcher) -->
     <string name="saved_switcher_desc">%1$s. Выбрать список</string>

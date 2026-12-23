@@ -24,6 +24,7 @@ import com.fanok.audiobooks.PaletteBinder;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.databinding.DialogRecommendAiBinding;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
+import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.util.AskAi;
 import com.fanok.audiobooks.util.RecommendAi;
 import io.reactivex.Single;
@@ -37,11 +38,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Dialog for selecting books from Favorites and Finished lists to ask an AI service what to listen to or read next.
+ * Dialog for selecting books from Favorites and Finished lists to ask an AI service what to listen to or read next, or
+ * books of one shelf ({@link Shelves}) to ask what else to put on it.
  */
 public class RecommendAiDialogFragment extends DialogFragment {
 
     public static final String TAG = "recommend_ai";
+    private static final String ARG_SHELF = "shelf", ARG_SHELF_NAME = "shelf_name";
 
     private DialogRecommendAiBinding binding;
     private BookAdapter adapter;
@@ -60,6 +63,25 @@ public class RecommendAiDialogFragment extends DialogFragment {
             return;
         }
         new RecommendAiDialogFragment().show(fm, TAG);
+    }
+
+    /** «AI: что ещё добавить на полку»: only the books of {@code shelf}. */
+    public static void show(@NonNull FragmentManager fm, @NonNull Shelves.Shelf shelf) {
+        if (fm.isStateSaved() || fm.findFragmentByTag(TAG) != null) {
+            return;
+        }
+        Bundle args = new Bundle();
+        args.putString(ARG_SHELF, shelf.id);
+        args.putString(ARG_SHELF_NAME, shelf.name);
+        RecommendAiDialogFragment dialog = new RecommendAiDialogFragment();
+        dialog.setArguments(args);
+        dialog.show(fm, TAG);
+    }
+
+    /** The shelf asked about: its id or its name; null when it is the whole library. */
+    @Nullable
+    private String shelf(@NonNull String arg) {
+        return getArguments() == null ? null : getArguments().getString(arg);
     }
 
     @NonNull
@@ -88,8 +110,16 @@ public class RecommendAiDialogFragment extends DialogFragment {
         });
         binding.recommendToggleAll.setOnClickListener(v -> toggleAllVisible());
 
+        String shelfName = shelf(ARG_SHELF_NAME);
+        if (shelfName != null) {
+            binding.recommendSources.setVisibility(View.GONE); // one source
+            binding.recommendNote.setText(R.string.recommend_ai_shelf_note);
+            binding.recommendEmpty.setText(R.string.recommend_ai_shelf_empty);
+        }
+
         AlertDialog dialog = new PaletteDialogBuilder(context)
-                .setTitle(R.string.recommend_ai_title)
+                .setTitle(shelfName == null ? getString(R.string.recommend_ai_title)
+                        : getString(R.string.recommend_ai_shelf_title, shelfName))
                 .setView(binding.getRoot())
                 .setPositiveButton(R.string.recommend_ai_ask_service, (d, which) -> sendPrompt())
                 .setNegativeButton(R.string.cancel, null)
@@ -125,7 +155,9 @@ public class RecommendAiDialogFragment extends DialogFragment {
         if (mLoad != null) {
             mLoad.dispose();
         }
-        mLoad = Single.fromCallable(() -> RecommendAi.loadFromLibrary(appContext))
+        String shelf = shelf(ARG_SHELF);
+        mLoad = Single.fromCallable(() -> shelf == null ? RecommendAi.loadFromLibrary(appContext)
+                        : RecommendAi.loadFromShelf(appContext, shelf))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(this::onLoaded, e -> onLoadError());
@@ -259,7 +291,9 @@ public class RecommendAiDialogFragment extends DialogFragment {
                 selected.add(item);
             }
         }
-        String prompt = RecommendAi.buildPrompt(selected, useFavorites, useFinished);
+        String shelfName = shelf(ARG_SHELF_NAME);
+        String prompt = shelfName != null ? RecommendAi.buildShelfPrompt(shelfName, selected)
+                : RecommendAi.buildPrompt(selected, useFavorites, useFinished);
         if (prompt.isEmpty()) {
             return;
         }
@@ -328,6 +362,11 @@ public class RecommendAiDialogFragment extends DialogFragment {
             void bind(@NonNull RecommendAi.Item item) {
                 check.setChecked(!uncheckedKeys.contains(item.key));
                 title.setText(item.title);
+                if (shelf(ARG_SHELF) != null) { // all of one list: nothing to tell apart
+                    meta.setText(item.author);
+                    meta.setVisibility(item.author.isEmpty() ? View.GONE : View.VISIBLE);
+                    return;
+                }
                 boolean showFav = useFavorites && item.inFavorite;
                 boolean showFin = useFinished && item.inFinished;
                 Context ctx = itemView.getContext();

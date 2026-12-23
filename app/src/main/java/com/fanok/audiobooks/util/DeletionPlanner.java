@@ -140,7 +140,8 @@ public final class DeletionPlanner {
 
     /**
      * Folders the exporter creates for a book's chapters: source, book and reader in the nested layout; in the flat
-     * layout the book's one folder, the only one between the root and the file, so only it is pruned.
+     * layout the book's one folder, the only one between the root and the file, so only it is pruned; in a
+     * {@link FolderTemplate} no more than these.
      */
     public static final int BOOK_FOLDER_LEVELS = 3;
 

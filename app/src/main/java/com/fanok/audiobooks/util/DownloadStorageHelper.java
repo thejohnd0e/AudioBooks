@@ -53,13 +53,31 @@ public class DownloadStorageHelper {
         return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_AUTO_EXPORT, true);
     }
 
-    /** "nested" (the default): "source/book/reader" below the download folder; "flat": one folder per book. */
+    /**
+     * The folder of a book without exported chapters yet, below the download folder: "nested" (the default)
+     * "source/book/reader"; "flat" one folder "Author - Title (Reader)"; "author_reader" and "author_series" the ready
+     * templates of {@link FolderTemplate}; "custom" the user's own, {@link #PREF_FOLDER_TEMPLATE}.
+     */
     public static final String PREF_FOLDER_LAYOUT = "folder_layout";
 
-    /** Whether a book without exported chapters yet is exported into one folder "Author - Title (Reader)". */
-    static boolean flatFolders(@NonNull Context context) {
-        return "flat".equals(PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(PREF_FOLDER_LAYOUT, "nested"));
+    public static final String LAYOUT_NESTED = "nested", LAYOUT_FLAT = "flat", LAYOUT_CUSTOM = "custom";
+    /** The user's own {@link FolderTemplate}; used while the layout is {@link #LAYOUT_CUSTOM}. */
+    public static final String PREF_FOLDER_TEMPLATE = "folder_template";
+
+    /** The layout chosen: "nested", "flat" or a {@link FolderTemplate}, as {@link #exportRelativeDir} takes it. */
+    @NonNull
+    static String folderLayout(@NonNull Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return layoutOf(prefs.getString(PREF_FOLDER_LAYOUT, LAYOUT_NESTED), prefs.getString(PREF_FOLDER_TEMPLATE, null));
+    }
+
+    @NonNull
+    static String layoutOf(@Nullable String chosen, @Nullable String template) {
+        if (LAYOUT_FLAT.equals(chosen)) return LAYOUT_FLAT;
+        if ("author_reader".equals(chosen)) return FolderTemplate.AUTHOR_READER_TITLE;
+        if ("author_series".equals(chosen)) return FolderTemplate.AUTHOR_SERIES_TITLE;
+        return LAYOUT_CUSTOM.equals(chosen) && template != null && FolderTemplate.fault(template) == null
+                ? template : LAYOUT_NESTED;
     }
     public static final String PREF_DOWNLOAD_URI = "pref_download_uri";
 
@@ -255,8 +273,7 @@ public class DownloadStorageHelper {
     /**
      * Exports, on the storage worker, every completed download of the given books whose chapter has no copy yet, as
      * "NNN - title.ext" into the book's folder below the download folder: that of its existing copies, else
-     * "source/book/reader" or, with the "folder_layout" setting "flat", one folder "Author - Title (Reader)"
-     * ({@link #exportRelativeDir}). Each is a file any player opens: a single-file
+     * that of the "folder_layout" setting ({@link #exportRelativeDir}). Each is a file any player opens: a single-file
      * chapter as it was downloaded, a chapter clipped out of a stream (HLS, or one file shared by several chapters) cut
      * out of it without re-encoding ({@link ChapterExtractor}), so every copy is exactly its chapter. A chapter's
      * local_uri is recorded only once its file is complete under its final name; asking again resumes after an
@@ -404,7 +421,7 @@ public class DownloadStorageHelper {
     /**
      * The book's folder relative to the download folder: that of its first recorded copy that exists strictly below
      * it, so one book stays in one folder whatever the layout was when its other chapters were exported; else the
-     * folder of the chosen layout ({@link #flatFolders}), named by {@code book} or {@code fallbackName}.
+     * folder of the chosen layout ({@link #folderLayout}), named by {@code book} or {@code fallbackName}.
      */
     @NonNull
     private static String bookFolder(@NonNull Context context, @NonNull String bookUrl, @Nullable BookPOJO book,
@@ -428,7 +445,8 @@ public class DownloadStorageHelper {
         String bookName = book != null ? book.getName() : fallbackName;
         String artist = book != null ? book.getArtist() : null;
         String autor = book != null ? book.getAutor() : null;
-        return exportRelativeDir(bookUrl, bookName, artist, autor, flatFolders(context));
+        String series = book != null ? book.getSeries() : null;
+        return exportRelativeDir(bookUrl, bookName, artist, autor, series, folderLayout(context));
     }
 
     /** Temporary files of an export the process died in; no other export runs meanwhile (one storage worker). */
@@ -925,19 +943,24 @@ public class DownloadStorageHelper {
     }
 
     @NonNull
-    public static File getBookDownloadDir(@NonNull Context context, @Nullable String bookUrl, @Nullable String bookName, @Nullable String artistName, @Nullable String autorName, boolean flat) {
-        return new File(getDownloadPath(context), exportRelativeDir(bookUrl, bookName, artistName, autorName, flat));
+    private static File getBookDownloadDir(@NonNull Context context, @NonNull BookPOJO book, @NonNull String layout) {
+        return new File(getDownloadPath(context), exportRelativeDir(book.getUrl(), book.getName(), book.getArtist(),
+                book.getAutor(), book.getSeries(), layout));
     }
 
     /**
      * Where below the download root the exporter writes the chapters of a book without copies yet:
-     * "source/book/reader", or with {@code flat} one folder "Author - Title (Reader)"
-     * ({@link StorageNames#bookFolderName}).
+     * "source/book/reader", one folder "Author - Title (Reader)" ({@link StorageNames#bookFolderName}), or what a
+     * {@link FolderTemplate} makes ({@link #folderLayout}).
      */
     @NonNull
     static String exportRelativeDir(@Nullable String bookUrl, @Nullable String bookName,
-                                    @Nullable String artistName, @Nullable String autorName, boolean flat) {
-        if (flat) return StorageNames.bookFolderName(bookName, autorName, artistName);
+                                    @Nullable String artistName, @Nullable String autorName,
+                                    @Nullable String series, @NonNull String layout) {
+        if (LAYOUT_FLAT.equals(layout)) return StorageNames.bookFolderName(bookName, autorName, artistName);
+        if (!LAYOUT_NESTED.equals(layout)) {
+            return FolderTemplate.folder(layout, bookName, autorName, artistName, series);
+        }
         return getSourceName(bookUrl) + "/" + sanitizeFileName(bookName) + "/" + voiceFolder(artistName, autorName);
     }
 
@@ -981,11 +1004,11 @@ public class DownloadStorageHelper {
                 }
             }
 
-            // the folder of the chosen layout, then that of the other one
-            boolean flat = flatFolders(context);
-            for (boolean layout : new boolean[]{flat, !flat}) {
-                File dir = getBookDownloadDir(context, book.getUrl(), book.getName(), book.getArtist(),
-                        book.getAutor(), layout);
+            // the folder of the chosen layout, then those of the others: the book may be older than the choice
+            Set<String> layouts = new java.util.LinkedHashSet<>(java.util.Arrays.asList(folderLayout(context),
+                    LAYOUT_NESTED, LAYOUT_FLAT, FolderTemplate.AUTHOR_READER_TITLE, FolderTemplate.AUTHOR_SERIES_TITLE));
+            for (String layout : layouts) {
+                File dir = getBookDownloadDir(context, book, layout);
                 if (dir.exists()) {
                     String cover = findCoverImage(dir);
                     if (!cover.isEmpty()) return cover;
@@ -1059,8 +1082,8 @@ public class DownloadStorageHelper {
     /**
      * What the scan must not import as separate books, as absolute paths: the copies recorded for online books
      * (local_uri, or a local url_audio written before local_uri existed) and the export folders of every saved online
-     * book, "source/book/reader" (and "Author - Title (Reader)" while the flat layout is chosen: a user's own folder of
-     * that name stays importable otherwise).
+     * book, "source/book/reader" (and that of another layout while it is chosen: a user's own folder of that name stays
+     * importable otherwise).
      */
     @NonNull
     private static Set<String> exportedLocations(@NonNull Context context, @NonNull BooksDBModel booksDBModel,
@@ -1073,12 +1096,11 @@ public class DownloadStorageHelper {
         }
         java.util.ArrayList<BookPOJO> saved = booksDBModel.getAllSaved();
         if (saved != null) {
-            boolean[] layouts = flatFolders(context) ? new boolean[]{false, true} : new boolean[]{false};
+            Set<String> layouts = new HashSet<>(java.util.Arrays.asList(LAYOUT_NESTED, folderLayout(context)));
             for (BookPOJO book : saved) {
                 if (book.getUrl() == null || DeletionPlanner.isImportedBook(book.getUrl())) continue;
-                for (boolean flat : layouts) {
-                    exported.add(getBookDownloadDir(context, book.getUrl(), book.getName(), book.getArtist(),
-                            book.getAutor(), flat).getAbsolutePath());
+                for (String layout : layouts) {
+                    exported.add(getBookDownloadDir(context, book, layout).getAbsolutePath());
                 }
             }
         }

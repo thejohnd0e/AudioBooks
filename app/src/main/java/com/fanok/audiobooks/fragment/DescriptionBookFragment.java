@@ -63,6 +63,7 @@ import com.fanok.audiobooks.activity.SourceActivity;
 import com.fanok.audiobooks.adapter.BooksOtherAdapter;
 import com.fanok.audiobooks.adapter.ExpandableText;
 import com.fanok.audiobooks.interface_pacatge.book_content.Description;
+import com.fanok.audiobooks.model.AiQuestions;
 import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.activity.ClearSavedActivity;
 import com.fanok.audiobooks.download.BookDownloader;
@@ -171,7 +172,22 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     @Nullable
     private MaterialButton mBtnDownload;
     private MaterialButton mBtnBookmarks;
-    private MaterialButton mBtnAskAi;
+    /** The questions to an AI, a button each; null on a TV. */
+    @Nullable
+    private LinearLayout mAskAi;
+    /** The questions the buttons are of ({@link AiQuestions#entries}): the same are not laid out anew. */
+    @Nullable
+    private java.util.Map<String, String> mAskAiShown;
+    /** What the site said of the book: its reader and series, which the page's own book may lack. */
+    @Nullable
+    private DescriptionPOJO mSiteBook;
+    private final Runnable mShowAskAi = this::showAskAi;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mQuestions = (prefs, key) -> {
+        if (mAskAi != null) {
+            mAskAi.removeCallbacks(mShowAskAi); // a move changes two entries
+            mAskAi.post(mShowAskAi);
+        }
+    };
     private final BroadcastReceiver mPlaybackReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -561,11 +577,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mScrollView.setClipToPadding(false);
             mScrollView.setPadding(mScrollView.getPaddingLeft(), mScrollView.getPaddingTop(),
                     Math.round(48 * density), mScrollView.getPaddingBottom());
-            for (int id : new int[] {R.id.askAiRow, R.id.btnAskAi}) {
-                View ask = view.findViewById(id);
-                if (ask != null) {
-                    ask.setVisibility(View.GONE);
-                }
+            View ask = view.findViewById(R.id.askAiRow);
+            if (ask != null) {
+                ask.setVisibility(View.GONE);
             }
         }
         mProgressBar = view.findViewById(R.id.progressBar);
@@ -590,29 +604,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mBtnFavorite.setOnClickListener(v -> toggleBook());
         }
 
-        mBtnAskAi = view.findViewById(R.id.btnAskAi);
-        if (mBtnAskAi != null) {
-            mBtnAskAi.setOnClickListener(v -> {
-                BookPOJO asked = book();
-                if (asked != null && getActivity() != null) {
-                    com.fanok.audiobooks.util.AskAi.ask(requireActivity(),
-                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()),
-                            asked.getName(), asked.getAutor());
-                }
-            });
-        }
-        sideBySideOnWideScreen(view.findViewById(R.id.askAiRow));
-        View askSimilar = view.findViewById(R.id.btnAskAiSimilar);
-        if (askSimilar != null) {
-            askSimilar.setOnClickListener(v -> {
-                BookPOJO asked = book();
-                if (asked != null && getActivity() != null) {
-                    com.fanok.audiobooks.util.AskAi.ask(requireActivity(),
-                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()),
-                            R.string.ask_ai_similar_question, asked.getName(), asked.getAutor());
-                }
-            });
-        }
+        mAskAi = com.fanok.audiobooks.util.Tv.is(requireContext()) ? null : view.findViewById(R.id.askAiRow);
+        mAskAiShown = null;
 
         mBtnBookmarks = view.findViewById(R.id.btnBookmarksBook);
         if (mBtnBookmarks != null) {
@@ -686,6 +679,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         ContextCompat.registerReceiver(requireContext(), mPlaybackReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         DownloadMonitor.get().addListener(this);
         ListenedMarks.addListener(requireContext(), mMarks);
+        AiQuestions.follow(mQuestions);
+        showAskAi();
         bindDownloadButton();
     }
 
@@ -693,6 +688,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     public void onStop() {
         DownloadMonitor.get().removeListener(this);
         ListenedMarks.removeListener(requireContext(), mMarks);
+        AiQuestions.unfollow(mQuestions);
         requireContext().unregisterReceiver(mPlaybackReceiver);
         super.onStop();
     }
@@ -803,7 +799,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mBtnFavorite = null;
         mBtnDownload = null;
         mBtnBookmarks = null;
-        mBtnAskAi = null;
+        mAskAi = null;
+        mSiteBook = null;
         mAdapterBooksRecomended = null;
         mRelatedExtra.clear();
         mLastRelatedRow = null;
@@ -899,6 +896,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         if (mTitle == null) {
             return; // no view attached; Moxy re-delivers on the next attach
         }
+        mSiteBook = description;
 
         if (mTv) {
             // Устанавливаем наш селектор в качестве фона для всех интерактивных элементов
@@ -912,7 +910,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             focusFill(mSeriesLabel);
             focusFill(mShowMore);
             shapeTextLinks();
-            for (MaterialButton button : new MaterialButton[] {mBtnListen, mBtnFavorite, mBtnBookmarks, mBtnDownload, mBtnAskAi}) {
+            for (MaterialButton button : new MaterialButton[] {mBtnListen, mBtnFavorite, mBtnBookmarks, mBtnDownload}) {
                 if (button != null) {
                 }
             }
@@ -1128,26 +1126,33 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         showOtherBooksLine(true);
     }
 
-    /**
-     * The two «AI» buttons stand one under the other on a phone (their words do not fit in half its width), and side
-     * by side on a tablet, where there is room. The landscape layout has them side by side already.
-     */
-    private void sideBySideOnWideScreen(@Nullable View row) {
-        if (!(row instanceof LinearLayout) || getResources().getConfiguration().screenWidthDp < 600) {
+    private void showAskAi() {
+        java.util.Map<String, String> questions = AiQuestions.entries();
+        if (mAskAi == null || getActivity() == null || questions.equals(mAskAiShown)) {
             return;
         }
-        LinearLayout buttons = (LinearLayout) row;
-        if (buttons.getOrientation() == LinearLayout.HORIZONTAL) {
+        mAskAiShown = questions;
+        com.fanok.audiobooks.dialogs.AiQuestionButtons.show(mAskAi, requireActivity(), this::ask);
+    }
+
+    /** Asks an AI about this book, by the page's own details or else the site's. */
+    private void ask(@NonNull AiQuestions.Question question) {
+        if (getActivity() == null) {
             return;
         }
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        int gap = Math.round(8 * getResources().getDisplayMetrics().density);
-        for (int i = 0; i < buttons.getChildCount(); i++) {
-            View button = buttons.getChildAt(i);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, button.getLayoutParams().height, 1f);
-            params.setMarginStart(i == 0 ? 0 : gap);
-            button.setLayoutParams(params);
-        }
+        BookPOJO book = book();
+        DescriptionPOJO site = mSiteBook != null ? mSiteBook : new DescriptionPOJO();
+        String text = AiQuestions.fill(question.text, known(book.getName(), site.getTitle()),
+                known(book.getAutor(), site.getAutor()), known(book.getArtist(), site.getArtist()),
+                known(book.getSeries(), site.getSeries()));
+        com.fanok.audiobooks.util.AskAi.ask(requireActivity(),
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()),
+                com.fanok.audiobooks.util.AskAi.App.of(question.app), text);
+    }
+
+    @Nullable
+    private static String known(@Nullable String own, @Nullable String site) {
+        return own == null || own.trim().isEmpty() ? site : own;
     }
 
     private void removeRelatedExtra() {

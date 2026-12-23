@@ -151,6 +151,19 @@
         <item>300</item>
     </string-array>
 
+    <string-array name="media_keys_step_titles">
+        <item>Переключают главу</item>
+        <item>Перематывают на 10 сек</item>
+        <item>Перематывают на 30 сек</item>
+        <item>Перематывают на 1 минуту</item>
+    </string-array>
+    <string-array name="media_keys_step_values" translatable="false">
+        <item>0</item>
+        <item>10</item>
+        <item>30</item>
+        <item>60</item>
+    </string-array>
+
     <string-array name="force_stop_titles">
         <item>Никогда</item>
         <item>1 час</item>
@@ -169,10 +182,16 @@
     <string-array name="folder_layout_titles">
         <item>Вложенные папки (источник/название/чтец)</item>
         <item>Одна папка: Автор - Название (Чтец)</item>
+        <item>Одна папка: Автор (Чтец) - Название</item>
+        <item>По сериям: Автор/Серия/Название (Чтец)</item>
+        <item>Свой шаблон…</item>
     </string-array>
     <string-array name="folder_layout_values" translatable="false">
         <item>nested</item>
         <item>flat</item>
+        <item>author_reader</item>
+        <item>author_series</item>
+        <item>custom</item>
     </string-array>
 
     <string-array name="review_priority_titles">

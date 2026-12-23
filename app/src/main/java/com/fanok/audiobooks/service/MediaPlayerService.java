@@ -2983,10 +2983,18 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 pause();
                 break;
             case KeyEvent.KEYCODE_MEDIA_NEXT:
-                next();
+                if (SeekStep.keysMillis(this) > 0) {
+                    seekBy(SeekStep.keysMillis(this));
+                } else {
+                    next();
+                }
                 break;
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                previous();
+                if (SeekStep.keysMillis(this) > 0) {
+                    seekBy(-SeekStep.keysMillis(this));
+                } else {
+                    previous();
+                }
                 break;
             case KeyEvent.KEYCODE_MEDIA_STOP:
                 stop();

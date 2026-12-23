@@ -181,7 +181,8 @@ public class Consts {
 
     /**
      * The player command broadcast of a media key, or null: PLAY plays, PAUSE pauses, PLAY_PAUSE toggles, FAST_FORWARD
-     * and REWIND seek by the seek step, NEXT (and 3) and PREVIOUS change the chapter.
+     * and REWIND seek by the seek step, NEXT (and 3) and PREVIOUS change the chapter
+     * ({@link #handleUserInput(Context, int)} makes the keys NEXT and PREVIOUS seek when the setting says so).
      */
     @Nullable
     public static String mediaKeyBroadcast(int keycode) {
@@ -216,7 +217,14 @@ public class Consts {
         if (com.fanok.audiobooks.service.RadioService.mediaKey(keycode)) {
             return true; // the radio is on, or paused: the key is its
         }
-        context.sendBroadcast(new Intent(action).setPackage(context.getPackageName()));
+        Intent command = new Intent(action);
+        long step = keycode == KeyEvent.KEYCODE_MEDIA_NEXT || keycode == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                ? com.fanok.audiobooks.service.SeekStep.keysMillis(context) : 0;
+        if (step > 0) { // the setting: these keys seek
+            command = new Intent(keycode == KeyEvent.KEYCODE_MEDIA_NEXT
+                    ? Broadcast_SEEK_NEXT_30 : Broadcast_SEEK_PREVIOUS_10).putExtra("ms", step);
+        }
+        context.sendBroadcast(command.setPackage(context.getPackageName()));
         return true;
     }
 

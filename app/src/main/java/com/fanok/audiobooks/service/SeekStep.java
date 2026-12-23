@@ -3,6 +3,7 @@ package com.fanok.audiobooks.service;
 import android.content.Context;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 import com.fanok.audiobooks.R;
 
@@ -37,6 +38,13 @@ public final class SeekStep {
     private static final int[] LONG_FORWARD = {0, R.drawable.ic_fast_forward_1m, R.drawable.ic_fast_forward_2m,
             R.drawable.ic_fast_forward_5m};
 
+    /**
+     * What the "next" and "previous" keys of a headset, a steering wheel or a remote do: 0 changes the chapter (the
+     * default), else they seek by so many seconds. The buttons on a screen do not follow it.
+     */
+    public static final String PREF_KEYS = "media_keys_step";
+    private static final int[] KEYS_SECONDS = {0, 10, 30, 60};
+
     private SeekStep() {
     }
 
@@ -59,6 +67,21 @@ public final class SeekStep {
             }
         }
         return context.getResources().getInteger(R.integer.isTablet) != 0 ? 1 : 0;
+    }
+
+    /** The step of the "next" and "previous" keys in milliseconds, 0 when they change the chapter. */
+    public static long keysMillis(@NonNull Context context) {
+        return keysMillis(PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_KEYS, null));
+    }
+
+    /** {@link #keysMillis(Context)} of the setting's {@code value}; anything unknown changes the chapter. */
+    static long keysMillis(@Nullable String value) {
+        for (int seconds : KEYS_SECONDS) {
+            if (String.valueOf(seconds).equals(value)) {
+                return seconds * 1000L;
+            }
+        }
+        return 0;
     }
 
     /** The long step in seconds, 0 when its buttons are off. */

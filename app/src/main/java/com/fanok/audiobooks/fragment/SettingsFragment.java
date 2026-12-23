@@ -477,13 +477,32 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
 
         if (com.fanok.audiobooks.util.Tv.is(requireContext())) {
-            // no phone sensor and no touch buttons of the player on a TV
-            for (String key : new String[] {"flip_pause", SeekStep.PREF_LONG}) {
+            // no phone sensor, no touch buttons of the player and no AI apps on a TV
+            for (String key : new String[] {"flip_pause", SeekStep.PREF_LONG, "ai_questions"}) {
                 Preference unneeded = findPreference(key);
                 if (unneeded != null) {
                     unneeded.setVisible(false);
                 }
             }
+        }
+
+        ListPreference folders = findPreference(DownloadStorageHelper.PREF_FOLDER_LAYOUT);
+        if (folders != null) {
+            folders.setOnPreferenceChangeListener((p, value) -> {
+                if (!DownloadStorageHelper.LAYOUT_CUSTOM.equals(value)) {
+                    return true;
+                }
+                com.fanok.audiobooks.dialogs.FolderTemplateDialogFragment.show(getParentFragmentManager());
+                return false; // chosen once the template is saved: onSharedPreferenceChanged
+            });
+        }
+
+        Preference questions = findPreference("ai_questions");
+        if (questions != null) {
+            questions.setOnPreferenceClickListener(p -> {
+                com.fanok.audiobooks.dialogs.AiQuestionsDialogFragment.show(requireActivity());
+                return true;
+            });
         }
 
         Preference customEditPref = findPreference("pref_custom_palette_edit");
@@ -929,6 +948,15 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         if (AppProxy.PREF_MODE.equals(key)) {
             updateProxySummary();
         }
+        if (DownloadStorageHelper.PREF_FOLDER_LAYOUT.equals(key)
+                || DownloadStorageHelper.PREF_FOLDER_TEMPLATE.equals(key)) { // the template's window writes both
+            ListPreference folders = findPreference(DownloadStorageHelper.PREF_FOLDER_LAYOUT);
+            if (folders != null) {
+                folders.setValue(sharedPreferences.getString(DownloadStorageHelper.PREF_FOLDER_LAYOUT,
+                        DownloadStorageHelper.LAYOUT_NESTED));
+                updatePrefSummary(folders);
+            }
+        }
         if (AppThemes.PREF_PALETTE.equals(key) && getActivity() != null) {
             requireActivity().getWindow().getDecorView().post(App::recreateActivities);
         }
@@ -996,6 +1024,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         backup.setCovers(com.fanok.audiobooks.policy.CustomCover.entries());
         backup.setSound(com.fanok.audiobooks.policy.BookSound.entries());
         backup.setShelves(com.fanok.audiobooks.model.Shelves.entries());
+        backup.setQuestions(com.fanok.audiobooks.model.AiQuestions.entries());
         backup.setSkippedRows(booksDBModel.getSkippedRows() + audioDBModel.getSkippedRows());
         if (backup.getSkippedRows() > 0) {
             Log.w("SettingsFragment", "Backup left out " + backup.getSkippedRows() + " unreadable rows");
@@ -1223,6 +1252,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             if (backup.getShelves() != null) {
                 com.fanok.audiobooks.model.Shelves.restore(backup.getShelves());
             }
+            if (backup.getQuestions() != null) {
+                com.fanok.audiobooks.model.AiQuestions.restore(backup.getQuestions());
+            }
             return true;
         } catch (RuntimeException e) {
             Log.e("SettingsFragment", "Restore failed, database left unchanged", e);
@@ -1295,13 +1327,20 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                     : SeekStep.PREF_LONG.equals(p.getKey())
                             ? getString(R.string.seek_step_long_summary,
                                     String.valueOf(listPref.getEntry()).toLowerCase(new java.util.Locale("ru")))
+                    : SeekStep.PREF_KEYS.equals(p.getKey())
+                            ? getString(R.string.media_keys_step_summary,
+                                    String.valueOf(listPref.getEntry()).toLowerCase(new java.util.Locale("ru")))
                     : "force_stop".equals(p.getKey())
                             ? ("0".equals(listPref.getValue()) || listPref.getValue() == null
                                     ? getString(R.string.force_stop_off)
                                     : getString(R.string.force_stop_summary,
                                             String.valueOf(listPref.getEntry()).replace(' ', '\u00A0')))
                     : DownloadStorageHelper.PREF_FOLDER_LAYOUT.equals(p.getKey())
-                            ? getString(R.string.folder_layout_summary, listPref.getEntry())
+                            ? (DownloadStorageHelper.LAYOUT_CUSTOM.equals(listPref.getValue())
+                                    ? getString(R.string.folder_template_summary, PreferenceManager
+                                            .getDefaultSharedPreferences(requireContext())
+                                            .getString(DownloadStorageHelper.PREF_FOLDER_TEMPLATE, ""))
+                                    : getString(R.string.folder_layout_summary, listPref.getEntry()))
                             : listPref.getEntry());
         } else if (p instanceof EditTextPreference) {
             EditTextPreference editTextPref = (EditTextPreference) p;

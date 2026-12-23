@@ -51,7 +51,7 @@ final class Snapshot {
      * their absence is no reason to refuse the document.
      */
     private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths",
-            "covers", "sound", "shelves");
+            "covers", "sound", "shelves", "questions");
 
     /** The optional sections of the versions that did not yet note which ones they know ({@link SyncRun}). */
     static final String FIRST_SECTIONS = "bookmarks,listened,lengths,covers,sound";
@@ -99,6 +99,8 @@ final class Snapshot {
     Map<String, String> sound = new TreeMap<>();
     /** The user's shelves and the books on them, as {@link Shelves#entries} keeps them. */
     Map<String, String> shelves = new TreeMap<>();
+    /** The questions to an AI the user made or changed, as {@link com.fanok.audiobooks.model.AiQuestions#entries} keeps them. */
+    Map<String, String> questions = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
     Map<String, String> prefs = new TreeMap<>();
     /** Members a newer version of the format added: written back as they came, so an older app does not drop them. */
@@ -216,6 +218,7 @@ final class Snapshot {
         // shelves of one name made on two devices become one; a book that left the favourites leaves its shelves
         out.shelves = Shelves.normalized(merge(base.shelves, mine.shelves, theirs.shelves, String::equals,
                 (a, b) -> b), out.fav.keySet());
+        out.questions = merge(base.questions, mine.questions, theirs.questions, String::equals, (a, b) -> b);
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -258,7 +261,8 @@ final class Snapshot {
                 && sameMap(people, o.people, PRESENT) && sameMap(pos, o.pos, Pos::equals)
                 && sameMap(prefs, o.prefs, String::equals) && sameMap(bookmarks, o.bookmarks, Snapshot::sameMark)
                 && listened.equals(o.listened) && lengths.equals(o.lengths) && covers.equals(o.covers)
-                && sound.equals(o.sound) && shelves.equals(o.shelves);
+                && sound.equals(o.sound) && shelves.equals(o.shelves)
+                && questions.equals(o.questions);
     }
 
     /** The same mark: the place is the key, so the note is all there is to differ. */
@@ -292,8 +296,12 @@ final class Snapshot {
      * goes here too.
      */
     void dropUnknownTo(@NonNull String known) {
-        if (!Arrays.asList(known.split(",")).contains("shelves")) {
+        List<String> sections = Arrays.asList(known.split(","));
+        if (!sections.contains("shelves")) {
             shelves.clear();
+        }
+        if (!sections.contains("questions")) {
+            questions.clear();
         }
     }
 
@@ -315,6 +323,7 @@ final class Snapshot {
         s.covers.putAll(covers);
         s.sound.putAll(sound);
         s.shelves.putAll(shelves);
+        s.questions.putAll(questions);
         s.rest = rest;
         return s;
     }
@@ -445,6 +454,9 @@ final class Snapshot {
         }
         if (json.get("shelves") instanceof JsonObject) {
             section(json, "shelves", String.class, s.shelves);
+        }
+        if (json.get("questions") instanceof JsonObject) {
+            section(json, "questions", String.class, s.questions);
         }
         s.rest = new JsonObject();
         for (Map.Entry<String, JsonElement> e : json.entrySet()) {

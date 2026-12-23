@@ -10,6 +10,7 @@ import com.fanok.audiobooks.model.BooksDBModel;
 import com.fanok.audiobooks.model.FavoritePeople;
 import com.fanok.audiobooks.model.Bookmarks;
 import com.fanok.audiobooks.model.ListenedMarks;
+import com.fanok.audiobooks.model.AiQuestions;
 import com.fanok.audiobooks.model.Shelves;
 import com.fanok.audiobooks.policy.BookSound;
 import com.fanok.audiobooks.policy.CustomCover;
@@ -88,6 +89,7 @@ final class DeviceState {
         s.covers.putAll(CustomCover.entries());
         s.sound.putAll(BookSound.entries());
         s.shelves.putAll(Shelves.entries());
+        s.questions.putAll(AiQuestions.entries());
         readLengths(app, s);
         s.prefs = SyncedSettings.read(app);
         s.dropBooks(DeviceState::deviceOnly);
@@ -150,6 +152,7 @@ final class DeviceState {
         CustomCover.applySynced(mine.covers, merged.covers);
         BookSound.applySynced(mine.sound, merged.sound);
         boolean shelves = Shelves.applySynced(mine.shelves, merged.shelves);
+        AiQuestions.applySynced(mine.questions, merged.questions);
         applyLengths(app, mine, merged, kept);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
         // «Продолжить» (the home screen, the TV row) reads the history and the places again

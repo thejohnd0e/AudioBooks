@@ -15,7 +15,8 @@ public class BackupPOJO {
     private static final String KEY_VERSION = "mVersion";
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
-            "mListenDays", "mFinished", "mListened", "mCovers", "mSound", "mShelves"};
+            "mListenDays", "mFinished", "mListened", "mCovers", "mSound", "mShelves",
+            "mQuestions"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -41,6 +42,8 @@ public class BackupPOJO {
     private java.util.Map<String, String> mSound;
     /** The user's shelves and their books ({@link com.fanok.audiobooks.model.Shelves}); absent in files before them. */
     private java.util.Map<String, String> mShelves;
+    /** The questions to an AI ({@link com.fanok.audiobooks.model.AiQuestions}); absent in files before them. */
+    private java.util.Map<String, String> mQuestions;
     /** Rows left out of this backup because they could not be read; not written to the file. */
     private transient int mSkippedRows;
 
@@ -158,6 +161,12 @@ public class BackupPOJO {
                 require(notBlank(entry.getKey()) && notBlank(entry.getValue()), "mShelves", i++);
             }
         }
+        if (backup.mQuestions != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String> entry : backup.mQuestions.entrySet()) {
+                require(notBlank(entry.getKey()) && notBlank(entry.getValue()), "mQuestions", i++);
+            }
+        }
         if (backup.mFinished != null) {
             for (int i = 0; i < backup.mFinished.size(); i++) {
                 FinishedBookPOJO book = backup.mFinished.get(i);
@@ -269,6 +278,14 @@ public class BackupPOJO {
 
     public void setShelves(java.util.Map<String, String> shelves) {
         mShelves = shelves;
+    }
+
+    public java.util.Map<String, String> getQuestions() {
+        return mQuestions;
+    }
+
+    public void setQuestions(java.util.Map<String, String> questions) {
+        mQuestions = questions;
     }
 
     public ArrayList<BookmarkPOJO> getBookmarks() {

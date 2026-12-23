@@ -32,25 +32,38 @@ public class DownloadStorageHelperTest {
     @Test
     public void nestedExportFoldersStayAsTheyWere() {
         assertEquals("Akniga/Мастер и Маргарита/Козий Владимир", DownloadStorageHelper.exportRelativeDir(
-                "https://akniga.org/x", "Мастер и Маргарита", "Козий Владимир", "Булгаков", false));
+                "https://akniga.org/x", "Мастер и Маргарита", "Козий Владимир", "Булгаков", null, "nested"));
         assertEquals("Akniga/Мастер и Маргарита/Булгаков", DownloadStorageHelper.exportRelativeDir(
-                "https://akniga.org/x", "Мастер и Маргарита", " ", "Булгаков", false));
+                "https://akniga.org/x", "Мастер и Маргарита", " ", "Булгаков", null, "nested"));
         assertEquals("Audiobooks/Гарри Поттер_ Тайная комната_/DefaultVoice", DownloadStorageHelper.exportRelativeDir(
-                "https://example.com/b", "Гарри Поттер: Тайная комната?", null, null, false));
+                "https://example.com/b", "Гарри Поттер: Тайная комната?", null, null, null, "nested"));
         assertEquals("Akniga/Unknown/DefaultVoice", DownloadStorageHelper.exportRelativeDir(
-                "https://akniga.org/x", null, "", "", false));
+                "https://akniga.org/x", null, "", "", null, "nested"));
     }
 
     @Test
     public void aFlatExportFolderIsOneSegment() {
         String flat = DownloadStorageHelper.exportRelativeDir("https://akniga.org/x", "Война/мир: том 1", "Козий",
-                "Толстой", true);
+                "Толстой", null, "flat");
 
         assertEquals("Толстой - Войнамир том 1 (Козий)", flat);
         assertFalse(flat.contains("/"));
         assertEquals(StorageNames.bookFolderName("Мастер и Маргарита", "Булгаков", "Козий Владимир"),
                 DownloadStorageHelper.exportRelativeDir("https://akniga.org/x", "Мастер и Маргарита",
-                        "Козий Владимир", "Булгаков", true));
+                        "Козий Владимир", "Булгаков", null, "flat"));
+    }
+
+    @Test
+    public void theLayoutIsTheOneChosen() {
+        assertEquals("nested", DownloadStorageHelper.layoutOf(null, null));
+        assertEquals("flat", DownloadStorageHelper.layoutOf("flat", "{название}"));
+        assertEquals(FolderTemplate.AUTHOR_READER_TITLE, DownloadStorageHelper.layoutOf("author_reader", null));
+        assertEquals(FolderTemplate.AUTHOR_SERIES_TITLE, DownloadStorageHelper.layoutOf("author_series", null));
+        assertEquals("{название}", DownloadStorageHelper.layoutOf("custom", "{название}"));
+        assertEquals("nested", DownloadStorageHelper.layoutOf("custom", null));
+        assertEquals("nested", DownloadStorageHelper.layoutOf("custom", "{автор}"));
+        assertEquals("Булгаков (Козий) - Мастер", DownloadStorageHelper.exportRelativeDir("https://akniga.org/x",
+                "Мастер", "Козий", "Булгаков", null, FolderTemplate.AUTHOR_READER_TITLE));
     }
 
     @Test

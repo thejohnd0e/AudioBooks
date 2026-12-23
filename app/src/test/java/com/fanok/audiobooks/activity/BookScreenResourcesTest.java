@@ -92,10 +92,11 @@ public class BookScreenResourcesTest {
         for (String layout : new String[] {
                 "layout/fragment_book_description.xml",
                 "layout-land/fragment_book_description.xml",
-                "layout-television/fragment_book_description.xml"}) {
+                "layout-television/fragment_book_description.xml",
+                "layout/item_ask_ai_button.xml"}) {
             NodeList buttons = resource(layout).getElementsByTagName("com.google.android.material.button.MaterialButton");
-            // listen, favourites, bookmarks, download, ask AI, similar through AI; the TV page has no AI buttons
-            assertEquals(layout, layout.startsWith("layout-television") ? 4 : 6, buttons.getLength());
+            // listen, favourites, bookmarks, download; the AI ones are made of the item (dialogs/AiQuestionButtons)
+            assertEquals(layout, layout.endsWith("item_ask_ai_button.xml") ? 1 : 4, buttons.getLength());
             for (int i = 0; i < buttons.getLength(); i++) {
                 Element button = (Element) buttons.item(i);
                 assertEquals(layout, "1", button.getAttribute("android:maxLines"));

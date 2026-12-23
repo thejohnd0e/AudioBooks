@@ -11,22 +11,24 @@ import android.net.Uri;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
 import com.fanok.audiobooks.R;
 import com.fanok.audiobooks.dialogs.PaletteDialogBuilder;
 import java.net.URLEncoder;
 
 /**
- * «AI: узнать о книге», «AI: похожие книги» and «Что ещё послушать»: hand a question to the AI app the user picks from
- * the list shown on every tap ({@link com.fanok.audiobooks.dialogs.AiChooser}); the last pick stands first. Nothing is sent by
- * the app itself and no key is needed: the question (the title and the author only) goes through the system's share,
+ * The AI buttons of a book's page ({@link com.fanok.audiobooks.model.AiQuestions}) and «Что ещё послушать»: hand a
+ * question to the AI app of the question, or else to the one the user picks from the list shown on every tap
+ * ({@link com.fanok.audiobooks.dialogs.AiChooser}); the last pick stands first. Nothing is sent by the app itself and no
+ * key is needed: the question goes through the system's share,
  * straight to that app; without the app installed, its site opens with the question in the address, or, on a site
- * that does not read it there (Gemini, DeepSeek), with the question copied for pasting. The pure parts
- * (the apps, the question, the site address) are tested; {@link #ask} is the thin Android part.
+ * that does not read it there (Gemini, DeepSeek) or for a long one, with the question copied for pasting. The pure parts
+ * (the apps, the site address) are tested; {@link #ask} is the thin Android part.
  */
 public final class AskAi {
 
     public static final String PREF = "pref_ai_app";
+    /** A longer site address is not risked: servers refuse them from about 8 KB (a Cyrillic letter takes 6). */
+    static final int MAX_ADDRESS = 6000;
 
     /**
      * The apps on offer; the first is the default. {@code web} takes the question after "q="; {@code null} when the
@@ -59,15 +61,22 @@ public final class AskAi {
             this.withoutVpn = withoutVpn;
         }
 
-        /** The app of {@code id}; anything else is the default. */
-        @NonNull
-        public static App parse(@Nullable String id) {
+        /** The app of {@code id}; null for none, or for one this version does not know. */
+        @Nullable
+        public static App of(@Nullable String id) {
             for (App app : values()) {
                 if (app.id.equals(id)) {
                     return app;
                 }
             }
-            return CHATGPT;
+            return null;
+        }
+
+        /** The app of {@code id}; anything else is the default. */
+        @NonNull
+        public static App parse(@Nullable String id) {
+            App app = of(id);
+            return app == null ? CHATGPT : app;
         }
     }
 
@@ -110,38 +119,31 @@ public final class AskAi {
         return list;
     }
 
-    /** The question about the book: its title and, when known, its author. Never the user's own data. */
-    @NonNull
-    public static String question(@NonNull String template, @Nullable String title, @Nullable String author) {
-        String name = title == null ? "" : title.trim();
-        String by = author == null ? "" : author.trim();
-        return String.format(template, name, by.isEmpty() ? "—" : by);
-    }
-
-    /** The site address of {@code app} with the question in it; its plain address when the site cannot take it. */
+    /** The site address of {@code app} with the question in it; its plain address when the site cannot take it so. */
     @NonNull
     public static String webAddress(@NonNull App app, @NonNull String question) {
         if (app.web == null) {
             return app.siteUrl;
         }
         try {
-            return app.web + URLEncoder.encode(question, "UTF-8");
+            String address = app.web + URLEncoder.encode(question, "UTF-8");
+            return address.length() > MAX_ADDRESS ? app.siteUrl : address;
         } catch (java.io.UnsupportedEncodingException e) {
-            return app.web;
+            return app.siteUrl;
         }
     }
 
-    /** Lets the user pick the app, then opens it with the question; its site when the app is not installed. */
-    public static void ask(@NonNull Activity activity, @NonNull SharedPreferences prefs, @Nullable String title,
-            @Nullable String author) {
-        ask(activity, prefs, R.string.ask_ai_question, title, author);
-    }
-
-    /** As {@link #ask}, with the question of {@code template}: «AI: похожие книги» asks for similar books. */
-    public static void ask(@NonNull Activity activity, @NonNull SharedPreferences prefs, @StringRes int template,
-            @Nullable String title, @Nullable String author) {
-        String question = question(activity.getString(template), title, author);
-        com.fanok.audiobooks.dialogs.AiChooser.show(activity, prefs, app -> askWith(activity, app, question));
+    /**
+     * Opens {@code app} with the question, or its site when it is not installed; without an app the user picks one
+     * first.
+     */
+    public static void ask(@NonNull Activity activity, @NonNull SharedPreferences prefs, @Nullable App app,
+            @NonNull String question) {
+        if (app != null) {
+            askWith(activity, app, question);
+            return;
+        }
+        com.fanok.audiobooks.dialogs.AiChooser.show(activity, prefs, picked -> askWith(activity, picked, question));
     }
 
     private static void askWith(@NonNull Activity activity, @NonNull App app, @NonNull String question) {
@@ -153,13 +155,14 @@ public final class AskAi {
         } catch (ActivityNotFoundException | SecurityException e) {
             // not installed (or does not take shared text): the site below
         }
-        if (app.web == null) {
+        String address = webAddress(app, question);
+        if (address.equals(app.siteUrl)) {
             // the site would open an empty chat: the question goes with the clipboard
             copyToClipboard(activity, question);
             Toast.makeText(activity, activity.getString(R.string.ask_ai_pasted, app.label), Toast.LENGTH_LONG).show();
         }
         try {
-            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(webAddress(app, question))));
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
         } catch (ActivityNotFoundException e) {
             Toast.makeText(activity, R.string.ask_ai_failed, Toast.LENGTH_LONG).show();
         }

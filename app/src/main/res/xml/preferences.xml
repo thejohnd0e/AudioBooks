@@ -103,6 +103,16 @@
             android:key="seek_step_long"
             android:title="@string/seek_step_long" />
 
+        <!-- SeekStep.PREF_KEYS: read by the player at each press -->
+        <ListPreference
+            android:defaultValue="0"
+            android:dialogTitle="@string/media_keys_step"
+            android:entries="@array/media_keys_step_titles"
+            android:entryValues="@array/media_keys_step_values"
+            android:icon="@drawable/ic_headset_pref"
+            android:key="media_keys_step"
+            android:title="@string/media_keys_step" />
+
         <CheckBoxPreference
             android:defaultValue="true"
             android:icon="@drawable/ic_fast_forward_pref"
@@ -419,6 +429,14 @@
             android:key="show_radio"
             android:summary="@string/show_radio_desc"
             android:title="@string/show_radio" />
+
+        <!-- AiQuestionsDialogFragment: the AI buttons of a book's page; not on a TV -->
+        <Preference
+            android:icon="@drawable/ic_ask_ai_pref"
+            android:key="ai_questions"
+            android:persistent="false"
+            android:summary="@string/ai_questions_summary"
+            android:title="@string/ai_questions" />
 
         <CheckBoxPreference
             android:defaultValue="false"

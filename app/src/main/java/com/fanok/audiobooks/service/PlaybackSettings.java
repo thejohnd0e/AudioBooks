@@ -14,7 +14,7 @@ import androidx.media3.common.util.UnstableApi;
 public final class PlaybackSettings {
 
     public static final float MIN_SPEED = 0.25f;
-    public static final float MAX_SPEED = 2.5f;
+    public static final float MAX_SPEED = 4f;
 
     /** The voice's pitch, in semitones either way of the recording's own. */
     public static final float MAX_PITCH = 6f;
@@ -27,7 +27,7 @@ public final class PlaybackSettings {
     private PlaybackSettings() {
     }
 
-    /** Playback speed accepted by Media3 and sensible for speech: [0.25, 2.5]; NaN becomes 1. */
+    /** Playback speed accepted by Media3 and sensible for speech: [0.25, 4]; NaN becomes 1. */
     public static float clampSpeed(float speed) {
         if (Float.isNaN(speed)) {
             return 1f;

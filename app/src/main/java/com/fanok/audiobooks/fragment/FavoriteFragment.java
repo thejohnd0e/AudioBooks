@@ -189,8 +189,14 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         binding = FragmentFavoriteBinding.inflate(inflater, container, false);
         if (table == TABLE_FAVORITE && !com.fanok.audiobooks.util.Tv.is(requireContext())) {
             binding.btnRecommendAi.setVisibility(View.VISIBLE);
-            binding.btnRecommendAi.setOnClickListener(v ->
-                    RecommendAiDialogFragment.show(getParentFragmentManager()));
+            binding.btnRecommendAi.setOnClickListener(v -> {
+                Shelves.Shelf shelf = Shelves.get(mPresenter.shelf());
+                if (shelf != null) {
+                    RecommendAiDialogFragment.show(getParentFragmentManager(), shelf);
+                } else {
+                    RecommendAiDialogFragment.show(getParentFragmentManager());
+                }
+            });
         }
         mListFocus.attach(ListFocus.isTv(requireContext()), savedInstanceState);
 
@@ -508,6 +514,11 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         }
         String shown = mPresenter.shelf();
         showShelfItems();
+        if (!com.fanok.audiobooks.util.Tv.is(requireContext())) {
+            // on a shelf the same button asks about its books; an empty one gives nothing to ask by
+            binding.btnRecommendAi.setText(shown == null ? R.string.recommend_ai_button : R.string.recommend_ai_shelf_button);
+            binding.btnRecommendAi.setVisibility(mPresenter.shelfIsEmpty() ? View.GONE : View.VISIBLE);
+        }
         List<Shelves.Shelf> shelves = Shelves.all();
         binding.shelvesScroll.setVisibility(shelves.isEmpty() ? View.GONE : View.VISIBLE);
         StringBuilder signature = new StringBuilder();

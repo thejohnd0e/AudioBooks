@@ -37,7 +37,7 @@ public class BookPresenterSpeedTest {
 
     @Test
     public void speedTextShowsTheSpeedPlayed() {
-        assertEquals("2,5×", BookPresenter.speedText(10f));
+        assertEquals("4×", BookPresenter.speedText(10f));
         assertEquals("0,25×", BookPresenter.speedText(0.1f));
     }
 
@@ -45,7 +45,7 @@ public class BookPresenterSpeedTest {
     public void theSliderReachesBothEndsOfThePlayersRange() {
         assertEquals(PlaybackSettings.MIN_SPEED, BookPresenter.speedAt(0), 0f);
         int last = BookPresenter.speedStep(PlaybackSettings.MAX_SPEED);
-        assertEquals(45, last);
+        assertEquals(75, last);
         assertEquals(PlaybackSettings.MAX_SPEED, BookPresenter.speedAt(last), 0f);
     }
 
@@ -86,8 +86,8 @@ public class BookPresenterSpeedTest {
         assertEquals(PlaybackSettings.MIN_SPEED, BookPresenter.speedStepped(0.3f, -1), 0f);
         assertEquals(PlaybackSettings.MIN_SPEED, BookPresenter.speedStepped(PlaybackSettings.MIN_SPEED, -1), 0f);
         assertEquals(0.3f, BookPresenter.speedStepped(PlaybackSettings.MIN_SPEED, 1), 0f);
-        assertEquals(PlaybackSettings.MAX_SPEED, BookPresenter.speedStepped(2.45f, 1), 0f);
-        assertEquals(2.45f, BookPresenter.speedStepped(PlaybackSettings.MAX_SPEED, -1), 0f);
+        assertEquals(PlaybackSettings.MAX_SPEED, BookPresenter.speedStepped(3.95f, 1), 0f);
+        assertEquals(3.95f, BookPresenter.speedStepped(PlaybackSettings.MAX_SPEED, -1), 0f);
         assertEquals(PlaybackSettings.MAX_SPEED, BookPresenter.speedStepped(PlaybackSettings.MAX_SPEED, 1), 0f);
     }
 
@@ -99,7 +99,7 @@ public class BookPresenterSpeedTest {
         }
         assertEquals(2f, value, 0f);
         value = PlaybackSettings.MAX_SPEED;
-        for (int i = 0; i < 45; i++) {
+        for (int i = 0; i < 75; i++) {
             value = BookPresenter.speedStepped(value, -1);
         }
         assertEquals(PlaybackSettings.MIN_SPEED, value, 0f);

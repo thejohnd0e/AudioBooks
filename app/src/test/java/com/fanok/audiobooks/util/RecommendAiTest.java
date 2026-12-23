@@ -101,4 +101,18 @@ public class RecommendAiTest {
         assertEquals("", RecommendAi.buildPrompt(Collections.emptyList(), true, true));
         assertEquals("", RecommendAi.buildPrompt(items, false, false));
     }
+
+    @Test
+    public void theShelfPromptNamesTheShelfAndItsBooks() {
+        List<Item> items = Arrays.asList(new Item("https://a", "Дюна", "Фрэнк Герберт", true, false),
+                new Item("https://b", "Безымянный рассказ", "", true, false));
+        String prompt = RecommendAi.buildShelfPrompt("Фантастика", items);
+        assertTrue(prompt.startsWith("Что ещё добавить на мою полку «Фантастика»?\n"));
+        assertTrue(prompt.contains("Сейчас на ней: Фрэнк Герберт — «Дюна»; «Безымянный рассказ».\n"));
+        assertTrue(prompt.contains("посоветуй шесть других"));
+        assertTrue(prompt.contains("Книги из этого списка не предлагай."));
+        assertTrue(prompt.endsWith("Без спойлеров."));
+        assertFalse(prompt.contains("http"));
+        assertEquals("", RecommendAi.buildShelfPrompt("Фантастика", Collections.emptyList()));
+    }
 }

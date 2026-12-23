@@ -99,6 +99,11 @@ public final class StorageNames {
         return utf8Length(withAuthor) <= MAX_FOLDER_BYTES ? withAuthor : name;
     }
 
+    /** One folder's name: {@link #safeName}, never hidden. */
+    static String safeFolder(String name) {
+        return safeName(trimLeadingDotsAndSpaces(safeName(name)));
+    }
+
     /** The audio extension of a file name or URL path ("mp3" for "…/01.MP3?x=1"), or {@code fallback}. */
     public static String audioExtension(String nameOrUrl, String fallback) {
         if (nameOrUrl == null) return fallback;

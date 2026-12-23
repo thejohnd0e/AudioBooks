@@ -35,7 +35,7 @@ import java.util.TreeMap;
 final class SyncedSettings {
 
     /** Default preferences holding text. */
-    private static final List<String> TEXTS = Arrays.asList(AppThemes.PREF_PALETTE, "pref_theme", "books_adapter_layout_pref", "seek_step", "force_stop",
+    private static final List<String> TEXTS = Arrays.asList(AppThemes.PREF_PALETTE, "pref_theme", "books_adapter_layout_pref", "seek_step", "media_keys_step", "force_stop",
             "pref_sort_favorite", "pref_start_screen", Sources.PREF, Sources.SELECTED,
             GenrePicks.PREF_FAVORITES);
     /** The list settings among them, with the array of their values. */
@@ -62,6 +62,7 @@ final class SyncedSettings {
         LISTS.put("pref_theme", R.array.settings_them_values);
         LISTS.put("books_adapter_layout_pref", R.array.books_adapter_layout_values);
         LISTS.put("seek_step", R.array.seek_step_values);
+        LISTS.put("media_keys_step", R.array.media_keys_step_values);
         LISTS.put("force_stop", R.array.force_stop_values);
         LISTS.put("pref_sort_favorite", R.array.settings_sort_values);
         LISTS.put("pref_start_screen", R.array.settings_start_screen_values);
