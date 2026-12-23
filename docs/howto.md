@@ -282,7 +282,7 @@ npx wrangler pages deploy public --project-name abooks --branch master  # needs 
 
 ### Publishing a release
 
-1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. Commit, push to `master`, and wait for the Build workflow to pass.
+1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. **Bring both READMEs up to date**: compare "What you can do" in [`readme.md`](../readme.md) and [`readme.ru.md`](../readme.ru.md) with the new entry of `whats_new.txt`, add or remove what changed, then set the version in their `Checked against ABooks++` comment. `ReadmeTest` fails for a version without a hyphen until this is done, and whenever a catalog is missing there; pre-releases are not checked for the version. Commit, push to `master`, and wait for the Build workflow to pass.
 2. Tag the commit with `v` plus the exact `versionName` and push the tag:
 
 ```bash
