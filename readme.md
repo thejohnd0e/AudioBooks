@@ -6,9 +6,9 @@
 [![Latest release](https://img.shields.io/github/v/release/thejohnd0e/AudioBooks?sort=semver&label=release)](https://github.com/thejohnd0e/AudioBooks/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/thejohnd0e/AudioBooks/total?label=downloads&logo=github)](https://github.com/thejohnd0e/AudioBooks/releases)
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20%2F%20TV-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Catalogs](https://img.shields.io/badge/catalogs-29%20sources-007ACC)](#book-sources)
+[![Catalogs](https://img.shields.io/badge/catalogs-31%20sources-007ACC)](#book-sources)
 
-**Make room for books in your everyday life.** ABooks++ is a free Android app for discovering and listening to audiobooks from 29 online catalogs. Enjoy a story on your commute, download a book before a trip, or fall asleep listening with a sleep timer.
+**Make room for books in your everyday life.** ABooks++ is a free Android app for discovering and listening to audiobooks from 31 online catalogs. Enjoy a story on your commute, download a book before a trip, or fall asleep listening with a sleep timer.
 
 [Website](https://abooks.intertop.link/) · [Download](https://github.com/thejohnd0e/AudioBooks/releases/latest) · [Report an issue](https://github.com/thejohnd0e/AudioBooks/issues)
 
@@ -57,7 +57,7 @@
 
 ## What you can do
 
-- **Explore 29 audiobook catalogs.** Browse by genre, author, or narrator; search across as many of them as you like at once (13 are on by default); explore series, other narrations, mirrors, and recommendations where available.
+- **Explore 31 audiobook catalogs.** Browse by genre, author, or narrator; search across as many of them as you like at once (13 are on by default); explore series, other narrations, mirrors, and recommendations where available.
 - **Recordings that still play.** The list of recordings in search checks its sites by itself: the ones that work get a check mark and a chapter count, removed ones move down. When a book has been taken down by the rights holder, **Find on other sites** (`Найти на других сайтах`) looks for it elsewhere in one tap, from favorites too.
 - **Whole series.** Download a series in one tap, with progress, pause, and resume. When a book of a series ends, the player offers the next one (on sites that number the books of a series); it never starts by itself.
 - **Book reviews from LitRes, FantLab & LiveLib.** Dedicated **Reviews** (`Рецензии`) tab on the book screen showing text-book reviews with matched book title, rating, collapsible long reviews, and pagination — kept separate from audiobook **Comments** (`Комментарии`). Configure source priority and toggles in **Settings → Sources & network → Book reviews**.
@@ -79,12 +79,12 @@
 
 ## Book sources
 
-The app connects to **29 audiobook catalogs**:
+The app connects to **31 audiobook catalogs**:
 
-> **Akniga**, **Книга в ухе**, **ИзиБук**, **AudioBook-mp3**, **База Книг**, **Книгоблуд**, **Audioboo**, **Отрубин**, **Полекниг**, **уКниг**, **Аудиокниги.fun**, **Aknig.xyz**, **Аудиокнига Life**, **Aknigi24**, **Lis10book**, **Audiokniga.one**, **Библус**, **Audiokniga-online**, **Slushat-knigi**, **Audioknigi.pro**, **Bookish**, **Golosknig**, **Голосом**, **ЯКнига**, **BookInfo**, **Audio-kniga.biz**, **База Книг (info)**, **4Read (укр)**, and **Akniga.me**.
+> **Akniga**, **Книга в ухе**, **ИзиБук**, **AudioBook-mp3**, **База Книг**, **Книгоблуд**, **Audioboo**, **Отрубин**, **Полекниг**, **уКниг**, **Аудиокниги.fun**, **Aknig.xyz**, **Аудиокнига Life**, **Aknigi24**, **Lis10book**, **Audiokniga.one**, **Библус**, **Audiokniga-online**, **Slushat-knigi**, **Audioknigi.pro**, **Bookish**, **Golosknig**, **Голосом**, **ЯКнига**, **BookInfo**, **Audio-kniga.biz**, **База Книг (info)**, **4Read (укр)**, **Akniga.me**, **Азбука веры**, and **Старое радио**.
 
 - Switch the browsing catalog in **Drawer → Sources** (`Источники`) or **Settings → Sources & network** (`Настройки → Источники и сеть`).
-- Choose and order the sources for simultaneous search in **Settings → Sources & network → Manage sources** (`Управление источниками`): 13 are on by default, and you can turn on all 29.
+- Choose and order the sources for simultaneous search in **Settings → Sources & network → Manage sources** (`Управление источниками`): 13 are on by default, and you can turn on all 31.
 - Check catalog response times and server health in the **Sources** screen.
 
 ## Requirements
