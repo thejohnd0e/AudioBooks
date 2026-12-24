@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Режим авто»: the way back after a long jump, light to be noticed -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#40000000">
+    <item>
+        <shape>
+            <corners android:radius="32dp" />
+            <solid android:color="?attr/carForeground" />
+        </shape>
+    </item>
+</ripple>

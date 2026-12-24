@@ -61,6 +61,15 @@ public class SeekUndoTest {
     }
 
     @Test
+    public void aDragToTheEndStopsShortOfIt() {
+        assertEquals(1_800_000 - SeekUndo.WINDOW_MS, SeekUndo.beforeEnd(1_800_000, 1_800_000));
+        assertEquals(900_000, SeekUndo.beforeEnd(900_000, 1_800_000));
+        assertEquals(18_000, SeekUndo.beforeEnd(20_000, 20_000)); // a short chapter: a tenth of it
+        assertEquals(0, SeekUndo.beforeEnd(-5, 1_800_000));
+        assertEquals(0, SeekUndo.beforeEnd(0, 0));
+    }
+
+    @Test
     public void clearForgetsTheOffer() {
         SeekUndo undo = new SeekUndo();
         undo.move(1000, 4, 120_000, 4, 900_000);

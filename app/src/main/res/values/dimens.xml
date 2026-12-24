@@ -73,5 +73,11 @@
     <dimen name="car_number_offset">3dp</dimen>
     <dimen name="car_row">144dp</dimen>
     <dimen name="car_left">22sp</dimen>
+    <dimen name="car_time">18sp</dimen>
+    <dimen name="car_seek_time">72sp</dimen>
+    <!-- the same time over the player's own bar -->
+    <dimen name="player_seek_time">32sp</dimen>
+    <dimen name="player_seek_touch">48dp</dimen>
+    <dimen name="player_seek_under">-14dp</dimen>
     <dimen name="car_gap">12dp</dimen>
 </resources>

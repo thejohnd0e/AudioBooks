@@ -65,6 +65,7 @@ import androidx.appcompat.widget.AppCompatSeekBar;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.media3.common.util.UnstableApi;
@@ -107,6 +108,7 @@ import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.service.SeekStep;
 import com.fanok.audiobooks.util.BookProgress;
 import com.fanok.audiobooks.util.RemainingTime;
+import com.fanok.audiobooks.util.SeekTimePlate;
 import com.fanok.audiobooks.android_equalizer.DialogEqualizerFragment;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -124,7 +126,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 import org.xmlpull.v1.XmlPullParser;
@@ -202,6 +203,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** After a scrub's seek, progress this far from its target and this soon is a tick sent before the seek. */
     private static final long SEEK_COMMIT_SETTLE_MS = 1000;
     private static final int SEEK_COMMIT_TOLERANCE_MS = 1500;
+    /** How long the time stays over the bar after the remote's key. */
+    private static final long SEEK_TIME_LINGER_MS = 1000;
     /** Menu items that can be toolbar icons, in toolbar order, and the setting of each; the favourite pair shares one. */
     private static final int[] TOOLBAR_ITEMS = {R.id.addFavorite, R.id.favoriteAuthor, R.id.favoriteReader, R.id.share,
             R.id.playbackSpeed, R.id.download_delete, R.id.sleep_timer, R.id.car_mode, R.id.equalizer, R.id.settings,
@@ -257,6 +260,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private long mSeekCommitAt;
     private TextView mTimeStart;
     private AppCompatSeekBar mSeekBar;
+    /** The time the bar is moved to, while the finger or the remote's key is on it. */
+    private SeekTimePlate mSeekTime;
+    /** The bar is under the finger: the player's ticks must not take the thumb from it. */
+    private boolean mSeekDragging;
     private TextView mTimeEnd;
     /** The whole book's progress under the chapter's: {@link #showBookProgress}. */
     private View mBookProgress;
@@ -623,6 +630,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mNextTop = findViewById(R.id.nextTop);
         mTimeStart = findViewById(R.id.timeStart);
         mSeekBar = findViewById(R.id.seekBar);
+        mSeekTime = new SeekTimePlate(mSeekBar, R.dimen.player_seek_time);
         mTimeEnd = findViewById(R.id.timeEnd);
         mBookProgress = findViewById(R.id.bookProgress);
         mBookProgressBar = findViewById(R.id.bookProgressBar);
@@ -847,7 +855,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     if (fromUser) {
                         // Этот код сработает ОДИН РАЗ, когда фокус уйдет с SeekBar на ТВ
                         mPresenter.seekChange(progress);
+                        mSeekTime.hideIn(SEEK_TIME_LINGER_MS); // a short press would only flash it
                     }
+                }
+
+                @Override
+                public void onAdjusting(TvSeekBar seekBar, int progress) {
+                    mSeekTime.show(progress, seekBar.getMax());
                 }
             });
         } else {
@@ -856,7 +870,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             mSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    // Можно оставить пустым
+                    if (fromUser && mSeekDragging) {
+                        mSeekTime.show(progress, seekBar.getMax());
+                    }
                 }
 
                 @Override
@@ -865,12 +881,21 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     if (mActiveSeekHold != null) {
                         mActiveSeekHold.finish(false);
                     }
+                    mSeekDragging = true;
+                    mSeekTime.show(seekBar.getProgress(), seekBar.getMax());
                 }
 
                 @Override
                 public void onStopTrackingTouch(SeekBar seekBar) {
                     // Этот код сработает, когда пользователь отпустит палец от SeekBar на телефоне
-                    mPresenter.seekChange(seekBar.getProgress());
+                    mSeekTime.hide();
+                    if (!mSeekDragging) {
+                        return; // the chapter ended under the finger: the place was meant in it, not in the next one
+                    }
+                    mSeekDragging = false;
+                    mSeekCommitTarget = seekBar.getProgress();
+                    mSeekCommitAt = SystemClock.uptimeMillis();
+                    mPresenter.seekChange(mSeekCommitTarget);
                 }
             });
         }
@@ -1648,6 +1673,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         unregisterReceiver(sleepTimerUpdate);
         unregisterReceiver(sleepTimerFinish);
         mPresenter.dismissSpeedDialog();
+        mSeekTime.hide();
         mPresenter.onStop();
         super.onStop();
     }
@@ -1697,6 +1723,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         bindListenedItem(menu);
         // a TV shows the covers chosen on a phone or a tablet (the cloud sync), it offers no choice itself
         menu.findItem(R.id.changeCover).setVisible(!Tv.is(this));
+        menu.findItem(R.id.car_mode).setVisible(!Tv.is(this)); // as its button in the player: nonsense in a living room
         bindSpeedItem(menu);
         View speed = menu.findItem(R.id.playbackSpeed).getActionView();
         if (mSpeedFocused && speed != null) {
@@ -2409,8 +2436,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mActiveSeekHold != null && timeEnd != mSeekBar.getMax()) {
             mActiveSeekHold.finish(false);
         }
-        // a hold shows its own position; a tick sent before its seek arrived would jump back for a moment
-        if (mActiveSeekHold != null || (SystemClock.uptimeMillis() - mSeekCommitAt < SEEK_COMMIT_SETTLE_MS
+        if (mSeekDragging && timeEnd != mSeekBar.getMax()) {
+            mSeekDragging = false;
+            mSeekTime.hide();
+        }
+        // a hold and a drag show their own position; a tick sent before their seek arrived would jump back for a moment
+        if (mActiveSeekHold != null || mSeekDragging || (SystemClock.uptimeMillis() - mSeekCommitAt < SEEK_COMMIT_SETTLE_MS
                 && Math.abs(timeCurent - mSeekCommitTarget) > SEEK_COMMIT_TOLERANCE_MS)) {
             return;
         }
@@ -2427,19 +2458,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mSeekBar.setProgress(timeCurent);
         mSeekBar.setSecondaryProgress(buffered);
 
-        timeCurent /= 1000;
-        timeEnd /= 1000;
-        int minutes = timeCurent / 60;
-        int seconds = timeCurent % 60;
-        String timeString = String.format(Locale.forLanguageTag("UK"), "%02d:%02d", minutes,
-                seconds);
-
-        mTimeStart.setText(timeString);
-
-        minutes = timeEnd / 60;
-        seconds = timeEnd % 60;
-        timeString = String.format(Locale.forLanguageTag("UK"), "%02d:%02d", minutes, seconds);
-        mTimeEnd.setText(timeString);
+        mTimeStart.setText(Bookmarks.time(timeCurent));
+        String length = Bookmarks.time(timeEnd);
+        if (!length.contentEquals(mTimeEnd.getText())) {
+            mTimeEnd.setText(length);
+            //as wide from the start as it will get: the bar beside it must not move as the digits grow
+            mTimeStart.setMinWidth((int) Math.ceil(mTimeStart.getPaint().measureText(length)));
+        }
     }
 
     @Override
@@ -2544,19 +2569,19 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         float speed = BookSound.speed(url);
         RemainingTime.Line line = !live || mBookRemaining == null ? null
                 : mBookRemaining.at(chapter, BookProgress.positionMs(url), speed);
+        View player = (View) mBookProgress.getParent();
+        int room = player.getWidth() - mBookProgress.getPaddingStart() - mBookProgress.getPaddingEnd();
         String text = null;
+        String widest = null;
         int permille = 0;
         if (line != null) {
             permille = line.permille;
             switch (line.state) {
                 case RemainingTime.LEFT:
-                    String played = line.played < 60 ? getString(R.string.book_desc_time_played_short)
-                            : getString(R.string.book_desc_time_played, RemainingTime.format(line.played));
-                    String left = Math.abs(speed - 1f) > 0.01f
-                            ? getString(R.string.book_desc_time_left_speed, RemainingTime.format(line.left),
-                                    RemainingTime.speed(speed))
-                            : getString(R.string.book_desc_time_left, RemainingTime.format(line.left));
-                    text = getString(R.string.player_book_progress, permille / 10, played, left);
+                    text = bookProgressText(permille / 10, line.played, line.left, speed);
+                    long total = mBookRemaining.total();
+                    widest = bookProgressText(99, RemainingTime.widest(total),
+                            RemainingTime.widest((long) (total / speed)), speed);
                     break;
                 case RemainingTime.DONE:
                     text = getString(R.string.player_book_done);
@@ -2569,16 +2594,33 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     break;
             }
         }
-        String shown = text == null ? null : permille + text;
+        String shown = text == null ? null : room + "/" + permille + text;
         if (Objects.equals(shown, mBookProgressShown)) {
             return;
         }
         mBookProgressShown = shown;
         mBookProgress.setVisibility(text == null ? View.GONE : View.VISIBLE);
         if (text != null) {
+            if (room <= 0) {
+                //not laid out yet, and a paused book has no next tick: once more with the width known
+                OneShotPreDrawListener.add(player, this::showBookProgress);
+            } else if (widest != null) {
+                //a second line, where this book will ever need one, is there from the start: the bar above never shifts
+                mBookProgressText.setMinLines(mBookProgressText.getPaint().measureText(widest) > room ? 2 : 1);
+            }
             mBookProgressText.setText(text);
             mBookProgressBar.setProgress(permille);
         }
+    }
+
+    private String bookProgressText(int percent, long playedSeconds, long leftSeconds, float speed) {
+        String left = Math.abs(speed - 1f) > 0.01f
+                ? getString(R.string.book_desc_time_left_speed, RemainingTime.format(leftSeconds),
+                        RemainingTime.speed(speed))
+                : getString(R.string.book_desc_time_left, RemainingTime.format(leftSeconds));
+        return playedSeconds < 60 ? getString(R.string.player_book_progress_start, percent, left)
+                : getString(R.string.player_book_progress, percent,
+                        getString(R.string.book_desc_time_played, RemainingTime.format(playedSeconds)), left);
     }
 
     @Override

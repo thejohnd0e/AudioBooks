@@ -90,6 +90,11 @@ public final class RemainingTime {
         return hours > 0 ? hours + " ч." : minutes + " мин.";
     }
 
+    /** A time no {@link #format} of anything up to {@code seconds} is longer than: its hours and 59 minutes. */
+    public static long widest(long seconds) {
+        return Math.max(0, seconds) / 3600 * 3600 + 59 * 60;
+    }
+
     /** "1,5×", "2×", "0,75×". */
     @NonNull
     public static String speed(float speed) {

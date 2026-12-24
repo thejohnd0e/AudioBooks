@@ -57,6 +57,8 @@
     <string name="book_desc_book_off">Книга больше не в избранном</string>
     <!-- the player, under the chapter's progress: the whole book (BookActivity.showBookProgress) -->
     <string name="player_book_progress">Книга: %1$d%% · %2$s · %3$s</string>
+    <!-- the same in the book's first minute -->
+    <string name="player_book_progress_start">Книга: %1$d%% · %2$s</string>
     <string name="player_book_done">Книга прослушана</string>
     <string name="player_book_chapter">Книга: %1$s</string>
 </resources>

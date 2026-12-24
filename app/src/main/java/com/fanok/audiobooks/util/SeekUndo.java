@@ -56,6 +56,14 @@ public final class SeekUndo {
         return from;
     }
 
+    /**
+     * Where a bar dragged to {@code toMs} seeks in a chapter of {@code lengthMs}: a drag to the very end stops short of
+     * it, so the next chapter does not start at once and take the way back with it.
+     */
+    public static long beforeEnd(long toMs, long lengthMs) {
+        return Math.max(0, Math.min(toMs, lengthMs - Math.min(WINDOW_MS, lengthMs / 10)));
+    }
+
     /** The offer is gone: taken, or the listener moved on. */
     public void clear() {
         origin = null;

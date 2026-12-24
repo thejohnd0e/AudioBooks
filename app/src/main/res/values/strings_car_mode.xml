@@ -2,4 +2,8 @@
 <resources>
     <!-- «Режим авто»: the time left in the whole book, at the speed: "До конца книги 2 ч. 41 мин." -->
     <string name="car_mode_left">До конца книги %1$s</string>
+    <!-- the bar of the chapter, for a screen reader -->
+    <string name="car_mode_place">Место в главе</string>
+    <!-- after a long jump by the bar: "Вернуться на 12:34" -->
+    <string name="car_mode_seek_back">Вернуться на %1$s</string>
 </resources>

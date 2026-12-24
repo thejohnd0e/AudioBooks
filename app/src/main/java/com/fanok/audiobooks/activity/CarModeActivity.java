@@ -6,6 +6,7 @@ import static com.fanok.audiobooks.activity.BookActivity.Broadcast_SET_SELECTION
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_PLAY;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_SEEK_NEXT_30;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_SEEK_PREVIOUS_10;
+import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_SEEK_TO;
 import static com.fanok.audiobooks.presenter.BookPresenter.Broadcast_SHOW_TITLE;
 
 import android.content.BroadcastReceiver;
@@ -18,11 +19,12 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -37,6 +39,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.fanok.audiobooks.AppThemes;
 import com.fanok.audiobooks.R;
+import com.fanok.audiobooks.model.Bookmarks;
 import com.fanok.audiobooks.policy.CustomCover;
 import com.fanok.audiobooks.policy.DefaultCover;
 import com.fanok.audiobooks.policy.EmbeddedCover;
@@ -45,6 +48,8 @@ import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.util.BookProgress;
 import com.fanok.audiobooks.util.CoverBackdrop;
 import com.fanok.audiobooks.util.RemainingTime;
+import com.fanok.audiobooks.util.SeekTimePlate;
+import com.fanok.audiobooks.util.SeekUndo;
 import com.squareup.picasso.Callback;
 import com.squareup.picasso.Picasso;
 import com.squareup.picasso.RequestCreator;
@@ -53,8 +58,9 @@ import java.util.Objects;
 
 /**
  * «Режим авто»: the player for the road. The cover of the book in the player over itself blurred, how much of the
- * whole book is left and three big targets: back 15 s, play/pause (the cover too), forward 30 s. It sends the player's own commands and shows what the player
- * broadcasts, so it keeps no state; the screen stays on while it is shown.
+ * whole book is left, the playing chapter's bar to drag and three big targets: back 15 s, play/pause (the cover too),
+ * forward 30 s. It sends the player's own commands and shows what the player broadcasts, so it keeps no state; the
+ * screen stays on while it is shown.
  */
 public class CarModeActivity extends AppCompatActivity {
 
@@ -67,10 +73,24 @@ public class CarModeActivity extends AppCompatActivity {
     private ImageView mBackdrop;
     private ImageButton mPlay;
     private TextView mRemaining;
-    private ProgressBar mProgress;
+    /** The playing chapter, in ms: a whole book on it would be ten minutes to a millimetre. */
+    private SeekBar mProgress;
+    private TextView mElapsed;
+    private TextView mLength;
+    private SeekTimePlate mSeekTime;
+    private TextView mSeekBack;
+    private final SeekUndo mUndo = new SeekUndo();
+    private final Runnable mUndoGone = this::hideSeekBack;
+    /** The bar is under the finger, which began in this chapter of this book. */
+    private boolean mDragging;
+    private int mDragChapter;
+    @Nullable
+    private String mDragBook;
     /** The playing chapter's index in the book's full list and the place in it, as broadcast; -1 until then. */
     private int mAtChapter = -1;
     private int mAtMs;
+    /** The playing chapter's length by the player; 0 while it loads. */
+    private int mChapterMs;
     /** The chapter lengths {@link #mBookTime} was made of. */
     @Nullable
     private int[] mLengths;
@@ -112,11 +132,15 @@ public class CarModeActivity extends AppCompatActivity {
                     if (chapter != mAtChapter) {
                         mAtChapter = chapter;
                         mAtMs = 0; // its own place comes with the next progress
+                        mChapterMs = 0;
+                        hideSeekBack(); // it leads to a place in the chapter before
                     }
                 }
             } else {
                 mAtMs = intent.getIntExtra("timeCurrent", 0);
+                mChapterMs = intent.getIntExtra("timeEnd", 0);
                 showLeft();
+                showChapter();
             }
         }
     };
@@ -133,6 +157,10 @@ public class CarModeActivity extends AppCompatActivity {
         mPlay = findViewById(R.id.play);
         mRemaining = findViewById(R.id.remaining);
         mProgress = findViewById(R.id.progress);
+        mElapsed = findViewById(R.id.elapsed);
+        mLength = findViewById(R.id.length);
+        mSeekTime = new SeekTimePlate(mProgress, R.dimen.car_seek_time);
+        mSeekBack = findViewById(R.id.seekBack);
         // the screen is dark in every theme: a light theme's deep accent is lightened to be seen on it
         int accent = com.fanok.audiobooks.PaletteBinder.accent(this);
         while (ColorUtils.calculateContrast(accent | 0xFF000000, 0xFF000000) < 6) {
@@ -142,8 +170,8 @@ public class CarModeActivity extends AppCompatActivity {
         ViewCompat.setBackgroundTintList(mPlay, tint);
         androidx.core.widget.ImageViewCompat.setImageTintList(mPlay, ColorStateList.valueOf(0xFF000000));
         // posted: PaletteBinder paints the screen once more after its first layout, the bar in the plain accent
-        mProgress.setProgressTintList(tint);
-        getWindow().getDecorView().post(() -> mProgress.setProgressTintList(tint));
+        tintBar(tint);
+        getWindow().getDecorView().post(() -> tintBar(tint));
 
         findViewById(R.id.close).setOnClickListener(v -> finish());
         mPlay.setOnClickListener(v -> send(Broadcast_PLAY, 0, v));
@@ -161,7 +189,46 @@ public class CarModeActivity extends AppCompatActivity {
         forward.setOnClickListener(v -> send(Broadcast_SEEK_NEXT_30, FORWARD_S, v));
         forward.setContentDescription(getString(R.string.seek_forward_n, FORWARD_S));
         ((TextView) findViewById(R.id.forwardNumber)).setText(String.valueOf(FORWARD_S));
-        mProgress.setMax(1000);
+        mProgress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) {
+                    return;
+                }
+                if (mDragging) {
+                    mSeekTime.show(SeekUndo.beforeEnd(progress, bar.getMax()), bar.getMax());
+                } else {
+                    seek(progress); // a step by a keyboard or a screen reader
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar bar) {
+                mDragging = true;
+                mDragChapter = mAtChapter;
+                mDragBook = MediaPlayerService.currentBookUrl();
+                mSeekBack.setAlpha(0f); // the time takes its place; the offer itself lives on
+                mSeekTime.show(bar.getProgress(), bar.getMax());
+                giveWay();
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar bar) {
+                mDragging = false;
+                mSeekTime.hide();
+                mSeekBack.setAlpha(1f);
+                giveWay();
+                if (mDragChapter == mAtChapter && Objects.equals(mDragBook, MediaPlayerService.currentBookUrl())) {
+                    seek(bar.getProgress());
+                } // else the chapter ended under the finger: the place was meant in it, not in the next one
+                showChapter();
+            }
+        });
+    }
+
+    private void tintBar(@NonNull ColorStateList accent) {
+        mProgress.setProgressTintList(accent);
+        mProgress.setThumbTintList(ColorStateList.valueOf(Color.WHITE));
     }
 
     /** The backdrop fills the whole screen, the system bars over it; the rest keeps clear of them and of a cutout. */
@@ -213,6 +280,8 @@ public class CarModeActivity extends AppCompatActivity {
         unregisterReceiver(mPlayer);
         EmbeddedCover.unlisten(mEmbeddedCover);
         CustomCover.unlisten(mCustomCover);
+        mSeekTime.hide();
+        hideSeekBack();
         super.onStop();
     }
 
@@ -229,6 +298,14 @@ public class CarModeActivity extends AppCompatActivity {
      * the eyes can stay on the road.
      */
     private void send(@NonNull String action, int seconds, @Nullable View tapped) {
+        Intent command = new Intent(action);
+        if (seconds > 0) {
+            command.putExtra("ms", seconds * 1000L); // MediaPlayerService takes it over the seek step
+        }
+        send(command, tapped);
+    }
+
+    private void send(@NonNull Intent command, @Nullable View tapped) {
         if (MediaPlayerService.currentBook() == null) {
             finish(); // the player was stopped (a sleep timer): nothing listens; the book's screen starts it again
             return;
@@ -236,16 +313,66 @@ public class CarModeActivity extends AppCompatActivity {
         if (tapped != null) {
             tapped.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         }
-        Intent command = new Intent(action).setPackage(getPackageName());
-        if (seconds > 0) {
-            command.putExtra("ms", seconds * 1000L); // MediaPlayerService takes it over the seek step
+        sendBroadcast(command.setPackage(getPackageName()));
+    }
+
+    /** To a place on the chapter's bar; after a long jump the way back is offered, as on the book's screen. */
+    private void seek(int progress) {
+        int to = (int) SeekUndo.beforeEnd(progress, mProgress.getMax());
+        SeekUndo.Place back = mUndo.move(SystemClock.uptimeMillis(), mAtChapter, mAtMs, mAtChapter, to);
+        seekTo(to, mProgress);
+        if (back == null) {
+            return;
         }
-        sendBroadcast(command);
+        mSeekBack.removeCallbacks(mUndoGone);
+        mSeekBack.setText(getString(R.string.car_mode_seek_back, Bookmarks.time(back.positionMs)));
+        mSeekBack.setOnClickListener(v -> {
+            hideSeekBack();
+            seekTo((int) back.positionMs, v);
+        });
+        mSeekBack.setVisibility(View.VISIBLE);
+        giveWay();
+        mSeekBack.postDelayed(mUndoGone, SeekUndo.WINDOW_MS);
+    }
+
+    private void seekTo(int positionMs, @NonNull View tapped) {
+        mAtMs = positionMs; // shown at once, not a step back until the player answers
+        send(new Intent(Broadcast_SEEK_TO).putExtra("postion", positionMs), tapped);
+        send(Broadcast_SHOW_TITLE, 0, null); // a stream that cannot be sought answers nothing: its real place
+        showChapter();
+    }
+
+    private void hideSeekBack() {
+        mUndo.clear();
+        mSeekBack.removeCallbacks(mUndoGone);
+        mSeekBack.setVisibility(View.INVISIBLE);
+        giveWay();
+    }
+
+    /** The time left in the book is behind the time dragged to and the way back: not to look out from under them. */
+    private void giveWay() {
+        mRemaining.setAlpha(mDragging || mSeekBack.getVisibility() == View.VISIBLE ? 0f : 1f);
+    }
+
+    /** The bar and the times at its ends; under the finger they wait. */
+    private void showChapter() {
+        if (mDragging) {
+            return;
+        }
+        int length = mChapterMs;
+        if (length <= 0 && mLengths != null && mAtChapter >= 0 && mAtChapter < mLengths.length) {
+            length = mLengths[mAtChapter] * 1000; // still loading: as its site says
+        }
+        boolean known = length > 0;
+        mProgress.setEnabled(known);
+        mProgress.setMax(known ? length : 1);
+        mProgress.setProgress(known ? mAtMs : 0);
+        mElapsed.setText(Bookmarks.time(mAtMs));
+        mLength.setText(known ? Bookmarks.time(length) : "");
     }
 
     /**
-     * How much of the whole book is behind and left, at the speed: it changes once a minute, so nothing on the screen
-     * calls for the eyes. Hidden when a chapter's length is unknown, rather than a guess.
+     * How much of the whole book is left, at the speed. Hidden when a chapter's length is unknown, rather than a guess.
      */
     private void showLeft() {
         String url = MediaPlayerService.currentBookUrl();
@@ -257,16 +384,13 @@ public class CarModeActivity extends AppCompatActivity {
         float speed = com.fanok.audiobooks.policy.BookSound.speed(url);
         RemainingTime.Line line = mBookTime == null || mBookTime.total() == 0 || mAtChapter < 0 ? null
                 : mBookTime.at(mAtChapter, mAtMs, speed);
-        int visible = line == null ? View.GONE : View.VISIBLE;
-        mProgress.setVisibility(visible);
-        mRemaining.setVisibility(visible);
+        mRemaining.setVisibility(line == null ? View.GONE : View.VISIBLE);
         if (line == null) {
             return;
         }
         long left = line.state == RemainingTime.TOTAL ? (long) (mBookTime.total() / (speed > 0 ? speed : 1)) : line.left;
         String text = line.state == RemainingTime.DONE ? getString(R.string.player_book_done)
                 : getString(R.string.car_mode_left, RemainingTime.format(left));
-        mProgress.setProgress(line.permille);
         if (!text.contentEquals(mRemaining.getText())) {
             mRemaining.setText(text);
         }

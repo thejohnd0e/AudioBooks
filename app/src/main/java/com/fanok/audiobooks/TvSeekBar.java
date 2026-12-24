@@ -19,6 +19,9 @@ public class TvSeekBar extends AppCompatSeekBar {
 
     public interface OnSeekBarChangedByUserListener {
         void onProgressChangedByUser(TvSeekBar seekBar, int progress, boolean fromUser);
+
+        /** The key is still held: the thumb is at {@code progress}, the player goes there on its release. */
+        void onAdjusting(TvSeekBar seekBar, int progress);
     }
 
 
@@ -61,6 +64,9 @@ public class TvSeekBar extends AppCompatSeekBar {
             userProgress = Math.max(0, Math.min(getMax(), base + step));
             adjusting = true;
             super.setProgress(userProgress);
+            if (userListener != null) {
+                userListener.onAdjusting(this, userProgress);
+            }
             return true;
         }
         return super.onKeyDown(keyCode, event);

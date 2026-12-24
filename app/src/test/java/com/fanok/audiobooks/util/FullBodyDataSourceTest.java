@@ -2,6 +2,7 @@ package com.fanok.audiobooks.util;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
@@ -10,6 +11,7 @@ import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.TransferListener;
 import java.io.IOException;
+import java.util.Collections;
 import org.junit.Test;
 
 public class FullBodyDataSourceTest {
@@ -116,5 +118,23 @@ public class FullBodyDataSourceTest {
         FullBodyDataSource source = new FullBodyDataSource(new Body(10, 4));
         assertFalse(read(source, 4).isCutAgain("segment1", 0));
         assertFalse(read(source, 4).isCutAgain("segment2", 0));
+    }
+
+    @Test
+    public void aPieceTellsWhereItEndsAndHowLongTheWholeIs() {
+        FullBodyDataSource.ContentRange piece = FullBodyDataSource.ContentRange.of(Collections.singletonMap(
+                "content-range", Collections.singletonList("bytes 478312-1526887/3892767")));
+        assertEquals(478312, piece.start);
+        assertEquals(1526888, piece.end);
+        assertEquals(3892767, piece.total);
+        assertEquals(C.LENGTH_UNSET, FullBodyDataSource.ContentRange.parse("bytes 0-9/*").total);
+    }
+
+    @Test
+    public void anAnswerWithoutAPieceTellsNone() {
+        assertNull(FullBodyDataSource.ContentRange.of(Collections.emptyMap()));
+        assertNull(FullBodyDataSource.ContentRange.parse("bytes */3892767"));
+        assertNull(FullBodyDataSource.ContentRange.parse("bytes 9-3/10"));
+        assertNull(FullBodyDataSource.ContentRange.parse("items 0-9/10"));
     }
 }

@@ -129,12 +129,14 @@
 
     <include layout="@layout/player_next_book" />
 
+    <!-- the bar takes a finger over its whole height, more than is drawn; what is below lies over its empty part -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/player_seek_under"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/text_margin"
-        android:paddingTop="@dimen/text_margin"
         android:paddingEnd="@dimen/text_margin">
 
         <TextView
@@ -147,7 +149,7 @@
         <SeekBar
             android:id="@+id/seekBar"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="@dimen/player_seek_touch"
             android:layout_weight="1" />
 
         <TextView

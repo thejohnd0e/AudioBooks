@@ -9,5 +9,9 @@
     <dimen name="car_number_offset">4dp</dimen>
     <dimen name="car_row">184dp</dimen>
     <dimen name="car_left">28sp</dimen>
+    <dimen name="car_time">22sp</dimen>
+    <dimen name="car_seek_time">90sp</dimen>
+    <!-- the same time over the player's own bar -->
+    <dimen name="player_seek_time">40sp</dimen>
     <dimen name="car_gap">16dp</dimen>
 </resources>

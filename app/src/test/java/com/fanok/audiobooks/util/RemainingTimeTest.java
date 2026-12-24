@@ -1,6 +1,7 @@
 package com.fanok.audiobooks.util;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -107,6 +108,16 @@ public class RemainingTimeTest {
     @Test
     public void playedPastTheEndOfAShorterListIsTheLastChapterStart() {
         assertEquals(1800, new RemainingTime(new int[] {600, 1200, 900}).at(7, 50_000, 1f).played);
+    }
+
+    @Test
+    public void nothingUpToATimeIsWrittenLongerThanItsWidest() {
+        for (long total : new long[] {0, 59, 2_400, 3_600, 8_040, 36_000, 360_000}) {
+            int widest = RemainingTime.format(RemainingTime.widest(total)).length();
+            for (long at = 0; at <= total; at += 60) {
+                assertTrue(total + ": " + at, RemainingTime.format(at).length() <= widest);
+            }
+        }
     }
 
     @Test
