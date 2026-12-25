@@ -845,14 +845,18 @@
     <string name="equalizer_off">Выкл</string>
     <string name="equalizer_unavailable">Эквалайзер недоступен на этом устройстве</string>
     <string name="equalizer_custom">Свой</string>
+    <string name="equalizer_voice">Голос</string>
+    <!-- said after the name of the timer's, the equalizer's or the speed's button in the player -->
+    <string name="player_action_at_work">Включено</string>
     <string name="equalizer_bass">Бас</string>
     <string name="equalizer_3d" translatable="false">3D</string>
-    <string name="equalizer_error">Ошибка эквалайзера</string>
     <string name="equalizer_band_description">Полоса %1$s</string>
     <string name="equalizer_balance">Баланс</string>
     <string name="equalizer_balance_left">Л</string>
     <string name="equalizer_balance_right">П</string>
     <string name="equalizer_boost">Усиление</string>
+    <!-- the same for a screen reader in a book: each book keeps its own -->
+    <string name="equalizer_boost_book">Усиление книги</string>
     <string name="equalizer_boost_value">%1$d%%</string>
     <string name="equalizer_night">Выравнивание громкости</string>
     <string name="download_state_partial">Скачано частично</string>

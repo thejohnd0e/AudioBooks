@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import link.intertop.audiobooks.android_equalizer.EqualizerModel;
 import link.intertop.audiobooks.android_equalizer.Settings;
 import link.intertop.audiobooks.service.BalanceAudioProcessor;
+import link.intertop.audiobooks.policy.BookBoost;
 import link.intertop.audiobooks.service.Checkpoint;
 import com.google.gson.Gson;
 import java.util.Collections;
@@ -166,6 +167,7 @@ public class StorageUtil {
             settings.balance = Settings.balance;
             settings.nightSound = Settings.nightSound;
             settings.boost = Settings.boost;
+            settings.wholeSwitch = true;
 
             Gson gson = new Gson();
             preferences.edit()
@@ -182,6 +184,9 @@ public class StorageUtil {
         if (settings == null) {
             settings = new EqualizerSettings();
         }
+        if (settings.takeWholeSwitch(BookBoost.any())) {
+            preferences.edit().putString("equalizer", gson.toJson(settings)).apply();
+        }
         EqualizerModel model = new EqualizerModel();
         model.setBassStrength(settings.bassStrength);
         model.setPresetPos(settings.presetPos);
@@ -189,7 +194,6 @@ public class StorageUtil {
         model.setSeekbarpos(settings.seekbarpos);
         model.setEqualizerEnabled(settings.equalizerEnabled);
 
-        Settings.isEqualizerReloaded = true;
         Settings.isEqualizerEnabled = settings.equalizerEnabled;
         Settings.bassStrength = settings.bassStrength;
         Settings.presetPos = settings.presetPos;
@@ -197,12 +201,8 @@ public class StorageUtil {
         Settings.seekbarpos = settings.seekbarpos;
         Settings.balance = settings.balance;
         Settings.nightSound = settings.nightSound;
-        Settings.boost = Math.max(0, Math.min(BalanceAudioProcessor.BOOST_MAX, settings.boost));
+        Settings.boost = BalanceAudioProcessor.clampBoost(settings.boost);
         Settings.equalizerModel = model;
-        //the sink's own sound plays what was loaded at once, with the equalizer off too: what the dialog shows is heard
-        BalanceAudioProcessor.setBalance(settings.balance);
-        BalanceAudioProcessor.setNightSound(settings.nightSound);
-        BalanceAudioProcessor.setBoost(Settings.boost);
-        Settings.applyBass(settings.bassStrength);
+        Settings.applySink(); //what was loaded is heard at once
     }
 }

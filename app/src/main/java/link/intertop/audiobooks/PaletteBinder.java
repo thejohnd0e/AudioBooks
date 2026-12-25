@@ -358,8 +358,8 @@ public final class PaletteBinder {
             cb.setButtonTintList(accentList);
             if (cb instanceof SwitchCompat) {
                 SwitchCompat sc = (SwitchCompat) cb;
-                sc.setThumbTintList(accentList);
-                sc.setTrackTintList(accentList);
+                sc.setThumbTintList(onOff(accent, 0xFFBDBDBD));
+                sc.setTrackTintList(onOff(accent, 0x66888888));
             }
         } else if (view instanceof ProgressBar) {
             ProgressBar pb = (ProgressBar) view;
@@ -415,6 +415,11 @@ public final class PaletteBinder {
                 tintControls(vg.getChildAt(i), accent);
             }
         }
+    }
+
+    /** A switch in the accent colour while on, in {@code off}, a grey, while off: the thumb's side alone is easy to miss. */
+    private static ColorStateList onOff(int accent, int off) {
+        return new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{accent, off});
     }
 
     private static boolean matchesThemeAccent(@NonNull Context context, @Nullable ColorStateList tint) {

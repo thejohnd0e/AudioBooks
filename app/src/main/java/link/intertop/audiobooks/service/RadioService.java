@@ -42,6 +42,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.extractor.metadata.icy.IcyInfo;
 import androidx.preference.PreferenceManager;
+import link.intertop.audiobooks.android_equalizer.Settings;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.activity.MainActivity;
@@ -101,19 +102,14 @@ public final class RadioService extends Service {
 
     @Nullable
     private ExoPlayer player;
-    /** The player's equalizer and 3D room, the books' settings; lives as long as the player. */
+    /** The player's equalizer, the books' settings; lives as long as the player. */
     @Nullable
     private PlayerEffects effects;
     private final BroadcastReceiver soundChanges = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (effects == null) {
-                return;
-            }
-            if (EqualizerFragment.Broadcast_ReverbChanged.equals(intent.getAction())) {
-                effects.applyReverb();
-            } else {
-                effects.onDialog(!intent.getBooleanExtra("enabled", false));
+            if (effects != null) {
+                effects.attach();
             }
         }
     };
@@ -246,8 +242,7 @@ public final class RadioService extends Service {
                 }
             }
         });
-        IntentFilter sound = new IntentFilter(EqualizerFragment.Broadcast_EqualizerEnabled);
-        sound.addAction(EqualizerFragment.Broadcast_ReverbChanged);
+        IntentFilter sound = new IntentFilter(EqualizerFragment.Broadcast_EqualizerWindow);
         ContextCompat.registerReceiver(this, soundChanges, sound, ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
@@ -353,7 +348,7 @@ public final class RadioService extends Service {
                 .setConnectTimeoutMs(SiteHttp.TIMEOUT_MS)
                 .setReadTimeoutMs(SiteHttp.TIMEOUT_MS);
         //the books' renderers for their sink: the balance, the bass, the night sound and the boost
-        ExoPlayer made = new ExoPlayer.Builder(this, new EndAwareRenderersFactory(this))
+        ExoPlayer made = new ExoPlayer.Builder(this, new EndAwareRenderersFactory(this, () -> Settings.playedBoost(Settings.boost)))
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(http)
                         .setLoadErrorHandlingPolicy(new PatientLoadErrorPolicy(this::isOnAnyThread)))
                 .setAudioAttributes(new AudioAttributes.Builder()

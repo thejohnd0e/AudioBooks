@@ -236,7 +236,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private boolean mSwitchHintShowing;
     @InjectPresenter
     BookPresenter mPresenter;
-    private TextView mSpeed;
+    private com.google.android.material.button.MaterialButton mSpeed;
     private RecyclerView mList;
     private TextView mNameCurent;
     private String mLastChapterTitle = "";
@@ -364,10 +364,32 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             button.setLayoutParams(params);
         }
         mSleepLeft = left;
+        showAtWork(button, !left.isEmpty());
         button.setText(left);
         button.setContentDescription(left.isEmpty() ? getString(R.string.sleep_timer)
                 : getString(R.string.sleep_timer_button_left, left));
     }
+
+    /** A button of the player's lower row: ringed in the accent while what it opens is at work, else in the usual line. */
+    private void showAtWork(@NonNull com.google.android.material.button.MaterialButton button, boolean on) {
+        button.setStrokeColor(android.content.res.ColorStateList.valueOf(on ? PaletteBinder.accent(this)
+                : com.google.android.material.color.MaterialColors.getColor(button, R.attr.colorTextMuted)));
+        button.setStrokeWidth(Math.round((on ? 2 : 1) * getResources().getDisplayMetrics().density));
+        androidx.core.view.ViewCompat.setStateDescription(button, on ? getString(R.string.player_action_at_work) : null);
+    }
+
+    /** The equalizer's button by the switch of its window, which may be open and just turned. */
+    private void showEqualizerAtWork() {
+        showAtWork(findViewById(R.id.player_action_equalizer),
+                link.intertop.audiobooks.android_equalizer.Settings.isEqualizerEnabled);
+    }
+
+    private final BroadcastReceiver equalizerWindow = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            showEqualizerAtWork();
+        }
+    };
 
     private final BroadcastReceiver showRating = new BroadcastReceiver() {
         @Override
@@ -406,31 +428,35 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     };
 
 
-    /** The player's audio session for an equalizer dialog that arrived while this screen was not resumed, or 0. */
-    private int pendingEqualizerSession;
+    /** The player answered that the equalizer's window may open, while this screen was not resumed. */
+    private boolean pendingEqualizer;
+    /** The book it plays. */
+    @Nullable
+    private String pendingEqualizerBook;
 
     private final BroadcastReceiver showEqualizer = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            int sessionId = intent.getIntExtra("id", 0);
-            if (sessionId <= 0) {
-                return;
+            if (intent.getIntExtra("id", 0) <= 0) {
+                return; //nothing plays
             }
+            String book = intent.getStringExtra("book");
             if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
-                showEqualizer(sessionId);
+                showEqualizer(book);
             } else {
                 //a dialog cannot be shown now: onResume shows it
-                pendingEqualizerSession = sessionId;
+                pendingEqualizer = true;
+                pendingEqualizerBook = book;
             }
         }
     };
 
-    private void showEqualizer(int sessionId) {
+    private void showEqualizer(@Nullable String book) {
         try {
             int textColor = com.google.android.material.color.MaterialColors.getColor(
                     this, R.attr.colorPrimaryText, android.graphics.Color.WHITE);
             DialogEqualizerFragment fragment = DialogEqualizerFragment.newBuilder()
-                    .setAudioSessionId(sessionId)
+                    .setBook(book)
                     .themeColor(PaletteBinder.surface(this))
                     .textColor(textColor)
                     .setAccentColor(PaletteBinder.accent(this))
@@ -1302,6 +1328,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         String speed = BookPresenter.speedText(bookSpeed());
         mSpeed.setText(speed);
         mSpeed.setContentDescription(getString(R.string.book_toolbar_speed_desc, speed));
+        showAtWork(mSpeed, bookSpeed() != 1f || BookSound.pitch(mBookPOJO == null ? null : mBookPOJO.getUrl()) != 0f
+                || androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getBoolean(link.intertop.audiobooks.service.SkipSilenceProcessor.PREF, false));
     }
 
     @Override
@@ -1650,6 +1679,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         registerInternalReceiver(chaptersDivided, MediaPlayerService.Broadcast_CHAPTERS_RENAMED);
         mPresenter.takeDividedChapters(); // while away
         registerInternalReceiver(showEqualizer, Broadcast_SHOW_EQUALIZER);
+        if (!link.intertop.audiobooks.android_equalizer.Settings.isEditing) {
+            new link.intertop.audiobooks.pojo.StorageUtil(this).loadEqualizerSettings(); //no player may have yet
+        }
+        showEqualizerAtWork();
+        registerInternalReceiver(equalizerWindow,
+                link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_EqualizerWindow);
         registerInternalReceiver(bookmarkAdded, Broadcast_BOOKMARK_ADDED);
         registerInternalReceiver(nextBookChanged, Broadcast_NEXT_BOOK);
         registerInternalReceiver(sleepTimerUpdate, SleepTimerActivity.bradcast_UpdateTimer);
@@ -1684,6 +1719,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         unregisterReceiver(updateAdapter);
         unregisterReceiver(chaptersDivided);
         unregisterReceiver(showEqualizer);
+        unregisterReceiver(equalizerWindow);
         unregisterReceiver(bookmarkAdded);
         unregisterReceiver(nextBookChanged);
         unregisterReceiver(sleepTimerUpdate);
@@ -3034,10 +3070,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mScreenOff != null) {
             mScreenOff.arm();
         }
-        if (pendingEqualizerSession > 0) {
-            int sessionId = pendingEqualizerSession;
-            pendingEqualizerSession = 0;
-            showEqualizer(sessionId);
+        if (pendingEqualizer) {
+            pendingEqualizer = false;
+            showEqualizer(pendingEqualizerBook);
         }
         showingView = mBookPOJO.getUrl();
         sShowingOwner = mShowingToken;

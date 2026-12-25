@@ -1,12 +1,49 @@
 package link.intertop.audiobooks.android_equalizer;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import link.intertop.audiobooks.service.BandEqualizer;
 import org.junit.Test;
 
 public class SettingsTest {
+
+    @Test
+    public void theSwitchHoldsTheBoostToo() {
+        boolean enabled = Settings.isEqualizerEnabled;
+        try {
+            Settings.isEqualizerEnabled = true;
+            assertEquals(300, Settings.playedBoost(300));
+            Settings.isEqualizerEnabled = false;
+            assertEquals(0, Settings.playedBoost(300));
+        } finally {
+            Settings.isEqualizerEnabled = enabled;
+        }
+    }
+
+    /** Every preset has all the bands and its own place in the list; "custom" has the user's. */
+    @Test
+    public void aPresetHasItsBandsAndItsPlace() {
+        int[] saved = Settings.seekbarpos;
+        try {
+            Settings.seekbarpos = new int[] {100, -200, 300, 0, 1500};
+            assertArrayEquals(new int[] {100, -200, 300, 0, 1500}, Settings.levels(0));
+            assertArrayEquals(new int[] {600, 0, 200, 400, 100}, Settings.levels(3)); // Dance
+            assertArrayEquals(Settings.levels(0), Settings.levels(Settings.MUSIC.length + 1));
+            for (int preset = Settings.VOICE; preset <= Settings.MUSIC.length; preset++) {
+                assertEquals(BandEqualizer.BANDS, Settings.levels(preset).length);
+                assertEquals(preset, Settings.presetAt(Settings.placeOf(preset)));
+            }
+            assertEquals(0, Settings.placeOf(0));
+            assertEquals(1, Settings.placeOf(Settings.VOICE));
+            Settings.seekbarpos = new int[10]; // of a device whose equalizer had ten bands
+            assertEquals(BandEqualizer.BANDS, Settings.bandLevels().length);
+        } finally {
+            Settings.seekbarpos = saved;
+        }
+    }
 
     @Test
     public void everyBassStepReadsBackAndOnlyZeroIsOff() {

@@ -617,7 +617,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     }
 
     /** «Пропуск тишины» in the speed dialog, and its level while it is on; the player hears of both by the settings. */
-    private static void bindSkipSilence(View content, boolean tv) {
+    private void bindSkipSilence(View content, boolean tv) {
         final SharedPreferences settings =
                 PreferenceManager.getDefaultSharedPreferences(content.getContext());
         final String[] levels = content.getResources().getStringArray(R.array.skip_silence_levels);
@@ -643,6 +643,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             toggle.setChecked(on);
             settings.edit().putBoolean(SkipSilenceProcessor.PREF, on).apply();
             levelRow.setVisibility(on ? View.VISIBLE : View.GONE);
+            getViewState().showSpeed(speed()); //its button shows that something is at work
         });
     }
 

@@ -1,8 +1,7 @@
 package link.intertop.audiobooks.android_equalizer;
 
 
-import static link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_EqualizerEnabled;
-import static link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_ReverbChanged;
+import static link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_EqualizerWindow;
 
 import android.content.Context;
 import android.content.Intent;
@@ -14,7 +13,6 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.media.audiofx.Equalizer;
-import android.media.audiofx.PresetReverb;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -29,7 +27,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -41,7 +38,10 @@ import com.db.chart.view.ChartView;
 import com.db.chart.view.LineChartView;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.pojo.StorageUtil;
+import link.intertop.audiobooks.policy.BookBoost;
 import link.intertop.audiobooks.service.BalanceAudioProcessor;
+import link.intertop.audiobooks.service.BandEqualizer;
+import link.intertop.audiobooks.service.RoomReverb;
 import java.util.ArrayList;
 import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
@@ -52,8 +52,10 @@ import org.jetbrains.annotations.NotNull;
  * the audio effects cannot be created the dialog says so and closes instead of crashing (UI-06).
  */
 public class DialogEqualizerFragment extends DialogFragment {
-    public static final String ARG_AUDIO_SESSIOIN_ID = "audio_session_id";
+    private static final String ARG_BOOK = "book";
     private static final String TAG = DialogEqualizerFragment.class.getSimpleName();
+    /** The controls while the window's switch is off. */
+    private static final float OFF_ALPHA = .4f;
     /** A balance this close to the centre, dragged to, is the centre. */
     private static final int BALANCE_DETENT = 4;
     private static int textColor = Color.WHITE;
@@ -64,10 +66,6 @@ public class DialogEqualizerFragment extends DialogFragment {
     private static String titleString = "";
 
     private static int titleRes = 0;
-
-    private Equalizer mEqualizer;
-
-
 
     private LineSet dataset;
 
@@ -81,9 +79,10 @@ public class DialogEqualizerFragment extends DialogFragment {
 
     private Spinner presetSpinner;
 
-    private Context ctx;
+    /** The switch of the whole window. */
+    private SwitchCompat equalizerSwitch;
 
-    private int audioSesionId;
+    private Context ctx;
 
     private TextView titleTextView;
 
@@ -100,9 +99,15 @@ public class DialogEqualizerFragment extends DialogFragment {
         // Required empty public constructor
     }
 
-    public static DialogEqualizerFragment newInstance(int audioSessionId) {
+    /** The equalizer of the radio. */
+    public static DialogEqualizerFragment newInstance() {
+        return newInstance(null);
+    }
+
+    /** @param bookUrl the book being played, whose own the volume boost is; null for the radio */
+    public static DialogEqualizerFragment newInstance(@Nullable String bookUrl) {
         Bundle args = new Bundle();
-        args.putInt(ARG_AUDIO_SESSIOIN_ID, audioSessionId);
+        args.putString(ARG_BOOK, bookUrl);
         DialogEqualizerFragment fragment = new DialogEqualizerFragment();
         fragment.setArguments(args);
         return fragment;
@@ -127,17 +132,9 @@ public class DialogEqualizerFragment extends DialogFragment {
         ctx = context;
     }
 
-    /** The player plays the room of {@code Settings} now: the reverb is the player's, not the dialog's. */
-    private void sendReverbChanged() {
-        requireContext().sendBroadcast(new Intent(Broadcast_ReverbChanged)
+    private void tellWindow() {
+        requireContext().sendBroadcast(new Intent(Broadcast_EqualizerWindow)
                 .setPackage(requireContext().getPackageName()));
-    }
-
-    private void sendEqualizerEnabled(boolean enabled) {
-        Intent intent = new Intent(Broadcast_EqualizerEnabled);
-        intent.putExtra("enabled", enabled);
-        intent.setPackage(requireContext().getPackageName());
-        requireContext().sendBroadcast(intent.setPackage(requireContext().getPackageName()));
     }
 
     @Override
@@ -145,35 +142,16 @@ public class DialogEqualizerFragment extends DialogFragment {
         super.onCreate(savedInstanceState);
 
         new StorageUtil(requireContext()).loadEqualizerSettings();
-        sendEqualizerEnabled(false);
-
         Settings.isEditing = true;
-
-        if (getArguments() != null && getArguments().containsKey(ARG_AUDIO_SESSIOIN_ID)) {
-            audioSesionId = getArguments().getInt(ARG_AUDIO_SESSIOIN_ID);
-        }
+        tellWindow();
 
         if (Settings.equalizerModel == null) {
             Settings.equalizerModel = new EqualizerModel();
-            Settings.equalizerModel.setReverbPreset(PresetReverb.PRESET_NONE);
+            Settings.equalizerModel.setReverbPreset((short) 0);
             Settings.equalizerModel.setBassStrength((short) 0);
         }
 
-        try {
-            mEqualizer = new Equalizer(0, audioSesionId);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "No equalizer for session " + audioSesionId, e);
-            return; // onViewCreated closes the dialog with a message
-        }
-        mEqualizer.setEnabled(Settings.isEqualizerEnabled);
-        short bands = mEqualizer.getNumberOfBands();
-        levels = Settings.bandLevels(bands);
-        try {
-            Settings.applyTo(mEqualizer);
-        } catch (IllegalArgumentException e) {
-            Settings.presetPos = 0;
-            Settings.applyTo(mEqualizer);
-        }
+        levels = Settings.bandLevels();
     }
 
     @Override
@@ -227,11 +205,6 @@ public class DialogEqualizerFragment extends DialogFragment {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        if (mEqualizer == null) {
-            Toast.makeText(ctx, R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show();
-            dismissAllowingStateLoss();
-            return;
-        }
         backgroundColor = link.intertop.audiobooks.PaletteBinder.surface(requireContext());
         themeColor = link.intertop.audiobooks.PaletteBinder.accent(requireContext());
         textColor = com.google.android.material.color.MaterialColors.getColor(
@@ -259,13 +232,15 @@ public class DialogEqualizerFragment extends DialogFragment {
         } else if (!TextUtils.isEmpty(titleString)) {
             titleTextView.setText(titleString);
         }
-        SwitchCompat equalizerSwitch = view.findViewById(R.id.equalizer_switch);
+        View controls = view.findViewById(R.id.equalizer_controls);
+        equalizerSwitch = view.findViewById(R.id.equalizer_switch);
         equalizerSwitch.setChecked(Settings.isEqualizerEnabled);
+        controls.setAlpha(Settings.isEqualizerEnabled ? 1f : OFF_ALPHA);
         equalizerSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            mEqualizer.setEnabled(isChecked);
             Settings.isEqualizerEnabled = isChecked;
-            Settings.applyBass(Settings.equalizerModel.getBassStrength());
-            sendReverbChanged();
+            Settings.applySink();
+            tellWindow();
+            controls.setAlpha(isChecked ? 1f : OFF_ALPHA);
         });
 
         presetSpinner = view.findViewById(R.id.equalizer_preset_spinner);
@@ -296,12 +271,16 @@ public class DialogEqualizerFragment extends DialogFragment {
                 }
             });
         }
-        // night sound, like the balance, is the sink's: heard at once, with the equalizer switch off too
         SwitchCompat nightSwitch = view.findViewById(R.id.equalizer_night);
         nightSwitch.setTextColor(textColor);
         nightSwitch.setChecked(Settings.nightSound);
-        nightSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                BalanceAudioProcessor.setNightSound(Settings.nightSound = isChecked));
+        nightSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Settings.nightSound = isChecked;
+            if (isChecked) {
+                switchOn();
+            }
+            Settings.applySink();
+        });
 
         chart = view.findViewById(R.id.lineChart);
         Paint paint = new Paint();
@@ -311,7 +290,7 @@ public class DialogEqualizerFragment extends DialogFragment {
         reverbController = view.findViewById(R.id.controller3D);
 
         bassController.setMax(Settings.BASS_STEPS);
-        reverbController.setMax(PresetReverb.PRESET_PLATE); // one step per room, 0 being none
+        reverbController.setMax(RoomReverb.ROOMS); // one step per room, 0 being none
         bassController.setLabel(getString(R.string.equalizer_bass));
         reverbController.setLabel(getString(R.string.equalizer_3d));
         reverbController.setEnabled(true);
@@ -329,20 +308,14 @@ public class DialogEqualizerFragment extends DialogFragment {
         reverbController.invalidate();
         link.intertop.audiobooks.PaletteBinder.tintControls(view, themeColor);
 
-        int x = 0;
-        if (!Settings.isEqualizerReloaded) {
-            x = Settings.bassStep(Settings.equalizerModel.getBassStrength());
-
-            y = Settings.equalizerModel.getReverbPreset();
-        } else {
-            x = Settings.bassStep(Settings.bassStrength);
-            y = Settings.reverbPreset;
-        }
+        int x = Settings.bassStep(Settings.bassStrength);
+        y = Settings.reverbPreset;
         bassController.setProgress(x);
         reverbController.setProgress(y);
 
         bassController.setOnProgressChangedListener(
                 progress -> {
+                    switchOn();
                     Settings.bassStrength = Settings.bassStrength(progress);
                     try {
                         Settings.applyBass(Settings.bassStrength);
@@ -354,35 +327,32 @@ public class DialogEqualizerFragment extends DialogFragment {
 
         reverbController.setOnProgressChangedListener(
                 progress -> {
+                    switchOn();
                     Settings.reverbPreset = (short) progress;
-                    try {
-                        Settings.equalizerModel.setReverbPreset(Settings.reverbPreset);
-                        sendReverbChanged();
-                    } catch (Exception e) {
-                        Log.e(TAG, "onViewCreated: " + e.getLocalizedMessage());
-                    }
+                    Settings.equalizerModel.setReverbPreset(Settings.reverbPreset);
+                    Settings.applySink();
                     y = progress;
                 });
 
-        final short numberOfFrequencyBands = mEqualizer.getNumberOfBands();
+        final int numberOfFrequencyBands = BandEqualizer.BANDS;
         points = new float[numberOfFrequencyBands];
         seekBarFinal = new SeekBar[numberOfFrequencyBands];
 
-        final short lowerEqualizerBandLevel = mEqualizer.getBandLevelRange()[0];
-        final short upperEqualizerBandLevel = mEqualizer.getBandLevelRange()[1];
+        final int lowerEqualizerBandLevel = -BandEqualizer.MAX_LEVEL;
+        final int upperEqualizerBandLevel = BandEqualizer.MAX_LEVEL;
+        final int[] shown = Settings.levels(Settings.presetPos);
 
         LinearLayout bandsContainer = view.findViewById(R.id.equalizerContainer);
         bandsContainer.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(ctx);
 
-        for (short i = 0; i < numberOfFrequencyBands; i++) {
-            final short equalizerBandIndex = i;
+        for (int i = 0; i < numberOfFrequencyBands; i++) {
             final int bandPosition = i;
             View column = inflater.inflate(R.layout.equalizer_band, bandsContainer, false);
             bandsContainer.addView(column);
             SeekBar seekBar = column.findViewById(R.id.bandSeekBar);
             TextView textView = column.findViewById(R.id.bandLabel);
-            String label = frequencyLabel(mEqualizer.getCenterFreq(equalizerBandIndex));
+            String label = frequencyLabel(BandEqualizer.hz(i));
 
             seekBarFinal[i] = seekBar;
             seekBar.getProgressDrawable().setColorFilter(
@@ -399,18 +369,15 @@ public class DialogEqualizerFragment extends DialogFragment {
             textView.setTextColor(textColor);
             textView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
 
-            if (Settings.isEqualizerReloaded) {
-                points[i] = levels[i] - lowerEqualizerBandLevel;
-                seekBar.setProgress(levels[i] - lowerEqualizerBandLevel);
-            } else {
-                points[i] = mEqualizer.getBandLevel(equalizerBandIndex) - lowerEqualizerBandLevel;
-                seekBar.setProgress(mEqualizer.getBandLevel(equalizerBandIndex) - lowerEqualizerBandLevel);
-                levels[i] = mEqualizer.getBandLevel(equalizerBandIndex);
-            }
+            points[i] = shown[i] - lowerEqualizerBandLevel;
+            seekBar.setProgress(shown[i] - lowerEqualizerBandLevel);
             dataset.addPoint(label, points[i]);
             seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (!applyingPreset) {
+                        switchOn();
+                    }
                     if (!applyingPreset && Settings.presetPos != 0) {
                         //moved by a key (D-pad, keyboard) or an accessibility action, which report fromUser=false
                         //and never start tracking: the preset becomes custom as with a touch
@@ -418,11 +385,9 @@ public class DialogEqualizerFragment extends DialogFragment {
                         Settings.presetPos = 0;
                         Settings.equalizerModel.setPresetPos(0);
                     }
-                    mEqualizer.setBandLevel(equalizerBandIndex,
-                            (short) (progress + lowerEqualizerBandLevel));
-                    points[bandPosition] = mEqualizer.getBandLevel(equalizerBandIndex)
-                            - lowerEqualizerBandLevel;
+                    points[bandPosition] = progress;
                     levels[bandPosition] = progress + lowerEqualizerBandLevel;
+                    Settings.applySink();
                     dataset.updateValues(points);
                     chart.notifyDataUpdate();
                 }
@@ -441,8 +406,6 @@ public class DialogEqualizerFragment extends DialogFragment {
             });
 
         }
-        Settings.isEqualizerReloaded = true;
-
         equalizeSound();
 
         paint.setColor(textColor);
@@ -466,9 +429,15 @@ public class DialogEqualizerFragment extends DialogFragment {
         chart.show();
     }
 
+    /** A control moved while the window's switch is off turns it on: no control moves without being heard. */
+    private void switchOn() {
+        if (!equalizerSwitch.isChecked()) {
+            equalizerSwitch.setChecked(true);
+        }
+    }
+
     /**
-     * The left/right balance bar: heard at once, saved with the other settings when the dialog closes. It is not an
-     * effect of the session, so it plays whether the equalizer switch is on or off.
+     * The left/right balance bar: heard at once, saved with the other settings when the dialog closes.
      */
     private void bindBalance(@NonNull View view) {
         ((TextView) view.findViewById(R.id.equalizer_balance_left)).setTextColor(textColor);
@@ -497,7 +466,8 @@ public class DialogEqualizerFragment extends DialogFragment {
                     return;
                 }
                 Settings.balance = balance;
-                BalanceAudioProcessor.setBalance(balance);
+                switchOn();
+                Settings.applySink();
             }
 
             @Override
@@ -512,21 +482,35 @@ public class DialogEqualizerFragment extends DialogFragment {
         });
     }
 
-    /** The volume boost: 100 % to 200 %, heard at once and kept with the other sound settings. */
+    /**
+     * The volume boost, by how loud it is heard: 100 % to 350 %, at once. The book's own ({@link BookBoost}); the radio's is kept with the
+     * other sound settings.
+     */
     private void bindBoost(View view, int textColor) {
+        String book = getArguments() == null ? null : getArguments().getString(ARG_BOOK);
+        if (book != null) {
+            view.findViewById(R.id.equalizer_boost).setContentDescription(getString(R.string.equalizer_boost_book));
+        }
+        int heard = BalanceAudioProcessor.heard(book == null ? Settings.boost : BookBoost.percent(book));
         SeekBar bar = view.findViewById(R.id.equalizer_boost);
         TextView value = view.findViewById(R.id.equalizer_boost_value);
         value.setTextColor(textColor);
         bar.getThumb().setColorFilter(new PorterDuffColorFilter(themeColor, PorterDuff.Mode.SRC_IN));
-        bar.setMax(BalanceAudioProcessor.BOOST_MAX);
+        bar.setMax(BalanceAudioProcessor.HEARD_MAX);
         bar.setKeyProgressIncrement(10);
-        bar.setProgress(Settings.boost);
-        value.setText(getString(R.string.equalizer_boost_value, 100 + Settings.boost));
+        bar.setProgress(heard);
+        value.setText(getString(R.string.equalizer_boost_value, 100 + heard));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                Settings.boost = progress;
-                BalanceAudioProcessor.setBoost(progress);
+                if (fromUser) {
+                    switchOn();
+                }
+                if (book == null) {
+                    Settings.boost = BalanceAudioProcessor.boostHeardAs(progress);
+                } else if (fromUser) {
+                    BookBoost.set(book, BalanceAudioProcessor.boostHeardAs(progress));
+                }
                 value.setText(getString(R.string.equalizer_boost_value, 100 + progress));
             }
 
@@ -540,9 +524,8 @@ public class DialogEqualizerFragment extends DialogFragment {
         });
     }
 
-    /** "60 Hz", "3.6 kHz": the band's centre frequency given in millihertz. */
-    static String frequencyLabel(int centerFreqMilliHz) {
-        int hz = centerFreqMilliHz / 1000;
+    /** "60 Hz", "3.6 kHz". */
+    static String frequencyLabel(int hz) {
         if (hz < 1000) {
             return hz + " Hz";
         }
@@ -573,46 +556,42 @@ public class DialogEqualizerFragment extends DialogFragment {
                 equalizerPresetNames);
         equalizerPresetSpinnerAdapter.setDropDownViewResource(
                 android.R.layout.simple_spinner_dropdown_item);
-        equalizerPresetNames.add(getString(R.string.equalizer_custom));
+        equalizerPresetNames.add(getString(R.string.equalizer_custom)); //the order of Settings.placeOf
+        equalizerPresetNames.add(getString(R.string.equalizer_voice));
 
-        for (short i = 0; i < mEqualizer.getNumberOfPresets(); i++) {
-            equalizerPresetNames.add(mEqualizer.getPresetName(i));
-        }
+        java.util.Collections.addAll(equalizerPresetNames, Settings.MUSIC);
 
         presetSpinner.setAdapter(equalizerPresetSpinnerAdapter);
-        if (Settings.isEqualizerReloaded && Settings.presetPos != 0
-                && Settings.presetPos < equalizerPresetNames.size()) {
-            presetSpinner.setSelection(Settings.presetPos);
+        int place = Settings.placeOf(Settings.presetPos);
+        if (place < equalizerPresetNames.size()) {
+            presetSpinner.setSelection(place);
         }
 
         presetSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                try {
-                    if (position != 0) {
-                        mEqualizer.usePreset((short) (position - 1));
-                        Settings.presetPos = position;
-
-                        final short lowerEqualizerBandLevel = mEqualizer.getBandLevelRange()[0];
-
-                        applyingPreset = true;
-                        try {
-                            for (short i = 0; i < seekBarFinal.length; i++) {
-                                seekBarFinal[i].setProgress(
-                                        mEqualizer.getBandLevel(i) - lowerEqualizerBandLevel);
-                                points[i] = mEqualizer.getBandLevel(i) - lowerEqualizerBandLevel;
-                                levels[i] = mEqualizer.getBandLevel(i);
-                            }
-                        } finally {
-                            applyingPreset = false;
-                        }
-                        dataset.updateValues(points);
-                        chart.notifyDataUpdate();
+                int preset = Settings.presetAt(position);
+                if (preset != 0) {
+                    if (preset != Settings.presetPos) { //else the saved one, shown as the window opens
+                        switchOn();
                     }
-                } catch (Exception e) {
-                    Toast.makeText(ctx, R.string.equalizer_error, Toast.LENGTH_SHORT).show();
+                    Settings.presetPos = preset;
+                    int[] chosen = Settings.levels(preset);
+                    applyingPreset = true;
+                    try {
+                        for (int i = 0; i < seekBarFinal.length; i++) {
+                            seekBarFinal[i].setProgress(chosen[i] + BandEqualizer.MAX_LEVEL);
+                            points[i] = chosen[i] + BandEqualizer.MAX_LEVEL;
+                            levels[i] = chosen[i]; //"custom" goes on from here
+                        }
+                    } finally {
+                        applyingPreset = false;
+                    }
+                    Settings.applySink();
+                    dataset.updateValues(points);
+                    chart.notifyDataUpdate();
                 }
-                Settings.equalizerModel.setPresetPos(position);
+                Settings.equalizerModel.setPresetPos(preset);
             }
 
             @Override
@@ -625,31 +604,26 @@ public class DialogEqualizerFragment extends DialogFragment {
     @Override
     public void onDestroy() {
 
-        if (mEqualizer != null) {
-            new StorageUtil(requireContext()).saveEqualizerSettings();
-        }
-        sendEqualizerEnabled(true);
-
-        if (mEqualizer != null) {
-            mEqualizer.release();
-        }
-
+        new StorageUtil(requireContext()).saveEqualizerSettings();
         Settings.isEditing = false;
+        tellWindow();
 
         super.onDestroy();
 
     }
 
     public static class Builder {
-        private int id = -1;
+        @Nullable
+        private String book;
 
-        public Builder setThemeRes(int res) {
-            themeRes = res;
+        /** The book being played: the volume boost is its own. */
+        public Builder setBook(@Nullable String bookUrl) {
+            book = bookUrl;
             return this;
         }
 
-        public Builder setAudioSessionId(int id) {
-            this.id = id;
+        public Builder setThemeRes(int res) {
+            themeRes = res;
             return this;
         }
 
@@ -679,7 +653,7 @@ public class DialogEqualizerFragment extends DialogFragment {
         }
 
         public DialogEqualizerFragment build() {
-            return DialogEqualizerFragment.newInstance(id);
+            return DialogEqualizerFragment.newInstance(book);
         }
     }
 

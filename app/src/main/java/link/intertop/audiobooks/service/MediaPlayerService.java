@@ -11,8 +11,7 @@ import static link.intertop.audiobooks.activity.BookActivity.Broadcast_SHOW_RATI
 import static link.intertop.audiobooks.activity.SleepTimerActivity.Broadcast_UPDATE_TIMER_START;
 import static link.intertop.audiobooks.activity.SleepTimerActivity.bradcast_FinishTimer;
 import static link.intertop.audiobooks.activity.SleepTimerActivity.bradcast_UpdateTimer;
-import static link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_EqualizerEnabled;
-import static link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_ReverbChanged;
+import static link.intertop.audiobooks.android_equalizer.EqualizerFragment.Broadcast_EqualizerWindow;
 import static link.intertop.audiobooks.presenter.BookPresenter.Broadcast_ADD_BOOKMARK;
 import static link.intertop.audiobooks.presenter.BookPresenter.Broadcast_Equalizer;
 import static link.intertop.audiobooks.presenter.BookPresenter.Broadcast_PAUSE;
@@ -122,6 +121,7 @@ import link.intertop.audiobooks.room.AppDatabase;
 import link.intertop.audiobooks.room.BookmarkDao;
 import link.intertop.audiobooks.room.BookmarkEntity;
 import link.intertop.audiobooks.pojo.StorageUtil;
+import link.intertop.audiobooks.policy.BookBoost;
 import link.intertop.audiobooks.policy.BookSound;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
@@ -389,6 +389,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
 
     private ExoPlayer player;
     private EndAwareRenderersFactory renderersFactory;
+    /** The volume boost of the playing book ({@link BookBoost}), read by the player's sound. */
+    private volatile int bookBoost;
     private MediaSessionCompat mediaSession;
     private StorageUtil storage;
     private SharedPreferences mPreferences;
@@ -1397,6 +1399,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         book = request.book;
         bookUrl = request.bookUrl;
+        bookBoost = BookBoost.percent(bookUrl);
         chapters = request.chapters;
         ordinals = request.ordinals;
         currentBookUrl = bookUrl;
@@ -2831,9 +2834,10 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     }
 
     /** The user chose another cover for the book in the player, or took the choice back. */
-    /** The playing book's speed or pitch changed by a sync or on its screen. */
+    /** The playing book's speed, pitch or boost changed by a sync, on its screen or in the equalizer. */
     private final BookSound.Listener bookSound = key -> {
         if (book != null && BookSound.isOf(key, bookUrl)) {
+            bookBoost = BookBoost.percent(bookUrl);
             setSpeed(currentSpeed());
         }
     };
@@ -3131,7 +3135,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 Broadcast_PLAY_PREVIOUS,
                 Broadcast_SEEK_TO, Broadcast_SEEK_NEXT_30, Broadcast_SEEK_PREVIOUS_10, Broadcast_SET_SPEED,
                 Broadcast_SHOW_TITLE, Broadcast_SleepTimer, Broadcast_UPDATE_TIMER_START, Broadcast_Equalizer,
-                Broadcast_EqualizerEnabled, Broadcast_ReverbChanged, Broadcast_ADD_BOOKMARK,
+                Broadcast_EqualizerWindow, Broadcast_ADD_BOOKMARK,
                 BooksDBModel.ACTION_CHANGED, Broadcast_CHAPTERS_RENAMED}) {
             filter.addAction(action);
         }
@@ -3205,6 +3209,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 Intent reply = new Intent(Broadcast_SHOW_EQUALIZER);
                 if (player != null) {
                     reply.putExtra("id", player.getAudioSessionId());
+                    reply.putExtra("book", bookUrl);
                 }
                 sendInternal(reply);
                 break;
@@ -3215,14 +3220,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 //among others, a cloud sync that brought a place reached on another device
                 adoptSyncedPlace();
                 break;
-            case Broadcast_ReverbChanged:
+            case Broadcast_EqualizerWindow:
                 if (effects != null) {
-                    effects.applyReverb();
-                }
-                break;
-            case Broadcast_EqualizerEnabled:
-                if (effects != null) {
-                    effects.onDialog(!intent.getBooleanExtra("enabled", false));
+                    effects.attach();
                 }
                 break;
             default:
@@ -3966,7 +3966,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
                 .build();
-        renderersFactory = new EndAwareRenderersFactory(this);
+        renderersFactory = new EndAwareRenderersFactory(this,
+                () -> link.intertop.audiobooks.android_equalizer.Settings.playedBoost(bookBoost));
         player = new ExoPlayer.Builder(this, renderersFactory)
                 .setLoadControl(loadControl)
                 .setTrackSelector(new DefaultTrackSelector(this))

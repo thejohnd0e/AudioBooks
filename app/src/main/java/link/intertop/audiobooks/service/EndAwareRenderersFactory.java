@@ -19,14 +19,16 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import java.util.ArrayList;
+import java.util.function.IntSupplier;
 
 /**
  * Media3's renderers, with an audio renderer that tells when it has played its stream out. Media3 ends a chapter only
  * when the clock reaches its declared duration: audio that ends sooner (a duration the file overstates, data cut short)
  * leaves the player playing silence with a moving clock, and a seek into that stretch has nothing to play either.
  * The service loads such a chapter again, or finishes it ({@link #endedEarly}, {@link #shouldRecover}).
- * Its audio sink plays skip silence ({@link SkipSilenceProcessor}), the left/right balance
- * ({@link BalanceAudioProcessor}) and the speed and pitch ({@link PitchAudioProcessor}).
+ * Its audio sink plays skip silence ({@link SkipSilenceProcessor}), the night sound ({@link NightAudioProcessor}),
+ * the equalizer's bands, the balance, the bass, the room and the volume boost ({@link BalanceAudioProcessor}) and the speed and pitch
+ * ({@link PitchAudioProcessor}).
  */
 @OptIn(markerClass = UnstableApi.class)
 final class EndAwareRenderersFactory extends DefaultRenderersFactory {
@@ -42,6 +44,8 @@ final class EndAwareRenderersFactory extends DefaultRenderersFactory {
     private static final int MSG_SET_SOURCE = Renderer.MSG_CUSTOM_BASE;
     private static final int NO_SOURCE = -1;
 
+    /** The volume boost of what the player plays ({@link BalanceAudioProcessor}). */
+    private final IntSupplier boost;
     @Nullable
     private Renderer audioRenderer;
     /** The tag of the last source given to the player; main thread. */
@@ -49,8 +53,9 @@ final class EndAwareRenderersFactory extends DefaultRenderersFactory {
     /** The tag of the source whose audio has played out, else {@link #NO_SOURCE}; written on the playback thread. */
     private volatile int endedTag = NO_SOURCE;
 
-    EndAwareRenderersFactory(@NonNull Context context) {
+    EndAwareRenderersFactory(@NonNull Context context, @NonNull IntSupplier boost) {
         super(context);
+        this.boost = boost;
     }
 
     /**
@@ -89,11 +94,11 @@ final class EndAwareRenderersFactory extends DefaultRenderersFactory {
     @Override
     protected AudioSink buildAudioSink(@NonNull Context context, boolean enableFloatOutput,
             boolean enableAudioOutputPlaybackParameters) {
-        //the default sink with our chain: skip silence, the balance, then Media3's speed and pitch; the player's
+        //the default sink with our chain: skip silence, the night sound, the balance, then Media3's speed and pitch; the player's
         //skip silence switch drives ours, Media3's own skipper is left out
         SkipSilenceProcessor skipper = new SkipSilenceProcessor();
         PitchAudioProcessor pitch = new PitchAudioProcessor();
-        AudioProcessor[] processors = {skipper, new BalanceAudioProcessor(), pitch};
+        AudioProcessor[] processors = {skipper, new NightAudioProcessor(), new BalanceAudioProcessor(boost), pitch};
         return new DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParameters)

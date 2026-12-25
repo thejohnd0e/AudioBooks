@@ -33,11 +33,13 @@ public class PitchAudioProcessorTest {
         SkipSilenceProcessor skipper = new SkipSilenceProcessor();
         skipper.setEnabled(skip);
         PitchAudioProcessor pitch = new PitchAudioProcessor();
+        int[] boost = {0};
         AudioProcessingPipeline pipeline = new AudioProcessingPipeline(
-                ImmutableList.of(skipper, new BalanceAudioProcessor(), pitch));
+                ImmutableList.of(skipper, new NightAudioProcessor(), new BalanceAudioProcessor(() -> boost[0]), pitch));
         float[] speeds = {1f, 1.1f, 1.5f, 2f};
         int at = 0;
         for (int turn = 0; turn < 400; turn++) {
+            boost[0] = random.nextInt(3) * 150;
             float semitones = (random.nextInt(25) - 12) / 2f;
             float speed = speeds[random.nextInt(speeds.length)];
             pitch.setParameters(new PlaybackParameters(speed, PlaybackSettings.pitchFactor(semitones)));

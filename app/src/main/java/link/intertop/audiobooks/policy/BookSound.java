@@ -30,7 +30,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
  */
 public final class BookSound {
 
-    /** Told on the main thread when the sound of the book {@code key} (its canonical URL) changed. */
+    /** Told on the main thread when the sound of the book {@code key} (its canonical URL), its boost too, changed. */
     public interface Listener {
         void onBookSound(@NonNull String key);
     }
@@ -179,33 +179,46 @@ public final class BookSound {
         float pitch = storage.getFloat(OLD_PITCH, 0f);
         String value = serialize(speed, pitch);
         if (value != null) {
-            Set<String> begun = new HashSet<>();
-            String prefix = Checkpoint.key("");
-            for (Map.Entry<String, ?> e : storage.getAll().entrySet()) {
-                Checkpoint c = e.getKey().startsWith(prefix) && e.getValue() instanceof String
-                        ? Checkpoint.parse((String) e.getValue()) : null;
-                if (c != null) {
-                    begun.add(c.bookUrl);
-                }
-            }
-            try {
-                for (TimeStartPOJO audio : new AudioDBModel(context).getAll()) {
-                    begun.add(audio.getUrl());
-                }
-            } catch (RuntimeException ignored) {
-                // the chapter rows unreadable: the checkpoints alone
-            }
+            Set<String> begun = begunBooks(context, storage);
             synchronized (LOCK) {
                 SharedPreferences.Editor edit = prefs().edit();
-                for (String url : begun) {
-                    if (url != null && !url.isEmpty() && !prefs().contains(Url.canonical(url))) {
-                        edit.putString(Url.canonical(url), value);
+                for (String key : begun) {
+                    if (!prefs().contains(key)) {
+                        edit.putString(key, value);
                     }
                 }
                 edit.apply();
             }
         }
         storage.edit().putBoolean(KEY_MOVED, true).remove(OLD_SPEED).remove(OLD_PITCH).apply();
+    }
+
+    /** The canonical URLs of the books begun on this device: a place kept, a chapter reached. */
+    @NonNull
+    static Set<String> begunBooks(@NonNull Context context, @NonNull SharedPreferences storage) {
+        Set<String> urls = new HashSet<>();
+        String prefix = Checkpoint.key("");
+        for (Map.Entry<String, ?> e : storage.getAll().entrySet()) {
+            Checkpoint c = e.getKey().startsWith(prefix) && e.getValue() instanceof String
+                    ? Checkpoint.parse((String) e.getValue()) : null;
+            if (c != null) {
+                urls.add(c.bookUrl);
+            }
+        }
+        try {
+            for (TimeStartPOJO audio : new AudioDBModel(context).getAll()) {
+                urls.add(audio.getUrl());
+            }
+        } catch (RuntimeException ignored) {
+            // the chapter rows unreadable: the checkpoints alone
+        }
+        Set<String> begun = new HashSet<>();
+        for (String url : urls) {
+            if (url != null && !url.isEmpty()) {
+                begun.add(Url.canonical(url));
+            }
+        }
+        return begun;
     }
 
     // ---------------------------------------------------------------- the entry
@@ -258,7 +271,7 @@ public final class BookSound {
         return App.getInstance().getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
-    private static void tell(String key) {
+    static void tell(String key) {
         new Handler(Looper.getMainLooper()).post(() -> {
             for (Listener listener : LISTENERS) {
                 listener.onBookSound(key);

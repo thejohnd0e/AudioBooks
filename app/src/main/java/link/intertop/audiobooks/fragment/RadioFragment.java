@@ -183,12 +183,11 @@ public class RadioFragment extends Fragment {
 
     /** The books' equalizer: its settings are one for the books and the radio. */
     private void openEqualizer() {
-        int session = RadioService.audioSession();
-        if (session <= 0) {
+        if (RadioService.audioSession() <= 0) {
             Toast.makeText(requireContext(), R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show();
         } else if (!getParentFragmentManager().isStateSaved()
                 && getParentFragmentManager().findFragmentByTag(EQUALIZER) == null) {
-            DialogEqualizerFragment.newInstance(session).showNow(getParentFragmentManager(), EQUALIZER);
+            DialogEqualizerFragment.newInstance().showNow(getParentFragmentManager(), EQUALIZER);
         }
     }
 
