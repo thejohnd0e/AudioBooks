@@ -272,7 +272,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         getViewState().showOtherArtist(artists);
     }
 
-    /** This book's speed ({@link BookSound}). */
+    /** The speed this book plays at ({@link BookSound}). */
     private float speed() {
         return BookSound.speed(mBookPOJO.getUrl());
     }
@@ -585,7 +585,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
         View content = LayoutInflater.from(context).inflate(R.layout.dialog_speed, null);
         final Runnable showSpeed = bindSound(content.findViewById(R.id.speedRow), tv,
-                new int[] {R.string.sound_speed, R.string.speed_down, R.string.speed_up},
+                new int[] {BookSound.isOne() ? R.string.sound_speed_one : R.string.sound_speed,
+                        R.string.speed_down, R.string.speed_up},
                 speedStep(PlaybackSettings.MAX_SPEED), () -> speedStep(speed()), () -> speedText(speed()),
                 step -> setSpeed(speedAt(step)), direction -> setSpeed(speedStepped(speed(), direction)));
         final Runnable showPitch = bindSound(content.findViewById(R.id.pitchRow), tv,

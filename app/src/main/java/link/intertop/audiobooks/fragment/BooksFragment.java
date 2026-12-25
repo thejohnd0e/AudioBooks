@@ -353,6 +353,11 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
         }
 
 
+        binding.placeholder.placeholderRetry.setOnClickListener(v -> {
+            mListFocus.onButtonPressed(binding.list);
+            getPresenter().onRetry();
+        });
+
         if (isTelevision){
             binding.refresh.setEnabled(false);
         }else {
@@ -645,6 +650,15 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
         updateEmpty();
     }
 
+    /** The last page did not arrive: "nothing here" would be untrue. */
+    private boolean mFailed;
+
+    @Override
+    public void showFailed(boolean failed) {
+        mFailed = failed;
+        updateEmpty();
+    }
+
     /** The placeholder's pulse: runs while it shows. */
     private android.animation.ObjectAnimator mSkeletonPulse;
 
@@ -684,14 +698,23 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             boolean empty = adapter != null && adapter.getItemCount() == 0
                     && binding.mProgressBarLayout.getRoot().getVisibility() != View.VISIBLE
                     && !binding.refresh.isRefreshing();
+            boolean retry = empty && mFailed;
+            boolean retryShown = binding.placeholder.getRoot().getVisibility() == View.VISIBLE
+                    && binding.placeholder.placeholderRetry.getVisibility() == View.VISIBLE;
+            binding.placeholder.placeholderRetry.setVisibility(retry ? View.VISIBLE : View.GONE);
             binding.placeholder.getRoot().setVisibility(empty ? View.VISIBLE : View.GONE);
+            if (retry && !retryShown) {
+                mListFocus.onButtonShown(binding.placeholder.placeholderRetry, binding.list, this);
+            } else if (!retry) {
+                mListFocus.onButtonGone(binding.list);
+            }
             // the first page of a book list on its way: rows of grey blocks, not a blank screen with a bar
             boolean loading = adapter != null && adapter.getItemCount() == 0
                     && binding.mProgressBarLayout.getRoot().getVisibility() == View.VISIBLE
                     && modelID == MODEL_BOOKS;
             showSkeleton(loading);
             if (empty) {
-                binding.placeholder.placeholderText.setText(R.string.books_list_empty);
+                binding.placeholder.placeholderText.setText(mFailed ? R.string.list_failed : R.string.books_list_empty);
             }
         });
     }

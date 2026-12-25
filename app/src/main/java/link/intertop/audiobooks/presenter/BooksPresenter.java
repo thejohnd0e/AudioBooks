@@ -726,6 +726,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     private <T> void onPage(int request, int page, ProviderPage<T> result, ListingCursor<T> cursor, Runnable show) {
         try {
             RouteAttempt tried = takeRetry(request);
+            getViewState().showFailed(result.isFailure());
             if (result.isFailure()) {
                 mFailedAt = SystemClock.elapsedRealtime();
                 if (tried != null) {
@@ -788,8 +789,21 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
             getViewState().showToast(rateLimited(result));
         } else if (result.status == ProviderPage.Status.BLOCKED) {
             getViewState().showToast(CookesExeption.messageFor(mUrl));
-        } else {
+        } else if (!nothingListed()) { // an empty list says it itself (showFailed)
             getViewState().showToast(R.string.error_load_data);
+        }
+    }
+
+    private boolean nothingListed() {
+        return mModelId == Consts.MODEL_BOOKS ? books == null || books.isEmpty() : mGenreCursor.items().isEmpty();
+    }
+
+    /** "Retry" of a list that got nothing: the page that failed is asked for again. */
+    public void onRetry() {
+        if (cursor().isEnd()) {
+            onRefresh(); // the refresh of a list that had ended failed
+        } else {
+            loadBoks();
         }
     }
 

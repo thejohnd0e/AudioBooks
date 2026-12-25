@@ -92,6 +92,10 @@
     <string name="speed_down">Медленнее на 0,05</string>
     <string name="speed_up">Быстрее на 0,05</string>
     <string name="sound_speed">Скорость</string>
+    <string name="sound_speed_one">Скорость для всех книг</string>
+    <string name="one_speed">Одна скорость для всех книг</string>
+    <string name="one_speed_off">Сейчас у каждой книги своя скорость</string>
+    <string name="one_speed_on">Сейчас %1$s. Меняется в плеере любой книги</string>
     <string name="sound_pitch">Тон голоса</string>
     <string name="pitch_down">Ниже на полступени</string>
     <string name="pitch_up">Выше на полступени</string>
@@ -273,6 +277,7 @@
     <string name="incorect_email">Неверный адрес электронной почты</string>
     <string name="sending_email">Отправка сообщения…</string>
     <string name="books_list_empty">Здесь пока ничего нет</string>
+    <string name="list_failed">Не удалось загрузить</string>
     <string name="no_books">Поиск не дал результатов.</string>
     <plurals name="search_sources_failed">
         <item quantity="one">%d источник недоступен</item>

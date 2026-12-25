@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.preference.PreferenceManager;
 import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.AudioDBModel;
@@ -25,6 +26,9 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * The speed and the pitch of each book: narrators differ, so a book keeps what was set in it, and a new book starts at
  * the recording's own, 1× and no pitch shift. A book at both defaults has no entry.
  *
+ * <p>With the setting {@link #PREF_ONE} one speed serves every book: it is read and set here instead of the book's
+ * own, which stays as it was for the day the setting is off again. The pitch is always the book's.
+ *
  * <p>Keyed by the book's {@link Url#canonical} URL, the value "speed|pitch" (pitch in semitones). Synced and backed up
  * as these entries ({@link #entries}, {@link #applySynced}, {@link #restore}).
  */
@@ -40,6 +44,13 @@ public final class BookSound {
     private static final String KEY_MOVED = "book_sound_moved";
     private static final String OLD_SPEED = "speed", OLD_PITCH = "pitch";
 
+    /** The settings «Одна скорость для всех книг» and that speed, in hundredths; synced like the other settings. */
+    public static final String PREF_ONE = "one_speed", PREF_ONE_VALUE = "one_speed_value";
+    /** Told to the listeners in place of a book when the one speed changed: every book is at it. */
+    private static final String EVERY = "*";
+    /** Held here: the preferences keep their listeners weakly. */
+    private static SharedPreferences.OnSharedPreferenceChangeListener settingsListener;
+
     private static final Object LOCK = new Object();
     private static final Set<Listener> LISTENERS = new CopyOnWriteArraySet<>();
     /** Told when the user changed a book's sound on this device, not when a sync brought one. */
@@ -51,8 +62,18 @@ public final class BookSound {
 
     // ---------------------------------------------------------------- reading
 
-    /** The speed of the book at {@code bookUrl}; 1 for a book never set, or none. */
+    /** The speed the book at {@code bookUrl} plays at: the one of all books, or its own. */
     public static float speed(@Nullable String bookUrl) {
+        return isOne() ? speedOf(settings().getInt(PREF_ONE_VALUE, 100)) : ownSpeed(bookUrl);
+    }
+
+    /** Whether one speed serves every book. */
+    public static boolean isOne() {
+        return settings().getBoolean(PREF_ONE, false);
+    }
+
+    /** The speed kept for the book at {@code bookUrl} itself; 1 for a book never set, or none. */
+    public static float ownSpeed(@Nullable String bookUrl) {
         float[] sound = parse(raw(bookUrl));
         return sound == null ? 1f : sound[0];
     }
@@ -65,7 +86,7 @@ public final class BookSound {
 
     /** Whether {@code key} (of {@link Listener}) is the book at {@code bookUrl}. */
     public static boolean isOf(@NonNull String key, @Nullable String bookUrl) {
-        return bookUrl != null && !bookUrl.isEmpty() && key.equals(Url.canonical(bookUrl));
+        return bookUrl != null && !bookUrl.isEmpty() && (EVERY.equals(key) || key.equals(Url.canonical(bookUrl)));
     }
 
     public static void listen(@NonNull Listener listener) {
@@ -83,14 +104,41 @@ public final class BookSound {
 
     // ---------------------------------------------------------------- setting
 
-    /** Sets the speed of the book at {@code bookUrl}; its pitch stays. */
+    /** Follows the one speed's settings, changed here, on the settings screen or by a sync. Once, at process start. */
+    public static void followSettings() {
+        settingsListener = (preferences, key) -> {
+            if (PREF_ONE.equals(key) || PREF_ONE_VALUE.equals(key)) {
+                tell(EVERY);
+            }
+        };
+        settings().registerOnSharedPreferenceChangeListener(settingsListener);
+    }
+
+    /** Sets the speed of the book at {@code bookUrl}, or of all of them ({@link #isOne}); its pitch stays. */
     public static void setSpeed(@Nullable String bookUrl, float speed) {
-        set(bookUrl, speed, pitch(bookUrl));
+        if (isOne()) {
+            setOne(speed);
+        } else {
+            set(bookUrl, speed, pitch(bookUrl));
+        }
+    }
+
+    /** Sets the one speed of all books, whether or not it is in use yet. */
+    public static void setOne(float speed) {
+        int value = hundredths(speed);
+        if (settings().getInt(PREF_ONE_VALUE, 0) == value) {
+            return;
+        }
+        settings().edit().putInt(PREF_ONE_VALUE, value).apply();
+        Runnable listener = userListener;
+        if (listener != null) {
+            listener.run();
+        }
     }
 
     /** Sets the pitch of the book at {@code bookUrl}, in semitones; its speed stays. */
     public static void setPitch(@Nullable String bookUrl, float pitch) {
-        set(bookUrl, speed(bookUrl), pitch);
+        set(bookUrl, ownSpeed(bookUrl), pitch);
     }
 
     /** Sets both; the defaults (1×, 0) take the book's entry away. */
@@ -221,6 +269,28 @@ public final class BookSound {
         return begun;
     }
 
+    // ---------------------------------------------------------------- the one speed
+
+    /** {@code speed} as the setting holds it. */
+    static int hundredths(float speed) {
+        return Math.round(PlaybackSettings.clampSpeed(speed) * 100);
+    }
+
+    /** The speed of the setting's {@code hundredths}, within the player's range. */
+    static float speedOf(int hundredths) {
+        return PlaybackSettings.clampSpeed(hundredths / 100f);
+    }
+
+    /** Whether {@code text} is a value of {@link #PREF_ONE_VALUE} this version takes. */
+    public static boolean isOneValue(@NonNull String text) {
+        try {
+            int value = Integer.parseInt(text);
+            return value == hundredths(speedOf(value));
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
     // ---------------------------------------------------------------- the entry
 
     /** "speed|pitch" within the player's range; null for the defaults, which have no entry. */
@@ -265,6 +335,10 @@ public final class BookSound {
     @Nullable
     private static String raw(@Nullable String bookUrl) {
         return bookUrl == null || bookUrl.isEmpty() ? null : prefs().getString(Url.canonical(bookUrl), null);
+    }
+
+    private static SharedPreferences settings() {
+        return PreferenceManager.getDefaultSharedPreferences(App.getInstance());
     }
 
     private static SharedPreferences prefs() {

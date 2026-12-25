@@ -1934,42 +1934,6 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             forward.setImageResource(SeekStep.longForwardIcon(this));
             forward.setContentDescription(SeekStep.longForwardLabel(this));
         }
-        fitPlayerButtons(shown);
-    }
-
-    /**
-     * The player's row of buttons on a narrow screen: with the long step's two there are seven, which a phone of 360dp
-     * has no width for at their full size. They then stand side by side and share what is left of the width beside
-     * play. A row that shares its width by weight (a tablet held sideways) is left alone.
-     */
-    private void fitPlayerButtons(boolean seven) {
-        View play = findViewById(R.id.playBottom);
-        if (play == null || play.getLayoutParams().width <= 0) {
-            return;
-        }
-        Resources res = getResources();
-        float density = res.getDisplayMetrics().density;
-        int size = res.getDimensionPixelSize(R.dimen.player_btn_size);
-        int gap = Math.round(8 * density);
-        int left = Math.round(res.getConfiguration().screenWidthDp * density)
-                - 2 * res.getDimensionPixelSize(R.dimen.text_margin) - play.getLayoutParams().width
-                - 2 * Math.round(12 * density);
-        boolean narrow = seven && 6 * size + 4 * gap > left;
-        int width = narrow ? Math.min(size, left / 6) : size;
-        int space = narrow ? 0 : gap;
-        int[] ids = {R.id.rewindLong, R.id.rewind, R.id.previousBottom, R.id.nextBottom, R.id.forward,
-                R.id.forwardLong};
-        for (int i = 0; i < ids.length; i++) {
-            View button = findViewById(ids[i]);
-            if (button == null) {
-                continue;
-            }
-            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) button.getLayoutParams();
-            params.width = width;
-            params.setMarginStart(i == 2 || i == 5 ? space : 0);
-            params.setMarginEnd(i == 0 || i == 3 ? space : 0);
-            button.setLayoutParams(params);
-        }
     }
 
     /** The collapsed player's buttons beside play: chapters, or rewind/forward as "Кнопки плеера" asks. */
@@ -2402,6 +2366,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         toggle.findViewById(R.id.chaptersToggleArrow).setRotation(hidden ? 0 : 180);
         int playing = mAudioAdapter.getIndexSelected();
         ((TextView) toggle.findViewById(R.id.chaptersToggleCount)).setText(playing >= 0 && playing < chapters
+                && getResources().getConfiguration().screenWidthDp >= 300 // narrower, the words beside it break apart
                 ? getString(R.string.selection_count, playing + 1, chapters) : "");
     }
 

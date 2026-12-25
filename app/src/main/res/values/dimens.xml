@@ -65,14 +65,15 @@
     <!-- the progress line under the time: under its text, past the 18dp icon and its 4dp padding -->
     <dimen name="book_time_bar_inset">22dp</dimen>
     <dimen name="book_time_bar_height">3dp</dimen>
-    <!-- «Режим авто»: the play and the side buttons, their row, their numbers and the time left -->
-    <dimen name="car_play">104dp</dimen>
-    <dimen name="car_side">84dp</dimen>
-    <dimen name="car_side_padding">10dp</dimen>
-    <dimen name="car_number">22dp</dimen>
+    <!-- «Режим авто»: the play and the side buttons, their row, their numbers and the time left. Here for a screen
+         narrower than 300dp, the usual phone's sizes are in values-sw300dp -->
+    <dimen name="car_play">76dp</dimen>
+    <dimen name="car_side">72dp</dimen>
+    <dimen name="car_side_padding">8dp</dimen>
+    <dimen name="car_number">19dp</dimen>
     <dimen name="car_number_offset">3dp</dimen>
     <dimen name="car_row">144dp</dimen>
-    <dimen name="car_left">22sp</dimen>
+    <dimen name="car_left">18sp</dimen>
     <dimen name="car_time">18sp</dimen>
     <dimen name="car_seek_time">72sp</dimen>
     <!-- the same time over the player's own bar -->
@@ -82,4 +83,8 @@
     <dimen name="player_actions_under">0dp</dimen>
     <dimen name="player_seek_under">-14dp</dimen>
     <dimen name="car_gap">12dp</dimen>
+    <!-- a phone lying on its side: play over the time left and the bar; a small one here, others in values-h320dp -->
+    <dimen name="car_land_play">88dp</dimen>
+    <dimen name="car_land_play_padding">20dp</dimen>
+    <dimen name="car_land_gap">8dp</dimen>
 </resources>

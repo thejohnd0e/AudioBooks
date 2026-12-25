@@ -127,6 +127,13 @@
             android:summary="@string/rewind_desc"
             android:title="@string/rewind_back" />
 
+        <!-- BookSound.PREF_ONE: the one speed itself is set in the player -->
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:icon="@drawable/ic_speed_pref"
+            android:key="one_speed"
+            android:title="@string/one_speed" />
+
         <!-- ForceStop.PREF: the player pauses after this long playing untouched -->
         <ListPreference
             android:defaultValue="0"

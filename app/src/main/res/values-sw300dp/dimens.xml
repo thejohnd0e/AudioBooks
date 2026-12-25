@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «Режим авто» on a phone; tablets have their own -->
+    <dimen name="car_play">104dp</dimen>
+    <dimen name="car_side">84dp</dimen>
+    <dimen name="car_side_padding">10dp</dimen>
+    <dimen name="car_number">22dp</dimen>
+    <dimen name="car_left">22sp</dimen>
+</resources>

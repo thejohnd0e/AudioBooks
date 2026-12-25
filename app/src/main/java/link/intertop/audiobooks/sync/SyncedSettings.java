@@ -9,6 +9,7 @@ import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.AppThemes;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.policy.BookSound;
 import link.intertop.audiobooks.search.GenrePicks;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.Sources;
@@ -44,8 +45,11 @@ final class SyncedSettings {
             "toolbar_speed", "toolbar_download", "toolbar_sleep_timer", "toolbar_car_mode", "toolbar_equalizer", "toolbar_settings",
             "toolbar_open_site", "toolbar_main_screen", "toolbar_refresh", "autoPlayPref", "reproductionPref",
             "seekButtonsPref", "seekToPausePref", "rewind_back",
+            BookSound.PREF_ONE,
             "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF,
             RadioService.PREF_SHOWN));
+    /** Default preferences holding a whole number. */
+    private static final List<String> NUMBERS = Arrays.asList(SkipSilenceProcessor.PREF_LEVEL, BookSound.PREF_ONE_VALUE);
     static {
         for (Provider provider : Provider.values()) {
             FLAGS.add(provider.prefKey);
@@ -77,8 +81,10 @@ final class SyncedSettings {
                 out.put(key, values.get(key).toString());
             }
         }
-        if (values.get(SkipSilenceProcessor.PREF_LEVEL) instanceof Integer) { // the one whole number
-            out.put(SkipSilenceProcessor.PREF_LEVEL, values.get(SkipSilenceProcessor.PREF_LEVEL).toString());
+        for (String key : NUMBERS) {
+            if (values.get(key) instanceof Integer) {
+                out.put(key, values.get(key).toString());
+            }
         }
         return out;
     }
@@ -107,7 +113,7 @@ final class SyncedSettings {
             }
             if (FLAGS.contains(key)) {
                 mainEdit.putBoolean(key, Boolean.parseBoolean(value));
-            } else if (key.equals(SkipSilenceProcessor.PREF_LEVEL)) {
+            } else if (NUMBERS.contains(key)) {
                 mainEdit.putInt(key, Integer.parseInt(value));
             } else {
                 mainEdit.putString(key, value);
@@ -150,6 +156,8 @@ final class SyncedSettings {
                 } catch (NumberFormatException e) {
                     return false;
                 }
+            case BookSound.PREF_ONE_VALUE:
+                return BookSound.isOneValue(value);
             case Sources.PREF:
                 return true; // Sources.load keeps the known sources of any text
             case Sources.SELECTED:

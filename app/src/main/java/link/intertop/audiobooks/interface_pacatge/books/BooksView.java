@@ -35,6 +35,10 @@ public interface BooksView extends MvpView {
     @StateStrategyType(AddToEndSingleStrategy.class)
     void showProgres(boolean b);
 
+    /** The last page asked for did not arrive: a list with nothing in it says so and offers to ask again. */
+    @StateStrategyType(AddToEndSingleStrategy.class)
+    void showFailed(boolean failed);
+
     @StateStrategyType(OneExecutionStateStrategy.class)
     void showToast(int message);
 

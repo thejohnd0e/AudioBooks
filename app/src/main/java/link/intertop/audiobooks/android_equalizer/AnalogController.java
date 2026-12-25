@@ -27,6 +27,8 @@ public class AnalogController extends View {
     private static final int OFF_COLOR = Color.parseColor("#555555");
     /** The arc on a circle of 24 positions, from the bottom clockwise: position 3 (bottom left) to 21 (bottom right). */
     private static final float ARC_START = 3, ARC_LENGTH = 18;
+    /** The text beside the knob's radius: larger, the label would reach into the knob; and no larger than this. */
+    private static final float TEXT_SHARE = 0.3f, TEXT_MAX_DP = 16;
 
     float midx, midy;
     Paint textPaint, circlePaint, circlePaint2, linePaint;
@@ -108,7 +110,6 @@ public class AnalogController extends View {
         textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint.setColor(Color.WHITE);
         textPaint.setStyle(Paint.Style.FILL);
-        textPaint.setTextSize(33);
         textPaint.setFakeBoldText(true);
         textPaint.setTextAlign(Paint.Align.CENTER);
         circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -119,7 +120,6 @@ public class AnalogController extends View {
         circlePaint2.setStyle(Paint.Style.FILL);
         linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         linePaint.setColor(EqualizerFragment.themeColor);
-        linePaint.setStrokeWidth(7);
         linePaint.setStrokeCap(Paint.Cap.ROUND);
         label = "Label";
         offText = getContext().getString(R.string.equalizer_off);
@@ -149,6 +149,9 @@ public class AnalogController extends View {
         midx = (float) getWidth() / 2;
         midy = (float) getHeight() / 2;
         float radius = radius();
+        textPaint.setTextSize(Math.min(radius * TEXT_SHARE,
+                TEXT_MAX_DP * getResources().getDisplayMetrics().density));
+        linePaint.setStrokeWidth(radius / 15);
         if (turning) {
             Paint hand = new Paint(Paint.ANTI_ALIAS_FLAG);
             hand.setStyle(Paint.Style.STROKE);

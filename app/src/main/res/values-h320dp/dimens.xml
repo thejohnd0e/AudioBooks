@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="car_land_play">128dp</dimen>
+    <dimen name="car_land_play_padding">28dp</dimen>
+    <dimen name="car_land_gap">16dp</dimen>
+</resources>

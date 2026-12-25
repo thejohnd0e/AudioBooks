@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewParent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.preference.PreferenceFragmentCompat;
@@ -45,6 +46,9 @@ public final class ListFocus {
 
     /** The row to focus once the list has rows again, while the focus is lost (nowhere, or dropped on the menu). */
     private String mPending;
+
+    /** The button shown in place of the rows was pressed: what comes next, the rows or the button, takes the focus. */
+    private boolean mRetried;
 
     /** A preference screen's {@link #restore} waiting for its list's layout; null when none or its view went. */
     private View.OnLayoutChangeListener mRestore;
@@ -125,6 +129,8 @@ public final class ListFocus {
         if (adapter.getItemCount() == 0) {
             return;
         }
+        section |= mRetried && focusLost(owner.getActivity(), list);
+        mRetried = false;
         String key = focused;
         if (key == null && mPending != null) {
             if (focusLost(owner.getActivity(), list)) {
@@ -146,6 +152,43 @@ public final class ListFocus {
             });
         } else if (section) {
             focusFirst(list);
+        }
+    }
+
+    /**
+     * {@code button} ("retry") was just shown in place of the rows that did not arrive: it takes the focus if the
+     * side-menu entry that opened the screen still holds it, or if it was pressed itself and failed again. The empty
+     * list behind it is no stop for the remote meanwhile: "right" from the menu goes to the button.
+     */
+    public void onButtonShown(@NonNull View button, @NonNull RecyclerView list, @NonNull Fragment owner) {
+        if (!mTv) {
+            return;
+        }
+        boolean focus = takeSectionFocus(owner) || mRetried && focusLost(owner.getActivity(), list);
+        mRetried = false;
+        OneShotPreDrawListener.add(button, () -> { // laid out by then: the focus ring needs the button's size
+            if (button.isShown()) {
+                if (focus) {
+                    button.requestFocus();
+                }
+                list.setFocusable(false);
+            }
+        });
+    }
+
+    /** That button was pressed and is about to go: the empty list keeps the focus, or it would drop on the menu. */
+    public void onButtonPressed(@NonNull RecyclerView list) {
+        if (mTv) {
+            mRetried = true;
+            onButtonGone(list);
+            list.requestFocus();
+        }
+    }
+
+    /** No button in place of the rows: the list takes the focus as any other. */
+    public void onButtonGone(@NonNull RecyclerView list) {
+        if (mTv && !list.isFocusable()) {
+            list.setFocusableInTouchMode(true); // as a RecyclerView is made; makes it focusable too
         }
     }
 

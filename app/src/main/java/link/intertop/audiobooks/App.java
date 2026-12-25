@@ -488,6 +488,7 @@ public class App extends Application {
 
 
         link.intertop.audiobooks.policy.BookSound.moveOldSound(this);
+        link.intertop.audiobooks.policy.BookSound.followSettings();
         link.intertop.audiobooks.policy.BookBoost.moveOldBoost(this);
 
         String source = pref.getString("sorce_books", getString(R.string.abook_value));

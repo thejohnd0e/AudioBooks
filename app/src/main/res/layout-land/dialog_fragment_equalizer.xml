@@ -52,169 +52,181 @@
 
     </RelativeLayout>
 
-    <LinearLayout
-        android:id="@+id/equalizer_controls"
+    <!-- as tall as the window: the chart, the bands and the knobs share what is over their least heights; on a screen
+         too short even for those it scrolls -->
+    <ScrollView
+        android:id="@+id/equalizer_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@+id/equalizer_action_container"
-        android:layout_marginBottom="6dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
+        android:fillViewport="true"
+        android:focusable="false">
 
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:id="@+id/equalizer_controls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-            <com.db.chart.view.LineChartView
-                android:id="@+id/lineChart"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:paddingLeft="15dp"
-                android:paddingRight="15dp"
-                android:paddingBottom="5dp" />
-
-            <!-- left/right balance; the sides are physical, so never mirrored -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:gravity="center_vertical"
-                android:layoutDirection="ltr"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp">
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/equalizer_balance_left"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:importantForAccessibility="no"
-                    android:text="@string/equalizer_balance_left"
-                    android:textSize="16sp" />
+                <com.db.chart.view.LineChartView
+                    android:id="@+id/lineChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:paddingLeft="15dp"
+                    android:paddingRight="15dp"
+                    android:paddingBottom="5dp" />
 
-                <!-- the centre mark sits under the thumb's middle position -->
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1">
+                <!-- left/right balance; the sides are physical, so never mirrored -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:layoutDirection="ltr"
+                    android:orientation="horizontal"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp">
 
-                    <View
-                        android:id="@+id/equalizer_balance_centre"
-                        android:layout_width="2dp"
-                        android:layout_height="14dp"
-                        android:layout_gravity="center"
-                        android:alpha="0.5" />
+                    <TextView
+                        android:id="@+id/equalizer_balance_left"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:text="@string/equalizer_balance_left"
+                        android:textSize="16sp" />
+
+                    <!-- the centre mark sits under the thumb's middle position -->
+                    <FrameLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1">
+
+                        <View
+                            android:id="@+id/equalizer_balance_centre"
+                            android:layout_width="2dp"
+                            android:layout_height="14dp"
+                            android:layout_gravity="center"
+                            android:alpha="0.5" />
+
+                        <SeekBar
+                            android:id="@+id/equalizer_balance"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_vertical"
+                            android:contentDescription="@string/equalizer_balance"
+                            android:thumb="@drawable/custom_equalizer_thumb" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/equalizer_balance_right"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:text="@string/equalizer_balance_right"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <!-- the volume boost for quiet recordings: 100 % (none) to 350 % by ear, heard at once like the balance -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:text="@string/equalizer_boost"
+                        android:textSize="16sp" />
 
                     <SeekBar
-                        android:id="@+id/equalizer_balance"
-                        android:layout_width="match_parent"
+                        android:id="@+id/equalizer_boost"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center_vertical"
-                        android:contentDescription="@string/equalizer_balance"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/equalizer_boost"
                         android:thumb="@drawable/custom_equalizer_thumb" />
-                </FrameLayout>
 
-                <TextView
-                    android:id="@+id/equalizer_balance_right"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:id="@+id/equalizer_boost_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:minWidth="48dp"
+                        android:importantForAccessibility="no"
+                        android:textSize="16sp"
+                        tools:text="150%" />
+                </LinearLayout>
+
+                <!-- night sound is the app's own, like the balance: independent of the switch above -->
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/equalizer_night"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:importantForAccessibility="no"
-                    android:text="@string/equalizer_balance_right"
-                    android:textSize="16sp" />
-            </LinearLayout>
-
-            <!-- the volume boost for quiet recordings: 100 % (none) to 350 % by ear, heard at once like the balance -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:importantForAccessibility="no"
-                    android:text="@string/equalizer_boost"
+                    android:minHeight="48dp"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/equalizer_night"
                     android:textSize="16sp" />
 
-                <SeekBar
-                    android:id="@+id/equalizer_boost"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/equalizer_boost"
-                    android:thumb="@drawable/custom_equalizer_thumb" />
-
-                <TextView
-                    android:id="@+id/equalizer_boost_value"
-                    android:layout_width="48dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:importantForAccessibility="no"
-                    android:textSize="16sp"
-                    tools:text="150%" />
+                <Spinner
+                    android:id="@+id/equalizer_preset_spinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginLeft="8dp"
+                    android:layout_marginRight="8dp" />
             </LinearLayout>
 
-            <!-- night sound is the app's own, like the balance: independent of the switch above -->
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/equalizer_night"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:text="@string/equalizer_night"
-                android:textSize="16sp" />
-
-            <Spinner
-                android:id="@+id/equalizer_preset_spinner"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginLeft="8dp"
-                android:layout_marginRight="8dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <!-- one @layout/equalizer_band per band is added here at runtime -->
             <LinearLayout
-                android:id="@+id/equalizerContainer"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="2"
-                android:orientation="horizontal"
-                android:padding="3dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
-                <link.intertop.audiobooks.android_equalizer.AnalogController
-                    android:id="@+id/controllerBass"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1" />
+                <!-- one @layout/equalizer_band per band is added here at runtime -->
+                <LinearLayout
+                    android:id="@+id/equalizerContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="150dp"
+                    android:layout_weight="2"
+                    android:orientation="horizontal"
+                    android:padding="3dp" />
 
-                <link.intertop.audiobooks.android_equalizer.AnalogController
-                    android:id="@+id/controller3D"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal">
+
+                    <link.intertop.audiobooks.android_equalizer.AnalogController
+                        android:id="@+id/controllerBass"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1" />
+
+                    <link.intertop.audiobooks.android_equalizer.AnalogController
+                        android:id="@+id/controller3D"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1" />
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
 
-    </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
 </RelativeLayout>

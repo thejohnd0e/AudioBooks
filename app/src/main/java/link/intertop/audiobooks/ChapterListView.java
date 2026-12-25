@@ -18,14 +18,25 @@ public class ChapterListView extends RecyclerView {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int available = MeasureSpec.getSize(heightSpec);
+        // the column has a stretching child (the cover), so it offers its whole height to every other one
+        int max = ChapterListSizing.maxHeight(available, rowHeight(MeasureSpec.getSize(widthSpec)),
+                othersHeight(widthSpec));
+        super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST));
+    }
+
+    /** The height of so many chapters, {@code width} wide, or of the few there are. */
+    int leastHeight(int width, float rows) {
+        int chapters = getAdapter() == null ? 0 : getAdapter().getItemCount();
+        return Math.round(rowHeight(width) * Math.min(chapters, rows));
+    }
+
+    private int rowHeight(int width) {
         View sample = LayoutInflater.from(getContext()).inflate(R.layout.audio_recycler_item, this, false);
         ((TextView) sample.findViewById(R.id.title)).setText("Chapter");
         ((TextView) sample.findViewById(R.id.time)).setText("00:00:00");
-        sample.measure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthSpec), MeasureSpec.EXACTLY),
+        sample.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        // the column has a stretching child (the cover), so it offers its whole height to every other one
-        int max = ChapterListSizing.maxHeight(available, sample.getMeasuredHeight(), othersHeight(widthSpec));
-        super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST));
+        return sample.getMeasuredHeight();
     }
 
     /** The height of the column's other rows, but for those that take only what is left (the cover). */

@@ -2,7 +2,11 @@ package link.intertop.audiobooks.policy;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import link.intertop.audiobooks.service.PlaybackSettings;
 
 import org.junit.Test;
 
@@ -37,5 +41,24 @@ public class BookSoundTest {
         assertNull(BookSound.parse("0|0"));
         assertNull(BookSound.parse("5|0"));
         assertNull(BookSound.parse("1|7"));
+    }
+
+    @Test
+    public void theOneSpeed_keptInHundredthsWithinThePlayersRange() {
+        assertEquals(115, BookSound.hundredths(1.15f));
+        assertEquals(400, BookSound.hundredths(9f));
+        assertEquals(1.15f, BookSound.speedOf(115), 0.0001f);
+        assertEquals(PlaybackSettings.MIN_SPEED, BookSound.speedOf(0), 0f);
+    }
+
+    @Test
+    public void theOneSpeed_ofASyncIsTakenOnlyInRange() {
+        assertTrue(BookSound.isOneValue("100"));
+        assertTrue(BookSound.isOneValue("120"));
+        assertTrue(BookSound.isOneValue("400"));
+        assertFalse(BookSound.isOneValue("401"));
+        assertFalse(BookSound.isOneValue("0"));
+        assertFalse(BookSound.isOneValue("1.2"));
+        assertFalse(BookSound.isOneValue(""));
     }
 }

@@ -68,6 +68,8 @@ import link.intertop.audiobooks.service.RadioService;
 import link.intertop.audiobooks.service.SeekStep;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.StorageUtil;
+import link.intertop.audiobooks.policy.BookSound;
+import link.intertop.audiobooks.presenter.BookPresenter;
 import link.intertop.audiobooks.presenter.FavoritePresenter;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.ReleaseCheck;
@@ -532,6 +534,20 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             requireActivity().getWindow().getDecorView().post(App::recreateActivities);
             return true;
         });
+
+        CheckBoxPreference oneSpeed = findPreference(BookSound.PREF_ONE);
+        if (oneSpeed != null) {
+            oneSpeed.setSummaryProvider(p -> ((CheckBoxPreference) p).isChecked()
+                    ? getString(R.string.one_speed_on, BookPresenter.speedText(BookSound.speed(null)))
+                    : getString(R.string.one_speed_off));
+            oneSpeed.setOnPreferenceChangeListener((preference, newValue) -> {
+                if (Boolean.TRUE.equals(newValue)) { // from now on every book is at the speed of the last one played
+                    BookSound.setOne(BookSound.ownSpeed(
+                            new StorageUtil(requireContext().getApplicationContext()).loadLastPlayedUrl()));
+                }
+                return true;
+            });
+        }
 
         preferenceChangeListner("bufferSize", (preference, newValue) -> {
             String value = (String) newValue;
