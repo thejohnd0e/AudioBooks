@@ -5,7 +5,7 @@ for IPv6 in /48 blocks. It reproduces the partition built by `tools/region/build
 public address. The table is 104,183 bytes; the current varint file is 395,199 bytes, or 148,256 deflated. A lookup
 reads at most one block of at most 512 bytes, after a one-time read of a 2,776-byte resident part.
 
-Reference code: `iprt.py` (encoder and reference reader), `app/src/main/java/com/fanok/audiobooks/region/IpRegions.java` (the app's reader).
+Reference code: `iprt.py` (encoder and reference reader), `app/src/main/java/link/intertop/audiobooks/region/IpRegions.java` (the app's reader).
 Everything is integer arithmetic, so the Python and Java readers decode exactly the same way.
 
 ## 1. The idea

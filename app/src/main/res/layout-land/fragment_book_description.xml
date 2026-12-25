@@ -259,7 +259,7 @@
 
                 <!-- under the line of a started book: the book's own time behind (at 1×) at the start, what is left at the
                      current speed at the end; the second goes under the first when both do not fit -->
-                <com.fanok.audiobooks.view.SplitRow
+                <link.intertop.audiobooks.view.SplitRow
                     android:id="@+id/timeSplit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -286,7 +286,7 @@
                         android:textColor="?attr/subTextColor"
                         android:textSize="@dimen/subTextSize"
                         tools:text="осталось 50 мин. при 1,1×" />
-                </com.fanok.audiobooks.view.SplitRow>
+                </link.intertop.audiobooks.view.SplitRow>
 
                 <!-- the site's favourites counter (a heart: a star is MY favourite) and the rating, on one row -->
                 <LinearLayout

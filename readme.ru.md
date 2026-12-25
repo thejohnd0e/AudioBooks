@@ -103,4 +103,4 @@
 
 ## Авторы
 
-**Разработчик оригинального приложения:** fanok.inc ([fanok1](https://github.com/fanok1/AudioBooks)). Развитие и поддержка форка — [thejohnd0e](https://github.com/thejohnd0e).
+Разработка и поддержка — [thejohnd0e](https://github.com/thejohnd0e).

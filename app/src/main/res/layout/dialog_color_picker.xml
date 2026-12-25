@@ -63,7 +63,7 @@
     </LinearLayout>
 
     <!-- Color Wheel -->
-    <com.fanok.audiobooks.view.ColorWheelView
+    <link.intertop.audiobooks.view.ColorWheelView
         android:id="@+id/colorWheel"
         android:layout_width="200dp"
         android:layout_height="200dp"

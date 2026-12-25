@@ -88,7 +88,7 @@
                 app:icon="@drawable/ic_source_down" />
         </LinearLayout>
 
-        <com.fanok.audiobooks.fragment.SourceSegmentsView
+        <link.intertop.audiobooks.fragment.SourceSegmentsView
             android:id="@+id/sheetStrip"
             android:layout_width="match_parent"
             android:layout_height="28dp"

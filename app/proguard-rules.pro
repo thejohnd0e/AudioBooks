@@ -3,18 +3,18 @@
 # proguardFiles setting in build.gradle.
 
 # App POJOs, Room Entities, Models & Presenters (prevents Gson/Room stripping)
--keep class com.fanok.audiobooks.pojo.** { *; }
--keep class com.fanok.audiobooks.room.** { *; }
--keep class com.fanok.audiobooks.model.** { *; }
--keep class com.fanok.audiobooks.presenter.** { *; }
--keep class com.fanok.audiobooks.interface_pacatge.** { *; }
+-keep class link.intertop.audiobooks.pojo.** { *; }
+-keep class link.intertop.audiobooks.room.** { *; }
+-keep class link.intertop.audiobooks.model.** { *; }
+-keep class link.intertop.audiobooks.presenter.** { *; }
+-keep class link.intertop.audiobooks.interface_pacatge.** { *; }
 # the last search, read back with Gson
--keep class com.fanok.audiobooks.search.SearchSnapshot { *; }
--keep class com.fanok.audiobooks.search.SearchSnapshot$* { *; }
+-keep class link.intertop.audiobooks.search.SearchSnapshot { *; }
+-keep class link.intertop.audiobooks.search.SearchSnapshot$* { *; }
 # the cloud sync file, written and read with Gson; its screen, made by name from preferences.xml
--keep class com.fanok.audiobooks.sync.Snapshot { *; }
--keep class com.fanok.audiobooks.sync.Snapshot$* { *; }
--keep class com.fanok.audiobooks.sync.SyncSettingsFragment { public <init>(); }
+-keep class link.intertop.audiobooks.sync.Snapshot { *; }
+-keep class link.intertop.audiobooks.sync.Snapshot$* { *; }
+-keep class link.intertop.audiobooks.sync.SyncSettingsFragment { public <init>(); }
 
 # Media3 & ExoPlayer
 -keep class androidx.media3.** { *; }

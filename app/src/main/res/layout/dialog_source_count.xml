@@ -101,7 +101,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp">
 
-            <com.fanok.audiobooks.fragment.SourceSegmentsView
+            <link.intertop.audiobooks.fragment.SourceSegmentsView
                 android:id="@+id/sourceCountStrip"
                 android:layout_width="match_parent"
                 android:layout_height="22dp"

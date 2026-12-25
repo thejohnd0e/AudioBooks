@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- «Продолжить» (fragment.HomeFragment): the books to continue, the saved ones, and the empty start. Below the
      scrolling content, on a TV only, the pinned undo of a book taken out of the list (a phone uses a snackbar). -->
-<com.fanok.audiobooks.fragment.HomeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<link.intertop.audiobooks.fragment.HomeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -161,4 +161,4 @@
             app:strokeColor="?attr/colorTextMuted"
             app:strokeWidth="1dp" />
     </LinearLayout>
-</com.fanok.audiobooks.fragment.HomeLayout>
+</link.intertop.audiobooks.fragment.HomeLayout>

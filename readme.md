@@ -103,4 +103,4 @@ The app connects to **31 audiobook catalogs**:
 
 ## Credits
 
-**Original app developer:** fanok.inc ([fanok1](https://github.com/fanok1/AudioBooks)). Maintained and expanded by [thejohnd0e](https://github.com/thejohnd0e).
+Developed and maintained by [thejohnd0e](https://github.com/thejohnd0e).

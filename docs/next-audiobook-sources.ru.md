@@ -133,7 +133,7 @@
 
 ## Часть 3. Рекомендуемый порядок и план интеграции (по волнам)
 
-Поскольку контракт `SourceParser` в `AudioBooks` уже полностью изолирует каждый источник (один класс в `app/src/main/java/com/fanok/audiobooks/source/<Site>.java` + одна строка в `Provider.java` + deep-link хост в `AndroidManifest.xml` + карточка `app/src/main/assets/sources/<row>/` + fixture-тест), общие классы приложения менять **не требуется**.
+Поскольку контракт `SourceParser` в `AudioBooks` уже полностью изолирует каждый источник (один класс в `app/src/main/java/link/intertop/audiobooks/source/<Site>.java` + одна строка в `Provider.java` + deep-link хост в `AndroidManifest.xml` + карточка `app/src/main/assets/sources/<row>/` + fixture-тест), общие классы приложения менять **не требуется**.
 
 ### Волна 1 — максимальная отдача при минимальном коде (4 источника)
 
@@ -169,7 +169,7 @@
 3. **Регистрация:** строка в `Provider.java` с новым `sourceId` и `folder`, `<data android:host="..." />` в `AndroidManifest.xml`, жанры в `app/src/test/resources/genres/names.tsv`, карточка `app/src/main/assets/sources/<row>/` (`info.json`, `icon.webp`, `cover.webp`).
 4. **Автотесты и живой дамп:**
    ```powershell
-   .\gradlew.bat :app:testDebugUnitTest --tests "com.fanok.audiobooks.source.<Site>Test" --tests "com.fanok.audiobooks.source.SourceContractTest" --tests "com.fanok.audiobooks.search.SourceInfoTest"
+   .\gradlew.bat :app:testDebugUnitTest --tests "link.intertop.audiobooks.source.<Site>Test" --tests "link.intertop.audiobooks.source.SourceContractTest" --tests "link.intertop.audiobooks.search.SourceInfoTest"
    ```
    и проверка `LiveDumpTest` + `Range: bytes=0-1023` на реальном аудиофайле.
 

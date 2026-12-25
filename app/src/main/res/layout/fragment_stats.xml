@@ -149,7 +149,7 @@
             android:textStyle="bold"
             tools:ignore="UnusedAttribute" />
 
-        <com.fanok.audiobooks.view.DayBarsView
+        <link.intertop.audiobooks.view.DayBarsView
             android:id="@+id/statsChart"
             android:layout_width="match_parent"
             android:layout_height="140dp"

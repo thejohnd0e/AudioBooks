@@ -34,7 +34,7 @@
             android:title="@string/books_adapter_layout" />
 
         <!-- FontScale.PREF: the app's text size, a percentage of the system's; applied by every activity -->
-        <com.fanok.audiobooks.fragment.SliderPreference
+        <link.intertop.audiobooks.fragment.SliderPreference
             android:defaultValue="100"
             android:icon="@drawable/ic_font_size"
             android:key="pref_font_scale"
@@ -342,7 +342,7 @@
 
         <!-- the cloud sync module's own screen (androidx.preference opens android:fragment by itself) -->
         <Preference
-            android:fragment="com.fanok.audiobooks.sync.SyncSettingsFragment"
+            android:fragment="link.intertop.audiobooks.sync.SyncSettingsFragment"
             android:icon="@drawable/ic_backup"
             android:key="sync"
             android:summary="@string/sync_summary"

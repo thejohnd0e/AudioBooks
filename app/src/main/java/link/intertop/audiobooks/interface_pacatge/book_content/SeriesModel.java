@@ -1,0 +1,13 @@
+package link.intertop.audiobooks.interface_pacatge.book_content;
+
+import androidx.annotation.NonNull;
+
+import link.intertop.audiobooks.pojo.SeriesPOJO;
+
+import java.util.ArrayList;
+
+import io.reactivex.Observable;
+
+public interface SeriesModel {
+    Observable<ArrayList<SeriesPOJO>> getSeries(@NonNull String url);
+}

@@ -27,7 +27,7 @@ Commands are written for a POSIX shell (Linux, macOS, Git Bash on Windows) and r
 | Item | Value |
 |---|---|
 | Application ID | `link.intertop.audiobooks` |
-| Namespace (Java packages) | `com.fanok.audiobooks` |
+| Namespace (Java packages) | `link.intertop.audiobooks` |
 | Gradle module | `app` |
 | Language | Java (source level 8 with core-library desugaring), XML layouts |
 | Build | Gradle wrapper 8.13, Android Gradle Plugin 8.13.2, JDK 17 |
@@ -41,7 +41,7 @@ The authoritative values are in [`build.gradle`](../build.gradle), [`app/build.g
 
 ## Source layout
 
-Java sources are under `app/src/main/java/com/fanok/audiobooks/`.
+Java sources are under `app/src/main/java/link/intertop/audiobooks/`.
 
 | Location | Responsibility |
 |---|---|
@@ -203,7 +203,7 @@ Notes:
 | Command | What runs |
 |---|---|
 | `./gradlew :app:testDebugUnitTest` | JVM unit tests (parsers, networking helpers, search, policies, playback logic) |
-| `./gradlew :app:testDebugUnitTest --tests "com.fanok.audiobooks.net.AppProxyTest"` | A single test class |
+| `./gradlew :app:testDebugUnitTest --tests "link.intertop.audiobooks.net.AppProxyTest"` | A single test class |
 | `./gradlew :app:lintDebug` | Android lint; errors fail the build, warnings are only reported |
 | `./gradlew :app:connectedDebugAndroidTest` | Instrumentation tests on a running emulator or device |
 
@@ -292,11 +292,11 @@ git push origin v7.4
 
 3. The Release workflow builds and publishes the release with notes generated from the merged pull requests and commits; edit them on GitHub afterwards if needed. A tag containing a hyphen, such as `v7.4-beta1` (with `versionName "7.4-beta1"`), is published as a pre-release.
 
-4. Installed apps find the release themselves ([`update/Updater`](../app/src/main/java/com/fanok/audiobooks/update/Updater.java), "Автообновление") from GitHub only: the tag the latest release redirects to, then its `SHA256SUMS.txt`, whose first `*.apk` line names the file to download. Step 3 is enough; there is no mirror. Every downloaded APK must be signed with the release key and have a higher `versionCode`, or the app rejects it. The app checks 15 s after its first screen, every 1.5 h, and on return to it when that time has passed; a failed check is repeated on return to the app, else after 5, 15, 45 and then every 90 minutes. With the main screen up it asks to install, otherwise it shows a notification once per version.
+4. Installed apps find the release themselves ([`update/Updater`](../app/src/main/java/link/intertop/audiobooks/update/Updater.java), "Автообновление") from GitHub only: the tag the latest release redirects to, then its `SHA256SUMS.txt`, whose first `*.apk` line names the file to download. Step 3 is enough; there is no mirror. Every downloaded APK must be signed with the release key and have a higher `versionCode`, or the app rejects it. The app checks 15 s after its first screen, every 1.5 h, and on return to it when that time has passed; a failed check is repeated on return to the app, else after 5, 15, 45 and then every 90 minutes. With the main screen up it asks to install, otherwise it shows a notification once per version.
 
 ### «Что нового» after an update
 
-After an update the app shows a short list of the changes in a dialog, once per build ([`util/WhatsNew`](../app/src/main/java/com/fanok/audiobooks/util/WhatsNew.java), called from `MainActivity`'s start-up dialogs). It reads [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt), which is bundled with the build, so **every release needs its entry there, or the window does not appear for that build** (nothing fails: it simply stays silent).
+After an update the app shows a short list of the changes in a dialog, once per build ([`util/WhatsNew`](../app/src/main/java/link/intertop/audiobooks/util/WhatsNew.java), called from `MainActivity`'s start-up dialogs). It reads [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt), which is bundled with the build, so **every release needs its entry there, or the window does not appear for that build** (nothing fails: it simply stays silent).
 
 - A heading is `[versionCode] versionName`, then one change per line, in Russian and short: what the user sees, not what the code did. The newest build goes at the top. Blank lines between builds are free.
 - The dialog shows what is newer than the build the user had seen, newest first, up to five builds (`WhatsNew.MAXIMUM_BUILDS`). A new install shows nothing. An update from a build older than the window itself shows what is newer than `WhatsNew.BASELINE`; leave `BASELINE` as it is.
@@ -338,8 +338,8 @@ adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sl
 
 ```bash
 ./gradlew :app:installDebug
-adb shell am start -W -n link.intertop.audiobooks/com.fanok.audiobooks.activity.MainActivity
-adb shell am start -n link.intertop.audiobooks/com.fanok.audiobooks.activity.SearchableActivity -a android.intent.action.SEARCH --es query 1984
+adb shell am start -W -n link.intertop.audiobooks/link.intertop.audiobooks.activity.MainActivity
+adb shell am start -n link.intertop.audiobooks/link.intertop.audiobooks.activity.SearchableActivity -a android.intent.action.SEARCH --es query 1984
 ```
 
 The last command opens search results directly, which avoids typing into the search field. With several devices connected, add `-s <serial>` (from `adb devices -l`) to every `adb` command.

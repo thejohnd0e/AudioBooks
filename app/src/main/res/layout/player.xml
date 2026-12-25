@@ -219,7 +219,7 @@
 
     <include layout="@layout/chapter_search" />
 
-    <com.fanok.audiobooks.ChapterListView
+    <link.intertop.audiobooks.ChapterListView
         android:id="@+id/list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

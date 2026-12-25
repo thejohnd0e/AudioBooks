@@ -1,7 +1,7 @@
 # HTTP clients in AudioBooks
 
 Reference for humans and LLM agents: which HTTP stacks the app uses, where each one lives, what goes through it, and
-the rules that keep them consistent. Paths are relative to `app/src/main/java/com/fanok/audiobooks/` unless they start
+the rules that keep them consistent. Paths are relative to `app/src/main/java/link/intertop/audiobooks/` unless they start
 with `app/`. Symbols are given as `Class.member`; line numbers are deliberately omitted (they drift).
 
 ## TL;DR
@@ -286,7 +286,7 @@ itself is the site's Challenge Passage setting; the owner may ask audioboo's adm
 
 ## Tests touching the clients
 
-`app/src/test/java/com/fanok/audiobooks/`: `net/SiteHttpTest`, `net/BrowserHeadersTest`, `AppDownloadNetworkTest`,
+`app/src/test/java/link/intertop/audiobooks/`: `net/SiteHttpTest`, `net/BrowserHeadersTest`, `AppDownloadNetworkTest`,
 `source/AudiobooClearanceTest`,
 `policy/EmbeddedCoverTest`, `policy/DefaultCoverTest`, `activity/ActivityCookiesTest`, `source/SourceContractTest`,
 `source/LiveDumpTest` (live, opt-in).

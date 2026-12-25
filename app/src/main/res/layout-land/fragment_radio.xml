@@ -10,7 +10,7 @@
     android:paddingEnd="16dp"
     tools:viewBindingIgnore="true">
 
-    <com.fanok.audiobooks.view.LogoEyesView
+    <link.intertop.audiobooks.view.LogoEyesView
         android:id="@+id/radioLogo"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

@@ -8,7 +8,7 @@
 
 ## Модуль
 
-Весь код — пакет `app/src/main/java/com/fanok/audiobooks/sync/`; приложение о нём знает в двух местах:
+Весь код — пакет `app/src/main/java/link/intertop/audiobooks/sync/`; приложение о нём знает в двух местах:
 `App.onCreate` → `CloudSync.install(this)` и пункт `preferences.xml` с `android:fragment=…sync.SyncSettingsFragment`
 (тест `SyncBoundaryTest` следит, чтобы других ссылок не появилось). Модуль пользуется возможностями приложения, которые
 о нём не знают: `MediaPlayerService.setCheckpointListener`, `BooksDBModel.ACTION_CHANGED`, `FavoritePeople.update`, `CustomCover.setUserListener`,

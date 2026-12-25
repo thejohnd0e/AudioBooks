@@ -206,7 +206,7 @@
                 android:textSize="11sp"
                 tools:text="Темная башня" />
 
-            <com.fanok.audiobooks.adapter.FairRow
+            <link.intertop.audiobooks.adapter.FairRow
                 android:id="@+id/names"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -235,7 +235,7 @@
                     android:textColor="?attr/subTextColor"
                     android:textSize="12sp"
                     tools:text="Клюквин Александр" />
-            </com.fanok.audiobooks.adapter.FairRow>
+            </link.intertop.audiobooks.adapter.FairRow>
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
