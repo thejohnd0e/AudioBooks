@@ -46,6 +46,13 @@ public class WhatsNewTest {
         assertEquals(148, WhatsNew.seenBuild(148, 150, false));
     }
 
+    @Test public void onlyATvUpdatedFromTheOldPackageIsToldOfItsIcon() {
+        assertTrue(WhatsNew.tellsOfTheTvIcon(263, true));
+        assertTrue(WhatsNew.tellsOfTheTvIcon(278, true));
+        assertFalse(WhatsNew.tellsOfTheTvIcon(279, true));
+        assertFalse(WhatsNew.tellsOfTheTvIcon(263, false));
+    }
+
     /** The shipped builds keep their notes; the current build's are checked by {@link #theCurrentBuildHasItsNotes}. */
     @Test public void theBundledNotesKeepTheShippedVersions() throws Exception {
         java.nio.file.Path asset = java.nio.file.Paths.get("src/main/assets/whats_new.txt");

@@ -626,6 +626,8 @@
     <string name="auto_export_failed">Не удалось сохранить главы в папку загрузок: %1$s</string>
     <string name="ok">ОК</string>
     <string name="whats_new">Что нового</string>
+    <string name="whats_new_tv_icon">Если значок ABooks++ на экране телевизора не открывает приложение, перезагрузите телевизор. Это нужно сделать только один раз.</string>
+    <string name="tv_icon_toast">ABooks++ обновлено. Если значок не открывает приложение, перезагрузите телевизор.</string>
     <string name="continue_">Продолжить</string>
     <string name="undo">Отменить</string>
     <string name="menu_home">Продолжить</string>

@@ -11,7 +11,6 @@ import link.intertop.audiobooks.FontScale;
 import link.intertop.audiobooks.AppThemes;
 import link.intertop.audiobooks.PaletteBinder;
 import android.annotation.SuppressLint;
-import android.app.PendingIntent;
 import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -2026,10 +2025,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private void pinShortcut(@NonNull BookPOJO pojo, @Nullable Bitmap cover) {
         ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
 
-        Intent intent = new Intent(getApplicationContext(), LoadBook.class);
-        intent.setAction(Intent.ACTION_VIEW);
-        intent.putExtra("url", pojo.getUrl());
-        intent.putExtra("notificationClick", true);
+        Intent intent = link.intertop.audiobooks.util.AppShortcuts.bookIntent(getApplicationContext(), pojo.getUrl());
 
         ShortcutInfo shortcut = new ShortcutInfo.Builder(getApplicationContext(),
                 pojo.getUrl())
@@ -2041,20 +2037,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 .build();
 
         if (shortcutManager != null) {
-            shortcutManager.setDynamicShortcuts(Collections.singletonList(shortcut));
+            // pinned as it is: published first, it would take the place of the icon's own shortcuts (AppShortcuts)
             if (shortcutManager.isRequestPinShortcutSupported()) {
-                ShortcutInfo pinShortcutInfo = new ShortcutInfo
-                        .Builder(getApplicationContext(), pojo.getUrl())
-                        .build();
-                Intent pinnedShortcutCallbackIntent =
-                        shortcutManager.createShortcutResultIntent(pinShortcutInfo);
-
-
-                PendingIntent successCallback = PendingIntent.getBroadcast(
-                        getApplicationContext(), 0,
-                        pinnedShortcutCallbackIntent, PendingIntent.FLAG_IMMUTABLE);
-                shortcutManager.requestPinShortcut(pinShortcutInfo,
-                        successCallback.getIntentSender());
+                shortcutManager.requestPinShortcut(shortcut, null);
+            } else {
+                shortcutManager.addDynamicShortcuts(Collections.singletonList(shortcut));
             }
         }
     }

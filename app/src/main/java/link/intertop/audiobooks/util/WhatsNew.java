@@ -23,6 +23,11 @@ public final class WhatsNew {
     /** The last build that shipped before this screen existed: an update from older builds shows what came after it. */
     static final int BASELINE = 143;
     static final int MAXIMUM_BUILDS = 5;
+    /**
+     * The build whose screens moved to another package. A TV launcher may go on opening the old name until it restarts
+     * (Projectivy does): an update from an older build says so first.
+     */
+    static final int MOVED_BUILD = 279;
     /** A package this young was installed just now, not updated. */
     private static final long FRESH_MS = 60_000L;
 
@@ -73,6 +78,20 @@ public final class WhatsNew {
         return freshInstall ? current : BASELINE;
     }
 
+    static boolean tellsOfTheTvIcon(int seen, boolean tv) {
+        return tv && seen < MOVED_BUILD;
+    }
+
+    /** Whether this TV was updated from a build with the old screens and has not shown the notes yet. Never throws. */
+    public static boolean tvIconMoved(@NonNull Context context) {
+        try {
+            return tellsOfTheTvIcon(seenBuild(PreferenceManager.getDefaultSharedPreferences(context).getInt(SEEN, -1),
+                    MOVED_BUILD, false), Tv.is(context));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /**
      * The notes to show now, or null; marks the current build as seen at once, so they come once. Never throws: a
      * list of changes must not stop the app from starting.
@@ -92,6 +111,9 @@ public final class WhatsNew {
                 return null;
             }
             String text = notes(read(context), seen, current);
+            if (tellsOfTheTvIcon(seen, Tv.is(context))) {
+                text = context.getString(R.string.whats_new_tv_icon) + (text.isEmpty() ? "" : "\n\n" + text);
+            }
             return text.isEmpty() ? null : text;
         } catch (Exception e) {
             return null;

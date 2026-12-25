@@ -340,6 +340,13 @@
             android:name=".broadcasts.DownloadActionReceiver"
             android:exported="false" />
         <receiver
+            android:name=".broadcasts.AppUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="true">
             <intent-filter>
