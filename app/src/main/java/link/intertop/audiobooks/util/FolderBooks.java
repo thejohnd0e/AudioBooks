@@ -179,7 +179,8 @@ final class FolderBooks {
     }
 
     static boolean isAudio(@NonNull String name) {
-        return hasExtension(name, "mp3", "m4a", "m4b", "aac", "ts", "flac", "ogg", "wav", "wma", "mp4");
+        return hasExtension(name, "mp3", "m4a", "m4b", "aac", "ts", "flac", "ogg", "opus", "wav", "wma", "mp4",
+                "mka");
     }
 
     private static boolean isPicture(String name) {

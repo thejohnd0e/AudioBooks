@@ -56,6 +56,19 @@ public class DownloadIdsTest {
                 DownloadIds.forBook(akniga, Arrays.asList(mp3, mp3), null).get(1).id);
     }
 
+    /** A network folder's m4b with chapters inside downloads once; its other files keep a download each. */
+    @Test
+    public void chaptersInsideOneFileOfANetworkFolderShareItsDownload() {
+        String book = "https://network.smb/imported/id/one/Book";
+        List<DownloadIds.Entry> e = DownloadIds.forBook(book,
+                Arrays.asList("smb://id/Book/1.mp3", "smb://id/Book/2.m4b", "smb://id/Book/2.m4b"), new int[]{0, 1, 2});
+        assertEquals("v1/network.smb/imported/id/one/Book/chapter/0", e.get(0).id);
+        assertEquals("v1/network.smb/imported/id/one/Book/stream/id/Book/2.m4b", e.get(1).id);
+        assertEquals(e.get(1).id, e.get(2).id);
+        assertEquals(e.get(1).id, e.get(1).cacheKey);
+        assertTrue(DownloadIds.holdsCurrent(e.get(2), "smb://id/Book/2.m4b", "smb://id/Book/2.m4b"));
+    }
+
     @Test
     public void schemeTrailingSlashAndWwwVariantsOfABookGiveOneId() {
         String id = DownloadIds.chapterId(BOOK, 0);

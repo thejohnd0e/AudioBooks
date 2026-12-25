@@ -442,6 +442,15 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     }
 
 
+    private final BroadcastReceiver chaptersDivided = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (mBookPOJO != null && mBookPOJO.getUrl() != null
+                    && mBookPOJO.getUrl().equals(intent.getStringExtra("url"))) {
+                mPresenter.takeDividedChapters();
+            }
+        }
+    };
     private final BroadcastReceiver updateAdapter = new BroadcastReceiver() {
         @UnstableApi
         @Override
@@ -1638,6 +1647,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         registerInternalReceiver(setTitleBroadcast, Broadcast_SET_TITLE);
         registerInternalReceiver(showRating, Broadcast_SHOW_RATING);
         registerInternalReceiver(updateAdapter, Broadcast_UPDATE_ADAPTER);
+        registerInternalReceiver(chaptersDivided, MediaPlayerService.Broadcast_CHAPTERS_RENAMED);
+        mPresenter.takeDividedChapters(); // while away
         registerInternalReceiver(showEqualizer, Broadcast_SHOW_EQUALIZER);
         registerInternalReceiver(bookmarkAdded, Broadcast_BOOKMARK_ADDED);
         registerInternalReceiver(nextBookChanged, Broadcast_NEXT_BOOK);
@@ -1671,6 +1682,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         unregisterReceiver(setTitleBroadcast);
         unregisterReceiver(showRating);
         unregisterReceiver(updateAdapter);
+        unregisterReceiver(chaptersDivided);
         unregisterReceiver(showEqualizer);
         unregisterReceiver(bookmarkAdded);
         unregisterReceiver(nextBookChanged);

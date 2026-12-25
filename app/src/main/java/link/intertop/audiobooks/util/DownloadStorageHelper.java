@@ -1204,44 +1204,45 @@ public class DownloadStorageHelper {
                               @NonNull String bookUrl, @NonNull String title, @NonNull FolderBooks.Folder folder) {
         audioListDBModel.getDatabase().runInTransaction(() -> {
             List<BooksAudioEntity> rows = audioListDBModel.getRows(bookUrl);
-            boolean same = rows.size() == folder.tracks.size();
-            for (int i = 0; same && i < rows.size(); i++) {
-                same = folder.tracks.get(i).uri.equals(rows.get(i).urlAudio);
+            List<String> files = OwnChapters.files(rows); // one may be several chapters
+            boolean same = files.size() == folder.tracks.size();
+            for (int i = 0; same && i < files.size(); i++) {
+                same = folder.tracks.get(i).uri.equals(files.get(i));
             }
             if (same) return;
-            // the tags' names and the lengths the player learned (the percent counts them) survive the rewrite
-            java.util.Map<String, BooksAudioEntity> known = new java.util.HashMap<>();
+            // the tags' names, the lengths the player learned (the percent counts them) and the chapters inside the
+            // files survive the rewrite
+            java.util.Map<String, List<BooksAudioEntity>> known = new java.util.HashMap<>();
             for (BooksAudioEntity row : rows) {
-                if (row.urlAudio != null) known.put(row.urlAudio, row);
+                if (row.urlAudio != null) known.computeIfAbsent(row.urlAudio, url -> new ArrayList<>()).add(row);
+            }
+            List<link.intertop.audiobooks.pojo.AudioListPOJO> chapters = new ArrayList<>();
+            for (FolderBooks.Track track : folder.tracks) {
+                List<BooksAudioEntity> before = known.get(track.uri);
+                if (before == null) before = Collections.singletonList(new BooksAudioEntity());
+                for (BooksAudioEntity row : before) {
+                    link.intertop.audiobooks.pojo.AudioListPOJO chapter = new link.intertop.audiobooks.pojo.AudioListPOJO();
+                    chapter.setBookUrl(bookUrl);
+                    chapter.setBookName(title);
+                    chapter.setAudioName(row.nameAudio != null ? row.nameAudio : track.baseName());
+                    chapter.setAudioUrl(track.uri);
+                    if (row.time > 0) chapter.setTime(row.time);
+                    if (row.urlAudio != null) {
+                        chapter.setTimeStart(row.timeStart);
+                        chapter.setTimeEnd(row.timeEnd);
+                    }
+                    chapters.add(chapter);
+                }
             }
             OwnBookTags.forget(app, bookUrl);
             if (link.intertop.audiobooks.smb.SmbUri.isBook(bookUrl)) {
                 // as a site's book: a row keeps its downloaded copy
-                List<link.intertop.audiobooks.pojo.AudioListPOJO> chapters = new ArrayList<>();
-                for (FolderBooks.Track track : folder.tracks) {
-                    BooksAudioEntity before = known.get(track.uri);
-                    link.intertop.audiobooks.pojo.AudioListPOJO chapter = new link.intertop.audiobooks.pojo.AudioListPOJO();
-                    chapter.setBookUrl(bookUrl);
-                    chapter.setBookName(title);
-                    chapter.setAudioName(before != null && before.nameAudio != null ? before.nameAudio
-                            : track.baseName());
-                    chapter.setAudioUrl(track.uri);
-                    chapters.add(chapter);
-                }
                 audioListDBModel.syncChapters(bookUrl, chapters);
                 return;
             }
             audioListDBModel.remove(bookUrl);
-            for (FolderBooks.Track track : folder.tracks) {
-                link.intertop.audiobooks.pojo.AudioListPOJO audioPOJO = new link.intertop.audiobooks.pojo.AudioListPOJO();
-                audioPOJO.setBookUrl(bookUrl);
-                audioPOJO.setBookName(title);
-                BooksAudioEntity before = known.get(track.uri);
-                audioPOJO.setAudioName(before != null && before.nameAudio != null ? before.nameAudio
-                        : track.baseName());
-                audioPOJO.setAudioUrl(track.uri);
-                if (before != null && before.time > 0) audioPOJO.setTime(before.time);
-                audioListDBModel.add(audioPOJO);
+            for (link.intertop.audiobooks.pojo.AudioListPOJO chapter : chapters) {
+                audioListDBModel.add(chapter);
             }
         });
     }
@@ -1438,7 +1439,7 @@ public class DownloadStorageHelper {
         String last = null;
         for (BooksAudioEntity row : model.getRows(bookUrl)) {
             String uri = row.urlAudio;
-            if (uri != null && !DeletionPlanner.isRemote(uri)
+            if (uri != null && !uri.equals(last) && !DeletionPlanner.isRemote(uri) // not of a file just erased
                     && DeletionPlanner.enclosingRoot(pathOfCopy(uri), rootPaths) != null) {
                 if (!deleteFile(context, uri)) {
                     failed = true;

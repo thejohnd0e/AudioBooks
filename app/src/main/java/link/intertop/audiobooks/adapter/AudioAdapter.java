@@ -237,10 +237,14 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
                     DownloadStatus.Part part = DownloadStorageHelper.partOfCopy(App.getInstance(), e.getValue());
                     if (part != null) exportedPartsNow.put(e.getKey(), part);
                 }
+                Map<String, DownloadStatus.Part> files = new HashMap<>(); // one may hold many chapters
                 for (int i = 0; i < urls.size(); i++) { // listed by its file
                     String url = urls.get(i);
                     if (url == null || DeletionPlanner.isRemote(url) || exportedPartsNow.containsKey(i)) continue;
-                    DownloadStatus.Part part = DownloadStorageHelper.partOfCopy(App.getInstance(), url);
+                    if (!files.containsKey(url)) {
+                        files.put(url, DownloadStorageHelper.partOfCopy(App.getInstance(), url));
+                    }
+                    DownloadStatus.Part part = files.get(url);
                     if (part != null) exportedPartsNow.put(i, part);
                 }
             } catch (Exception e) {

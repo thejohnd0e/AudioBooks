@@ -52,6 +52,17 @@ public class StorageUtil {
         }
     }
 
+    /** The same place of a book whose chapters were divided anew: neither listened to now nor the book left last. */
+    public void moveCheckpoint(@NonNull Checkpoint moved) {
+        Checkpoint last = loadLastCheckpoint();
+        SharedPreferences.Editor editor = preferences.edit()
+                .putString(Checkpoint.key(moved.bookUrl), moved.serialize());
+        if (last != null && last.bookUrl.equals(moved.bookUrl)) {
+            editor.putString(Checkpoint.KEY_LAST, moved.serialize());
+        }
+        editor.commit();
+    }
+
     /** @return the checkpoint of {@code bookUrl}, or null when none was written */
     @Nullable
     public Checkpoint loadCheckpoint(@NonNull String bookUrl) {

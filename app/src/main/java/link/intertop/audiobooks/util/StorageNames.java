@@ -23,7 +23,7 @@ public final class StorageNames {
             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"));
 
     private static final Set<String> AUDIO_EXTENSIONS = new HashSet<>(Arrays.asList(
-            "mp3", "m4a", "m4b", "aac", "ogg", "opus", "flac", "wav", "mp4"));
+            "mp3", "m4a", "m4b", "aac", "ogg", "opus", "flac", "wav", "mp4", "mka"));
 
     /** "1" < "2" < "10", "Глава 2" < "Глава 10"; "01" equals "1" numerically and is tie-broken lexically. */
     public static final Comparator<String> NATURAL_ORDER = StorageNames::naturalCompare;

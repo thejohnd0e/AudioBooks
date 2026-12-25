@@ -26,6 +26,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -138,6 +139,26 @@ public class ChapterExtractorDeviceTest {
 
         int frames = samples(clip, MimeTypes.AUDIO_AAC);
         assertTrue("frames: " + frames, Math.abs(frames - 43) <= 1);
+    }
+
+    /** ffmpeg's m4b of 8 seconds, with a text track of its chapters beside the audio: a network folder's, downloaded. */
+    @Test
+    public void anM4bIsCutIntoTheChaptersInsideIt() throws Exception {
+        byte[] m4b;
+        try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets()
+                .open("chapters.m4b")) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            for (int n = in.read(buffer); n > 0; n = in.read(buffer)) bytes.write(buffer, 0, n);
+            m4b = bytes.toByteArray();
+        }
+        Map<Integer, File> files = extract(progressive("smb://id/book.m4b", m4b),
+                new ChapterExtractor.Clip(0, 2_000_000), new ChapterExtractor.Clip(2_000_000, 4_000_000),
+                new ChapterExtractor.Clip(4_000_000, Long.MAX_VALUE));
+
+        assertEquals(2.0, durationUs(files.get(0)) / 1e6, 0.2);
+        assertEquals(2.0, durationUs(files.get(1)) / 1e6, 0.2);
+        assertEquals(4.0, durationUs(files.get(2)) / 1e6, 0.3);
     }
 
     @Test

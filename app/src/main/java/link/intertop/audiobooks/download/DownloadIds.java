@@ -2,15 +2,18 @@ package link.intertop.audiobooks.download;
 
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.search.Provider;
+import link.intertop.audiobooks.smb.SmbUri;
 import link.intertop.audiobooks.source.SourceParser;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -171,7 +174,7 @@ public final class DownloadIds {
      * ordinal, or -1 to use its position {@code i}; below -1 the row was retained for its copy and has its legacy id
      * only. HLS chapters map to the stream of their URL's host and path; so do progressive chapters where the book's
      * site downloads shared files once ({@link SourceParser#downloadsSharedFiles}), with the stream id as their cache
-     * key.
+     * key. A file of a network folder is one too when several chapters of the book are inside it.
      */
     public static List<Entry> forBook(String bookUrl, List<String> urls, int[] ordinals) {
         List<Entry> entries = new ArrayList<>(urls.size());
@@ -179,7 +182,10 @@ public final class DownloadIds {
         Map<String, Boolean> legacyShared = new HashMap<>();
         SourceParser site = Provider.parserOf(bookUrl);
         boolean filesAreStreams = site != null && site.downloadsSharedFiles();
+        Set<String> once = new HashSet<>();
+        Set<String> divided = new HashSet<>();
         for (String url : urls) {
+            if (SmbUri.isBook(bookUrl) && !once.add(url)) divided.add(url);
             String legacy = legacyId(url);
             String owner = legacyOwner.get(legacy);
             if (owner == null) {
@@ -197,7 +203,7 @@ public final class DownloadIds {
                 entries.add(new Entry(streamId(bookUrl, url), null, true, legacy, shared));
             } else if (recorded < -1) {
                 entries.add(new Entry(legacy, null, false, legacy, shared));
-            } else if (filesAreStreams) {
+            } else if (filesAreStreams || divided.contains(url)) {
                 // the file's own id whatever chapters share it, so one row alone, or a book of one chapter, finds it;
                 // a re-uploaded file (its v parameter) is another download
                 Matcher version = FILE_VERSION.matcher(url);

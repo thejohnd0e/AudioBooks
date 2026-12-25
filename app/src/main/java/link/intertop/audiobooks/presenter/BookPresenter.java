@@ -72,8 +72,11 @@ import link.intertop.audiobooks.service.PlaybackSettings;
 import link.intertop.audiobooks.service.SkipSilenceProcessor;
 import link.intertop.audiobooks.util.BookProgress;
 import link.intertop.audiobooks.util.ChapterLengths;
+import link.intertop.audiobooks.util.DeletionPlanner;
 import link.intertop.audiobooks.util.DownloadUtil;
 import link.intertop.audiobooks.util.ErrorReport;
+import link.intertop.audiobooks.util.OwnBookTags;
+import link.intertop.audiobooks.util.OwnChapters;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import io.reactivex.Observer;
@@ -472,7 +475,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 return;
             }
             Log.d(TAG, "onComplete");
-            if (!error && !mIsOfflineFallback) {
+            // a book of files has no page: its list is the stored one, which their chapters may just now divide
+            if (!error && !mIsOfflineFallback && !DeletionPlanner.hasNoPage(mBookPOJO.getUrl())) {
                 try {
                     mAudioListDBModel.syncChapters(mBookPOJO, mAudioPOJO);
                 } catch (android.database.sqlite.SQLiteException e) {
@@ -557,7 +561,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             return new Checkpoint(url, 0, 0);
         }
         if (mOrdinals == null) {
-            return saved.clampTo(mAudioPOJO.size());
+            return OwnChapters.within(saved.clampTo(mAudioPOJO.size()), mAudioPOJO);
         }
         for (int i = 0; i < mOrdinals.length; i++) {
             if (mOrdinals[i] == saved.chapterIndex) {
@@ -972,32 +976,22 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         // For imported/local books — skip network, load from DB directly
         if (mBookPOJO.getUrl() != null && mBookPOJO.getUrl().contains("/imported/")) {
             try {
-                ArrayList<AudioListPOJO> list = mAudioListDBModel.get(mBookPOJO.getUrl());
-                if ((list == null || list.isEmpty()) && SmbUri.isBook(mBookPOJO.getUrl())) {
-                    restoreNetworkBook(load);
-                    return;
-                }
-                ArrayList<AudioPOJO> audioPOJOS = new ArrayList<>();
-                if (list != null) {
-                    for (AudioListPOJO pojo : list) {
-                        AudioPOJO audioPOJO = new AudioPOJO();
-                        audioPOJO.setName(pojo.getAudioName());
-                        audioPOJO.setBookName(pojo.getBookName() != null ? pojo.getBookName() : "");
-                        audioPOJO.setUrl(pojo.getAudioUrl() != null ? pojo.getAudioUrl() : "");
-                        audioPOJO.setTime(pojo.getTime());
-                        audioPOJO.setTimeStart(pojo.getTimeStart());
-                        audioPOJO.setTimeFinish(pojo.getTimeEnd());
-                        audioPOJOS.add(audioPOJO);
+                synchronized (OwnBookTags.DIVIDING) {
+                    ArrayList<AudioPOJO> stored = storedChapters();
+                    if (stored.isEmpty() && SmbUri.isBook(mBookPOJO.getUrl())) {
+                        restoreNetworkBook(load);
+                        return;
                     }
+                    mAudioPOJO = stored;
+                    mOrdinals = null;
+                    feedChapters(secondsOf(mAudioPOJO));
+                    completeLengths(load);
+                    getViewState().showData(mAudioPOJO, mBookPOJO.getUrl(), mAudioPOJO.size());
+                    getViewState().showProgres(false);
+                    error = false;
+                    onCompleteAudio();
                 }
-                mAudioPOJO = audioPOJOS;
-                mOrdinals = null;
-                feedChapters(secondsOf(mAudioPOJO));
-                completeLengths(load);
-                getViewState().showData(mAudioPOJO, mBookPOJO.getUrl(), mAudioPOJO.size());
-                getViewState().showProgres(false);
-                error = false;
-                onCompleteAudio();
+                OwnBookTags.divideOpened(mContext, mBookPOJO.getUrl());
             } catch (Exception e) {
                 Log.e(TAG, "getAudio: imported book error", e);
                 getViewState().showProgres(false);
@@ -1099,6 +1093,34 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                         mOtherArtistLoad = replace(mOtherArtistLoad, d);
                     }
                 });
+    }
+
+    /** The chapters of a book made of files: its rows. */
+    @NonNull
+    private ArrayList<AudioPOJO> storedChapters() {
+        ArrayList<AudioPOJO> chapters = new ArrayList<>();
+        for (AudioListPOJO pojo : mAudioListDBModel.get(mBookPOJO.getUrl())) {
+            AudioPOJO audioPOJO = new AudioPOJO();
+            audioPOJO.setName(pojo.getAudioName());
+            audioPOJO.setBookName(pojo.getBookName() != null ? pojo.getBookName() : "");
+            audioPOJO.setUrl(pojo.getAudioUrl() != null ? pojo.getAudioUrl() : "");
+            audioPOJO.setTime(pojo.getTime());
+            audioPOJO.setTimeStart(pojo.getTimeStart());
+            audioPOJO.setTimeFinish(pojo.getTimeEnd());
+            chapters.add(audioPOJO);
+        }
+        return chapters;
+    }
+
+    /** The book's files may have been divided into the chapters inside them (OwnBookTags) since its list was read. */
+    public void takeDividedChapters() {
+        if (mAudioPOJO == null || mBookPOJO == null || !DeletionPlanner.hasNoPage(mBookPOJO.getUrl())) {
+            return;
+        }
+        ArrayList<AudioPOJO> stored = storedChapters();
+        if (!stored.isEmpty() && !OwnChapters.sameList(mAudioPOJO, stored)) {
+            getAudio();
+        }
     }
 
     /** A book of a network folder whose chapters this device does not have: they are listed from the folder. */

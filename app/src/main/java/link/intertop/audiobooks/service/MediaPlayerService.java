@@ -133,6 +133,8 @@ import link.intertop.audiobooks.room.BooksAudioEntity;
 import link.intertop.audiobooks.util.DeletionPlanner;
 import link.intertop.audiobooks.util.DownloadStorageHelper;
 import link.intertop.audiobooks.util.DownloadUtil;
+import link.intertop.audiobooks.util.OwnBookTags;
+import link.intertop.audiobooks.util.OwnChapters;
 import link.intertop.audiobooks.util.WatchNext;
 import com.squareup.picasso.Picasso;
 import com.squareup.picasso.Target;
@@ -1427,6 +1429,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         loadChapter(index, position, true);
         notifyChildrenChanged(MY_MEDIA_ROOT_ID);
         notifyChildrenChanged(BrowseTree.NODE_CURRENT);
+        if (DeletionPlanner.hasNoPage(bookUrl)) {
+            takeChapters(bookUrl); //divided while this command was on its way, before there was a book to tell of it
+        }
     }
 
     /**
@@ -1563,19 +1568,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             final ArrayList<AudioPOJO> list = new ArrayList<>();
             BookPOJO found = null;
             try {
-                for (BooksAudioEntity row : new AudioListDBModel(app).getRows(url)) {
-                    String local = DownloadStorageHelper.localCopyOf(app, row);
-                    //an exported copy is exactly its chapter: the stream's clipping no longer applies
-                    boolean ownCopy = local != null && local.equals(row.localUri);
-                    AudioPOJO audio = new AudioPOJO();
-                    audio.setName(row.nameAudio);
-                    audio.setBookName(row.booksName);
-                    audio.setUrl(local != null ? local : row.urlAudio);
-                    audio.setTime(row.time);
-                    audio.setTimeStart(ownCopy ? -1 : row.timeStart);
-                    audio.setTimeFinish(ownCopy ? -1 : row.timeEnd);
-                    list.add(audio);
-                }
+                list.addAll(chaptersOf(app, new AudioListDBModel(app).getRows(url)));
                 found = new BooksDBModel(app).getSomewhere(url);
             } catch (RuntimeException e) {
                 Log.w(TAG, "restoreBook: cannot read the book", e);
@@ -1621,16 +1614,48 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                     }
                     return;
                 }
-                Checkpoint checkpoint = storage.loadCheckpoint(url);
-                Checkpoint at = checkpoint != null ? checkpoint.clampTo(list.size()) : new Checkpoint(url, 0, 0);
+                Checkpoint checkpoint;
+                ArrayList<AudioPOJO> read = list;
+                synchronized (OwnBookTags.DIVIDING) {
+                    checkpoint = storage.loadCheckpoint(url);
+                    if (DeletionPlanner.hasNoPage(url)) {
+                        //divided into its files' chapters since they were read: the place is one of the new list
+                        List<BooksAudioEntity> rows = new AudioListDBModel(app).getRows(url);
+                        if (!rows.isEmpty() && !OwnChapters.isListOf(list, rows)) {
+                            read = chaptersOf(app, rows);
+                        }
+                    }
+                }
+                Checkpoint at = checkpoint != null
+                        ? OwnChapters.within(checkpoint.clampTo(read.size()), read) : new Checkpoint(url, 0, 0);
                 //the intent as it is now: a pause that came while the book was read wins
-                apply(new Request(restored, url, list, null, at.chapterIndex, at.positionMs, wantPlaying));
+                apply(new Request(restored, url, read, null, at.chapterIndex, at.positionMs, wantPlaying));
             });
         });
         if (!queued) {
             setRestoring(null);
         }
         publishState();
+    }
+
+    /** A book's stored chapters as the player plays them, each from its copy on the device when it has one. */
+    @NonNull
+    private static ArrayList<AudioPOJO> chaptersOf(@NonNull Context app, @NonNull List<BooksAudioEntity> rows) {
+        ArrayList<AudioPOJO> list = new ArrayList<>();
+        for (BooksAudioEntity row : rows) {
+            String local = DownloadStorageHelper.localCopyOf(app, row);
+            //an exported copy is exactly its chapter: the stream's clipping no longer applies
+            boolean ownCopy = local != null && local.equals(row.localUri);
+            AudioPOJO audio = new AudioPOJO();
+            audio.setName(row.nameAudio);
+            audio.setBookName(row.booksName);
+            audio.setUrl(local != null ? local : row.urlAudio);
+            audio.setTime(row.time);
+            audio.setTimeStart(ownCopy ? -1 : row.timeStart);
+            audio.setTimeFinish(ownCopy ? -1 : row.timeEnd);
+            list.add(audio);
+        }
+        return list;
     }
 
     /** A cold start reads the book {@code url} from the database; null: none does. */
@@ -2179,7 +2204,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         Log.i(TAG, "synced place: from " + snapshot() + " to " + moved);
         adopted = moved;
-        if (moved.chapterIndex == ordinalOf(chapterIndex) && player.getMediaItemCount() > 0) {
+        if (moved.chapterIndex == ordinalOf(chapterIndex) && player.getMediaItemCount() > 0
+                && OwnChapters.within(moved, chapters) == moved) {
             player.seekTo(moved.positionMs);
             //the player now stands where the store does: that is no longer another writer's place
             written = snapshot();
@@ -2568,6 +2594,40 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 publishState();
                 sendChapterToUi();
                 sendInternal(new Intent(BookActivity.Broadcast_UPDATE_ADAPTER));
+            });
+        });
+    }
+
+    /**
+     * The files of the user's own book turned out to have chapters inside (util.OwnBookTags) while the player has it:
+     * it goes on from the same second of the same file, in the chapter that second is in.
+     */
+    private void takeChapters(@Nullable String url) {
+        if (url == null || !hasBook() || !url.equals(bookUrl)) {
+            return;
+        }
+        final Context app = getApplicationContext();
+        execDb(() -> {
+            final List<BooksAudioEntity> rows = new AudioListDBModel(app).getRows(url);
+            final ArrayList<AudioPOJO> list = chaptersOf(app, rows);
+            handler.post(() -> {
+                if (player == null || !hasBook() || !url.equals(bookUrl) || list.isEmpty()
+                        || OwnChapters.isListOf(chapters, rows)) {
+                    return;
+                }
+                AudioPOJO audio = chapters.get(chapterIndex);
+                OwnChapters.Place place = OwnChapters.find(audio.getUrl(), audio.getTimeStart(), currentPositionMs(),
+                        rows);
+                Checkpoint left = storage.loadCheckpoint(url);
+                int index = place != null ? place.index : left != null ? left.clampTo(list.size()).chapterIndex : 0;
+                Log.i(TAG, "chapters inside the files: " + chapters.size() + " -> " + list.size() + ", at " + index);
+                chapters = list;
+                ordinals = null;
+                if (mediaSession != null) {
+                    publishQueue();
+                }
+                loadChapter(index, place != null ? place.ms : 0, true);
+                notifyChildrenChanged(BrowseTree.NODE_CURRENT);
             });
         });
     }
@@ -3113,7 +3173,11 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 setSpeed(currentSpeed());
                 break;
             case Broadcast_CHAPTERS_RENAMED:
-                takeChapterNames(intent.getStringExtra("url"));
+                if (intent.getBooleanExtra("divided", false)) {
+                    takeChapters(intent.getStringExtra("url"));
+                } else {
+                    takeChapterNames(intent.getStringExtra("url"));
+                }
                 break;
             case Broadcast_SHOW_TITLE:
                 sendChapterToUi();

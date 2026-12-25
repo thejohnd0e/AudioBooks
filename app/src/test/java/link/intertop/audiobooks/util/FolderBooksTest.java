@@ -41,10 +41,12 @@ public class FolderBooksTest {
         file("Акунин/Собачья смерть/02.MP3");
         file("Рассказы/Tom1/01.mp3");
         file("Рассказы/Tom2/01.m4b");
+        file("Рассказы/Tom3/01.opus");
+        file("Рассказы/Tom3/02.mka");
         file("Пустая/readme.txt");
         file(".voice/01.mp3");
 
-        assertEquals(Arrays.asList("Анонимус:1", "Собачья смерть:2", "Tom1:1", "Tom2:1"),
+        assertEquals(Arrays.asList("Анонимус:1", "Собачья смерть:2", "Tom1:1", "Tom2:1", "Tom3:2"),
                 titles(FolderBooks.ofFiles(tmp.getRoot())));
     }
 
