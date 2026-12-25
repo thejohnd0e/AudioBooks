@@ -1,12 +1,17 @@
-# Signed release build. Pushing a tag v<versionName> (e.g. v7.3) builds the signed APK and AAB and publishes them as a
-# GitHub release; running the workflow manually builds the same signed files as workflow artifacts only (a dry run).
+# Signed release build, started by hand. With the version to publish (the versionName of app/build.gradle, e.g. 7.3) it
+# builds the signed APK and AAB and publishes them as the GitHub release v7.3; without it the same signed files stay
+# workflow artifacts (a dry run). The tag is made by publishing, when the files are already there: the installed apps
+# find a new version by its tag, and one pushed before the build offered them a version with nothing to download.
 # Signing comes from repository secrets; see docs/howto.md, "Continuous integration and releases".
 name: Release
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'versionName to publish, e.g. 7.3 (empty: a dry run, nothing is published)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -46,13 +51,22 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Version $name ($code)"
 
-      - name: Check that the tag matches versionName
-        if: github.ref_type == 'tag'
+      - name: Check the version to publish
+        if: inputs.version != ''
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
+          WANTED: ${{ inputs.version }}
         run: |
-          if [ "${GITHUB_REF_NAME#v}" != "$VERSION_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $VERSION_NAME in app/build.gradle (expected v$VERSION_NAME)"
+          if [ "$WANTED" != "$VERSION_NAME" ]; then
+            echo "::error::Asked to publish $WANTED, but versionName in app/build.gradle is $VERSION_NAME"
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "::error::Releases are published from master, not from $GITHUB_REF"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION_NAME" > /dev/null; then
+            echo "::error::v$VERSION_NAME is already published: raise versionCode and versionName"
             exit 1
           fi
 
@@ -113,18 +127,18 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # gh keeps the release a draft, which has no tag yet, until every file is uploaded
       - name: Publish GitHub release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v3
-        with:
-          name: ABooks++ ${{ steps.version.outputs.name }}
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          fail_on_unmatched_files: true
-          files: |
-            dist/*.apk
-            dist/*.aab
-            dist/SHA256SUMS.txt
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          prerelease=()
+          case "$VERSION_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "v$VERSION_NAME" --target "$GITHUB_SHA" --title "ABooks++ $VERSION_NAME" \
+            --generate-notes "${prerelease[@]}" \
+            "dist/ABooks++-$VERSION_NAME-release.apk" "dist/ABooks++-$VERSION_NAME.aab" dist/SHA256SUMS.txt
 
       - name: Remove signing material
         if: always()

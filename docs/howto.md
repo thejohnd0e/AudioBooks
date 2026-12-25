@@ -233,7 +233,7 @@ Two GitHub Actions workflows live in [`.github/workflows/`](../.github/workflows
 | Workflow | Runs on | Steps | Output |
 |---|---|---|---|
 | [Build](../.github/workflows/build.yml) | Pushes to `master`, pull requests (documentation-only changes are skipped), manual runs | Unit tests, Android lint, debug APK | Debug APK and test/lint reports as workflow artifacts (14 days) |
-| [Release](../.github/workflows/release.yml) | Tags `v*`, manual runs | Checks that the tag matches `versionName`, unit tests, signed APK and AAB, signature check, SHA-256 checksums | A GitHub release with `ABooks++-<version>-release.apk`, `ABooks++-<version>.aab`, and `SHA256SUMS.txt`; a workflow artifact (90 days) that also contains the R8 mapping |
+| [Release](../.github/workflows/release.yml) | Manual runs only | Checks that the version asked for is `versionName` and not published yet, unit tests, signed APK and AAB, signature check, SHA-256 checksums | With a version given, a GitHub release with `ABooks++-<version>-release.apk`, `ABooks++-<version>.aab`, and `SHA256SUMS.txt`; a workflow artifact (90 days) that also contains the R8 mapping |
 
 Both use JDK 17 on `ubuntu-latest` and `gradle/actions/setup-gradle`, which caches dependencies and validates the Gradle wrapper. The Build workflow needs no secrets, so it also runs for pull requests from forks.
 
@@ -283,14 +283,13 @@ npx wrangler pages deploy public --project-name abooks --branch master  # needs 
 ### Publishing a release
 
 1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. **Bring both READMEs up to date**: compare "What you can do" in [`readme.md`](../readme.md) and [`readme.ru.md`](../readme.ru.md) with the new entry of `whats_new.txt`, add or remove what changed, then set the version in their `Checked against ABooks++` comment. `ReadmeTest` fails for a version without a hyphen until this is done, and whenever a catalog is missing there; pre-releases are not checked for the version. Commit, push to `master`, and wait for the Build workflow to pass.
-2. Tag the commit with `v` plus the exact `versionName` and push the tag:
+2. Start the Release workflow on `master` with the exact `versionName`:
 
 ```bash
-git tag -a v7.4 -m "ABooks++ 7.4"
-git push origin v7.4
+gh workflow run release.yml --ref master -f version=7.4
 ```
 
-3. The Release workflow builds and publishes the release with notes generated from the merged pull requests and commits; edit them on GitHub afterwards if needed. A tag containing a hyphen, such as `v7.4-beta1` (with `versionName "7.4-beta1"`), is published as a pre-release.
+3. The workflow builds the release, uploads its files and only then publishes it, which makes the tag `v7.4` too; the notes are generated from the merged pull requests and commits, edit them on GitHub afterwards if needed. A version containing a hyphen, such as `7.4-beta1`, is published as a pre-release. **Never push a `v*` tag yourself**: installed apps with "Получать пре-релизы" find a new version by its tag, and up to 8.9.37-beta22 they fail, without offering the version before, while its files are not there. `git fetch --tags` brings the new tag here.
 
 4. Installed apps find the release themselves ([`update/Updater`](../app/src/main/java/link/intertop/audiobooks/update/Updater.java), "Автообновление") from GitHub only: the tag the latest release redirects to, then its `SHA256SUMS.txt`, whose first `*.apk` line names the file to download. Step 3 is enough; there is no mirror. Every downloaded APK must be signed with the release key and have a higher `versionCode`, or the app rejects it. The app checks 15 s after its first screen, every 1.5 h, and on return to it when that time has passed; a failed check is repeated on return to the app, else after 5, 15, 45 and then every 90 minutes. With the main screen up it asks to install, otherwise it shows a notification once per version.
 
@@ -303,14 +302,9 @@ After an update the app shows a short list of the changes in a dialog, once per 
 - Check it on a device without waiting for a real update: install the debug build, start it once, stop it, set `whats_new_seen_build` in `shared_prefs/<package>_preferences.xml` to the previous `versionCode` (`adb shell run-as <package> sed -i ...`), and start it again.
 - `WhatsNewTest` covers the selection rules and that the bundled file has the entries of the latest builds.
 
-If the workflow fails, for example because the tag does not match `versionName`, delete the tag, fix the cause, and tag again:
+If the workflow fails, nothing is published and there is no tag: fix the cause, push, and start it again.
 
-```bash
-git push --delete origin v7.4
-git tag -d v7.4
-```
-
-**Dry run:** **Actions → Release → Run workflow** builds the signed APK and AAB on any branch and keeps them as a workflow artifact without publishing a release. Use it to check new secrets.
+**Dry run:** **Actions → Release → Run workflow** with the version left empty builds the signed APK and AAB on any branch and keeps them as a workflow artifact without publishing a release. Use it to check new secrets.
 
 **Crash reports from release builds** are obfuscated by R8. Keep the mapping file of every published version (download it from the workflow artifact before it expires) and decode a stack trace with `retrace mapping.txt stacktrace.txt` (`retrace` is in `<sdk>/cmdline-tools/latest/bin`).
 
