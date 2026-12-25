@@ -59,12 +59,18 @@ public final class ShelfDialog {
      * runs on the main thread after the change.
      */
     public static void pick(@NonNull Context context, @NonNull List<BookPOJO> books, @Nullable Runnable done) {
+        pick(context, books, null, done);
+    }
+
+    /** As above; a new shelf is offered the name {@code suggested} (of the series the books are). */
+    public static void pick(@NonNull Context context, @NonNull List<BookPOJO> books, @Nullable String suggested,
+            @Nullable Runnable done) {
         if (books.isEmpty()) {
             return;
         }
         List<Shelves.Shelf> shelves = Shelves.all();
         if (shelves.isEmpty()) {
-            askNameFor(context, books, shelves, new boolean[0], new boolean[0], done);
+            askNameFor(context, books, shelves, new boolean[0], new boolean[0], suggested, done);
             return;
         }
         boolean[] was = new boolean[shelves.size()];
@@ -74,11 +80,11 @@ public final class ShelfDialog {
                 was[i] &= Shelves.has(shelves.get(i).id, book.getUrl());
             }
         }
-        pick(context, books, shelves, was, was.clone(), done);
+        pick(context, books, shelves, was, was.clone(), suggested, done);
     }
 
     private static void pick(Context context, List<BookPOJO> books, List<Shelves.Shelf> shelves, boolean[] was,
-            boolean[] ticked, @Nullable Runnable done) {
+            boolean[] ticked, @Nullable String suggested, @Nullable Runnable done) {
         CharSequence[] names = new CharSequence[shelves.size()];
         for (int i = 0; i < names.length; i++) {
             names[i] = shelves.get(i).name;
@@ -91,16 +97,16 @@ public final class ShelfDialog {
                         (d, w) -> apply(context, books, shelves, was, ticked, null, done))
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.shelf_new,
-                        (d, w) -> askNameFor(context, books, shelves, was, ticked, done))
+                        (d, w) -> askNameFor(context, books, shelves, was, ticked, suggested, done))
                 .show();
     }
 
     /** The name of a new shelf for {@code books}; given up, the ticks are asked for again as they were. */
     private static void askNameFor(Context context, List<BookPOJO> books, List<Shelves.Shelf> shelves, boolean[] was,
-            boolean[] ticked, @Nullable Runnable done) {
-        askName(context, null, books.size() == 1 ? R.string.shelf_exists_book : R.string.shelf_exists_books,
+            boolean[] ticked, @Nullable String suggested, @Nullable Runnable done) {
+        askName(context, null, suggested, books.size() == 1 ? R.string.shelf_exists_book : R.string.shelf_exists_books,
                 name -> apply(context, books, shelves, was, ticked, name, done),
-                shelves.isEmpty() ? null : () -> pick(context, books, shelves, was, ticked, done));
+                shelves.isEmpty() ? null : () -> pick(context, books, shelves, was, ticked, suggested, done));
     }
 
     /** Makes the changed ticks, and the shelf {@code newName} with the books on it. Off the main thread. */
@@ -154,7 +160,7 @@ public final class ShelfDialog {
 
     /** The «+» of the shelves: a new one, or the one named so; {@code made} gets its id. */
     public static void create(@NonNull Context context, @NonNull Consumer<String> made) {
-        askName(context, null, R.string.shelf_exists, name -> made.accept(Shelves.create(name)), null);
+        askName(context, null, null, R.string.shelf_exists, name -> made.accept(Shelves.create(name)), null);
     }
 
     /**
@@ -175,7 +181,7 @@ public final class ShelfDialog {
                     if (which == download) {
                         SeriesDownloader.askShelf(context, shelf.id);
                     } else if (which == download + 1) {
-                        askName(context, shelf, R.string.shelf_exists_rename, name -> {
+                        askName(context, shelf, null, R.string.shelf_exists_rename, name -> {
                             Shelves.rename(shelf.id, name);
                             done.run();
                         }, null);
@@ -199,10 +205,10 @@ public final class ShelfDialog {
     }
 
     /**
-     * Asks for a name: of {@code renamed}, or of a new shelf when null. A name already taken is said under the field
+     * Asks for a name: of {@code renamed}, or of a new shelf when null, {@code suggested} for it if not null. A name already taken is said under the field
      * ({@code exists}); a new shelf may then be that one, a renamed one may not.
      */
-    private static void askName(Context context, @Nullable Shelves.Shelf renamed, int exists,
+    private static void askName(Context context, @Nullable Shelves.Shelf renamed, @Nullable String suggested, int exists,
             Consumer<String> named, @Nullable Runnable cancelled) {
         EditText input = new EditText(context);
         input.setHint(R.string.shelf_name_hint);
@@ -211,8 +217,8 @@ public final class ShelfDialog {
         input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(Shelves.MAX_NAME)});
         input.setTag(R.id.dialog_first_focus, Boolean.TRUE); // a remote starts on the field, not on a button
-        if (renamed != null) {
-            input.setText(renamed.name);
+        if (renamed != null || suggested != null) {
+            input.setText(renamed != null ? renamed.name : suggested);
             input.setSelection(input.getText().length());
         }
         TextView taken = new TextView(context);

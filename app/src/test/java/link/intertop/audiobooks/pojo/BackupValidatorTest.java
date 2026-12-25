@@ -48,6 +48,15 @@ public class BackupValidatorTest {
     }
 
     @Test
+    public void placesAreReadAndOnlyOfTheirOwnBook() throws Exception {
+        assertEquals("2|3|754000|5|https://example.com/a", BackupPOJO.parse("{\"mVersion\":2,\"mPlaces\":"
+                + "{\"https://example.com/a\":\"2|3|754000|5|https://example.com/a\"}}").getPlaces().get("https://example.com/a"));
+        assertNull(BackupPOJO.parse("{\"mVersion\":2,\"mBooksFavorite\":[]}").getPlaces());
+        assertRejected("{\"mVersion\":2,\"mPlaces\":{\"https://example.com/b\":\"2|3|754000|5|https://example.com/a\"}}");
+        assertRejected("{\"mVersion\":2,\"mPlaces\":{\"https://example.com/a\":\"here\"}}");
+    }
+
+    @Test
     public void rejectsUnstorableListenedMarks() {
         assertRejected("{\"mVersion\":2,\"mListened\":{\" \":5}}");
         assertRejected("{\"mVersion\":2,\"mListened\":{\"u\":0}}");

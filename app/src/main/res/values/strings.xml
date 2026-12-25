@@ -1147,6 +1147,7 @@
     <string name="next_book_several">Есть несколько озвучек</string>
     <!-- the user's shelves of favourite books (model.Shelves, dialogs.ShelfDialog) -->
     <string name="shelf_put">На полку…</string>
+    <string name="shelf_put_series">Всю серию на полку…</string>
     <string name="shelf_pick">На какие полки?</string>
     <string name="shelf_pick_several">На какие полки? Книг: %1$d</string>
     <string name="shelf_done">Готово</string>

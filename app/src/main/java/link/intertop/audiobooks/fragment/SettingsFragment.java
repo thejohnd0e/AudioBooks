@@ -1018,6 +1018,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         backup.setSound(link.intertop.audiobooks.policy.BookSound.entries());
         backup.setShelves(link.intertop.audiobooks.model.Shelves.entries());
         backup.setQuestions(link.intertop.audiobooks.model.AiQuestions.entries());
+        backup.setPlaces(new link.intertop.audiobooks.pojo.StorageUtil(context).checkpoints());
         backup.setSkippedRows(booksDBModel.getSkippedRows() + audioDBModel.getSkippedRows());
         if (backup.getSkippedRows() > 0) {
             Log.w("SettingsFragment", "Backup left out " + backup.getSkippedRows() + " unreadable rows");
@@ -1248,6 +1249,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             if (backup.getQuestions() != null) {
                 link.intertop.audiobooks.model.AiQuestions.restore(backup.getQuestions());
             }
+            link.intertop.audiobooks.model.BackupPlaces.restore(context, backup);
             return true;
         } catch (RuntimeException e) {
             Log.e("SettingsFragment", "Restore failed, database left unchanged", e);

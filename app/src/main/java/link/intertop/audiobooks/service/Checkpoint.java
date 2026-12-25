@@ -8,7 +8,7 @@ import java.util.Map;
  * Where a book was left: the chapter by its position in the book's chapter list, and the offset in it.
  * Immutable, so a snapshot taken on the player thread can be written later without reading service fields.
  * Resume reads only this record; the legacy chapter-title and seconds fields are written for compatibility
- * and never read back for resume.
+ * and never read back for resume; only a restored backup's are turned into checkpoints ({@code BackupPlaces}).
  */
 public final class Checkpoint {
 

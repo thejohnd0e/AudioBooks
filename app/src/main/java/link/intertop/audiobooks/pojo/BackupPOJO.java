@@ -1,6 +1,7 @@
 package link.intertop.audiobooks.pojo;
 
 import link.intertop.audiobooks.model.FavoritePeople;
+import link.intertop.audiobooks.service.Checkpoint;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,7 +17,7 @@ public class BackupPOJO {
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
             "mListenDays", "mFinished", "mListened", "mCovers", "mSound", "mShelves",
-            "mQuestions"};
+            "mQuestions", "mPlaces"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -44,6 +45,11 @@ public class BackupPOJO {
     private java.util.Map<String, String> mShelves;
     /** The questions to an AI ({@link link.intertop.audiobooks.model.AiQuestions}); absent in files before them. */
     private java.util.Map<String, String> mQuestions;
+    /**
+     * Where each book was left, as the player keeps it ({@link Checkpoint}): book → checkpoint. Absent in files written
+     * before them and of the app this one grew out of: those have only the chapter's title and its seconds in mAudio.
+     */
+    private java.util.Map<String, String> mPlaces;
     /** Rows left out of this backup because they could not be read; not written to the file. */
     private transient int mSkippedRows;
 
@@ -62,7 +68,8 @@ public class BackupPOJO {
      * Parses and validates a backup document. Every item of every collection must be storable as is. A
      * collection that is absent (or null) is returned as null and means "leave that table alone"; an empty one
      * means "clear it". A document without a version field is accepted as version 1 only when it carries at least
-     * one known collection, so {@code {}} and unrelated JSON are rejected.
+     * one known collection, so {@code {}} and unrelated JSON are rejected. The backup of the app this one grew out of
+     * ({@link OldBackup}) is such a version 1 too, once its names are put back.
      */
     public static BackupPOJO parse(String json) throws InvalidBackupException {
         if (json == null || json.trim().isEmpty()) {
@@ -76,6 +83,10 @@ public class BackupPOJO {
                 throw new InvalidBackupException("Backup is not a JSON object");
             }
             root = element.getAsJsonObject();
+            JsonObject old = OldBackup.read(root);
+            if (old != null) {
+                root = old;
+            }
             backup = new Gson().fromJson(root, BackupPOJO.class);
         } catch (RuntimeException e) {
             throw new InvalidBackupException("Backup is malformed", e);
@@ -165,6 +176,13 @@ public class BackupPOJO {
             int i = 0;
             for (java.util.Map.Entry<String, String> entry : backup.mQuestions.entrySet()) {
                 require(notBlank(entry.getKey()) && notBlank(entry.getValue()), "mQuestions", i++);
+            }
+        }
+        if (backup.mPlaces != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String> place : backup.mPlaces.entrySet()) {
+                Checkpoint checkpoint = Checkpoint.parse(place.getValue());
+                require(checkpoint != null && checkpoint.bookUrl.equals(place.getKey()), "mPlaces", i++);
             }
         }
         if (backup.mFinished != null) {
@@ -286,6 +304,14 @@ public class BackupPOJO {
 
     public void setQuestions(java.util.Map<String, String> questions) {
         mQuestions = questions;
+    }
+
+    public java.util.Map<String, String> getPlaces() {
+        return mPlaces;
+    }
+
+    public void setPlaces(java.util.Map<String, String> places) {
+        mPlaces = places;
     }
 
     public ArrayList<BookmarkPOJO> getBookmarks() {

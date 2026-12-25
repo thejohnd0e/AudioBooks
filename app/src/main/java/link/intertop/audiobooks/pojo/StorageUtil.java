@@ -9,6 +9,10 @@ import link.intertop.audiobooks.android_equalizer.Settings;
 import link.intertop.audiobooks.service.BalanceAudioProcessor;
 import link.intertop.audiobooks.service.Checkpoint;
 import com.google.gson.Gson;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public class StorageUtil {
     /** The preferences file of the checkpoints, speed and equalizer. */
@@ -54,13 +58,33 @@ public class StorageUtil {
 
     /** The same place of a book whose chapters were divided anew: neither listened to now nor the book left last. */
     public void moveCheckpoint(@NonNull Checkpoint moved) {
+        moveCheckpoints(Collections.singletonList(moved));
+    }
+
+    /** {@link #moveCheckpoint} for many books at once: the places a restored backup brings. */
+    public void moveCheckpoints(@NonNull List<Checkpoint> places) {
         Checkpoint last = loadLastCheckpoint();
-        SharedPreferences.Editor editor = preferences.edit()
-                .putString(Checkpoint.key(moved.bookUrl), moved.serialize());
-        if (last != null && last.bookUrl.equals(moved.bookUrl)) {
-            editor.putString(Checkpoint.KEY_LAST, moved.serialize());
+        SharedPreferences.Editor editor = preferences.edit();
+        for (Checkpoint moved : places) {
+            editor.putString(Checkpoint.key(moved.bookUrl), moved.serialize());
+            if (last != null && last.bookUrl.equals(moved.bookUrl)) {
+                editor.putString(Checkpoint.KEY_LAST, moved.serialize());
+            }
         }
         editor.commit();
+    }
+
+    /** The checkpoints of all books as stored, by the book. */
+    @NonNull
+    public Map<String, String> checkpoints() {
+        Map<String, String> places = new TreeMap<>();
+        for (Map.Entry<String, ?> e : preferences.getAll().entrySet()) {
+            Checkpoint place = e.getValue() instanceof String ? Checkpoint.parse((String) e.getValue()) : null;
+            if (place != null && e.getKey().equals(Checkpoint.key(place.bookUrl))) {
+                places.put(place.bookUrl, place.serialize());
+            }
+        }
+        return places;
     }
 
     /** @return the checkpoint of {@code bookUrl}, or null when none was written */

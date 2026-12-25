@@ -119,6 +119,12 @@ public final class BookFavorites implements FavoritePeople.Listener {
         }
     }
 
+    /** The book the screen shows. */
+    @NonNull
+    public BookPOJO book() {
+        return mBook;
+    }
+
     public boolean isBook() {
         return mIsBook;
     }
@@ -140,7 +146,7 @@ public final class BookFavorites implements FavoritePeople.Listener {
     }
 
     /** Reads whether the book is a favourite (another screen may have changed it) and tells the listeners if so. */
-    void refresh() {
+    public void refresh() {
         int toggles = mBookToggles;
         background(() -> {
             for (int kind : KINDS) {

@@ -3,6 +3,7 @@ package link.intertop.audiobooks.model;
 import android.content.Context;
 import android.util.Log;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.interface_pacatge.books.BooksDBAbstract;
 import link.intertop.audiobooks.interface_pacatge.books.BooksDBHelperInterfase;
@@ -221,6 +222,13 @@ public class BooksDBModel extends BooksDBAbstract implements BooksDBHelperInterf
     public BookPOJO getSaved(@NonNull String url) {
         SavedEntity entity = getDatabase().savedDao().getByUrl(url);
         return entity != null ? entity.toPojo() : null;
+    }
+
+    /** The favourite at {@code url}, or null. */
+    @Nullable
+    public BookPOJO getFavorite(@NonNull String url) {
+        FavoriteEntity entity = getDatabase().favoriteDao().getByUrl(url);
+        return entity == null ? null : entity.toPojo();
     }
 
     @Override

@@ -9,6 +9,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -27,6 +28,7 @@ import link.intertop.audiobooks.activity.LoadBook;
 import link.intertop.audiobooks.adapter.SeriesListAddapter;
 import link.intertop.audiobooks.broadcasts.DownloadActionReceiver;
 import link.intertop.audiobooks.databinding.FragmentBookSeriasBinding;
+import link.intertop.audiobooks.dialogs.ShelfDialog;
 import link.intertop.audiobooks.download.BookDownloader;
 import link.intertop.audiobooks.download.DownloadIds;
 import link.intertop.audiobooks.download.DownloadMonitor;
@@ -34,8 +36,10 @@ import link.intertop.audiobooks.download.DownloadStatus;
 import link.intertop.audiobooks.download.DownloadStatusText;
 import link.intertop.audiobooks.download.SeriesDownloader;
 import link.intertop.audiobooks.download.SeriesProgress;
+import link.intertop.audiobooks.download.SeriesShelf;
 import link.intertop.audiobooks.interface_pacatge.book_content.Series;
 import link.intertop.audiobooks.model.ClearSavedModel;
+import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.DownloadItem;
 import link.intertop.audiobooks.pojo.SeriesPOJO;
 import link.intertop.audiobooks.presenter.BookSeriesPresenter;
@@ -69,6 +73,9 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series, 
         requireContext().startActivity(intent);
     }
 
+
+    /** From this width on the two buttons of the series' head stand side by side. */
+    private static final int SIDE_BY_SIDE_DP = 600;
 
     private String mUrl;
 
@@ -159,8 +166,43 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series, 
 
         binding.openDownloads.setOnClickListener(v -> ClearSavedActivity.startActivity(requireActivity()));
         binding.followSeries.setOnClickListener(v -> toggleFollow());
+        binding.shelveSeries.setOnClickListener(v -> shelve());
+        arrange();
 
         return binding.getRoot();
+    }
+
+    /** Following and shelving side by side on a screen wide enough for both, so that the list keeps its height. */
+    private void arrange() {
+        if (getResources().getConfiguration().screenWidthDp < SIDE_BY_SIDE_DP) {
+            return;
+        }
+        binding.seriesActions.setOrientation(LinearLayout.HORIZONTAL);
+        int gap = Math.round(8 * getResources().getDisplayMetrics().density);
+        for (View button : new View[]{binding.followSeries, binding.shelveSeries}) {
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) button.getLayoutParams();
+            params.width = 0;
+            params.weight = 1;
+            params.setMarginStart(button == binding.shelveSeries ? gap : 0);
+            button.setLayoutParams(params);
+        }
+    }
+
+    /** Every book of the series on the shelves the user picks. */
+    private void shelve() {
+        BookFavorites favorites = favorites();
+        if (favorites == null) {
+            return;
+        }
+        Context app = requireContext().getApplicationContext();
+        List<BookPOJO> cards = SeriesShelf.cards(favorites.book(), mSeries);
+        // the newest favourite stands first: put there from the last book to the first, the series reads in its order
+        List<BookPOJO> lastFirst = new ArrayList<>(cards);
+        Collections.reverse(lastFirst);
+        ShelfDialog.pick(requireContext(), lastFirst, SeriesShelf.nameOf(seriesName()), () -> {
+            favorites.refresh();
+            SeriesShelf.fillIn(app, cards);
+        });
     }
 
     /** The book screen's favourites, or null outside it. */
@@ -321,6 +363,7 @@ public class SeriesBookFragment extends MvpAppCompatFragment implements Series, 
         for (String url : books) {
             statuses.add(statusOf(url));
         }
+        binding.shelveSeries.setVisibility(favorites() != null && books.size() > 1 ? View.VISIBLE : View.GONE);
         SeriesProgress progress = SeriesProgress.of(statuses);
         SeriesDownloader.Run run = SeriesDownloader.runningFor(mUrl);
         mProgress = progress;

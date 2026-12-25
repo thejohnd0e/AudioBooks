@@ -2708,6 +2708,16 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 }
             }
         }
+        if (currentFocus != null && !mTvPlayerShown
+                && (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            // nothing more on the page to that side: the focus stays, or the page next to it, off the screen, takes it
+            View pages = findViewById(R.id.view_pager);
+            View next = pages == null || !isInside(currentFocus, pages) ? null : currentFocus.focusSearch(
+                    keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : View.FOCUS_RIGHT);
+            if (next != null && isInside(next, pages) && !next.getGlobalVisibleRect(new android.graphics.Rect())) {
+                return true;
+            }
+        }
         if (currentFocus!=null){
             if(keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 // --- НАЧАЛО ИСПРАВЛЕНИЯ ---

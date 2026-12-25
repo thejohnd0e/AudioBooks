@@ -217,7 +217,11 @@ public final class Updater {
                 .putLong(PREF_SNOOZE_AT, System.currentTimeMillis()).apply();
     }
 
-    /** Hands the APK to the system installer, from the user's tap (a visible activity may start it). */
+    /**
+     * Hands the APK to the system installer, from the user's tap (a visible activity may start it). In a task of its
+     * own: its screens in the app's task are all that is left there once the update has stopped the app, and its
+     * «Открыть» then took the app for running already and opened nothing (Android 14).
+     */
     public static void install(@NonNull Activity activity, @NonNull Offer ready) {
         if (ready.apk == null || !ready.apk.isFile()) {
             Toast.makeText(activity, R.string.update_install_failed, Toast.LENGTH_SHORT).show();
@@ -226,7 +230,7 @@ public final class Updater {
         Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".update", ready.apk);
         Intent intent = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             activity.startActivity(intent);
         } catch (ActivityNotFoundException | SecurityException e) {

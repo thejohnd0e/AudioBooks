@@ -217,6 +217,15 @@ to HTTP/1.1 so parallel download segments get separate connections — faster on
 |---|---|---|
 | `activity/ActivityCookies` | The user passes a site's browser check; the app verifies the session with one `SiteHttp` request and stores it | baza-knig: `PHPSESSID`, WebView UA forced to `Consts.USER_AGENT`, stored in prefs `cookes_baza_knig` → `BazaKnig.cookies()`. audioboo (`EXTRA_PROVIDER=AUDIOBOO`): `cf_clearance` + the WebView's **own** UA (Cloudflare binds clearance to IP + UA), kept by `Audioboo.saveClearance` (memory + prefs `cookies_audioboo` / `user_agent_audioboo`) → `Audioboo.cookies()` / `Audioboo.userAgent()`, forgotten once the site refuses it (`Audioboo.withClearance`); closes with `RESULT_OK` when opened from an error offer. audioboo's check loads and verifies the very page refused (`ActivityCookies.intent(context, provider, url, book)`), never the start page, which the site may let through without any clearance; a book's page the app is still refused after the browser passed is handed over from the WebView (`BookPages.offer`, for `BookPages.TTL_MS`) |
 
+A third WebView is never shown and never reaches the network: `net/ScriptPage` runs a site's own scripts in an empty
+page and asks them one question. Only `source/AknigaKeys` uses it. The passphrase of Akniga's `hres` is computed by its
+scrambled player script and has changed before (2026-11-26: no book of the site played until the next version). When no
+known passphrase opens a book, the scripts of its page (the site's own files, read by `SiteHttp`, and the lines in the
+page; not the ads) run there with a decryptor that only notes the keys it is given, and the key that really opens the book
+is kept (prefs `akniga_keys`). A failed attempt is not repeated for 10 minutes. The scripts are foreign code, so the page
+has an opaque origin, a policy of `default-src 'none'`, blocked network loads, no files, no bridge to the app and no
+cookies: they can compute, nothing else (`ScriptPageTest`).
+
 WebView does **not** use `AppProxy`'s selector: if a site is routed through the proxy, a browser-check session is
 bound to a different IP than the app's requests (the check screen says so).
 

@@ -75,12 +75,6 @@ public final class Akniga implements SourceParser {
 
     private static final String TAG = "ComentsModel";
 
-    /**
-     * The passphrases akniga's player {@code getHres} tries in turn (its {@code assets3}, {@code assets} and the legacy
-     * {@code assets2}), newest first; the site switched to the first one on 2026-11-26.
-     */
-    private static final String[] PASSPHRASES = {
-            "5Z7EGM9MaLvAlAWi69U4fzW4", "ymXEKzvUkuo5G03.1C159BD535E9793", "EKxtcg46V"};
     /** LiveStreet's answer to a key of another session (akniga's player token, golosknig's playlist). */
     static final String HACKING = "Hacking attemp";
     private static final Pattern SECURITY_KEY
@@ -301,6 +295,10 @@ public final class Akniga implements SourceParser {
                     .data("bid", bid)
                     .data("token", string(object(answer), "token"))
                     .data("hls", "true"));
+            String hres = hres(object(book));
+            if (!hres.isEmpty() && decryptHres(hres).isEmpty()) {
+                AknigaKeys.learn(doc, hres);
+            }
         }
         return parseTracks(doc, book, url);
     }
@@ -1007,11 +1005,11 @@ public final class Akniga implements SourceParser {
         String why = ""; // what the site answered instead, for the report; "" when the page had no player key
         if (bookJson != null) {
             JsonObject book = object(bookJson);
-            JsonElement hres = book.get("hres");
-            String hls = hres == null ? "" : decryptHres(hres.isJsonPrimitive() ? hres.getAsString() : hres.toString());
+            String hres = hres(book);
+            String hls = decryptHres(hres);
             // {"error":true,"error_reason":"token"}: the player token refused, which the site's own player asks again
             why = book.has("error") ? ", refused: " + string(book, "error_reason")
-                    : hres != null && hls.isEmpty() ? ", hres not decryptable" : "";
+                    : !hres.isEmpty() && hls.isEmpty() ? ", hres not decryptable" : "";
             if (!hls.isEmpty()) {
                 JsonElement items = book.get("items");
                 if (items != null && items.isJsonPrimitive()) {
@@ -1105,13 +1103,25 @@ public final class Akniga implements SourceParser {
         }
     }
 
+    /** The {@code hres} of a {@code /ajax/b/<bid>} answer, or "". */
+    private static String hres(JsonObject book) {
+        JsonElement hres = book.get("hres");
+        return hres == null || hres.isJsonNull() ? ""
+                : hres.isJsonPrimitive() ? hres.getAsString() : hres.toString();
+    }
+
+    /** {@link #decryptHres(String, List)} with every passphrase the app knows. */
+    public static String decryptHres(String hresJson) {
+        return decryptHres(hresJson, AknigaKeys.all());
+    }
+
     /**
      * Decrypts akniga's {@code hres} (the HLS playlist URL), a {@link CryptoJs} JSON encrypted with one of
-     * {@link #PASSPHRASES}. Returns "" when it cannot be decrypted. About one wrong passphrase in 256 "decrypts" too,
+     * {@code passphrases}. Returns "" when it cannot be decrypted. About one wrong passphrase in 256 "decrypts" too,
      * to noise: what is no address is not resolved into one, the next passphrase is tried.
      */
-    public static String decryptHres(String hresJson) {
-        for (String passphrase : PASSPHRASES) {
+    static String decryptHres(String hresJson, List<String> passphrases) {
+        for (String passphrase : passphrases) {
             try {
                 String result = CryptoJs.decrypt(hresJson, passphrase).trim();
                 // a JSON string like "https:\/\/r1.akniga.club\/b\/111286\/pl.m3u8?…", a list of them or {url}
