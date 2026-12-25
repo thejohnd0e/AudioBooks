@@ -636,8 +636,10 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         if (medium) {
             medium(view);
         } else {
-            // the row's fixed height holds larger text: the row and its cover grow with the font scale
-            FontScale.grow(view, view.findViewById(R.id.imageView), view.findViewById(R.id.donutProgress));
+            // the row's fixed height holds larger text: the row and its cover grow with the font scale, and so does the
+            // cover's column, or it would squeeze the ring's width
+            View cover = view.findViewById(R.id.imageView);
+            FontScale.grow(view, (View) cover.getParent(), cover, view.findViewById(R.id.donutProgress));
         }
         return new MyHolder(view);
     }
@@ -659,7 +661,11 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         ((RelativeLayout.LayoutParams) cover.getLayoutParams()).addRule(RelativeLayout.CENTER_VERTICAL);
         // a wrap_content LinearLayout counts its match_parent children only when all are: so is the cover's column
         // as the text's, and the row takes the text's height when that is the taller
-        ((View) cover.getParent()).getLayoutParams().height = ViewGroup.LayoutParams.MATCH_PARENT;
+        ViewGroup.LayoutParams coverColumn = ((View) cover.getParent()).getLayoutParams();
+        coverColumn.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        if (coverColumn.width > 0) { // room for a cover that larger text made wider, or the ring is squeezed
+            coverColumn.width = Math.max(coverColumn.width, width);
+        }
         ViewGroup.LayoutParams ring = row.findViewById(R.id.donutProgress).getLayoutParams();
         ring.width = width;
         ring.height = width;

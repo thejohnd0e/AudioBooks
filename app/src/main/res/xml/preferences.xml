@@ -137,25 +137,6 @@
             android:key="force_stop"
             android:title="@string/force_stop" />
 
-        <!-- SkipSilenceProcessor.PREF / PREF_LEVEL: applied by the player at once -->
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:icon="@drawable/ic_skip_silence"
-            android:key="skip_silence"
-            android:summary="@string/skip_silence_desc"
-            android:title="@string/skip_silence" />
-
-        <com.fanok.audiobooks.fragment.SliderPreference
-            android:defaultValue="3"
-            android:dependency="skip_silence"
-            android:icon="@drawable/ic_skip_silence_level"
-            android:key="skip_silence_level"
-            android:max="5"
-            android:summary="@string/skip_silence_level_summary"
-            android:title="@string/skip_silence_level"
-            app:min="1"
-            app:seekBarIncrement="1" />
-
     </PreferenceScreen>
 
     <PreferenceScreen

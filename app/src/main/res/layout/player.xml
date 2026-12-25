@@ -185,8 +185,8 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="@dimen/text_margin"
-        android:layout_marginBottom="@dimen/text_margin"
+        android:layout_marginTop="@dimen/player_cover_margin"
+        android:layout_marginBottom="@dimen/player_cover_margin"
         android:contentDescription="@string/book_cover"
         android:scaleType="fitCenter" />
 
@@ -195,7 +195,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:maxLines="2"
+        android:maxLines="@integer/player_title_lines"
         android:ellipsize="end"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
@@ -212,7 +212,8 @@
         android:ellipsize="end"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:textColor="?attr/subTextColor" />
+        android:textColor="?attr/subTextColor"
+        android:visibility="@integer/player_author_visibility" />
 
     <include layout="@layout/player_chapters_toggle" />
 
@@ -295,90 +296,101 @@
             tools:text="Книга: 20% · прослушано 4 ч. 22 мин. · осталось 15 ч. 48 мин. при 1,1×" />
     </LinearLayout>
 
+    <!-- one row under the other; side by side on a phone lying on its side (values-land), which is not tall enough -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="68dp"
+        android:layout_height="wrap_content"
         android:gravity="center"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/text_margin"
-        android:paddingEnd="@dimen/text_margin">
+        android:orientation="@integer/player_buttons_orientation">
 
-        <!-- the long step back and forward: the "seek_step_long" setting shows them (BookActivity) -->
-        <ImageButton
-            android:id="@+id/rewindLong"
-            android:layout_width="@dimen/player_btn_size"
-            android:layout_height="@dimen/player_btn_size"
-            android:layout_marginEnd="8dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/seek_back_generic"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_rewind_1m"
-            android:visibility="gone" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="68dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/text_margin"
+            android:paddingEnd="@dimen/text_margin">
 
-        <ImageButton
-            android:id="@+id/rewind"
-            android:layout_width="@dimen/player_btn_size"
-            android:layout_height="@dimen/player_btn_size"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/seek_back_generic"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_rewind_30" />
+            <!-- the long step back and forward: the "seek_step_long" setting shows them (BookActivity) -->
+            <ImageButton
+                android:id="@+id/rewindLong"
+                android:layout_width="@dimen/player_btn_size"
+                android:layout_height="@dimen/player_btn_size"
+                android:layout_marginEnd="8dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/seek_back_generic"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_rewind_1m"
+                android:visibility="gone" />
 
-        <ImageButton
-            android:id="@+id/previousBottom"
-            android:layout_width="@dimen/player_btn_size"
-            android:layout_height="@dimen/player_btn_size"
-            android:layout_marginStart="8dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/previous"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_skip_previous" />
+            <ImageButton
+                android:id="@+id/rewind"
+                android:layout_width="@dimen/player_btn_size"
+                android:layout_height="@dimen/player_btn_size"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/seek_back_generic"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_rewind_30" />
 
-        <ImageButton
-            android:id="@+id/playBottom"
-            android:layout_width="@dimen/player_play_btn_size"
-            android:layout_height="@dimen/player_play_btn_size"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:background="@drawable/bg_player_play_circle"
-            android:backgroundTint="?attr/colorAccentPrimary"
-            android:contentDescription="@string/play"
-            android:scaleType="centerInside"
-            app:tint="?attr/colorBackgroundMain"
-            android:src="@drawable/ic_play" />
+            <ImageButton
+                android:id="@+id/previousBottom"
+                android:layout_width="@dimen/player_btn_size"
+                android:layout_height="@dimen/player_btn_size"
+                android:layout_marginStart="8dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/previous"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_skip_previous" />
 
-        <ImageButton
-            android:id="@+id/nextBottom"
-            android:layout_width="@dimen/player_btn_size"
-            android:layout_height="@dimen/player_btn_size"
-            android:layout_marginEnd="8dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/next"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_skip_next" />
+            <ImageButton
+                android:id="@+id/playBottom"
+                android:layout_width="@dimen/player_play_btn_size"
+                android:layout_height="@dimen/player_play_btn_size"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:background="@drawable/bg_player_play_circle"
+                android:backgroundTint="?attr/colorAccentPrimary"
+                android:contentDescription="@string/play"
+                android:scaleType="centerInside"
+                app:tint="?attr/colorBackgroundMain"
+                android:src="@drawable/ic_play" />
 
-        <ImageButton
-            android:id="@+id/forward"
-            android:layout_width="@dimen/player_btn_size"
-            android:layout_height="@dimen/player_btn_size"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/seek_forward_generic"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_fast_forward_30" />
+            <ImageButton
+                android:id="@+id/nextBottom"
+                android:layout_width="@dimen/player_btn_size"
+                android:layout_height="@dimen/player_btn_size"
+                android:layout_marginEnd="8dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/next"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_skip_next" />
 
-        <ImageButton
-            android:id="@+id/forwardLong"
-            android:layout_width="@dimen/player_btn_size"
-            android:layout_height="@dimen/player_btn_size"
-            android:layout_marginStart="8dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/seek_forward_generic"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_fast_forward_1m"
-            android:visibility="gone" />
+            <ImageButton
+                android:id="@+id/forward"
+                android:layout_width="@dimen/player_btn_size"
+                android:layout_height="@dimen/player_btn_size"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/seek_forward_generic"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_fast_forward_30" />
 
+            <ImageButton
+                android:id="@+id/forwardLong"
+                android:layout_width="@dimen/player_btn_size"
+                android:layout_height="@dimen/player_btn_size"
+                android:layout_marginStart="8dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/seek_forward_generic"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_fast_forward_1m"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <include
+            layout="@layout/player_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/player_actions_under" />
     </LinearLayout>
-
-
-    <include layout="@layout/player_actions" />
 </LinearLayout>

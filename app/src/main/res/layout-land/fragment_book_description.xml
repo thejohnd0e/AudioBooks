@@ -322,7 +322,8 @@
                         tools:text="4 972" />
                 </LinearLayout>
 
-                <!-- the site of the book, opening its card (SourceActivity); hidden for an unknown host -->
+                <!-- the site of the book, opening its card (SourceActivity); hidden for an unknown host. A TV takes this
+                     layout: by itself «down» would pass the wide button below for the one whose middle is nearer -->
                 <TextView
                     android:id="@+id/bookSource"
                     android:layout_width="wrap_content"
@@ -332,6 +333,7 @@
                     android:drawableStart="@drawable/ic_source_layers"
                     android:drawablePadding="4dp"
                     android:maxLines="1"
+                    android:nextFocusDown="@id/btnListenBook"
                     android:singleLine="true"
                     android:textColor="?attr/hrefColor"
                     android:textSize="@dimen/textSizeBookDescription"

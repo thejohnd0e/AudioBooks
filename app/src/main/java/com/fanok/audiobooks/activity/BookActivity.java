@@ -603,6 +603,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mPlayer = findViewById(R.id.player);
         mTvPlayerShown = false;
         mPlayerCover = findViewById(R.id.playerCover);
+        if (mPlayerCover != null) { // it takes the room the rows leave: a sliver of a cover is not worth showing
+            int smallest = Math.round(64 * getResources().getDisplayMetrics().density);
+            mPlayerCover.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight,
+                    oldBottom) -> ((ImageView) view).setImageAlpha(bottom - top < smallest ? 0 : 255));
+        }
         bindPlayerCover();
         TextView playerTitle = findViewById(R.id.playerBookTitle);
         TextView playerAuthor = findViewById(R.id.playerBookAuthor);

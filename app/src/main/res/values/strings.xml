@@ -1016,9 +1016,10 @@
     <string name="font_scale_summary">Относительно размера шрифта в системе; 100 % — как в системе</string>
     <string name="font_scale_value">%1$d %%</string>
     <string name="skip_silence">Пропуск тишины</string>
-    <string name="skip_silence_desc">Сокращает длинные паузы, оставляя между фразами короткую естественную паузу</string>
+    <string name="skip_silence_desc">Сокращает длинные паузы, для всех книг</string>
     <string name="skip_silence_level">Чувствительность</string>
-    <string name="skip_silence_level_summary">Выше — паузы короче; на максимуме могут пострадать очень тихие звуки</string>
+    <string name="skip_silence_level_down">Паузы длиннее</string>
+    <string name="skip_silence_level_up">Паузы короче</string>
     <string name="settings_playback">Воспроизведение</string>
     <string name="settings_playback_summary">Запуск, кнопки и перемотка, главы</string>
     <string name="settings_sources">Источники и сеть</string>

@@ -48,7 +48,33 @@ public final class FontScale {
             delta.fontScale = effective(base.getResources().getConfiguration().fontScale, percent);
             ctx = base.createConfigurationContext(delta);
         }
-        return new androidx.appcompat.view.ContextThemeWrapper(ctx, AppThemes.paletteStyle(ctx));
+        return new Wrapper(ctx, AppThemes.paletteStyle(ctx), percent == DEFAULT ? 0f
+                : ctx.getResources().getConfiguration().fontScale);
+    }
+
+    /**
+     * The palette over the scaled resources. AppCompat sets its own configuration (night mode, language) on a wrapper
+     * it is given, and that one replaces the scaled one below it: so it carries the font scale too, or the setting
+     * does nothing.
+     */
+    private static final class Wrapper extends androidx.appcompat.view.ContextThemeWrapper {
+        /** 0: the system's. */
+        private final float mFontScale;
+
+        Wrapper(Context base, int style, float fontScale) {
+            super(base, style);
+            mFontScale = fontScale;
+        }
+
+        @Override
+        public void applyOverrideConfiguration(Configuration configuration) {
+            Configuration own = configuration;
+            if (mFontScale != 0f && configuration != null && configuration.fontScale == 0f) {
+                own = new Configuration(configuration);
+                own.fontScale = mFontScale;
+            }
+            super.applyOverrideConfiguration(own);
+        }
     }
 
     /** Pure: the font scale of {@code percent} of the {@code system} one, kept within the bounds. */

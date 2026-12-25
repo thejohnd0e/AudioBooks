@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One setting of the speed dialog: minus, its slider (touch screens) or its value (TV), plus. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -21,7 +22,13 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:textColor="?attr/colorPrimaryText"
+            android:layout_marginEnd="8dp"
+            android:maxLines="1"
             android:textSize="16sp"
+            app:autoSizeMaxTextSize="16sp"
+            app:autoSizeMinTextSize="12dp"
+            app:autoSizeStepGranularity="1dp"
+            app:autoSizeTextType="uniform"
             tools:text="@string/sound_speed" />
 
         <TextView

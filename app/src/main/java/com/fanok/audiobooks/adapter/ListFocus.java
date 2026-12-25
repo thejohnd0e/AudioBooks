@@ -220,10 +220,10 @@ public final class ListFocus {
         return activity instanceof MainActivity && ((MainActivity) activity).takeSectionFocus(owner);
     }
 
-    /** Nothing has the focus, or Android dropped it on the side menu, or it is in the list. */
+    /** Nothing has the focus, or Android dropped it on the side menu (its scroll area too), or it is in the list. */
     private static boolean focusLost(@Nullable FragmentActivity activity, @NonNull RecyclerView list) {
         View focus = activity == null ? null : activity.getCurrentFocus();
-        if (focus == list) {
+        if (focus == list || focus != null && focus.findViewById(R.id.liner_nav_view) != null) {
             return true;
         }
         for (ViewParent parent = focus == null ? null : focus.getParent(); parent instanceof View;

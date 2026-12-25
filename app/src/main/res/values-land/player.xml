@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player of a phone on its side: it is not tall enough for all the rows (tablets and the TV have layouts of their own). -->
+<resources>
+    <integer name="player_buttons_orientation">0</integer>
+    <integer name="player_title_lines">1</integer>
+    <integer name="player_author_visibility">2</integer>
+    <dimen name="player_cover_margin">0dp</dimen>
+    <!-- the actions' padding is larger below: so their middle is that of the row beside them -->
+    <dimen name="player_actions_under">-4dp</dimen>
+</resources>

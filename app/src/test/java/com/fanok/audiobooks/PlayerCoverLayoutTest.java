@@ -26,9 +26,22 @@ public class PlayerCoverLayoutTest {
     }
 
     @Test public void chapterHeightReservesRoomAndLimitsRows() {
-        org.junit.Assert.assertEquals(120, ChapterListSizing.maxHeight(1200, 20));
-        org.junit.Assert.assertEquals(50, ChapterListSizing.maxHeight(100, 20));
-        org.junit.Assert.assertEquals(0, ChapterListSizing.maxHeight(0, 20));
+        org.junit.Assert.assertEquals(120, ChapterListSizing.maxHeight(1200, 20, 0));
+        org.junit.Assert.assertEquals(50, ChapterListSizing.maxHeight(100, 20, 0));
+        org.junit.Assert.assertEquals(0, ChapterListSizing.maxHeight(0, 20, 0));
+    }
+
+    @Test public void chaptersNeverPushTheButtonsOffTheScreen() {
+        org.junit.Assert.assertEquals(70, ChapterListSizing.maxHeight(380, 34, 310)); // a phone on its side
+        org.junit.Assert.assertEquals(0, ChapterListSizing.maxHeight(300, 34, 310));
+    }
+
+    /** The TV takes layout-land before layout-television: there «down» from the site's name must not pass the button. */
+    @Test public void downFromTheSiteGoesToTheListenButton() throws Exception {
+        String layout = new String(Files.readAllBytes(
+                Paths.get("src/main/res/layout-land/fragment_book_description.xml")), StandardCharsets.UTF_8);
+        String site = layout.substring(layout.indexOf("android:id=\"@+id/bookSource\""));
+        assertTrue(site.substring(0, site.indexOf("/>")).contains("android:nextFocusDown=\"@id/btnListenBook\""));
     }
 
     @Test public void playerIncludesBookDetailsAndChapterHeading() throws Exception {

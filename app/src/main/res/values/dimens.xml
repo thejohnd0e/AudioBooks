@@ -78,6 +78,8 @@
     <!-- the same time over the player's own bar -->
     <dimen name="player_seek_time">32sp</dimen>
     <dimen name="player_seek_touch">48dp</dimen>
+    <dimen name="player_cover_margin">@dimen/text_margin</dimen>
+    <dimen name="player_actions_under">0dp</dimen>
     <dimen name="player_seek_under">-14dp</dimen>
     <dimen name="car_gap">12dp</dimen>
 </resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The speed dialog (BookPresenter.buttonSpeedClick): the speed and the pitch, a change is kept at once. -->
+<!-- The speed dialog (BookPresenter.buttonSpeedClick): the speed, the pitch, skip silence; a change is kept at once. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -21,6 +21,54 @@
 
         <include
             android:id="@+id/pitchRow"
+            layout="@layout/item_sound" />
+
+        <LinearLayout
+            android:id="@+id/skipSilenceRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="?attr/selectableItemBackground"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="56dp"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/skip_silence"
+                    android:textColor="?attr/colorPrimaryText"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/skip_silence_desc"
+                    android:textColor="?attr/colorTextMuted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- the row is the checkbox for a finger, a remote and a screen reader alike -->
+            <androidx.appcompat.widget.AppCompatCheckBox
+                android:id="@+id/skipSilence"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="false"
+                android:focusable="false" />
+        </LinearLayout>
+
+        <include
+            android:id="@+id/skipSilenceLevelRow"
             layout="@layout/item_sound" />
     </LinearLayout>
 </ScrollView>

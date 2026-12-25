@@ -66,7 +66,6 @@ import com.fanok.audiobooks.pojo.FinishedBookPOJO;
 import com.fanok.audiobooks.pojo.ListenDayPOJO;
 import com.fanok.audiobooks.service.RadioService;
 import com.fanok.audiobooks.service.SeekStep;
-import com.fanok.audiobooks.service.SkipSilenceProcessor;
 import com.fanok.audiobooks.pojo.BookPOJO;
 import com.fanok.audiobooks.pojo.StorageUtil;
 import com.fanok.audiobooks.presenter.FavoritePresenter;
@@ -533,12 +532,6 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             requireActivity().getWindow().getDecorView().post(App::recreateActivities);
             return true;
         });
-
-        SliderPreference skipSilenceLevel = findPreference(SkipSilenceProcessor.PREF_LEVEL);
-        if (skipSilenceLevel != null) {
-            String[] levels = getResources().getStringArray(R.array.skip_silence_levels);
-            skipSilenceLevel.setFormatter(value -> levels[Math.round(value) - SkipSilenceProcessor.MIN_LEVEL]);
-        }
 
         preferenceChangeListner("bufferSize", (preference, newValue) -> {
             String value = (String) newValue;

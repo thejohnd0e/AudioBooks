@@ -69,6 +69,7 @@ import com.fanok.audiobooks.pojo.StorageUtil;
 import com.fanok.audiobooks.service.Checkpoint;
 import com.fanok.audiobooks.service.MediaPlayerService;
 import com.fanok.audiobooks.service.PlaybackSettings;
+import com.fanok.audiobooks.service.SkipSilenceProcessor;
 import com.fanok.audiobooks.util.BookProgress;
 import com.fanok.audiobooks.util.ChapterLengths;
 import com.fanok.audiobooks.util.DownloadUtil;
@@ -569,7 +570,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     /**
      * The speed and the pitch: each with minus and plus, and on a touch screen a slider between them (a remote moves a
-     * slider in big jumps). A change is heard and kept at once, so back or a tap outside only close.
+     * slider in big jumps). Under them skip silence, one for all books, so the reset leaves it. A change is heard and
+     * kept at once, so back or a tap outside only close.
      */
     @Override
     public void buttonSpeedClick(View view) {
@@ -586,6 +588,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 new int[] {R.string.sound_pitch, R.string.pitch_down, R.string.pitch_up},
                 pitchStep(PlaybackSettings.MAX_PITCH), () -> pitchStep(pitch()), () -> pitchText(pitch()),
                 step -> setPitch(pitchAt(step)), direction -> setPitch(pitchAt(pitchStep(pitch()) + direction)));
+        bindSkipSilence(content, tv);
 
         AlertDialog.Builder builder = new com.fanok.audiobooks.dialogs.PaletteDialogBuilder(context)
                 .setIcon(R.drawable.ic_speedometer)
@@ -606,6 +609,36 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             setPitch(0f);
             showSpeed.run();
             showPitch.run();
+        });
+    }
+
+    /** «Пропуск тишины» in the speed dialog, and its level while it is on; the player hears of both by the settings. */
+    private static void bindSkipSilence(View content, boolean tv) {
+        final SharedPreferences settings =
+                PreferenceManager.getDefaultSharedPreferences(content.getContext());
+        final String[] levels = content.getResources().getStringArray(R.array.skip_silence_levels);
+        final java.util.function.IntSupplier level = () -> Math.max(0, Math.min(levels.length - 1,
+                settings.getInt(SkipSilenceProcessor.PREF_LEVEL, SkipSilenceProcessor.DEFAULT_LEVEL)
+                        - SkipSilenceProcessor.MIN_LEVEL));
+        final Step set = step -> settings.edit().putInt(SkipSilenceProcessor.PREF_LEVEL,
+                SkipSilenceProcessor.MIN_LEVEL + Math.max(0, Math.min(levels.length - 1, step))).apply();
+        final View levelRow = content.findViewById(R.id.skipSilenceLevelRow);
+        bindSound(levelRow, tv, new int[] {R.string.skip_silence_level, R.string.skip_silence_level_down,
+                        R.string.skip_silence_level_up},
+                levels.length - 1, level, () -> levels[level.getAsInt()], set,
+                direction -> set.to(level.getAsInt() + direction));
+
+        final View row = content.findViewById(R.id.skipSilenceRow);
+        final android.widget.CheckBox toggle = content.findViewById(R.id.skipSilence);
+        com.fanok.audiobooks.PaletteBinder.tintControls(toggle,
+                com.fanok.audiobooks.PaletteBinder.accent(content.getContext()));
+        toggle.setChecked(settings.getBoolean(SkipSilenceProcessor.PREF, false));
+        levelRow.setVisibility(toggle.isChecked() ? View.VISIBLE : View.GONE);
+        row.setOnClickListener(v -> {
+            boolean on = !toggle.isChecked();
+            toggle.setChecked(on);
+            settings.edit().putBoolean(SkipSilenceProcessor.PREF, on).apply();
+            levelRow.setVisibility(on ? View.VISIBLE : View.GONE);
         });
     }
 
