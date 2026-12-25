@@ -8,6 +8,8 @@ import link.intertop.audiobooks.update.UpdateSources.Release;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+
 public class UpdateSourcesTest {
 
     @Test
@@ -23,13 +25,15 @@ public class UpdateSourcesTest {
     public void theBetaChannelTakesTheHighestVersionOfTheFeed() {
         String feed = "<entry><link rel=\"alternate\" href=\"https://github.com/o/r/releases/tag/v8.6.0-beta1\"/></entry>"
                 + "<entry><link rel=\"alternate\" href=\"https://github.com/o/r/releases/tag/v8.5.3\"/></entry>";
-        assertEquals("v8.6.0-beta1", UpdateSources.newestTag(feed));
+        assertEquals(Arrays.asList("v8.6.0-beta1", "v8.5.3"), UpdateSources.newestTags(feed));
         assertEquals("8.6.0-beta1", UpdateSources.versionOf("v8.6.0-beta1"));
         // the release of the same number wins over its beta, whatever the order of the feed
-        assertEquals("v8.6.0", UpdateSources.newestTag(feed
-                + "<link href=\"https://github.com/o/r/releases/tag/v8.6.0\"/>"));
-        assertNull(UpdateSources.newestTag("<feed>nothing here</feed>"));
-        assertNull(UpdateSources.newestTag(null));
+        // and each version is there once: without files of the first, the next one is offered
+        assertEquals(Arrays.asList("v8.6.0", "v8.6.0-beta1", "v8.5.3"), UpdateSources.newestTags(feed + feed
+                + "<link href=\"https://github.com/o/r/releases/tag/v8.6.0\"/>"
+                + "<link href=\"https://github.com/o/r/releases/tag/nightly\"/>"));
+        assertTrue(UpdateSources.newestTags("<feed>nothing here</feed>").isEmpty());
+        assertTrue(UpdateSources.newestTags(null).isEmpty());
     }
 
     @Test

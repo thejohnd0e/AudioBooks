@@ -2,6 +2,7 @@ package link.intertop.audiobooks.activity;
 
 import static link.intertop.audiobooks.Consts.handleUserInput;
 
+import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.FontScale;
 import link.intertop.audiobooks.PaletteBinder;
 import android.Manifest;
@@ -827,13 +828,15 @@ public class MainActivity extends MvpAppCompatActivity
     /**
      * The app's icon pressed while its screens are open. Android brings them back as they were only if the icon opened
      * the first of them; after a start by the installer's «Открыть», a notification or a link it puts one more main
-     * screen over the player instead.
+     * screen over the player instead. Only the app's own screens below count: after an update started from the app
+     * the installer's are there, and closing this one, the only one of the app, closed the app just opened.
      */
     private boolean isRepeatedLaunch() {
         Intent intent = getIntent();
         return !isTaskRoot() && intent != null && Intent.ACTION_MAIN.equals(intent.getAction())
                 && (intent.hasCategory(Intent.CATEGORY_LAUNCHER)
-                || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER));
+                || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))
+                && App.hasScreenBelow(this);
     }
 
     @Override

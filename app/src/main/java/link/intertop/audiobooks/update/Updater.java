@@ -38,6 +38,7 @@ import link.intertop.audiobooks.update.UpdateSources.Release;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -315,16 +316,27 @@ public final class Updater {
     /** The newest version GitHub publishes. */
     @NonNull
     private static Release latest(@NonNull OkHttpClient client, boolean beta) throws IOException {
-        String tag;
         if (beta) {
-            // pre-releases are not "latest" for GitHub: its feed lists them all
-            tag = UpdateSources.newestTag(text(client, UpdateSources.GITHUB_FEED));
-        } else {
-            try (Response response = execute(client.newBuilder().followRedirects(false).build(),
-                    UpdateSources.GITHUB_LATEST)) {
-                tag = UpdateSources.githubTag(response.header("Location"));
+            // pre-releases are not "latest" for GitHub: its feed lists them all, and a bare tag too, whose files are
+            // still being built or never came: then the version before it is the newest one to offer
+            for (String tag : UpdateSources.newestTags(text(client, UpdateSources.GITHUB_FEED))) {
+                try {
+                    return release(client, tag);
+                } catch (FileNotFoundException e) {
+                    Log.i(TAG, tag + " has no files: " + e.getMessage());
+                }
             }
+            throw new IOException("no release in the feed");
         }
+        try (Response response = execute(client.newBuilder().followRedirects(false).build(),
+                UpdateSources.GITHUB_LATEST)) {
+            return release(client, UpdateSources.githubTag(response.header("Location")));
+        }
+    }
+
+    /** The release {@code tag} names; {@link FileNotFoundException} when it has no files. */
+    @NonNull
+    private static Release release(@NonNull OkHttpClient client, @Nullable String tag) throws IOException {
         String version = tag == null ? null : UpdateSources.versionOf(tag);
         if (version == null) {
             throw new IOException("no release tag");
@@ -472,7 +484,8 @@ public final class Updater {
         Response response = call.execute();
         if (response.code() >= 400) {
             response.close();
-            throw new IOException("HTTP " + response.code() + " " + url);
+            String message = "HTTP " + response.code() + " " + url;
+            throw response.code() == 404 ? new FileNotFoundException(message) : new IOException(message);
         }
         return response;
     }

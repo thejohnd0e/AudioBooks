@@ -618,6 +618,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 failedKind = null;
                 recordChapterLength();
                 publishMetadata();
+                sendProgress(); //a chapter loaded paused gets no tick: its exact length comes only now
             }
             publishState();
         }
@@ -1467,6 +1468,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         publishMetadata();
         publishState();
         sendChapterToUi();
+        sendProgress(); //where it will start, before its source answers
 
         if (!PlaybackErrorPolicy.isValidClip(audio.getTimeStart(), audio.getTimeFinish())) {
             resolving = false;
@@ -2561,14 +2563,21 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         sendInternal(new Intent(Broadcast_SET_IMAGE).putExtra("id", showsPause() ? R.drawable.ic_pause : R.drawable.ic_play));
     }
 
+    /** The place in the chapter; until its source tells the length, the length the chapter list gives. */
     private void sendProgress() {
         if (player == null || !hasBook()) {
             return;
         }
         long duration = player.getDuration();
+        if (duration == C.TIME_UNSET) {
+            duration = SessionExtras.chapterDurationMs(chapters.get(chapterIndex).getTime());
+            if (duration > 0) {
+                duration = Math.max(duration, currentPositionMs());
+            }
+        }
         Intent intent = new Intent(Broadcast_SET_PROGRESS);
         intent.putExtra("timeCurrent", (int) currentPositionMs());
-        intent.putExtra("timeEnd", duration == C.TIME_UNSET ? 0 : (int) duration);
+        intent.putExtra("timeEnd", (int) duration);
         intent.putExtra("buffered", (int) player.getBufferedPosition());
         sendInternal(intent);
     }

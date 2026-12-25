@@ -67,6 +67,34 @@ public class App extends Application {
     /** The app's activities from creation to destruction (main thread only). */
     private static final java.util.Set<android.app.Activity> LIVE_ACTIVITIES = new java.util.LinkedHashSet<>();
 
+    /**
+     * Whether another screen of this app is in {@code activity}'s task, which may hold another app's too (the system
+     * installer's after an update). One not yet created again since the process died is known only as the task's first.
+     */
+    public static boolean hasScreenBelow(@androidx.annotation.NonNull android.app.Activity activity) {
+        int task = activity.getTaskId();
+        for (android.app.Activity other : LIVE_ACTIVITIES) {
+            if (other != activity && other.getTaskId() == task && !other.isFinishing()) {
+                return true;
+            }
+        }
+        try {
+            android.app.ActivityManager manager =
+                    (android.app.ActivityManager) activity.getSystemService(ACTIVITY_SERVICE);
+            for (android.app.ActivityManager.AppTask own : manager.getAppTasks()) {
+                android.app.ActivityManager.RecentTaskInfo info = own.getTaskInfo();
+                // persistentId: the same number as id, which is -1 for a task without running screens
+                if (info.persistentId == task) {
+                    return info.baseActivity != null
+                            && activity.getPackageName().equals(info.baseActivity.getPackageName());
+                }
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("App", "Cannot read the task", e); // it went meanwhile
+        }
+        return false;
+    }
+
     /** Closes every screen of the app; its tasks stay in the recent apps. Main thread only. */
     public static void finishActivities() {
         for (android.app.Activity activity : new java.util.ArrayList<>(LIVE_ACTIVITIES)) {

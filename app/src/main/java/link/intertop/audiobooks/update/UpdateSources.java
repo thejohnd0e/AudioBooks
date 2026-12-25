@@ -3,6 +3,9 @@ package link.intertop.audiobooks.update;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -108,23 +111,19 @@ public final class UpdateSources {
         return m != null && m.find() ? m.group(1) : null;
     }
 
-    /** The tag of the highest version among the releases {@code feed} lists (pre-releases too); null when none. */
-    @Nullable
-    static String newestTag(@Nullable String feed) {
-        if (feed == null) {
-            return null;
-        }
-        String best = null;
-        String bestVersion = null;
-        Matcher m = FEED_TAG.matcher(feed);
+    /** The tags of the versions {@code feed} lists (pre-releases too), the highest version first. */
+    @NonNull
+    static List<String> newestTags(@Nullable String feed) {
+        List<String> tags = new ArrayList<>();
+        Matcher m = FEED_TAG.matcher(feed == null ? "" : feed);
         while (m.find()) {
-            String version = versionOf(m.group(1));
-            if (version != null && (bestVersion == null || compare(version, bestVersion) > 0)) {
-                best = m.group(1);
-                bestVersion = version;
+            String tag = m.group(1);
+            if (versionOf(tag) != null && !tags.contains(tag)) {
+                tags.add(tag);
             }
         }
-        return best;
+        Collections.sort(tags, (a, b) -> compare(versionOf(b), versionOf(a)));
+        return tags;
     }
 
     /** The version a tag names ("v7.9.1" → "7.9.1"), or null when it names none. */
