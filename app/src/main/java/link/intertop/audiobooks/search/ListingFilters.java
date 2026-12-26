@@ -2,6 +2,7 @@ package link.intertop.audiobooks.search;
 
 import androidx.annotation.Nullable;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.policy.Era;
 import link.intertop.audiobooks.source.Sort;
 
 import java.util.ArrayList;
@@ -213,11 +214,21 @@ public final class ListingFilters {
         public final boolean loading;
         /** A site-wide ranking narrowed to one genre on the device ({@link #cardGenre}). */
         public final boolean genre;
+        /** The years and the country the list is narrowed to; {@link Era#ANY} for all. */
+        public final Era era;
+        /** Books the listener does not want to see ({@link link.intertop.audiobooks.policy.HideRules}), of those fetched. */
+        public final int hidden;
+        /** They are in the list all the same, each with its reason. */
+        public final boolean revealed;
         /** Filtering, more pages and no load running: "search further" can be pressed. */
         public final boolean canSearchMore;
+        /** The hidden books left the list too short to scroll on by itself: its line offers to search further. */
+        public final boolean hiddenLeftFew;
 
         Bar(boolean visible, Duration duration, boolean durationAvailable, Period period, List<Period> periods,
-                int shown, int scanned, boolean end, boolean loading, boolean genre) {
+                int shown, int scanned, boolean end, boolean loading, boolean genre, Era era, int hidden,
+                boolean revealed) {
+            this.era = era;
             this.visible = visible;
             this.duration = duration;
             this.durationAvailable = durationAvailable;
@@ -228,14 +239,21 @@ public final class ListingFilters {
             this.end = end;
             this.loading = loading;
             this.genre = genre;
-            this.canSearchMore = isFiltering() && !end && !loading;
+            this.hidden = hidden;
+            this.revealed = revealed;
+            this.canSearchMore = (isFiltering() || hidden > 0) && !end && !loading;
+            this.hiddenLeftFew = hidden > 0 && !revealed && !isFiltering() && !end && shown < HUNT_FILL;
         }
 
         public static final Bar HIDDEN = new Bar(false, Duration.ANY, false, null, Collections.<Period>emptyList(),
-                0, 0, false, false, false);
+                0, 0, false, false, false, Era.ANY, 0, false);
 
         public boolean isFiltering() {
-            return durationAvailable && !duration.isAny() || genre;
+            return isByDuration() || genre || !era.isAny();
+        }
+
+        public boolean isByDuration() {
+            return durationAvailable && !duration.isAny();
         }
     }
 
@@ -407,19 +425,31 @@ public final class ListingFilters {
 
     /**
      * The bar for a book listing; genre and author lists pass {@code books = false} and get {@link Bar#HIDDEN}.
-     * {@code period} is the one the listing is ranked by, or null when it takes none.
+     * {@code period} is the one the listing is ranked by, or null when it takes none. A listing that takes neither a
+     * duration nor a period has no filter item, but still says how many books are hidden.
      */
     public static Bar bar(boolean books, Provider provider, String url, Duration duration, Period period, int shown,
-            int scanned, boolean end, boolean loading) {
+            int scanned, boolean end, boolean loading, int hidden, boolean revealed) {
+        return bar(books, provider, url, duration, period, null, shown, scanned, end, loading, hidden, revealed);
+    }
+
+    /** {@code era} is null for a listing that cannot be narrowed to one. */
+    public static Bar bar(boolean books, Provider provider, String url, Duration duration, Period period, Era era,
+            int shown, int scanned, boolean end, boolean loading, int hidden, boolean revealed) {
+        if (!books && era != null) { // a list of authors has no other filter
+            return new Bar(true, Duration.ANY, false, null, Collections.<Period>emptyList(), shown, scanned, end, loading,
+                    false, era, 0, false);
+        }
         if (!books || provider == null) {
             return Bar.HIDDEN;
         }
         boolean durationAvailable = listsDuration(provider, url);
-        if (!durationAvailable && period == null) {
+        boolean filters = durationAvailable || period != null || era != null;
+        if (!filters && hidden == 0) {
             return Bar.HIDDEN;
         }
-        return new Bar(true, duration, durationAvailable, period, periods(provider, url), shown, scanned, end, loading,
-                cardGenre(provider, url) != null);
+        return new Bar(filters, duration, durationAvailable, period, periods(provider, url), shown, scanned, end,
+                loading, filters && cardGenre(provider, url) != null, era == null ? Era.ANY : era, hidden, revealed);
     }
 
     // ---------------------------------------------------------------- genre

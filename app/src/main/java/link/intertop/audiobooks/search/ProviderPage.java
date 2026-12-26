@@ -35,13 +35,15 @@ public final class ProviderPage<T> {
     public final boolean challenge;
     /** With {@link #challenge}: the page the site refused, where its check is to be passed; else null. */
     public final String challengedUrl;
+    /** What failed, for a report of the user's ({@code ReportDraft}); null for a page that came. */
+    public final Throwable error;
 
     private ProviderPage(List<T> items, boolean hasMore, Status status, String message) {
-        this(items, hasMore, status, message, 0, null);
+        this(items, hasMore, status, message, 0, null, null);
     }
 
     private ProviderPage(List<T> items, boolean hasMore, Status status, String message, int retryAfterSeconds,
-            String challengedUrl) {
+            String challengedUrl, Throwable error) {
         this.items = Collections.unmodifiableList(new ArrayList<>(items));
         this.hasMore = hasMore;
         this.status = status;
@@ -49,6 +51,7 @@ public final class ProviderPage<T> {
         this.retryAfterSeconds = retryAfterSeconds;
         this.challengedUrl = challengedUrl;
         this.challenge = challengedUrl != null;
+        this.error = error;
     }
 
     /** A successfully parsed page; an empty page is {@link Status#EMPTY} and never has more. */
@@ -94,7 +97,7 @@ public final class ProviderPage<T> {
         }
         return new ProviderPage<>(Collections.<T>emptyList(), false, status,
                 e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()), retryAfter,
-                e instanceof CookesExeption ? String.valueOf(e.getMessage()) : null); // SiteHttp: the page's URL
+                e instanceof CookesExeption ? String.valueOf(e.getMessage()) : null, e); // SiteHttp: the page's URL
     }
 
     public boolean isFailure() {
@@ -103,7 +106,7 @@ public final class ProviderPage<T> {
 
     /** This page's status, message and wait without its items, as a page of another kind (a failed step of a load). */
     public <U> ProviderPage<U> asFailure() {
-        return new ProviderPage<>(Collections.<U>emptyList(), false, status, message, retryAfterSeconds, challengedUrl);
+        return new ProviderPage<>(Collections.<U>emptyList(), false, status, message, retryAfterSeconds, challengedUrl, error);
     }
 
     /** A failed answer: the page did not come (an error, a timeout, a block, a rate limit). */

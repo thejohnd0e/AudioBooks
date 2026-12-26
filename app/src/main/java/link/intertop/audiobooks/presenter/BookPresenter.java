@@ -157,12 +157,12 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     private final CompositeDisposable mDisposables = new CompositeDisposable();
 
     /**
-     * The speed dialog's step, 0.05x, one grid for its controls: minus and plus, and the slider (touch screens),
-     * from PlaybackSettings.MIN_SPEED to MAX_SPEED.
+     * The speed dialog's steps for the slider (touch screens) and for minus and plus held down, 0.05x and half a
+     * semitone. One press of them goes by the setting {@link BookSound#PREF_STEP}.
      */
-    private static final int SPEED_STEPS_PER_UNIT = 20;
-
-    private static final int PITCH_STEPS_PER_SEMITONE = 2;
+    static final int SPEED_STEPS_PER_UNIT = 20, PITCH_STEPS_PER_SEMITONE = 2;
+    /** So often a held minus or plus takes its next step. */
+    private static final long HELD_STEP_MS = 200;
 
     /** The open speed dialog, or null; it belongs to the current screen and goes with it. */
     private AlertDialog mSpeedDialog;
@@ -332,14 +332,24 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     }
 
     /**
-     * The speed one press of the dialog's minus ({@code direction} -1) or plus (+1) away: the next 0.05x step strictly
-     * below or above (1,25× goes to 1,2× or 1,3×; 1,23× from a media controller to 1,2× or 1,25×), within the player's
-     * range. A speed off a step only by float rounding counts as on it; the result is always a whole step, no drift.
+     * The speed a step of the dialog's minus ({@code direction} -1) or plus (+1) away, {@code perUnit} steps in 1x: the
+     * next one strictly below or above (by 0,05× 1,25× goes to 1,2× or 1,3×; 1,23× to 1,2× or 1,25×), within the
+     * player's range.
      */
-    static float speedStepped(float value, int direction) {
-        double steps = PlaybackSettings.clampSpeed(value) * (double) SPEED_STEPS_PER_UNIT;
+    static float speedStepped(float value, int direction, int perUnit) {
+        return PlaybackSettings.clampSpeed(stepped(PlaybackSettings.clampSpeed(value), direction, perUnit));
+    }
+
+    /** The same for the pitch, {@code perSemitone} steps in a semitone. */
+    static float pitchStepped(float value, int direction, int perSemitone) {
+        return PlaybackSettings.clampPitch(stepped(PlaybackSettings.clampPitch(value), direction, perSemitone));
+    }
+
+    /** A value off a step only by float rounding counts as on it; the result is always a whole step, no drift. */
+    private static float stepped(float value, int direction, int perUnit) {
+        double steps = value * (double) perUnit;
         int next = direction > 0 ? (int) Math.floor(steps + 1e-3) + 1 : (int) Math.ceil(steps - 1e-3) - 1;
-        return PlaybackSettings.clampSpeed(next / (float) SPEED_STEPS_PER_UNIT);
+        return next / (float) perUnit;
     }
 
     /** The player takes up its book's speed and pitch as they are now: this book's, when it is the one playing. */
@@ -588,11 +598,15 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 new int[] {BookSound.isOne() ? R.string.sound_speed_one : R.string.sound_speed,
                         R.string.speed_down, R.string.speed_up},
                 speedStep(PlaybackSettings.MAX_SPEED), () -> speedStep(speed()), () -> speedText(speed()),
-                step -> setSpeed(speedAt(step)), direction -> setSpeed(speedStepped(speed(), direction)));
+                step -> setSpeed(speedAt(step)),
+                direction -> setSpeed(speedStepped(speed(), direction, 100 / BookSound.step())),
+                direction -> setSpeed(speedStepped(speed(), direction, SPEED_STEPS_PER_UNIT)));
         final Runnable showPitch = bindSound(content.findViewById(R.id.pitchRow), tv,
                 new int[] {R.string.sound_pitch, R.string.pitch_down, R.string.pitch_up},
                 pitchStep(PlaybackSettings.MAX_PITCH), () -> pitchStep(pitch()), () -> pitchText(pitch()),
-                step -> setPitch(pitchAt(step)), direction -> setPitch(pitchAt(pitchStep(pitch()) + direction)));
+                step -> setPitch(pitchAt(step)),
+                direction -> setPitch(pitchStepped(pitch(), direction, 10 / BookSound.step())),
+                direction -> setPitch(pitchStepped(pitch(), direction, PITCH_STEPS_PER_SEMITONE)));
         bindSkipSilence(content, tv);
 
         AlertDialog.Builder builder = new link.intertop.audiobooks.dialogs.PaletteDialogBuilder(context)
@@ -631,7 +645,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         bindSound(levelRow, tv, new int[] {R.string.skip_silence_level, R.string.skip_silence_level_down,
                         R.string.skip_silence_level_up},
                 levels.length - 1, level, () -> levels[level.getAsInt()], set,
-                direction -> set.to(level.getAsInt() + direction));
+                direction -> set.to(level.getAsInt() + direction), null);
 
         final View row = content.findViewById(R.id.skipSilenceRow);
         final android.widget.CheckBox toggle = content.findViewById(R.id.skipSilence);
@@ -654,10 +668,12 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     /**
      * One setting of the speed dialog. {@code texts}: its name and what minus and plus do; {@code slide} takes the
-     * slider's position, {@code press} -1 or 1. Returns what shows the value as it is now.
+     * slider's position, {@code press} -1 or 1, and so does {@code hold}, again and again while minus or plus is held
+     * down (null: holding does nothing). Returns what shows the value as it is now.
      */
     private static Runnable bindSound(View row, boolean tv, int[] texts, int max,
-            java.util.function.IntSupplier position, java.util.function.Supplier<String> text, Step slide, Step press) {
+            java.util.function.IntSupplier position, java.util.function.Supplier<String> text, Step slide, Step press,
+            @Nullable Step hold) {
         ((TextView) row.findViewById(R.id.soundName)).setText(texts[0]);
         final TextView value = row.findViewById(tv ? R.id.soundValueTv : R.id.soundValue);
         final SeekBar seek = row.findViewById(R.id.soundSeek);
@@ -711,7 +727,28 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             press.to(1);
             show.run();
         });
+        if (hold != null) {
+            stepWhileHeld(down, hold, -1, show);
+            stepWhileHeld(up, hold, 1, show);
+        }
         return show;
+    }
+
+    /** By a finger and by a remote's OK alike; ends when the button is let go of, loses the focus or is gone. */
+    private static void stepWhileHeld(View button, Step hold, int direction, Runnable show) {
+        button.setOnLongClickListener(held -> {
+            new Runnable() {
+                @Override
+                public void run() {
+                    if (held.isPressed() && held.isAttachedToWindow()) {
+                        hold.to(direction);
+                        show.run();
+                        held.postDelayed(this, HELD_STEP_MS);
+                    }
+                }
+            }.run();
+            return true;
+        });
     }
 
     /** The screen is going. */
@@ -773,6 +810,9 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     private void startThisBookFromCheckpoint() {
         if (mAudioPOJO == null || mAudioPOJO.isEmpty()) {
+            if (error) { // the chapters did not load: asked for again, and what is wrong is told again
+                getAudio();
+            }
             return;
         }
         Checkpoint checkpoint = resumePoint();
@@ -1252,7 +1292,6 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                     getViewState().showSiteCheckOffer(Provider.ofUrl(mBookPOJO.getUrl()));
                     error = true;
                 } else {
-                    String errDetail = mLastError != null ? (" (" + mLastError.getClass().getSimpleName() + (mLastError.getMessage() != null ? ": " + mLastError.getMessage() : "") + ")") : "";
                     // what failed, told as on the description screen (no answer, site changed, no network ...);
                     // a rate limit (429) is a wait, not an error of the book: how long, when the site said
                     String head = mLastError instanceof RateLimitedException
@@ -1260,8 +1299,10 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                             ? mContext.getString(R.string.site_rate_limited_after, Url.hostOf(mBookPOJO.getUrl()),
                                     ((RateLimitedException) mLastError).retryAfterSeconds)
                             : mContext.getString(BookDescriptionPresenter.errorMessage(mLastError));
-                    getViewState().showLoadError(head + errDetail,
-                            ErrorReport.of(mContext, mLastError, mBookPOJO.getUrl()));
+                    getViewState().showLoadError(head,
+                            ErrorReport.of(mContext, mLastError, mBookPOJO.getUrl()),
+                            link.intertop.audiobooks.util.ReportDraft.of(
+                                    link.intertop.audiobooks.util.ReportDraft.BOOK, mLastError, mBookPOJO.getUrl()));
                     error = true;
                 }
             }

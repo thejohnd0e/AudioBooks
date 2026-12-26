@@ -52,3 +52,7 @@
 -dontwarn org.slf4j.impl.**
 -keep class net.engio.mbassy.** { *; }
 -keepclassmembers class com.hierynomus.** { @net.engio.mbassy.listener.Handler *; }
+
+# An error report (util.ReportDraft) names the class and method that failed: the same in every version, so that equal
+# errors are one row on the site. Unused code still goes.
+-keepnames class link.intertop.audiobooks.** { *; }

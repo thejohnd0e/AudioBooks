@@ -52,11 +52,14 @@ public final class SmbSession implements Closeable {
         public final String name;
         public final boolean folder;
         public final long modified;
+        /** What is in it is kept somewhere else. */
+        public final boolean link;
 
-        Entry(String name, boolean folder, long modified) {
+        Entry(String name, boolean folder, long modified, boolean link) {
             this.name = name;
             this.folder = folder;
             this.modified = modified;
+            this.link = link;
         }
     }
 
@@ -218,7 +221,8 @@ public final class SmbSession implements Closeable {
                     continue;
                 }
                 entries.add(new Entry(name, has(attributes, FileAttributes.FILE_ATTRIBUTE_DIRECTORY),
-                        info.getLastWriteTime().toEpochMillis()));
+                        info.getLastWriteTime().toEpochMillis(),
+                        has(attributes, FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)));
             }
             return entries;
         } catch (RuntimeException e) {

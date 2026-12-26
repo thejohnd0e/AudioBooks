@@ -118,7 +118,7 @@ public class LitresReviewSource implements ReviewSourceClient {
     private SearchHit search(@NonNull String url, @NonNull String targetTitle, @NonNull String targetAuthor)
             throws IOException {
         String json = fetchJson(url);
-        return parseSearch(json, targetTitle, targetAuthor);
+        return PenNames.find(targetAuthor, author -> parseSearch(json, targetTitle, author));
     }
 
     @NonNull

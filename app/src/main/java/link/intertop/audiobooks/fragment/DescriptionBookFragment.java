@@ -76,8 +76,11 @@ import link.intertop.audiobooks.pojo.DescriptionPOJO;
 import link.intertop.audiobooks.pojo.OtherArtistPOJO;
 import link.intertop.audiobooks.pojo.StorageUtil;
 import link.intertop.audiobooks.policy.CustomCover;
+import link.intertop.audiobooks.dialogs.BookNoteDialogFragment;
+import link.intertop.audiobooks.model.BookNotes;
 import link.intertop.audiobooks.policy.DefaultCover;
 import link.intertop.audiobooks.policy.EmbeddedCover;
+import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.presenter.BookDescriptionPresenter;
 import link.intertop.audiobooks.search.GenrePicks;
 import link.intertop.audiobooks.search.Provider;
@@ -116,6 +119,14 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private final CustomCover.Listener mCustomCover = key -> {
         if (CustomCover.isOf(key, bookUrl())) {
             bindCover();
+        }
+    };
+    /** The listener's note on the book; gone while there is none. */
+    @Nullable
+    private TextView mNote;
+    private final BookNotes.Listener mNotes = key -> {
+        if (BookNotes.isOf(key, bookUrl())) {
+            bindNote();
         }
     };
     private final EmbeddedCover.Listener mEmbeddedCover = (key, cover) -> {
@@ -274,6 +285,25 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         return url != null ? url : poster;
     }
 
+    private void bindNote() {
+        if (mNote == null) {
+            return;
+        }
+        String note = BookNotes.of(bookUrl());
+        if (note == null && mNote.isFocused() && mBtnFavorite != null) {
+            mBtnFavorite.requestFocus(); // the remote would drop on the toolbar with the card gone
+        }
+        mNote.setText(note);
+        mNote.setVisibility(note == null ? View.GONE : View.VISIBLE);
+        android.graphics.drawable.Drawable icon = androidx.core.content.ContextCompat.getDrawable(requireContext(),
+                R.drawable.ic_note);
+        if (icon != null) {
+            icon = icon.mutate();
+            icon.setTint(PaletteBinder.accent(requireContext()));
+            mNote.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+        }
+    }
+
     @Nullable
     private String bookUrl() {
         try {
@@ -342,6 +372,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         if (favorites != null) {
             bindLabel(mAuthorLabel, favorites, FavoritePeople.AUTHOR, R.drawable.ic_autor);
             bindLabel(mArtistLabel, favorites, FavoritePeople.READER, R.drawable.ic_artist);
+            bindLabel(mSeriesLabel, favorites, FavoritePeople.SERIES, R.drawable.ic_book); // a followed series
             bindFavoriteButton(favorites.isBook());
         } else {
             bindFavoriteButton(false);
@@ -489,7 +520,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 text = RemainingTime.format(sum);
                 played = line.played < 60 ? getString(R.string.book_desc_time_played_short)
                         : getString(R.string.book_desc_time_played, RemainingTime.format(line.played));
-                left = Math.abs(speed - 1f) > 0.01f
+                left = Math.abs(speed - 1f) > 0.005f
                         ? getString(R.string.book_desc_time_left_speed, RemainingTime.format(line.left),
                                 RemainingTime.speed(speed))
                         : getString(R.string.book_desc_time_left, RemainingTime.format(line.left));
@@ -547,6 +578,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mImageView = view.findViewById(R.id.imageView);
         EmbeddedCover.listen(mEmbeddedCover);
         CustomCover.listen(mCustomCover);
+        BookNotes.listen(mNotes);
         mReting = view.findViewById(R.id.reting);
         mGenre = view.findViewById(R.id.genre);
         mTime = view.findViewById(R.id.time);
@@ -615,6 +647,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 }
             });
         }
+
+        mNote = view.findViewById(R.id.bookNote);
+        mNote.setOnClickListener(v -> BookNoteDialogFragment.open(getParentFragmentManager(), bookUrl()));
+        bindNote();
 
         mBtnDownload = view.findViewById(R.id.btnDownloadBook);
         if (mBtnDownload != null) {
@@ -763,6 +799,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         EmbeddedCover.unlisten(mEmbeddedCover);
         CustomCover.unlisten(mCustomCover);
+        BookNotes.unlisten(mNotes);
+        mNote = null;
         mDefaultCoverShown = false;
         mTitle = null;
         mImageView = null;
@@ -1097,7 +1135,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             return;
         }
         removeRelatedExtra();
-        List<RelatedRows.Row> rows = RelatedRows.of(data);
+        List<RelatedRows.Row> rows = RelatedRows.of(RelatedRows.visible(data, HiddenBooks.rules(requireContext())));
         if (rows.isEmpty()) {
             mAdapterBooksRecomended.setData(new ArrayList<>());
             mRecommendedBooks.setVisibility(View.GONE);

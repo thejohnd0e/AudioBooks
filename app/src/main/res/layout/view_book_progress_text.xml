@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the whole book's time under its bar in the player: «4:22:10 / 20:10:35   Книга 22%   −15:48:25»; what does not fit
+     goes to the second line (BookActivity.showBookProgress). A screen reader hears the bar's own description instead -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="android.widget.LinearLayout">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:importantForAccessibility="noHideDescendants">
+
+        <TextView
+            android:id="@+id/bookProgressPlayed"
+            style="@style/BookProgressText"
+            android:layout_gravity="start"
+            tools:text="4:22:10 / 20:10:35" />
+
+        <TextView
+            android:id="@+id/bookProgressText"
+            style="@style/BookProgressText"
+            android:layout_gravity="center_horizontal"
+            tools:text="Книга 22%" />
+
+        <TextView
+            android:id="@+id/bookProgressLeft"
+            style="@style/BookProgressText"
+            android:layout_gravity="end"
+            tools:text="−15:48:25" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/bookProgressSecond"
+        style="@style/BookProgressText"
+        android:layout_width="match_parent"
+        android:gravity="center_horizontal"
+        android:importantForAccessibility="no"
+        android:maxLines="2"
+        android:visibility="gone" />
+</merge>

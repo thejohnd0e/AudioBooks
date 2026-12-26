@@ -102,7 +102,7 @@ final class DriveListExport {
                 .apply();
     }
 
-    /** Called when a book is newly recorded as finished; uploads if auto-export is enabled. */
+    /** A book was newly recorded as finished, or a note on a book changed: uploads if auto-export is enabled. */
     static void onFinishedChanged(@NonNull Context context) {
         Context app = context.getApplicationContext();
         if (!isEnabled(app)) {
@@ -229,7 +229,7 @@ final class DriveListExport {
         }
         try {
             ListenedExport.Format fmt = format(app);
-            List<ListenedExport.Entry> entries = ListenedExport.collectFinished(app);
+            List<ListenedExport.Entry> entries = ListenedExport.collectDiary(app);
             byte[] data = ListenedExport.format(fmt, entries, ListenedExport.Scope.FINISHED, TimeZone.getDefault())
                     .getBytes(StandardCharsets.UTF_8);
 

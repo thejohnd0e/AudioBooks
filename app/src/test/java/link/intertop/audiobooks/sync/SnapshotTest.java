@@ -293,6 +293,7 @@ public class SnapshotTest {
         s.sound.put(A, "1.25|-1");
         s.shelves.put("s:1", "5|Стихи");
         s.questions.put("q1", "5|claude|Имя|Две\nстроки");
+        s.notes.put(A, "Бросил\nна пятой главе");
         s.count("phone");
         Snapshot back = Snapshot.parse(s.toBytes());
         assertTrue(s.sameData(back));
@@ -303,6 +304,7 @@ public class SnapshotTest {
         assertEquals("1.25|-1", back.sound.get(A));
         assertEquals("5|Стихи", back.shelves.get("s:1"));
         assertEquals("5|claude|Имя|Две\nстроки", back.questions.get("q1"));
+        assertEquals("Бросил\nна пятой главе", back.notes.get(A));
 
         String json = "{\"v\":1,\"seq\":{},\"books\":{},\"fav\":{\"" + A + "\":0,\"" + B + "\":null},"
                 + "\"hist\":{\"" + A + "\":\"bad\",\"" + B + "\":7},\"people\":{},"
@@ -356,6 +358,7 @@ public class SnapshotTest {
         s.lengths.put(own, "1,2");
         s.covers.put(own, "https://x/c.jpg");
         s.sound.put(own, "1.1|0");
+        s.notes.put(own, "Мой файл");
         s.shelves.put("s:1", "5|Стихи");
         s.shelves.put("b:1|" + own, "6");
         s.shelves.put("b:1|" + A, "6");
@@ -365,7 +368,7 @@ public class SnapshotTest {
         assertFalse(s.shelves.containsKey("b:1|" + own));
         assertEquals(2, s.shelves.size());
         assertTrue(s.hist.isEmpty() && s.pos.isEmpty() && s.listened.isEmpty() && s.lengths.isEmpty()
-                && s.covers.isEmpty() && s.sound.isEmpty());
+                && s.covers.isEmpty() && s.sound.isEmpty() && s.notes.isEmpty());
     }
 
     /** A renamed shelf, a book put on it elsewhere and a deleted shelf all travel; a book no favourite leaves. */
@@ -413,6 +416,29 @@ public class SnapshotTest {
         assertTrue(Snapshot.merge(base, mine, cloud).shelves.isEmpty());
     }
 
+    /** Notes go book by book; one written on two devices keeps both texts; a version without them deletes none. */
+    @Test
+    public void notes_mergedPerBook_andSurviveTheUpdateOfAnotherDevice() {
+        Snapshot base = new Snapshot();
+        base.notes.put(A, "Старая");
+        base.notes.put(B, "Удалят");
+        Snapshot mine = base.copy();
+        mine.notes.put(A, "Здесь");
+        mine.notes.remove(B);
+        mine.notes.put(C, "Новая");
+        Snapshot theirs = base.copy();
+        theirs.notes.put(A, "Там");
+        Snapshot out = Snapshot.merge(base, mine, theirs);
+        assertEquals("Там\nЗдесь", out.notes.get(A));
+        assertFalse(out.notes.containsKey(B));
+        assertEquals("Новая", out.notes.get(C));
+        assertFalse(out.sameData(theirs));
+
+        Snapshot kept = theirs.copy(); // by the version before the notes, unread
+        kept.dropUnknownTo(Snapshot.sections().replace("notes", ""));
+        assertEquals(theirs.notes, Snapshot.merge(kept, new Snapshot(), theirs).notes);
+    }
+
     /** The questions to an AI go one by one; a version that knew the shelves but not them deletes none. */
     @Test
     public void questions_mergedEntryByEntry_andSurviveTheUpdateOfAnotherDevice() {
@@ -432,5 +458,18 @@ public class SnapshotTest {
         Snapshot kept = theirs.copy(); // by the version before the questions, unread
         kept.dropUnknownTo(Snapshot.FIRST_SECTIONS + ",shelves");
         assertEquals(theirs.questions, Snapshot.merge(kept, new Snapshot(), theirs).questions);
+    }
+
+    /** «Не показывать» filled on two devices between two syncs: nothing of either is lost. */
+    @Test
+    public void listsOfHiddenBooksMergeByEntries() {
+        Snapshot base = new Snapshot(), mine = new Snapshot(), theirs = new Snapshot();
+        base.prefs.put("hide_authors", "А");
+        mine.prefs.put("hide_authors", "А\nБорис Белов");
+        theirs.prefs.put("hide_authors", "А\nВера Ветрова");
+        mine.prefs.put("hide_words", "маг");
+        Snapshot merged = Snapshot.merge(base, mine, theirs);
+        assertEquals("А\nВера Ветрова\nБорис Белов", merged.prefs.get("hide_authors"));
+        assertEquals("маг", merged.prefs.get("hide_words"));
     }
 }

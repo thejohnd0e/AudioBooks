@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import androidx.annotation.NonNull;
 import link.intertop.audiobooks.CookesExeption;
 import java.io.IOException;
+import org.jsoup.HttpStatusException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.junit.After;
@@ -45,6 +46,49 @@ public class LivelibReviewSourceTest {
         assertEquals("/book/1016094523-piknik", hit.path);
         assertEquals("https://www.livelib.ru/book/1016094523-piknik", hit.bookUrl);
         assertEquals(Double.valueOf(4.4), hit.rating);
+    }
+
+    /** A story without an edition of its own: LiveLib has a page of the work only (seen 26.12.2026). */
+    @Test
+    public void parseSearchTakesTheWorkOfAStory() {
+        Document doc = Jsoup.parse("<div class=\"object-wrapper object-edition\"><div class=\"ll-redirect\">"
+                + "<a href=\"/work/1000717877-vnutrennyaya-komnata-robert-ejkman\" title=\"Роберт Эйкман - Внутренняя комната\"></a>"
+                + "<div class=\"object-info\"><div class=\"brow-title\">"
+                + "<a href=\"/work/1000717877-vnutrennyaya-komnata-robert-ejkman\" class=\"title\">Внутренняя комната</a></div>"
+                + "<a class=\"description\" href=\"/author/310456-robert-ejkman\">Роберт Эйкман</a>"
+                + "<span class=\"rating-value\" itemprop=\"ratingValue\">3.6</span></div></div></div>");
+        LivelibReviewSource.SearchHit hit = LivelibReviewSource.parseSearch(doc, "Внутренняя комната", "Эйкман Роберт");
+        assertNotNull(hit);
+        assertEquals("https://www.livelib.ru/work/1000717877-vnutrennyaya-komnata-robert-ejkman", hit.bookUrl);
+        assertEquals("Внутренняя комната", hit.title);
+        assertEquals(Double.valueOf(3.6), hit.rating);
+        String reviews = "https://www.livelib.ru/work/1000717877/reviews-vnutrennyaya-komnata-robert-ejkman";
+        assertEquals(reviews, LivelibReviewSource.buildReviewsUrl(hit.bookUrl));
+        assertEquals("1000717877", LivelibReviewSource.extractBookId(reviews));
+        assertTrue(HiddenWebPageLoader.matchesExpectedUrl(reviews, reviews));
+        assertNotNull(doc.selectFirst(LivelibReviewSource.FOUND_SELECTOR));
+        assertNull(LivelibReviewSource.parseSearch(doc, "Внутренняя комната", "Дж. С. Флетчер"));
+    }
+
+    /** A story nobody has written about has no page of reviews: that is no failure. */
+    @Test
+    public void aMissingPageOfReviewsMeansNoReviewsYet() throws IOException {
+        LivelibReviewSource source = new LivelibReviewSource() {
+            @NonNull
+            @Override
+            protected Document fetchDocument(@NonNull String url, @NonNull String referer) throws IOException {
+                if (url.contains("/reviews")) {
+                    throw new HttpStatusException("HTTP error fetching URL", 404, url);
+                }
+                return Jsoup.parse(SEARCH_HTML, url);
+            }
+        };
+        BookReviewPage page = source.fetchInitial("Пикник на обочине", "Стругацкие");
+        assertTrue(page.isSuccess());
+        assertFalse(page.hasReviews());
+        assertEquals("Пикник на обочине", page.matchedTitle);
+        assertEquals(Double.valueOf(4.4), page.bookRating);
+        assertNull(page.nextPageToken);
     }
 
     @Test

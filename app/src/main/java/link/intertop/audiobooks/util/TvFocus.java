@@ -23,6 +23,7 @@ import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
+import java.lang.ref.WeakReference;
 
 /**
  * The remote's cursor: on a TV the view in focus gets a ring in the palette's accent, on every screen of the app, so one
@@ -34,9 +35,31 @@ public final class TvFocus {
     private static final float RING_DP = 1f;
     private static final int RADIUS_DP = 12;
 
-    private static final ViewTreeObserver.OnGlobalFocusChangeListener LISTENER = (old, now) -> {
-        remove(old);
-        add(now);
+    /** The ring of one window. */
+    private static final class Ring implements ViewTreeObserver.OnGlobalFocusChangeListener {
+
+        /** Who has it: a view that hides or no longer takes the focus is not told as the one that lost it. */
+        private WeakReference<View> mOn = new WeakReference<>(null);
+
+        @Override
+        public void onGlobalFocusChanged(@Nullable View old, @Nullable View now) {
+            remove(old);
+            remove(mOn.get());
+            put(now);
+        }
+
+        void put(@Nullable View view) {
+            add(view);
+            mOn = new WeakReference<>(view);
+        }
+    }
+
+    /** A button in focus got another text, and with it another width: the ring follows. */
+    private static final View.OnLayoutChangeListener RESIZED = (view, left, top, right, bottom, oldLeft, oldTop,
+            oldRight, oldBottom) -> {
+        if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+            add(view);
+        }
     };
 
     private TvFocus() {
@@ -167,11 +190,14 @@ public final class TvFocus {
         if (root == null || !Tv.is(root.getContext())) {
             return;
         }
+        Object kept = root.getTag(R.id.tv_focus_window);
+        Ring ring = kept instanceof Ring ? (Ring) kept : new Ring();
+        root.setTag(R.id.tv_focus_window, ring);
         ViewTreeObserver observer = root.getViewTreeObserver();
-        observer.removeOnGlobalFocusChangeListener(LISTENER);
-        observer.addOnGlobalFocusChangeListener(LISTENER);
+        observer.removeOnGlobalFocusChangeListener(ring);
+        observer.addOnGlobalFocusChangeListener(ring);
         // the first focus may be taken before the listener is there: the focused view gets its ring now
-        add(root.findFocus());
+        ring.put(root.findFocus());
     }
 
     /** Containers and text fields show their own cursor: the ring is for the things OK presses. */
@@ -211,6 +237,7 @@ public final class TvFocus {
         ring.setBounds(inset, top + inset, view.getWidth() - inset, bottom - inset);
         view.getOverlay().add(ring);
         view.setTag(R.id.tv_focus_ring, ring);
+        view.addOnLayoutChangeListener(RESIZED);
     }
 
     /** The ring follows the shape it surrounds: a pill stays a pill, a round button stays round. */
@@ -281,6 +308,7 @@ public final class TvFocus {
         if (ring instanceof GradientDrawable) {
             view.getOverlay().remove((GradientDrawable) ring);
             view.setTag(R.id.tv_focus_ring, null);
+            view.removeOnLayoutChangeListener(RESIZED);
         }
     }
 }

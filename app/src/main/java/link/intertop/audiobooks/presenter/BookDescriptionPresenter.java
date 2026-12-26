@@ -17,6 +17,7 @@ import link.intertop.audiobooks.interface_pacatge.book_content.DescriptionPresen
 import link.intertop.audiobooks.model.BookDescriptionModel;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.DescriptionPOJO;
+import link.intertop.audiobooks.source.SoundRefusedException;
 import link.intertop.audiobooks.util.DeletionPlanner;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
@@ -196,6 +197,9 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
         }
         if (e instanceof IllegalArgumentException) {
             return R.string.worong_data_sorce;
+        }
+        if (e instanceof SoundRefusedException) {
+            return R.string.error_sound_refused;
         }
         if (e instanceof IllegalStateException) {
             return R.string.error_site_changed;

@@ -10,6 +10,7 @@ import link.intertop.audiobooks.AppThemes;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.policy.BookSound;
+import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.search.GenrePicks;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.Sources;
@@ -34,9 +35,10 @@ import java.util.TreeMap;
 final class SyncedSettings {
 
     /** Default preferences holding text. */
-    private static final List<String> TEXTS = Arrays.asList(AppThemes.PREF_PALETTE, "pref_theme", "books_adapter_layout_pref", "seek_step", "media_keys_step", "force_stop",
+    private static final List<String> TEXTS = new ArrayList<>(Arrays.asList(AppThemes.PREF_PALETTE, "pref_theme", "books_adapter_layout_pref", "seek_step", "media_keys_step", "force_stop",
+            BookSound.PREF_STEP,
             "pref_sort_favorite", "pref_start_screen", Sources.PREF, Sources.SELECTED,
-            GenrePicks.PREF_FAVORITES);
+            GenrePicks.PREF_FAVORITES));
     /** The list settings among them, with the array of their values. */
     private static final Map<String, Integer> LISTS = new HashMap<>();
     /** Default preferences holding a flag; also the search checkbox of every source. */
@@ -51,15 +53,18 @@ final class SyncedSettings {
     /** Default preferences holding a whole number. */
     private static final List<String> NUMBERS = Arrays.asList(SkipSilenceProcessor.PREF_LEVEL, BookSound.PREF_ONE_VALUE);
     static {
+        TEXTS.addAll(HiddenBooks.TEXTS);
         for (Provider provider : Provider.values()) {
             FLAGS.add(provider.prefKey);
         }
+        FLAGS.addAll(HiddenBooks.SWITCHES.keySet());
         LISTS.put(AppThemes.PREF_PALETTE, R.array.settings_palette_values);
         LISTS.put("pref_theme", R.array.settings_them_values);
         LISTS.put("books_adapter_layout_pref", R.array.books_adapter_layout_values);
         LISTS.put("seek_step", R.array.seek_step_values);
         LISTS.put("media_keys_step", R.array.media_keys_step_values);
         LISTS.put("force_stop", R.array.force_stop_values);
+        LISTS.put(BookSound.PREF_STEP, R.array.sound_step_values);
         LISTS.put("pref_sort_favorite", R.array.settings_sort_values);
         LISTS.put("pref_start_screen", R.array.settings_start_screen_values);
     }
@@ -147,6 +152,9 @@ final class SyncedSettings {
         }
         if (FLAGS.contains(key)) {
             return value.equals("true") || value.equals("false");
+        }
+        if (HiddenBooks.TEXTS.contains(key)) {
+            return true; // lines of the listener's own; a genre of another version is skipped when read
         }
         switch (key) {
             case SkipSilenceProcessor.PREF_LEVEL:

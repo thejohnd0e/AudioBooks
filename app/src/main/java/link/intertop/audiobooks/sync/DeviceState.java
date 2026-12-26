@@ -90,6 +90,7 @@ final class DeviceState {
         s.sound.putAll(BookSound.entries());
         s.shelves.putAll(Shelves.entries());
         s.questions.putAll(AiQuestions.entries());
+        s.notes.putAll(link.intertop.audiobooks.model.BookNotes.entries());
         readLengths(app, s);
         s.prefs = SyncedSettings.read(app);
         s.dropBooks(DeviceState::deviceOnly);
@@ -153,6 +154,7 @@ final class DeviceState {
         BookSound.applySynced(mine.sound, merged.sound);
         boolean shelves = Shelves.applySynced(mine.shelves, merged.shelves);
         AiQuestions.applySynced(mine.questions, merged.questions);
+        link.intertop.audiobooks.model.BookNotes.applySynced(mine.notes, merged.notes);
         applyLengths(app, mine, merged, kept);
         SyncedSettings.apply(app, mine.prefs, merged.prefs, kept.prefs);
         // «Продолжить» (the home screen, the TV row) reads the history and the places again

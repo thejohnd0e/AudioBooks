@@ -3,8 +3,11 @@
 <resources>
     <string name="error_site_no_answer">Сайт не ответил вовремя: медленная связь или сайт перегружен. Попробуйте ещё раз</string>
     <string name="error_site_changed">Страница сайта не такая, как ожидалось: возможно, сайт её изменил. Попробуйте позже или другой источник</string>
+    <string name="error_sound_refused">Сайт не отдаёт звук этой книги. Поищите её на других сайтах: «Поиск» в главном меню</string>
     <string name="error_no_network">Нет сети, а скачанных глав у этой книги нет</string>
     <string name="error_site_unreachable">Нет связи с сайтом: проверьте интернет или попробуйте позже</string>
-    <!-- the error dialog's link above its technical details (BookActivity.showLoadError) -->
+    <!-- the error dialog: its technical details are closed at first (BookActivity.showLoadError) -->
+    <string name="error_details">Подробности</string>
+    <string name="error_details_hide">Скрыть подробности</string>
     <string name="error_report_copy">Скопировать отчёт</string>
 </resources>

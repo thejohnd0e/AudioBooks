@@ -1,6 +1,7 @@
 // /s/<STATS_KEY>: the owner's page with the counts of downloads. The key is a secret of the Pages project, never in the
 // code; with any other key there is no such page. The counts of GitHub are asked by the browser: GitHub limits
 // anonymous requests by address, and Cloudflare's addresses are shared by everybody.
+import { isOwner, notFound, ownerPage } from '../../lib/owner.js';
 import { SOURCES, readDownloads } from '../../lib/stats.js';
 
 const NAMES = {
@@ -46,7 +47,7 @@ if(rows.length>10){var more=document.createElement('details');add(more,'summary'
 })()`;
 
 export async function onRequestGet({ params, env }) {
-  if (!env.STATS_KEY || params.key !== env.STATS_KEY) return new Response('Not found', { status: 404 });
+  if (!isOwner(params, env)) return notFound();
   let site;
   try {
     site = table(await readDownloads(env));
@@ -55,39 +56,7 @@ export async function onRequestGet({ params, env }) {
     site = '<p>Счётчик сайта сейчас не ответил. Обновите страницу через несколько минут.</p>';
   }
   const time = new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', dateStyle: 'long', timeStyle: 'short' });
-  return new Response(`<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>ABooks++: скачивания</title>
-<link rel="icon" href="/img/mark.svg">
-<style>
-:root{color-scheme:light dark;--ink:#24252D;--paper:#fff;--soft:#565863;--line:#E2E4E9;--all:#EEF2F6}
-@media (prefers-color-scheme:dark){:root{--ink:#E2E4E9;--paper:#1B1C22;--soft:#A3A7B3;--line:#363843;--all:#2A2F38}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 system-ui,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:720px;margin:0 auto;padding:28px 16px 56px}
-h1{font-size:27px;line-height:1.2;margin:0}
-h2{font-size:21px;line-height:1.3;margin:40px 0 4px}
-p{margin:0 0 12px;color:var(--soft);font-size:15px}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{padding:11px 6px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
-th:first-child{text-align:left;padding-left:10px}
-td:last-child,th:last-child{padding-right:10px}
-thead th{font-size:14px;color:var(--soft);white-space:nowrap}
-.all{background:var(--all)}
-.all th,.all td{font-weight:700;font-size:19px}
-.day{color:var(--soft);font-size:15px}
-summary{padding:14px 10px;cursor:pointer}
-.off{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-@media (max-width:480px){body{font-size:15px}.all th,.all td{font-size:16px}thead th{font-size:12px}th,td{padding-inline:4px}}
-</style>
-</head>
-<body>
-<main>
-<h1>Скачивания ABooks++</h1>
+  return ownerPage(params.key, 'downloads', 'скачивания', `<h1>Скачивания ABooks++</h1>
 <p>${time} по Москве</p>
 <h2>С сайта</h2>
 <p>Нажатия «Скачать» на abooks.intertop.link, считаются с 20 декабря 2026 г.</p>
@@ -95,15 +64,5 @@ ${site}
 <h2>С GitHub, по версиям</h2>
 <p>Все скачивания APK: с сайта, со страницы выпуска и обновления из приложения. Один человек мог скачать несколько версий.</p>
 <div id="github"><p>Загружаю…</p></div>
-</main>
-<script>${SCRIPT}</script>
-</body>
-</html>`, {
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'no-store',
-      'x-robots-tag': 'noindex, nofollow',
-      'referrer-policy': 'no-referrer', // the address is the key
-    },
-  });
+`, SCRIPT);
 }

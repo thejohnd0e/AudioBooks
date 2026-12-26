@@ -42,6 +42,7 @@ import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.AudioDBModel;
 import link.intertop.audiobooks.model.AudioListDBModel;
 import link.intertop.audiobooks.model.BooksDBModel;
+import link.intertop.audiobooks.model.BookNotes;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.model.ListeningProgress;
 import link.intertop.audiobooks.pojo.AudioListPOJO;
@@ -84,11 +85,17 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     private static final java.util.regex.Pattern EDGE_SPACES = java.util.regex.Pattern.compile("^[\\s\\p{Z}]+|[\\s\\p{Z}]+$");
     /** Lines shown in place of the genre, by book URL ("3 озвучки · совпал чтец"); the genre itself stays the book's. */
     private java.util.Map<String, String> mNotes = java.util.Collections.emptyMap();
+    /** Why a book the listener hid is hidden, by URL: such a row is dimmed and says so instead of its genre. */
+    private java.util.Map<String, String> mHiddenReasons = java.util.Collections.emptyMap();
+    /** The reasons {@link #mModel} is shown with now; {@link #mHiddenReasons} are those of the next {@link #setItem}. */
+    private java.util.Map<String, String> mShownReasons = java.util.Collections.emptyMap();
     /** A row that stands for several books (a group in the search): their URLs, whose best marks it shows. */
     private java.util.Map<String, java.util.List<String>> mAliases = java.util.Collections.emptyMap();
     private static final Object STATUS_CHANGED = new Object();
     /** A row's cover was read from its audio: only the picture is set again. */
     private static final Object COVER = new Object();
+    /** The listener's note on the book changed: only its line is set again. */
+    private static final Object NOTE = new Object();
     /** The list while in a window, and its screen's lifecycle (null: not found). */
     @Nullable
     private RecyclerView mList;
@@ -133,6 +140,15 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         }
     };
 
+    /** The listener's note on a book, written here or on another device, shows at once in its rows. */
+    private final BookNotes.Listener mBookNotes = key -> {
+        for (int i = 0; mModel != null && i < mModel.size(); i++) {
+            if (BookNotes.isOf(key, mModel.get(i).getUrl())) {
+                notifyItemChanged(i, NOTE);
+            }
+        }
+    };
+
     /** A book marked listened or unmarked (its page, «Продолжить», another device): its ring follows. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks =
             (prefs, url) -> refreshProgress(url);
@@ -168,15 +184,18 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         public void onViewAttachedToWindow(@NonNull View view) {
             EmbeddedCover.listen(mCovers);
             CustomCover.listen(mCustomCovers);
+            BookNotes.listen(mBookNotes);
             ListenedMarks.addListener(view.getContext(), mMarks);
             watch((RecyclerView) view);
             notifyItemRangeChanged(0, getItemCount(), COVER); // what was read while it was away; asks again
+            notifyItemRangeChanged(0, getItemCount(), NOTE);
         }
 
         @Override
         public void onViewDetachedFromWindow(@NonNull View view) {
             EmbeddedCover.unlisten(mCovers);
             CustomCover.unlisten(mCustomCovers);
+            BookNotes.unlisten(mBookNotes);
             ListenedMarks.removeListener(view.getContext(), mMarks);
             watch(null);
             rows((RecyclerView) view, false);
@@ -326,14 +345,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 mTitle.setText("");
             }
 
-            String note = mNotes.get(book.getUrl());
-            String genreLine = note != null ? note : book.getGenre();
-            if (genreLine != null && !genreLine.isEmpty()) {
-                mGenre.setVisibility(View.VISIBLE);
-                mGenre.setText(genreLine);
-            } else {
-                mGenre.setVisibility(View.GONE);
-            }
+            bindGenre(book);
             String retingStr = book.getReting();
             if (retingStr != null && !retingStr.equals("0")) {
                 mReting.setText(retingStr);
@@ -407,6 +419,29 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
 
 
+        }
+
+        /**
+         * The line of the genre: why a hidden book is hidden, what the search says of the row, the listener's own note
+         * with its icon, else the genre.
+         */
+        void bindGenre(BookPOJO book) {
+            String hidden = mHiddenReasons.get(book.getUrl());
+            itemView.findViewById(R.id.contentConteiner).setAlpha(hidden == null ? 1f : 0.55f);
+            String said = hidden != null ? hidden : mNotes.get(book.getUrl());
+            String own = said == null ? BookNotes.of(book.getUrl()) : null;
+            String line = said != null ? said : own != null ? BookNotes.line(own) : book.getGenre();
+            Drawable icon = own == null ? null : ContextCompat.getDrawable(mGenre.getContext(), R.drawable.ic_note);
+            if (icon != null) {
+                icon = icon.mutate();
+                icon.setTint(mGenre.getCurrentTextColor());
+                int size = Math.round(mGenre.getTextSize() * 1.3f);
+                icon.setBounds(0, 0, size, size);
+                mGenre.setCompoundDrawablePadding(size / 4);
+            }
+            mGenre.setCompoundDrawablesRelative(icon, null, null, null);
+            mGenre.setText(line);
+            mGenre.setVisibility(line == null || line.isEmpty() ? View.GONE : View.VISIBLE);
         }
 
         /**
@@ -568,8 +603,15 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     @UnstableApi
     @Override
     public void onBindViewHolder(@NonNull MyHolder myHolder, int i, @NonNull List<Object> payloads) {
-        if (!payloads.isEmpty() && Collections.frequency(payloads, COVER) == payloads.size()) {
-            myHolder.bindCover(mModel.get(i)); // the rest of the row, and the remote's focus on it, stay
+        int covers = Collections.frequency(payloads, COVER), notes = Collections.frequency(payloads, NOTE);
+        if (!payloads.isEmpty() && covers + notes == payloads.size()) {
+            // the rest of the row, and the remote's focus on it, stay
+            if (covers > 0) {
+                myHolder.bindCover(mModel.get(i));
+            }
+            if (notes > 0) {
+                myHolder.bindGenre(mModel.get(i));
+            }
         } else {
             super.onBindViewHolder(myHolder, i, payloads);
         }
@@ -681,6 +723,11 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         return text.getMeasuredHeight();
     }
 
+    /** For the books {@link #setItem} or {@link #submit} is about to show. */
+    public void setHiddenReasons(@NonNull java.util.Map<String, String> reasons) {
+        mHiddenReasons = new java.util.HashMap<>(reasons);
+    }
+
     /**
      * A new list. On a TV a list already shown changes by URL (a page more is an insertion, a book moved in the
      * history a move), so the rows that stay are not rebuilt and the remote's focus stays on its row; a full rebuild
@@ -702,8 +749,9 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         if (before == null || before.isEmpty() || !ListFocus.isTv()) {
             notifyDataSetChanged();
         } else {
-            diffByUrl(before, mModel, mSourceLabels, mSourceLabels, mNotes, mNotes).dispatchUpdatesTo(this);
+            diffByUrl(before, mModel, mSourceLabels, mSourceLabels, mShownReasons, mHiddenReasons).dispatchUpdatesTo(this);
         }
+        mShownReasons = mHiddenReasons;
     }
 
     public void startSelection(@NonNull BookPOJO first) {
@@ -773,7 +821,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 ? java.util.Collections.<String, String>emptyMap() : new java.util.HashMap<>(labels);
         final java.util.Map<String, String> notesBefore = mNotes;
         final java.util.Map<String, String> notesAfter = notes == null
-                ? java.util.Collections.<String, String>emptyMap() : new java.util.HashMap<>(notes);
+                ? new java.util.HashMap<String, String>() : new java.util.HashMap<>(notes);
+        notesAfter.putAll(mHiddenReasons); // the reason stands in the note's line
         androidx.recyclerview.widget.DiffUtil.DiffResult diff = diffByUrl(before, after, labelsBefore, labelsAfter,
                 notesBefore, notesAfter);
         mModel = after;
@@ -1004,6 +1053,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         if (recyclerView.isAttachedToWindow()) {
             EmbeddedCover.listen(mCovers);
             CustomCover.listen(mCustomCovers);
+            BookNotes.listen(mBookNotes);
             ListenedMarks.addListener(recyclerView.getContext(), mMarks);
             watch(recyclerView);
         }
@@ -1015,6 +1065,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         recyclerView.removeOnAttachStateChangeListener(mWindow);
         EmbeddedCover.unlisten(mCovers);
         CustomCover.unlisten(mCustomCovers);
+        BookNotes.unlisten(mBookNotes);
         ListenedMarks.removeListener(recyclerView.getContext(), mMarks);
         watch(null);
         rows(recyclerView, false);

@@ -6,7 +6,10 @@ import link.intertop.audiobooks.room.AppDatabase;
 import link.intertop.audiobooks.room.PersonBookDao;
 import link.intertop.audiobooks.room.PersonBookEntity;
 import link.intertop.audiobooks.model.NewReleases;
+import link.intertop.audiobooks.policy.HiddenBooks;
+import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.policy.ParentalControl;
+import link.intertop.audiobooks.pojo.BookPOJO;
 import static link.intertop.audiobooks.Consts.getAttributeColor;
 import static link.intertop.audiobooks.Consts.setColorPrimeriTextInIconItemMenu;
 import static link.intertop.audiobooks.presenter.FavoritePeoplePresenter.FILTER_BOOKS;
@@ -342,22 +345,22 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
                 });
     }
 
-    /** How many new books, not opened and allowed by the parental control, each person of {@code kind} has. */
+    /** How many new books, not opened, not hidden and allowed by the parental control, each person of {@code kind} has. */
     @WorkerThread
     @NonNull
     static Map<String, Integer> freshOf(@NonNull Context app, int kind) {
         PersonBookDao dao = AppDatabase.getDatabase(app).personBookDao();
         long since = System.currentTimeMillis() - NewReleases.FRESH_MS;
         NewReleases.Opened opened = new NewReleases.Opened(dao.getOpened());
+        HiddenBooks.readListened(app);
+        HideRules hide = HiddenBooks.rules(app);
         Map<String, Integer> out = new HashMap<>();
         for (Map.Entry<String, List<PersonBookEntity>> person
                 : NewReleases.byPerson(dao.getFresh(kind, since)).entrySet()) {
-            int n = 0;
-            for (PersonBookEntity row : NewReleases.unopened(person.getValue(), opened)) {
-                if (ParentalControl.isAllowed(app, row.toPojo())) {
-                    n++;
-                }
-            }
+            int n = NewReleases.unopened(person.getValue(), opened, row -> {
+                BookPOJO book = row.toPojo();
+                return !hide.hidesNews(kind, book) && ParentalControl.isAllowed(app, book);
+            }).size();
             if (n > 0) {
                 out.put(person.getKey(), n);
             }

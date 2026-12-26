@@ -692,7 +692,9 @@ public class FavoritePresenter
         List<BookPOJO> source = flter != null ? flter : books;
         if (source != null) {
             for (BookPOJO book : source) {
-                if (book.getName().toLowerCase().contains(mQuery.toLowerCase())) {
+                if (book.getName().toLowerCase().contains(mQuery.toLowerCase())
+                        || link.intertop.audiobooks.model.BookNotes.has(
+                        link.intertop.audiobooks.model.BookNotes.of(book.getUrl()), mQuery)) {
                     filterSearch.add(book);
                 }
             }

@@ -15,7 +15,6 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -61,6 +60,8 @@ import link.intertop.audiobooks.interface_pacatge.books.BooksView;
 import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.GenrePOJO;
+import link.intertop.audiobooks.dialogs.EraDialog;
+import link.intertop.audiobooks.policy.Era;
 import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.presenter.BooksPresenter;
 import link.intertop.audiobooks.search.Genre;
@@ -264,7 +265,9 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
                         || mUrl.contains("zhanr")) {
                     MenuItem sourceItem = menu.findItem(R.id.source);
                     if (sourceItem != null) sourceItem.setVisible(false);
+                    mSourceChoice = false;
                 } else {
+                    mSourceChoice = true;
                     setColorPrimeriTextInIconItemMenu(menu.findItem(R.id.source), requireContext());
                 }
 
@@ -354,8 +357,19 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
 
 
         binding.placeholder.placeholderRetry.setOnClickListener(v -> {
+            Provider site = Provider.ofUrl(mUrl);
+            if (mCheckUrl != null && site != null) {
+                siteCheckLauncher.launch(ActivityCookies.intent(requireContext(), site, mCheckUrl, false));
+                return;
+            }
             mListFocus.onButtonPressed(binding.list);
             getPresenter().onRetry();
+        });
+        binding.placeholder.placeholderOther.setOnClickListener(v -> showSourceMenu());
+        binding.placeholder.placeholderReport.setOnClickListener(v -> {
+            if (mReport != null) {
+                link.intertop.audiobooks.dialogs.ReportDialogFragment.open(getParentFragmentManager(), mReport);
+            }
         });
 
         if (isTelevision){
@@ -367,7 +381,12 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
         binding.durationChip.setOnClickListener(v -> getPresenter().onDurationChipClick());
         binding.durationChip.setCloseIconContentDescription(getString(R.string.filter_clear));
         binding.durationChip.setOnCloseIconClickListener(v -> getPresenter().onDurationSelected(Duration.ANY));
+        binding.eraChip.setOnClickListener(v -> getPresenter().onEraClick());
+        binding.eraChip.setCloseIconContentDescription(getString(R.string.filter_clear));
+        binding.eraChip.setOnCloseIconClickListener(v -> getPresenter().onEraSelected(Era.ANY));
         binding.filterMore.setOnClickListener(v -> getPresenter().onFilterMore());
+        binding.hiddenMore.setOnClickListener(v -> getPresenter().onFilterMore());
+        binding.hiddenToggle.setOnClickListener(v -> getPresenter().onHiddenToggle());
 
         binding.list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -525,8 +544,27 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
 
     @Override
     public void setLayoutManager() {
-        binding.list.setLayoutManager(new LinearLayoutManager(this.getContext()));
+        binding.list.setLayoutManager(new LinearLayoutManager(this.getContext()) {
+            @Override
+            public View onInterceptFocusSearch(@NonNull View focused, int direction) {
+                return overFirstRow(focused, direction, 1);
+            }
+        });
         setItemDecoration(1);
+    }
+
+    /**
+     * Where a remote's "up" goes from the first row while books are hidden: to the strip's button. It stands at the right
+     * edge, so from a card on the left Android would rather take the side menu. Null leaves the search to the list.
+     */
+    @Nullable
+    private View overFirstRow(@NonNull View focused, int direction, int columns) {
+        if (direction != View.FOCUS_UP || binding == null || !binding.hiddenToggle.isShown()) {
+            return null;
+        }
+        View row = binding.list.findContainingItemView(focused);
+        int position = row == null ? RecyclerView.NO_POSITION : binding.list.getChildAdapterPosition(row);
+        return position >= 0 && position < columns ? binding.hiddenToggle : null;
     }
 
     @Override
@@ -543,6 +581,22 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             // Если адаптер еще не создан, это может быть ошибкой в логике,
             // но на всякий случай можно добавить обработку.
             showToast(R.string.error_display_data);
+        }
+    }
+
+    @Override
+    public void showHiddenReasons(@NonNull java.util.Map<String, String> reasons) {
+        if (mAddapterBooks != null) {
+            mAddapterBooks.setHiddenReasons(reasons);
+        }
+    }
+
+    @Override
+    public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
+        if (binding != null) {
+            Snackbar.make(binding.getRoot(), text, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.undo, v -> undo.run())
+                    .show();
         }
     }
 
@@ -567,7 +621,12 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
 
     @Override
     public void setLayoutManager(int count) {
-        binding.list.setLayoutManager(new GridLayoutManager(this.getContext(), count));
+        binding.list.setLayoutManager(new GridLayoutManager(this.getContext(), count) {
+            @Override
+            public View onInterceptFocusSearch(@NonNull View focused, int direction) {
+                return overFirstRow(focused, direction, count);
+            }
+        });
         setItemDecoration(count);
     }
 
@@ -652,10 +711,21 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
 
     /** The last page did not arrive: "nothing here" would be untrue. */
     private boolean mFailed;
+    /** The page on which the site asks for its browser check; null when it does not. */
+    @Nullable
+    private String mCheckUrl;
+    /** What the user may send us about that failure; null when the app is not to blame. */
+    @Nullable
+    private link.intertop.audiobooks.util.ReportDraft mReport;
+    /** The screen's toolbar lets the user choose another site: a section's root, not the books of an author. */
+    private boolean mSourceChoice;
 
     @Override
-    public void showFailed(boolean failed) {
+    public void showFailed(boolean failed, @Nullable String checkUrl,
+            @Nullable link.intertop.audiobooks.util.ReportDraft report) {
         mFailed = failed;
+        mCheckUrl = checkUrl;
+        mReport = report;
         updateEmpty();
     }
 
@@ -701,7 +771,10 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             boolean retry = empty && mFailed;
             boolean retryShown = binding.placeholder.getRoot().getVisibility() == View.VISIBLE
                     && binding.placeholder.placeholderRetry.getVisibility() == View.VISIBLE;
+            binding.placeholder.placeholderRetry.setText(mCheckUrl != null ? R.string.list_pass_check : R.string.retry);
             binding.placeholder.placeholderRetry.setVisibility(retry ? View.VISIBLE : View.GONE);
+            binding.placeholder.placeholderOther.setVisibility(retry && mSourceChoice ? View.VISIBLE : View.GONE);
+            binding.placeholder.placeholderReport.setVisibility(retry && mReport != null ? View.VISIBLE : View.GONE);
             binding.placeholder.getRoot().setVisibility(empty ? View.VISIBLE : View.GONE);
             if (retry && !retryShown) {
                 mListFocus.onButtonShown(binding.placeholder.placeholderRetry, binding.list, this);
@@ -714,7 +787,13 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
                     && modelID == MODEL_BOOKS;
             showSkeleton(loading);
             if (empty) {
-                binding.placeholder.placeholderText.setText(mFailed ? R.string.list_failed : R.string.books_list_empty);
+                Provider site = Provider.ofUrl(mUrl);
+                binding.placeholder.placeholderText.setText(!mFailed
+                        ? getString(!mBar.era.isAny() ? mBar.end ? R.string.list_none_of_era_end : R.string.list_none_of_era
+                        : mBar.hidden > 0 && !mBar.isFiltering() ? R.string.list_all_hidden
+                        : R.string.books_list_empty)
+                        : site == null ? getString(R.string.list_failed)
+                        : getString(mCheckUrl != null ? R.string.list_site_check : R.string.list_failed_site, site.title));
             }
         });
     }
@@ -745,19 +824,30 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             return;
         }
         boolean menuChanged = bar.visible != mBar.visible || bar.durationAvailable != mBar.durationAvailable
-                || !bar.duration.equals(mBar.duration) || bar.period != mBar.period
+                || !bar.duration.equals(mBar.duration) || !bar.era.equals(mBar.era) || bar.period != mBar.period
                 || !bar.periods.equals(mBar.periods);
         mBar = bar;
         if (menuChanged) {
             requireActivity().invalidateMenu();
         }
+        binding.hiddenStrip.setVisibility(bar.hidden > 0 ? View.VISIBLE : View.GONE);
+        binding.hiddenStatus.setText(getString(R.string.hide_strip, bar.hidden));
+        binding.hiddenToggle.setText(bar.revealed ? R.string.hide_strip_hide : R.string.hide_strip_show);
+        binding.hiddenMore.setVisibility(bar.hiddenLeftFew ? View.VISIBLE : View.GONE);
+        binding.hiddenMore.setEnabled(bar.canSearchMore);
+        updateEmpty();
         // the strip is there only while a duration filter is on: nothing else takes room above the list
         boolean filtering = bar.visible && bar.isFiltering();
         binding.filterStrip.setVisibility(filtering ? View.VISIBLE : View.GONE);
         if (!filtering) {
             return;
         }
+        // a ranking narrowed to a genre on the device has always shown the chip of the duration, to add one
+        binding.durationChip.setVisibility(bar.isByDuration() || bar.genre && bar.durationAvailable && bar.era.isAny()
+                ? View.VISIBLE : View.GONE);
         binding.durationChip.setText(durationLabel(requireContext(), bar.duration));
+        binding.eraChip.setVisibility(bar.era.isAny() ? View.GONE : View.VISIBLE);
+        binding.eraChip.setText(EraDialog.label(requireContext(), bar.era));
         binding.filterStatus.setText(getString(
                 bar.end && bar.scanned > 0 ? R.string.filter_status_end : R.string.filter_status,
                 bar.shown, bar.scanned));
@@ -784,6 +874,7 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             return;
         }
         sub.add(Menu.NONE, R.id.filter_duration, Menu.NONE, R.string.filter_duration_menu);
+        sub.add(Menu.NONE, R.id.filter_era, Menu.NONE, R.string.filter_era_menu);
         for (ListingFilters.Period period : ListingFilters.Period.values()) {
             sub.add(R.id.filter_period_group, Menu.FIRST + period.ordinal(), Menu.NONE, periodLabel(period));
         }
@@ -792,16 +883,16 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
     }
 
     /**
-     * The filter item where the listing can filter, with a dot while a duration filter is on. A ranking's item
-     * opens a submenu (duration, then the periods the site takes); any other listing's item has no visible
-     * submenu item, so a tap goes straight to the duration dialog ({@link #onFilterItemSelected}).
+     * The filter item where the listing can filter, with a dot while a filter is on. It opens a submenu: the duration,
+     * the years and the country, then the periods a ranking takes. Where only the years and the country are offered
+     * there is no visible submenu item, so a tap goes straight to their dialog ({@link #onFilterItemSelected}).
      */
     private void prepareFilterMenu(@NonNull Menu menu) {
         MenuItem filter = menu.findItem(R.id.filter);
         if (filter == null) {
             return;
         }
-        filter.setVisible(modelID == Consts.MODEL_BOOKS && mBar.visible);
+        filter.setVisible((modelID == Consts.MODEL_BOOKS || modelID == Consts.MODEL_AUTOR) && mBar.visible);
         if (!filter.isVisible()) {
             return;
         }
@@ -819,10 +910,16 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
         }
         MenuItem duration = sub.findItem(R.id.filter_duration);
         if (duration != null) {
-            duration.setVisible(!mBar.periods.isEmpty() && mBar.durationAvailable);
-            duration.setTitle(mBar.isFiltering()
+            duration.setVisible(mBar.durationAvailable);
+            duration.setTitle(mBar.isByDuration()
                     ? getString(R.string.filter_duration_menu_on, durationLabel(requireContext(), mBar.duration))
                     : getString(R.string.filter_duration_menu));
+        }
+        MenuItem era = sub.findItem(R.id.filter_era);
+        if (era != null) {
+            era.setVisible(mBar.durationAvailable || !mBar.periods.isEmpty());
+            era.setTitle(mBar.era.isAny() ? getString(R.string.filter_era_menu)
+                    : EraDialog.label(requireContext(), mBar.era));
         }
         for (ListingFilters.Period period : ListingFilters.Period.values()) {
             MenuItem item = sub.findItem(Menu.FIRST + period.ordinal());
@@ -961,10 +1058,14 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
     /** The filter item and its submenu items; false for any other item. */
     private boolean onFilterItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.filter) {
-            // a ranking's item opens its submenu by itself; elsewhere the item is the duration filter
-            if (mBar.periods.isEmpty()) {
-                getPresenter().onDurationChipClick();
+            // the item opens its submenu by itself; with nothing in it it is the filter by years and country
+            if (mBar.periods.isEmpty() && !mBar.durationAvailable) {
+                getPresenter().onEraClick();
             }
+            return true;
+        }
+        if (item.getItemId() == R.id.filter_era) {
+            getPresenter().onEraClick();
             return true;
         }
         if (item.getItemId() == R.id.filter_duration) {
@@ -1013,23 +1114,18 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             Duration preset = presets.get(position);
             slider.setValues((float) preset.fromStop(), (float) preset.toStop());
         });
-        dialog.durationPreset.setOnKeyListener((v, keyCode, event) -> {
-            boolean confirm = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
-                    || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
-            if (!confirm || dialog.durationPreset.isPopupShowing()) {
-                return false; // an open list takes the D-pad itself
-            }
-            if (event.getAction() == KeyEvent.ACTION_UP) {
-                dialog.durationPreset.showDropDown();
-            }
-            return true;
-        });
+        EraDialog.openByRemote(dialog.durationPreset);
         builder.setTitle(R.string.filter_duration)
                 .setView(dialog.getRoot())
                 .setPositiveButton(R.string.apply,
                         (d, which) -> getPresenter().onDurationSelected(pickedDuration(slider)))
                 .setNeutralButton(R.string.reset, (d, which) -> getPresenter().onDurationSelected(Duration.ANY))
                 .show();
+    }
+
+    @Override
+    public void showEraPicker(@NonNull Era current) {
+        EraDialog.show(requireContext(), current, false, era -> getPresenter().onEraSelected(era));
     }
 
     private static Duration pickedDuration(@NonNull RangeSlider slider) {

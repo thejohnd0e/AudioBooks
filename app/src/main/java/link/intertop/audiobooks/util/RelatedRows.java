@@ -3,6 +3,7 @@ package link.intertop.audiobooks.util;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,6 +61,22 @@ public final class RelatedRows {
             }
         }
         return rows;
+    }
+
+    /**
+     * Without the similar books and the reader's that the listener does not want to see. The book's own author and
+     * series are what the page is about: they stay, but for the author's books hidden by name or in a voice not to be heard.
+     */
+    @NonNull
+    public static List<BookPOJO> visible(@NonNull List<BookPOJO> books, @NonNull HideRules rules) {
+        List<BookPOJO> visible = new ArrayList<>();
+        for (BookPOJO book : books) {
+            int kind = kindOf(book);
+            if (kind == SERIES || (kind == AUTHOR ? !rules.hidesByName(book) : rules.reason(book) == null)) {
+                visible.add(book);
+            }
+        }
+        return visible;
     }
 
     private static int kindOf(@NonNull BookPOJO book) {

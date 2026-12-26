@@ -31,6 +31,7 @@ import link.intertop.audiobooks.activity.BookActivity;
 import link.intertop.audiobooks.activity.MainActivity;
 import link.intertop.audiobooks.adapter.ListFocus;
 import link.intertop.audiobooks.dialogs.PaletteDialogBuilder;
+import link.intertop.audiobooks.search.TextNorm;
 import link.intertop.audiobooks.smb.SmbFailure;
 import link.intertop.audiobooks.service.MediaPlayerService;
 import link.intertop.audiobooks.smb.SmbServers;
@@ -39,6 +40,7 @@ import link.intertop.audiobooks.smb.SmbShare;
 import link.intertop.audiobooks.smb.SmbShares;
 import link.intertop.audiobooks.smb.SmbUri;
 import link.intertop.audiobooks.util.NetworkBooks;
+import link.intertop.audiobooks.util.NetworkIndex;
 import link.intertop.audiobooks.util.RussianResources;
 import link.intertop.audiobooks.util.TvFocus;
 import com.google.android.material.color.MaterialColors;
@@ -51,14 +53,17 @@ import io.reactivex.schedulers.Schedulers;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * "Сетевая папка": the network folders set up on this device, and below them the server's own folders as they are. One
- * folder is read at a time, when it is opened. A folder with nothing but audio is a book and opens as one.
+ * "Сетевая папка": the network folders set up on this device, and below them the server's own folders as they are; what
+ * is above or beside a folder set up is seen only while one is being chosen. One folder is read at a time, when it is
+ * opened. A folder with nothing but audio is a book and opens as one. The search goes over all the folders set up
+ * ({@link NetworkIndex}).
  */
 public class NetworkFragment extends Fragment {
 
@@ -67,24 +72,60 @@ public class NetworkFragment extends Fragment {
     private static final String STATE_PATH = "path";
     private static final String STATE_PICKING = "network_picking";
     private static final String STATE_REPLACED = "network_replaced";
-    /** From so many rows on the list has a filter. */
+    private static final String STATE_QUERY = "network_query";
+    /** From so many rows on the list has a filter where there is nothing to search. */
     private static final int FILTER_FROM = 15;
 
     private static final int SHARE = 0, ADD = 1, PLAY = 2, FOLDER = 3, FILE = 4, PLAY_ALL = 5, SERVER = 6, MANUAL = 7,
-            AGAIN = 8, PICK = 9;
+            AGAIN = 8, PICK = 9, FOUND_FOLDER = 10, FOUND_FILE = 11;
 
     private static final class Row {
         final int kind;
-        /** The folder's id, or the name of the folder or file. */
+        /** The folder's id, or the name of the folder or file; of what was found, its path. */
         final String key;
         final String title;
         final String text;
+        /** The network folder it was found in; null for what is not found but listed. */
+        @Nullable
+        final SmbShare foundIn;
 
         Row(int kind, String key, String title, String text) {
+            this(kind, key, title, text, null);
+        }
+
+        private Row(int kind, String key, String title, String text, @Nullable SmbShare foundIn) {
             this.kind = kind;
             this.key = key;
             this.title = title;
             this.text = text;
+            this.foundIn = foundIn;
+        }
+
+        static Row of(NetworkIndex.Found found) {
+            SmbShare share = found.share;
+            int slash = found.path.lastIndexOf('/');
+            String name = found.path.substring(slash + 1);
+            String above = slash <= share.folder.length() ? "" : found.path.substring(
+                    share.folder.isEmpty() ? 0 : share.folder.length() + 1, slash);
+            return new Row(found.file ? FOUND_FILE : FOUND_FOLDER, found.path,
+                    found.file ? name.substring(0, name.lastIndexOf('.')) : name,
+                    above.isEmpty() ? share.title() : share.title() + " / " + above.replace("/", " / "), share);
+        }
+    }
+
+    /** Where the search was when a folder it had found was entered: "back" from that folder returns there. */
+    private static final class Search {
+        final String query;
+        @Nullable
+        final SmbShare share;
+        final String path;
+        final String entered;
+
+        Search(String query, @Nullable SmbShare share, String path, String entered) {
+            this.query = query;
+            this.share = share;
+            this.path = path;
+            this.entered = entered;
         }
     }
 
@@ -109,6 +150,10 @@ public class NetworkFragment extends Fragment {
     private AlertDialog deleting;
     /** The folders set up, as of the last {@link #show}. */
     private List<SmbShare> known = new ArrayList<>();
+    @Nullable
+    private Search returnTo;
+    /** Why the folder on screen could not be read; 0: it was, or is being read. */
+    private int failure;
 
     private View root;
     private RecyclerView list;
@@ -147,6 +192,9 @@ public class NetworkFragment extends Fragment {
             }
             picking = picking && share != null;
             path = share == null ? "" : state.getString(STATE_PATH, "");
+            if (share != null && !NetworkBooks.within(path, share.folder)) {
+                path = share.folder;
+            }
         } else {
             List<SmbShare> shares = SmbShares.all(requireContext());
             if (shares.size() == 1) {
@@ -163,6 +211,7 @@ public class NetworkFragment extends Fragment {
                     picking = share != null && share.folder.isEmpty();
                     replaced = picking && result.getBoolean(NetworkShareDialogFragment.RESULT_NEW) ? share : null;
                     finding = false;
+                    returnTo = null;
                     read.clear();
                     opened = true; // the remote goes to the new rows
                     show(null);
@@ -177,6 +226,9 @@ public class NetworkFragment extends Fragment {
             out.putString(STATE_PATH, path);
             out.putBoolean(STATE_PICKING, picking);
             out.putString(STATE_REPLACED, replaced == null ? null : replaced.key());
+        }
+        if (root != null) {
+            out.putString(STATE_QUERY, query());
         }
     }
 
@@ -202,7 +254,7 @@ public class NetworkFragment extends Fragment {
         retry.setOnClickListener(v -> show(null));
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         list.setAdapter(adapter);
-        filter.setSaveEnabled(false); // it belongs to the folder, not to the screen
+        filter.setSaveEnabled(false); // it is put back once there are rows
         filter.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -218,7 +270,11 @@ public class NetworkFragment extends Fragment {
             }
         });
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), back);
+        NetworkIndex.setListener(this::onIndexChanged);
         show(null);
+        if (state != null) {
+            filter.setText(state.getString(STATE_QUERY, ""));
+        }
     }
 
     @Override
@@ -238,6 +294,7 @@ public class NetworkFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        NetworkIndex.setListener(null);
         cancel();
         if (deleting != null) {
             deleting.dismiss();
@@ -250,23 +307,36 @@ public class NetworkFragment extends Fragment {
         super.onDestroyView();
     }
 
-    private String keyOf(String folder) {
+    private static String keyOf(SmbShare share, String folder) {
         return share.id + "/" + folder;
+    }
+
+    private String query() {
+        return filter.getText().toString().trim();
+    }
+
+    /** The field looks through all the folders set up, not only through the rows on screen. */
+    private boolean searches() {
+        return !finding && !picking && !known.isEmpty();
     }
 
     /** {@code from}: the row to stand on, the folder just left. */
     private void show(@Nullable String from) {
         cancel();
         known = SmbShares.all(requireContext());
-        back.setEnabled(share != null || finding && !known.isEmpty());
+        rows = new ArrayList<>();
+        failure = 0;
+        filter.setHint(searches() ? R.string.network_search : R.string.network_filter);
+        filter.setText("");
         showCrumbs();
-        where.setVisibility(share == null || picking ? View.VISIBLE : View.GONE);
+        if (searches()) {
+            NetworkIndex.refresh(requireContext(), known);
+        }
         if (share == null && finding) {
             find();
             return;
         }
         if (share == null) {
-            where.setText(R.string.network_hint);
             List<Row> shares = new ArrayList<>();
             for (SmbShare s : known) {
                 shares.add(new Row(SHARE, s.key(), s.title(), s.address()));
@@ -275,13 +345,10 @@ public class NetworkFragment extends Fragment {
             setRows(shares, from);
             return;
         }
-        if (picking) {
-            where.setText(R.string.network_pick_hint);
-        }
         if (!picking) {
             SmbShares.setPlace(requireContext(), share, path);
         }
-        NetworkBooks.Listing listed = read.get(keyOf(path));
+        NetworkBooks.Listing listed = read.get(keyOf(share, path));
         if (listed != null) {
             setRows(rowsOf(listed), from);
             return;
@@ -290,7 +357,7 @@ public class NetworkFragment extends Fragment {
         final SmbShare s = share;
         final String folder = path;
         run(() -> NetworkBooks.list(s, folder), listing -> {
-            read.put(keyOf(folder), listing);
+            read.put(keyOf(s, folder), listing);
             setRows(rowsOf(listing), from);
         }, e -> {
             if (e instanceof SmbFailure && ((SmbFailure) e).kind == SmbFailure.Kind.MISSING && !path.equals(s.folder)) {
@@ -323,7 +390,7 @@ public class NetworkFragment extends Fragment {
         progressText.setText(R.string.network_finding);
     }
 
-    /** "nas / media / books / Author": each name but the last leads to its level. */
+    /** "nas / books / Author": each name but the last leads to its level, the first one to the folders set up. */
     private void showCrumbs() {
         crumbs.removeAllViews();
         crumbsScroll.setVisibility(share == null ? View.GONE : View.VISIBLE);
@@ -335,11 +402,13 @@ public class NetworkFragment extends Fragment {
             share = null;
             path = "";
             picking = false;
+            returnTo = null;
             opened = true;
             show(left);
         });
-        crumb(share.share, path.isEmpty() ? null : v -> goUpTo(""));
-        for (int start = 0; start < path.length(); ) {
+        String top = share.folder;
+        crumb(share.title(), path.equals(top) ? null : v -> goUpTo(top));
+        for (int start = top.isEmpty() ? 0 : top.length() + 1; start < path.length(); ) {
             int slash = path.indexOf('/', start);
             int end = slash < 0 ? path.length() : slash;
             String level = path.substring(0, end);
@@ -372,13 +441,9 @@ public class NetworkFragment extends Fragment {
         String below = level.isEmpty() ? path : path.substring(level.length() + 1);
         int slash = below.indexOf('/');
         path = level;
+        returnTo = null;
         opened = true;
         show(slash < 0 ? below : below.substring(0, slash));
-    }
-
-    /** The folder set up, or one above it, which the path leads to: too much for one book. */
-    private boolean atTop() {
-        return path.isEmpty() || path.equals(share.folder) || share.folder.startsWith(path + "/");
     }
 
     private List<Row> rowsOf(NetworkBooks.Listing listing) {
@@ -400,7 +465,7 @@ public class NetworkFragment extends Fragment {
         for (String file : listing.books) {
             result.add(new Row(FILE, file, file.substring(0, file.lastIndexOf('.')), null));
         }
-        if (!listing.folders.isEmpty() && !atTop()) {
+        if (!listing.folders.isEmpty() && !path.equals(share.folder)) { // all of that is too much for one book
             result.add(new Row(PLAY_ALL, "", getString(R.string.network_play_all),
                     getString(R.string.network_play_all_text)));
         }
@@ -413,14 +478,10 @@ public class NetworkFragment extends Fragment {
 
     private void setRows(List<Row> all, @Nullable String from) {
         rows = all;
-        filter.setText("");
-        filter.setVisibility(all.size() >= FILTER_FROM ? View.VISIBLE : View.GONE);
+        filter.setVisibility(searches() || all.size() >= FILTER_FROM ? View.VISIBLE : View.GONE);
         applyFilter();
-        boolean empty = all.isEmpty() && work == null && share != null && read.containsKey(keyOf(path));
-        root.findViewById(R.id.placeholder).setVisibility(empty ? View.VISIBLE : View.GONE);
-        if (empty) {
-            message.setText(R.string.network_empty);
-            retry.setVisibility(View.GONE);
+        if (!query().isEmpty()) {
+            return; // typed while the folder was being read: the search stays as it is
         }
         int position = from == null ? -1 : adapter.positionOf(from);
         if (position >= 0) {
@@ -430,18 +491,21 @@ public class NetworkFragment extends Fragment {
             return;
         }
         if (ListFocus.isTv() && (position >= 0 || opened)) {
-            RecyclerView rowsView = list;
-            int target = Math.max(position, 0);
-            rowsView.post(() -> {
-                RecyclerView.ViewHolder row = rowsView.findViewHolderForAdapterPosition(target);
-                if (row != null) {
-                    row.itemView.requestFocus();
-                }
-            });
+            focusRow(Math.max(position, 0));
         } else {
             ListFocus.afterSectionUpdate(list, this); // opened from the TV's side menu: its first row
         }
         opened = false;
+    }
+
+    private void focusRow(int position) {
+        RecyclerView rowsView = list;
+        rowsView.post(() -> {
+            RecyclerView.ViewHolder row = rowsView.findViewHolderForAdapterPosition(position);
+            if (row != null) {
+                row.itemView.requestFocus();
+            }
+        });
     }
 
     /** The row whose folder or book is being opened. */
@@ -450,18 +514,112 @@ public class NetworkFragment extends Fragment {
     /** A row was pressed: the remote stays in the list when its rows are replaced. */
     private boolean opened;
 
+    /** The rows that answer what is typed: those of the folder on screen, then the rest of the network folders. */
     private void applyFilter() {
-        String text = filter.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String query = query();
         List<Row> shown = new ArrayList<>();
-        for (Row row : rows) {
-            if (text.isEmpty() || row.title.toLowerCase(Locale.ROOT).contains(text)) {
-                shown.add(row);
+        if (query.isEmpty()) {
+            shown.addAll(rows);
+        } else {
+            List<String> words = TextNorm.tokens(query);
+            Set<String> listed = new HashSet<>();
+            for (Row row : rows) {
+                if (!words.isEmpty() && isPlace(row) && hasAll(TextNorm.key(row.title), words)) {
+                    shown.add(row);
+                    if (share != null) {
+                        listed.add(keyOf(share, NetworkBooks.join(path, row.key)));
+                    }
+                }
+            }
+            if (searches() && !words.isEmpty()) {
+                for (NetworkIndex.Found found : NetworkIndex.search(known, query)) {
+                    if (!listed.contains(keyOf(found.share, found.path))) {
+                        shown.add(Row.of(found));
+                    }
+                }
             }
         }
         adapter.set(shown);
+        showState(query, shown.isEmpty());
+    }
+
+    private static boolean isPlace(Row row) {
+        return row.kind == SHARE || row.kind == FOLDER || row.kind == FILE || row.kind == SERVER;
+    }
+
+    private static boolean hasAll(String name, List<String> words) {
+        for (String word : words) {
+            if (!name.contains(word)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The hint above the list, what stands in place of an empty one, and what "back" does. */
+    private void showState(String query, boolean none) {
+        boolean searching = !query.isEmpty();
+        boolean reading = searching && searches() && NetworkIndex.isFirstReading();
+        boolean partial = searching && searches() && NetworkIndex.isPartial(known);
+        back.setEnabled(share != null || searching || finding && !known.isEmpty());
+        if (!finding) { // there the hint tells how the finding goes
+            where.setText(reading ? R.string.network_search_reading : partial ? R.string.network_search_partial
+                    : picking ? R.string.network_pick_hint : R.string.network_hint);
+            where.setVisibility(partial || reading || share == null || picking ? View.VISIBLE : View.GONE);
+        } else {
+            where.setVisibility(View.VISIBLE);
+        }
+        int text = 0;
+        if (searching) {
+            text = none && !reading ? R.string.network_search_none : 0;
+        } else if (failure != 0) {
+            text = failure;
+        } else if (none && work == null && share != null && read.containsKey(keyOf(share, path))) {
+            text = R.string.network_empty;
+        }
+        root.findViewById(R.id.placeholder).setVisibility(text == 0 ? View.GONE : View.VISIBLE);
+        retry.setVisibility(text != 0 && text == failure ? View.VISIBLE : View.GONE);
+        if (text != 0) {
+            message.setText(text);
+        }
+    }
+
+    /** More is known of the network folders. The rows do not change under a remote that is on one of them. */
+    private void onIndexChanged() {
+        if (root == null || query().isEmpty()) {
+            return;
+        }
+        if (list.getFocusedChild() == null) {
+            applyFilter();
+        } else {
+            showState(query(), adapter.getItemCount() == 0);
+        }
     }
 
     private void up() {
+        if (!query().isEmpty()) {
+            filter.setText("");
+            if (ListFocus.isTv()) {
+                filter.requestFocus(); // the row that had it is gone
+            }
+            return;
+        }
+        if (returnTo != null && share != null && path.equals(returnTo.entered)) {
+            Search search = returnTo;
+            returnTo = null;
+            share = search.share;
+            path = search.path;
+            show(null);
+            filter.setText(search.query);
+            int position = adapter.positionOf(search.entered);
+            if (position >= 0) {
+                list.scrollToPosition(position);
+                if (ListFocus.isTv()) {
+                    focusRow(position);
+                }
+            }
+            return;
+        }
         if (share == null) {
             finding = false;
             opened = true;
@@ -489,6 +647,7 @@ public class NetworkFragment extends Fragment {
         pressed = row;
         switch (row.kind) {
             case SHARE:
+                returnTo = null;
                 share = SmbShares.get(requireContext(), row.key);
                 path = share == null ? "" : SmbShares.place(requireContext(), share);
                 opened = true;
@@ -510,17 +669,27 @@ public class NetworkFragment extends Fragment {
                 picked();
                 break;
             case PLAY:
-                openBook(path, SmbUri.Scope.ONE);
+                openBook(share, path, SmbUri.Scope.ONE);
                 break;
             case PLAY_ALL:
-                openBook(path, SmbUri.Scope.ALL);
+                openBook(share, path, SmbUri.Scope.ALL);
                 break;
             case FILE:
-                openBook(NetworkBooks.join(path, row.key), SmbUri.Scope.FILE);
+            case FOUND_FILE:
+                openBook(shareOf(row), pathOf(row), SmbUri.Scope.FILE);
                 break;
             default:
-                enter(NetworkBooks.join(path, row.key));
+                enter(shareOf(row), pathOf(row));
         }
+    }
+
+    private SmbShare shareOf(Row row) {
+        return row.foundIn != null ? row.foundIn : share;
+    }
+
+    /** Of a folder or file, below the share. */
+    private String pathOf(Row row) {
+        return row.foundIn != null ? row.key : NetworkBooks.join(path, row.key);
     }
 
     /** The folder on screen is the one to set up. */
@@ -542,32 +711,34 @@ public class NetworkFragment extends Fragment {
     }
 
     /** Into a folder; one with nothing but a book's files is that book, and the list stays where it is. */
-    private void enter(String folder) {
-        NetworkBooks.Listing known = read.get(keyOf(folder));
+    private void enter(SmbShare s, String folder) {
+        NetworkBooks.Listing known = read.get(keyOf(s, folder));
         if (known != null) {
-            entered(folder, known);
+            entered(s, folder, known);
             return;
         }
-        final SmbShare s = share;
         run(() -> NetworkBooks.list(s, folder), listing -> {
-            read.put(keyOf(folder), listing);
-            entered(folder, listing);
+            read.put(keyOf(s, folder), listing);
+            entered(s, folder, listing);
         }, e -> fail(e, false));
     }
 
-    private void entered(String folder, NetworkBooks.Listing listing) {
+    private void entered(SmbShare s, String folder, NetworkBooks.Listing listing) {
         if (!picking && listing.folders.isEmpty() && listing.books.isEmpty() && listing.tracks > 0) {
-            openBook(folder, SmbUri.Scope.ONE);
+            openBook(s, folder, SmbUri.Scope.ONE);
             return;
         }
+        if (searches() && !query().isEmpty()) {
+            returnTo = new Search(query(), share, path, folder);
+        }
+        share = s;
         path = folder;
         opened = true;
         show(null);
     }
 
-    private void openBook(String folder, SmbUri.Scope scope) {
+    private void openBook(SmbShare s, String folder, SmbUri.Scope scope) {
         final Context app = requireContext().getApplicationContext();
-        final SmbShare s = share;
         run(() -> NetworkBooks.open(app, s, folder, scope),
                 book -> BookActivity.startNewActivity(requireActivity(), book), e -> fail(e, false));
     }
@@ -607,13 +778,13 @@ public class NetworkFragment extends Fragment {
     }
 
     private boolean deletable(Row row) {
-        return (row.kind == FOLDER || row.kind == FILE) && share != null && !picking
-                && NetworkBooks.deletable(share, NetworkBooks.join(path, row.key), known);
+        return (row.kind == FOLDER || row.kind == FILE || row.foundIn != null) && shareOf(row) != null && !picking
+                && NetworkBooks.deletable(shareOf(row), pathOf(row), known);
     }
 
     private void longPressToDelete(Row row) {
-        final SmbShare s = share;
-        final String target = NetworkBooks.join(path, row.key);
+        final SmbShare s = shareOf(row);
+        final String target = pathOf(row);
         new PaletteDialogBuilder(requireContext())
                 .setTitle(row.title)
                 .setItems(new CharSequence[]{getString(R.string.network_delete)}, (d, which) -> {
@@ -701,6 +872,19 @@ public class NetworkFragment extends Fragment {
             deleting.dismiss();
             deleting = null;
         }
+        NetworkIndex.removed(requireContext(), known, s.id, target);
+        String query = query();
+        if (!query.isEmpty()) {
+            if (share != null && share.id.equals(s.id) && NetworkBooks.within(path, target)) {
+                path = parent;
+            }
+            show(null);
+            filter.setText(query);
+            if (ListFocus.isTv()) {
+                filter.requestFocus();
+            }
+            return;
+        }
         if (share == null || !share.id.equals(s.id)) {
             return;
         }
@@ -770,10 +954,9 @@ public class NetworkFragment extends Fragment {
             Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show();
             return;
         }
-        message.setText(text);
-        retry.setVisibility(View.VISIBLE);
-        root.findViewById(R.id.placeholder).setVisibility(View.VISIBLE);
-        if (ListFocus.isTv()) {
+        failure = text;
+        showState(query(), adapter.getItemCount() == 0);
+        if (ListFocus.isTv() && query().isEmpty()) {
             retry.requestFocus();
         }
     }
@@ -843,6 +1026,7 @@ public class NetworkFragment extends Fragment {
                 case PLAY_ALL:
                     return R.drawable.ic_network_play;
                 case FILE:
+                case FOUND_FILE:
                     return R.drawable.ic_menu_audiobooks;
                 default:
                     return R.drawable.ic_network_folder;

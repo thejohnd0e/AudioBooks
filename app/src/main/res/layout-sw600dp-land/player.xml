@@ -184,17 +184,7 @@
             android:progressTint="?attr/colorAccentPrimary"
             tools:progress="200" />
 
-        <TextView
-            android:id="@+id/bookProgressText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:gravity="center_horizontal"
-            android:maxLines="2"
-            android:textColor="?attr/subTextColor"
-            android:textSize="@dimen/subTextSize"
-            tools:text="Книга: 20% · прослушано 4 ч. 22 мин. · осталось 15 ч. 48 мин. при 1,1×" />
+        <include layout="@layout/view_book_progress_text" />
     </LinearLayout>
 
     <LinearLayout

@@ -30,6 +30,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.Editable;
+import android.text.TextPaint;
 import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -88,7 +89,6 @@ import link.intertop.audiobooks.adapter.SectionsPagerAdapter;
 import link.intertop.audiobooks.interface_pacatge.book_content.Activity;
 import link.intertop.audiobooks.fragment.BookmarksSheet;
 import link.intertop.audiobooks.fragment.CoverSheet;
-import link.intertop.audiobooks.model.Bookmarks;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.util.ChapterFilter;
 import link.intertop.audiobooks.util.Tv;
@@ -109,6 +109,8 @@ import link.intertop.audiobooks.util.BookProgress;
 import link.intertop.audiobooks.util.RemainingTime;
 import link.intertop.audiobooks.util.SeekTimePlate;
 import link.intertop.audiobooks.android_equalizer.DialogEqualizerFragment;
+import link.intertop.audiobooks.model.Bookmarks;
+import link.intertop.audiobooks.util.BookTimeRows;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.snackbar.Snackbar;
@@ -268,6 +270,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private View mBookProgress;
     private ProgressBar mBookProgressBar;
     private TextView mBookProgressText;
+    private TextView mBookProgressPlayed;
+    private TextView mBookProgressLeft;
+    private TextView mBookProgressSecond;
     /** The chapter lengths {@link #mBookRemaining} was made of, and the text last shown. */
     @Nullable
     private int[] mBookProgressOf;
@@ -296,6 +301,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private ImageButton mForward;
     private TabLayout tabs;
     private SectionsPagerAdapter sectionsPagerAdapter;
+    private static final String KEY_TAB = "open_tab";
+    private static final String KEY_SERIES = "has_series";
+    /** The kind of the tab open before the screen turned, until the page is back at it; -1 when there is none. */
+    private int mTabToReturn = -1;
     /** The comments fetch that decides whether their tab shows. */
     private io.reactivex.disposables.Disposable comentsCount;
     private BookPOJO mBookPOJO;
@@ -674,6 +683,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mBookProgress = findViewById(R.id.bookProgress);
         mBookProgressBar = findViewById(R.id.bookProgressBar);
         mBookProgressText = findViewById(R.id.bookProgressText);
+        mBookProgressPlayed = findViewById(R.id.bookProgressPlayed);
+        mBookProgressLeft = findViewById(R.id.bookProgressLeft);
+        mBookProgressSecond = findViewById(R.id.bookProgressSecond);
         mRewind = findViewById(R.id.rewind);
         mPreviousBottom = findViewById(R.id.previousBottom);
         mPlayBottom = findViewById(R.id.playBottom);
@@ -690,7 +702,14 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
         sectionsPagerAdapter = new SectionsPagerAdapter(this, Objects.requireNonNull(mBookPOJO));
         ViewPager2 viewPager = findViewById(R.id.view_pager);
+        if (savedInstanceState != null && savedInstanceState.getBoolean(KEY_SERIES)) {
+            // the description tells of it, and its tab is not made again while another one is open
+            sectionsPagerAdapter.showTab(SectionsPagerAdapter.SERIES);
+        }
         viewPager.setAdapter(sectionsPagerAdapter);
+        if (savedInstanceState != null) {
+            returnToTab(viewPager, savedInstanceState.getInt(KEY_TAB, -1));
+        }
 
         tabs = findViewById(R.id.tabs);
         Toolbar toolbar = findViewById(R.id.toolbar);
@@ -1412,6 +1431,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         } else if (id == R.id.bookmarks) {
             showBookmarks();
             return true;
+        } else if (id == R.id.bookNoteItem) {
+            link.intertop.audiobooks.dialogs.BookNoteDialogFragment.open(getSupportFragmentManager(),
+                    mBookPOJO == null ? null : mBookPOJO.getUrl());
+            return true;
         } else if (id == R.id.markListened) {
             toggleListened();
             return true;
@@ -1577,6 +1600,53 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mTvPlayerShown && (focus == null || focus == mPlayBottom)) {
             listen.post(listen::requestFocus);
         }
+    }
+
+    /**
+     * Comes back to the tab of {@code kind}: the pager remembers its number only, and that is another one until all the
+     * tabs before it are shown again. Not when the listener has gone to another tab meanwhile.
+     */
+    private void returnToTab(@NonNull ViewPager2 pager, int kind) {
+        mTabToReturn = kind;
+        sectionsPagerAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onItemRangeInserted(int start, int count) {
+                pager.post(() -> openTabToReturn()); // after the tab is in place
+            }
+        });
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageScrollStateChanged(int state) {
+                if (state != ViewPager2.SCROLL_STATE_IDLE) {
+                    mTabToReturn = -1;
+                }
+            }
+        });
+    }
+
+    private void openTabToReturn() {
+        int position = mTabToReturn < 0 ? -1 : sectionsPagerAdapter.positionOfKind(mTabToReturn);
+        ViewPager2 pager = findViewById(R.id.view_pager);
+        if (position >= 0 && pager != null) {
+            mTabToReturn = -1;
+            pager.setCurrentItem(position, false);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        ViewPager2 pager = findViewById(R.id.view_pager);
+        if (pager != null && sectionsPagerAdapter != null) {
+            outState.putInt(KEY_TAB, mTabToReturn >= 0 ? mTabToReturn : sectionsPagerAdapter.kindAt(pager.getCurrentItem()));
+            outState.putBoolean(KEY_SERIES, sectionsPagerAdapter.positionOfKind(SectionsPagerAdapter.SERIES) >= 0);
+        }
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        openTabToReturn();
     }
 
     /** The book's page at its series tab, with the player out of the way. */
@@ -2074,18 +2144,20 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     }
 
     @Override
-    public void showLoadError(String message, String report) {
-        if (!PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pref_error_reports", true)) {
+    public void showLoadError(String message, String report,
+            @Nullable link.intertop.audiobooks.util.ReportDraft draft) {
+        if (!link.intertop.audiobooks.util.ReportSender.isOn(this)) {
             showToast(message);
             return;
         }
         String full = message + "\n\n" + report;
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        // what happened, "Скопировать отчёт", then the details: three dialog buttons would not fit on one line
+        // what happened in plain words; the technical report, which scares and says nothing to a listener, only opens
+        // under «Подробности», with the button that copies it
         TextView text = new TextView(this);
         text.setText(message);
-        text.setTextIsSelectable(true);
-        text.setPadding(pad, pad / 2, pad, 0);
+        text.setTextSize(16);
+        text.setPadding(pad * 3 / 2, pad / 2, pad * 3 / 2, 0);
         Button copy = new Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
         copy.setText(R.string.error_report_copy);
         copy.setOnClickListener(v -> {
@@ -2099,24 +2171,40 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         });
         TextView details = new TextView(this);
         details.setText(report);
-        details.setTextIsSelectable(true);
-        details.setPadding(pad, 0, pad, 0);
+        details.setTextIsSelectable(!Tv.is(this)); // a remote would walk it line by line, not scroll it
+        details.setTextSize(12);
+        details.setPadding(pad * 3 / 2, 0, pad * 3 / 2, 0);
+        copy.setVisibility(View.GONE);
+        details.setVisibility(View.GONE);
+        Button more = new Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle);
+        more.setText(R.string.error_details);
+        more.setOnClickListener(v -> {
+            boolean open = details.getVisibility() != View.VISIBLE;
+            copy.setVisibility(open ? View.VISIBLE : View.GONE);
+            details.setVisibility(open ? View.VISIBLE : View.GONE);
+            more.setText(open ? R.string.error_details_hide : R.string.error_details);
+        });
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.addView(text);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(pad / 2);
-        body.addView(copy, lp);
+        body.addView(more, lp);
+        body.addView(copy, new LinearLayout.LayoutParams(lp));
         body.addView(details);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(body);
-        new link.intertop.audiobooks.dialogs.PaletteDialogBuilder(this)
+        androidx.appcompat.app.AlertDialog.Builder window = new link.intertop.audiobooks.dialogs.PaletteDialogBuilder(this)
                 .setTitle(R.string.error_report_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.retry, (d, which) -> mPresenter.getAudio())
-                .setNegativeButton(R.string.close, null)
-                .show();
+                .setNegativeButton(R.string.close, null);
+        if (draft != null) {
+            window.setNeutralButton(R.string.report_send, (d, which) ->
+                    link.intertop.audiobooks.dialogs.ReportDialogFragment.open(getSupportFragmentManager(), draft));
+        }
+        window.show();
     }
 
     @Override
@@ -2556,8 +2644,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     }
 
     /**
-     * The whole book under the chapter's progress: how much is behind, what is left at the speed, as the book's
-     * description shows it. Only while this book plays: its chapter lengths and place come from {@link BookProgress}.
+     * The whole book under the chapter's progress: how much is behind and in all, the percent, what is left at the speed.
+     * Only while this book plays: its chapter lengths and place come from {@link BookProgress}.
      */
     private void showBookProgress() {
         if (mBookProgress == null || mBookPOJO == null || mBookPOJO.getUrl() == null) {
@@ -2572,54 +2660,84 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         int chapter = BookProgress.chapter(url);
         boolean live = chapter >= 0 && url.equals(MediaPlayerService.currentBookUrl());
         float speed = BookSound.speed(url);
-        RemainingTime.Line line = !live || mBookRemaining == null ? null
+        RemainingTime.Line line = !live || mBookRemaining == null || seconds == null || seconds.length == 0 ? null
                 : mBookRemaining.at(chapter, BookProgress.positionMs(url), speed);
+        if (line == null) {
+            mBookProgressShown = null;
+            mBookProgress.setVisibility(View.GONE);
+            return;
+        }
+        long total = mBookRemaining.total();
+        String played = "";
+        String middle;
+        String left = "";
+        String spoken;
+        if (line.state == RemainingTime.DONE) {
+            middle = getString(R.string.player_book_done);
+            spoken = middle;
+        } else if (total == 0) { // a chapter of unknown length: no sum to show
+            middle = getString(R.string.player_book_chapter,
+                    getString(R.string.book_desc_time_chapter, Math.max(1, line.chapter), line.chapters));
+            spoken = middle;
+        } else {
+            long rest = line.state == RemainingTime.LEFT ? RemainingTime.left(total, line.played, speed)
+                    : RemainingTime.left(total, 0, speed);
+            played = bookPlayed(line.played, total);
+            middle = getString(R.string.player_book_percent, line.permille / 10);
+            left = bookLeft(rest, speed);
+            spoken = bookProgressText(line.permille / 10, line.played, rest, speed);
+        }
         View player = (View) mBookProgress.getParent();
         int room = player.getWidth() - mBookProgress.getPaddingStart() - mBookProgress.getPaddingEnd();
-        String text = null;
-        String widest = null;
-        int permille = 0;
-        if (line != null) {
-            permille = line.permille;
-            switch (line.state) {
-                case RemainingTime.LEFT:
-                    text = bookProgressText(permille / 10, line.played, line.left, speed);
-                    long total = mBookRemaining.total();
-                    widest = bookProgressText(99, RemainingTime.widest(total),
-                            RemainingTime.widest((long) (total / speed)), speed);
-                    break;
-                case RemainingTime.DONE:
-                    text = getString(R.string.player_book_done);
-                    break;
-                case RemainingTime.CHAPTER:
-                    text = getString(R.string.player_book_chapter,
-                            getString(R.string.book_desc_time_chapter, line.chapter, line.chapters));
-                    break;
-                default:
-                    break;
-            }
-        }
-        String shown = text == null ? null : room + "/" + permille + text;
-        if (Objects.equals(shown, mBookProgressShown)) {
+        String shown = room + "/" + line.permille + played + middle + left;
+        if (shown.equals(mBookProgressShown)) {
             return;
         }
         mBookProgressShown = shown;
-        mBookProgress.setVisibility(text == null ? View.GONE : View.VISIBLE);
-        if (text != null) {
-            if (room <= 0) {
-                //not laid out yet, and a paused book has no next tick: once more with the width known
-                OneShotPreDrawListener.add(player, this::showBookProgress);
-            } else if (widest != null) {
-                //a second line, where this book will ever need one, is there from the start: the bar above never shifts
-                mBookProgressText.setMinLines(mBookProgressText.getPaint().measureText(widest) > room ? 2 : 1);
-            }
-            mBookProgressText.setText(text);
-            mBookProgressBar.setProgress(permille);
+        mBookProgress.setVisibility(View.VISIBLE);
+        if (room <= 0) {
+            //not laid out yet, and a paused book has no next tick: once more with the width known
+            OneShotPreDrawListener.add(player, this::showBookProgress);
+        }
+        int rows = total == 0 || room <= 0 ? BookTimeRows.ONE : bookTimeRows(total, speed, room);
+        boolean stacked = rows == BookTimeRows.STACKED && !played.isEmpty();
+        mBookProgressPlayed.setText(stacked ? "" : played);
+        mBookProgressLeft.setText(stacked ? "" : left);
+        mBookProgressText.setText(stacked ? played : rows == BookTimeRows.TWO && !played.isEmpty() ? "" : middle);
+        //a second line, where this book will ever need one, is there from the start: the bar above never shifts
+        mBookProgressSecond.setVisibility(rows == BookTimeRows.ONE ? View.GONE : View.VISIBLE);
+        mBookProgressSecond.setText(played.isEmpty() ? ""
+                : stacked ? getString(R.string.player_book_two, middle, left) : middle);
+        mBookProgressBar.setProgress(line.permille);
+        if (!spoken.contentEquals(mBookProgress.getContentDescription() == null ? ""
+                : mBookProgress.getContentDescription())) {
+            mBookProgress.setContentDescription(spoken);
         }
     }
 
+    /** How the book's times fit into {@code room}, by the longest they will be: they do not jump as the book plays. */
+    private int bookTimeRows(long total, float speed, int room) {
+        TextPaint paint = mBookProgressText.getPaint();
+        return BookTimeRows.of(paint.measureText(bookPlayed(total, total)),
+                paint.measureText(getString(R.string.player_book_percent, 99)),
+                paint.measureText(bookLeft(RemainingTime.left(total, 0, speed), speed)), room, paint.measureText("00"));
+    }
+
+    private String bookPlayed(long playedSeconds, long totalSeconds) {
+        return getString(R.string.player_book_played, Bookmarks.time(playedSeconds * 1000),
+                Bookmarks.time(totalSeconds * 1000));
+    }
+
+    private String bookLeft(long leftSeconds, float speed) {
+        String time = Bookmarks.time(leftSeconds * 1000);
+        return Math.abs(speed - 1f) > 0.005f
+                ? getString(R.string.player_book_left_speed, time, RemainingTime.speed(speed))
+                : getString(R.string.player_book_left, time);
+    }
+
+    /** The same in words. */
     private String bookProgressText(int percent, long playedSeconds, long leftSeconds, float speed) {
-        String left = Math.abs(speed - 1f) > 0.01f
+        String left = Math.abs(speed - 1f) > 0.005f
                 ? getString(R.string.book_desc_time_left_speed, RemainingTime.format(leftSeconds),
                         RemainingTime.speed(speed))
                 : getString(R.string.book_desc_time_left, RemainingTime.format(leftSeconds));
@@ -2758,7 +2876,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                         currentFocus.getId()==R.id.series||currentFocus.getId()==R.id.showMore||
                         currentFocus.getId()==R.id.authorLabel||currentFocus.getId()==R.id.artistLabel||
                         currentFocus.getId()==R.id.seriesLabel||currentFocus.getId()==R.id.btnListenBook||
-                        currentFocus.getId()==R.id.btnDownloadBook||favoriteIsRightmost) {
+                        currentFocus.getId()==R.id.btnDownloadBook||
+                        currentFocus.getId()==R.id.bookNote||favoriteIsRightmost) {
                     // the page has nothing to the right of these (the player is its own screen now): the focus stays
                     return true;
                 }

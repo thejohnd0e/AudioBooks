@@ -17,7 +17,7 @@ public class BackupPOJO {
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
             "mListenDays", "mFinished", "mListened", "mCovers", "mSound", "mShelves",
-            "mQuestions", "mPlaces"};
+            "mQuestions", "mPlaces", "mHidden", "mNotes"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -45,6 +45,10 @@ public class BackupPOJO {
     private java.util.Map<String, String> mShelves;
     /** The questions to an AI ({@link link.intertop.audiobooks.model.AiQuestions}); absent in files before them. */
     private java.util.Map<String, String> mQuestions;
+    /** The notes on books ({@link link.intertop.audiobooks.model.BookNotes}): book → text; absent in files before them. */
+    private java.util.Map<String, String> mNotes;
+    /** What the listener does not want to see ({@link link.intertop.audiobooks.policy.HiddenBooks}); absent before. */
+    private java.util.Map<String, String> mHidden;
     /**
      * Where each book was left, as the player keeps it ({@link Checkpoint}): book → checkpoint. Absent in files written
      * before them and of the app this one grew out of: those have only the chapter's title and its seconds in mAudio.
@@ -304,6 +308,22 @@ public class BackupPOJO {
 
     public void setQuestions(java.util.Map<String, String> questions) {
         mQuestions = questions;
+    }
+
+    public java.util.Map<String, String> getNotes() {
+        return mNotes;
+    }
+
+    public void setNotes(java.util.Map<String, String> notes) {
+        mNotes = notes;
+    }
+
+    public java.util.Map<String, String> getHidden() {
+        return mHidden;
+    }
+
+    public void setHidden(java.util.Map<String, String> hidden) {
+        mHidden = hidden;
     }
 
     public java.util.Map<String, String> getPlaces() {

@@ -40,6 +40,8 @@ public class BookDescriptionPresenterTest {
                 new IllegalStateException("no playable chapters in akniga book (0 skipped)")));
         assertEquals(R.string.error_site_changed,
                 BookDescriptionPresenter.errorMessage(new IllegalStateException("malformed JSON")));
+        assertEquals(R.string.error_sound_refused, BookDescriptionPresenter.errorMessage(
+                new link.intertop.audiobooks.source.SoundRefusedException("akniga gives no sound for this book")));
         assertEquals(R.string.book_taken_down,
                 BookDescriptionPresenter.errorMessage(new BookRemovedException("https://poleknig.com/books/1")));
         assertEquals(R.string.error_load_data,

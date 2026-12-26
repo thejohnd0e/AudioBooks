@@ -56,10 +56,60 @@ Java sources are under `app/src/main/java/link/intertop/audiobooks/`.
 | `widgets/` | Launcher widgets (GENESIS LAUNCHER levels 2 and 3, `integration_updated.txt` §5, §7): `ExternalWidgetsProvider` serves the book being played, with the book's exact time, and takes the widget's sleep timer commands, for the launchers it lists while Settings → General → «Виджеты лаунчеров» is on (the default); `SessionMirror` follows `MediaPlayerService.SessionListener`. Removable with its manifest entries, the setting and `strings_widgets.xml` |
 | `download/`, `util/` | Download tracking, storage and SAF access, deletion, Media3 data sources |
 | `room/` | Room database `audioBooksDB`, DAOs, migrations; exported schemas live in `app/schemas/` |
-| `policy/`, `android_equalizer/` | Parental control, equalizer |
+| `policy/`, `android_equalizer/` | Parental control, equalizer, «Не показывать» (below) |
+| `reviews/` | Reviews of the book page, one `ReviewSourceClient` per site (ЛитРес, Фантлаб, LiveLib). A book of the same title by another author is no match; `PenNames` asks Fantlab whether the two names are one person's |
 | `app/src/main/res/` | Layouts (including `layout-television` and tablet variants), strings, `xml/preferences.xml` (settings), `xml/network_security_config.xml` |
 | `app/src/test/` | JVM unit tests; saved site pages under `resources/fixtures/<source>/` |
 | `app/src/androidTest/` | Instrumentation tests: Room migrations, downloads, player service, export |
+
+### «Не показывать» (the listener's own filter)
+
+- `policy/HideRules` decides (pure, unit-tested) and names the reason; `policy/HiddenBooks` keeps the lists in the
+  preferences, synced and backed up; `search/Topic` holds the genres one can tick and their words. Two devices that
+  changed the same list merge it entry by entry (`HiddenBooks.merge`). `hide_on` switches everything off for a while.
+- Own words match in every case and number: `policy/WordForms` declines the word, it does not cut endings. Check a change
+  of it against a dictionary (pymorphy3) on real catalog pages: at 8.9.38 it knew 98 % of the forms of 8000 words.
+- A book is found by title and author in any spelling (`policy/BookList`); an exact name beats a looser one.
+- `hide_listened` hides what was played to the end or marked listened, by address and on other sites by title and author
+  (`policy/ListenedBooks`). It is read from the database in the background: call `HiddenBooks.refresh` where a list opens.
+- The narrower choice wins: a book, its series, listened to, its author, then words, genres, years and country. An author of «Всегда показывать»
+  and a favourite one are stronger than words and genres. A hidden reader hides recordings only, never the work.
+  «Фантастика и фэнтези» as one genre of a site is a topic of its own.
+- The news of those followed forgive genres, words and years, but not what is hidden by name (`HideRules.hidesNews`); of
+  a book's recordings the newest one that may be shown stands for it (`NewReleases.unopened`).
+- Applied in `BooksPresenter` (catalogs, tops, novelties), `HomeFragment`, the marks of «Избранное → Авторы / Чтецы», `util/RelatedRows` and, when the listener
+  turns it on, in `search/SearchUi`. Never in favourites, history and downloads. A page of a hidden genre, author,
+  reader or series opened on purpose shows its books (`HideRules.forListing`).
+- `dialogs/HideBook` is the long-press menu, `dialogs/HideListDialogFragment` the window of a list in the settings.
+
+### Years and countries
+
+- `policy/Era` is "XIX век" or "Россия и СССР, с 1991 года". It is used twice: as a rule of «Не показывать»
+  (`HiddenBooks.ERAS`) and as the filter of catalogs and of «Авторы» (toolbar → «Фильтр» → «Время и страна», kept apart
+  for books and authors; `BooksPresenter` goes on to the next pages by itself, a few at a time).
+- The sites tell neither. `policy/AuthorFacts` reads `assets/people/authors.bin`: the authors' years and countries and
+  the years of well-known books, from Wikidata (CC0). The year of the book decides where it is known, else most of the
+  years its author wrote in.
+- About 40 % of the books are by authors the table knows. The others are mostly little-known authors of our days: a rule
+  hides them only with «Скрывать и неизвестных авторов», when it is about Russia all but those with a foreign first name
+  (`AuthorFacts.looksForeign`), and never the genre «Классика», «Старое радио» and 4Read; the filter leaves them out.
+- The countries are `STATES` of `tools/authors/build_authors.py` and `policy/Country`, in the same order; former states
+  belong to one of today, and `OTHER` has only the authors of none of the listed.
+- Two lists are kept by hand in `tools/authors/`: `russian.txt`, Russian authors under foreign names ("Матильда Старр"),
+  and `namesakes.txt`, names of the past that belong to a writer of our days on the sites ("Дмитрий Тихонов"). A wrong
+  guess a user reports goes there; rebuild the table after it.
+- The table is built by [`tools/authors/build_authors.py`](../tools/authors/build_authors.py) (the format is described
+  there). Refresh it before every full release: `python tools/authors/build_authors.py --fetch`, then the same without
+  `--fetch`; a few minutes, the server may ask to wait. `EraTest` checks it on real names.
+
+### Notes on books
+
+- `model/BookNotes`: one text for a book, by its canonical URL. Synced (section `notes`; changed on two devices, both
+  texts stay) and backed up (`mNotes`). `dialogs/BookNoteDialogFragment` writes it, from the long-press menu, the book
+  page and «Продолжить». The page shows it above the description, the lists in place of the genre; the search in
+  Избранное, История and Загруженные finds it.
+- `model/ListenedExport` puts it into the exported lists. The file on Google Drive (`sync/DriveListExport`) is
+  a diary: the finished books and the unfinished ones with a note; it is uploaded again when a note changes.
 
 ## Adding an audiobook site
 
@@ -277,12 +327,14 @@ npx wrangler pages deploy public --project-name abooks --branch master  # needs 
 - `lib/description.js` reads what the book is about from its own page while the page opens (at most 3 s, then the page goes without it), one rule per source in `RULES`, the same as the parser's `parseDescription`. Nothing for audioboo.org and slushat-knigi.com: they check that a person opens the page.
 - QR codes: the app shows them from «Поделиться» of a book (`ShareLink.ofQr`, without the cover, marked `q`) and from «Поделиться приложением» (`/?qr`), both through `dialogs/QrDialog`; the pages show theirs on a computer only. `lib/vendor/uqr.js` draws the book page's; the code in `public/index.html` is ready-made.
 - Downloads are counted by day and by way (`home`, `book`, `qr`, `book-qr`, `other`) in the D1 database `abooks-stats` (`lib/stats.js`, `stats.sql`); nothing about the person is kept. Made once with `npx wrangler d1 create abooks-stats` (its id goes to `wrangler.toml`) and `npx wrangler d1 execute abooks-stats --remote --file stats.sql`. To read: `npx wrangler d1 execute abooks-stats --remote --command "SELECT * FROM downloads ORDER BY day DESC, source"`. The owner reads them, with the counts of GitHub, at `/s/<key>` (`functions/s/[key].js`); the key is the secret `STATS_KEY` of the Pages project (`npx wrangler pages secret put STATS_KEY --project-name abooks`, then publish the site) and must not get into the repository. Try it locally with `npx wrangler pages dev public --binding STATS_KEY=test`.
+- Error reports: the app sends one to `/report` (`functions/report.js`, `lib/reports.js`) only when the user presses «Отправить» (`util/ReportDraft` makes it, `util/ReportSender` sends it, `dialogs/ReportDialogFragment` shows all of it first). Offered for a book or a catalog that did not open because of the app or of a changed site (`ReportDraft.isOurs`: not for the network, a refusal or a removed book) and once after a crash. The user's files, servers, logins and addresses are cut out in `ReportDraft.clean`; the site keeps no address of the sender, only a mark of the day for the limit. Same errors (kind, site, text without numbers, method) are one row of `report_kinds`; the tables are in `reports.sql`, made once with `npx wrangler d1 execute abooks-stats --remote --file reports.sql`; reports are deleted after 90 days.
+- The owner reads the reports at `/s/<key>/reports`; «Исправлено» puts an error away until a version newer than those that met it reports it again. A new or returned error is told in Telegram when the secrets `REPORT_BOT_TOKEN` and `REPORT_CHAT` of the Pages project are set (`npx wrangler pages secret put … --project-name abooks`). To try locally: `npx wrangler d1 execute abooks-stats --local --file reports.sql`, then `npx wrangler pages dev public --binding STATS_KEY=test`.
 - A new source must also be added to `SITES` in `lib/sites.js` (`ShareLinkTest` fails otherwise), with its separate cover host, if any, in `COVERS`, and the site published.
 - `public/.well-known/assetlinks.json` holds the release key's fingerprint: with it Android opens these links in the app.
 
 ### Publishing a release
 
-1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. **Bring both READMEs up to date**: compare "What you can do" in [`readme.md`](../readme.md) and [`readme.ru.md`](../readme.ru.md) with the new entry of `whats_new.txt`, add or remove what changed, then set the version in their `Checked against ABooks++` comment. `ReadmeTest` fails for a version without a hyphen until this is done, and whenever a catalog is missing there; pre-releases are not checked for the version. Commit, push to `master`, and wait for the Build workflow to pass.
+1. Increase `versionCode` and set the new `versionName` in [`app/build.gradle`](../app/build.gradle), and **add the release's notes to the top of [`app/src/main/assets/whats_new.txt`](../app/src/main/assets/whats_new.txt)** (the «Что нового» window after an update, see below). **Agree the «Что нового» lines with the owner before the release**: show them the new version's entry and wait for approval. **Bring both READMEs up to date**: compare "What you can do" in [`readme.md`](../readme.md) and [`readme.ru.md`](../readme.ru.md) with the new entry of `whats_new.txt`, add or remove what changed, then set the version in their `Checked against ABooks++` comment. `ReadmeTest` fails for a version without a hyphen until this is done, and whenever a catalog is missing there; pre-releases are not checked for the version. **Refresh the authors' years and countries** (a release without a hyphen; see "Years and countries"). Commit, push to `master`, and wait for the Build workflow to pass.
 2. Start the Release workflow on `master` with the exact `versionName`:
 
 ```bash

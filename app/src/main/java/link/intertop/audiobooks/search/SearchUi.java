@@ -1,5 +1,8 @@
 package link.intertop.audiobooks.search;
 
+import androidx.annotation.Nullable;
+import link.intertop.audiobooks.policy.HideRules;
+import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.SearcheblPOJO;
 import link.intertop.audiobooks.search.SearchGrouper.Group;
 import link.intertop.audiobooks.search.SearchGrouper.Offer;
@@ -81,13 +84,17 @@ public final class SearchUi {
         public final boolean unknown;
         /** The shown card's verdict as computed for this state (the offer's own may already be another request's). */
         public final SearchMatcher.Match match;
+        /** Why the listener's rules hide the book, when it is shown all the same ({@link Input#revealed}). */
+        @Nullable
+        public final HideRules.Reason hiddenBy;
 
-        Row(Offer offer, Group group, boolean unknown) {
+        Row(Offer offer, Group group, boolean unknown, @Nullable HideRules.Reason hiddenBy) {
             this.key = group != null ? group.id : offer.url();
             this.offer = offer;
             this.group = group;
             this.unknown = unknown;
             this.match = offer.match();
+            this.hiddenBy = hiddenBy;
         }
     }
 
@@ -96,6 +103,10 @@ public final class SearchUi {
         public SearchRequest request = SearchRequest.anywhere("");
         /** The genres to keep; empty: every genre. A card whose genre is unknown is kept as "no data". */
         public Set<Genre> genres = Collections.emptySet();
+        /** What the listener does not want to see; {@link HideRules#NONE} unless the search is to hide it too. */
+        public HideRules rules = HideRules.NONE;
+        /** What {@link #rules} hide is shown for once, each book with its reason ({@link Row#hiddenBy}). */
+        public boolean revealed;
         /** Every card of the pass, in order of arrival. */
         public List<Offer> offers = Collections.emptyList();
         /** The planned sources, in the listener's order: the order of the chips among equals (see {@link #CHIPS}). */
@@ -147,6 +158,8 @@ public final class SearchUi {
          * shown: on a site's tab, that site's.
          */
         public final int hiddenByScope;
+        /** Rows of the list shown that {@link Input#rules} hide, and works some of whose recordings they do. */
+        public final int hiddenByRules;
         /** Rows kept although they lack the scope's fields or a genre. */
         public final int unknown;
         public final Empty empty;
@@ -164,7 +177,7 @@ public final class SearchUi {
         public final long nextChangeAt;
 
         State(List<Chip> chips, int allCount, Pass pass, int answered, int planned, List<Provider> failed, int sites,
-                List<Row> rows, int hiddenByScope, int unknown, Empty empty, Chip tab, boolean hasMore, Input input,
+                List<Row> rows, int hiddenByScope, int hiddenByRules, int unknown, Empty empty, Chip tab, boolean hasMore, Input input,
                 SearcheblPOJO plates, List<Provider> waiting, long nextChangeAt) {
             this.chips = chips;
             this.allCount = allCount;
@@ -175,6 +188,7 @@ public final class SearchUi {
             this.sites = sites;
             this.rows = rows;
             this.hiddenByScope = hiddenByScope;
+            this.hiddenByRules = hiddenByRules;
             this.unknown = unknown;
             this.empty = empty;
             this.tab = tab;
@@ -225,30 +239,34 @@ public final class SearchUi {
         // the scope sorts every card into shown, kept as "no data", or hidden; the genres then judge each row
         List<Offer> main = new ArrayList<>();
         List<Offer> unknown = new ArrayList<>();
+        List<Offer> muted = new ArrayList<>(); // the recordings of readers the listener does not want to hear
         int hidden = 0;
         int hiddenOnTab = 0;
         for (Offer o : in.offers) {
             o.score(in.request);
             if (in.request.isAnywhere() || o.match().covered) {
-                main.add(o);
+                (isMuted(o, in) ? muted : main).add(o);
             } else if (lacksScope(o, in.request.scope)) {
-                unknown.add(o);
+                (isMuted(o, in) ? muted : unknown).add(o);
             } else {
                 hidden++;
                 hiddenOnTab += in.tab != null && o.source == in.tab ? 1 : 0;
             }
         }
-        int[] hiddenByGenre = new int[1];
+        int[] hiddenByGenre = new int[2]; // the cards the genres hide, the rows the listener's rules hide
         // the works of "All", grouped once: they decide whether the request names an author, anew from every set of
         // cards, for "All" and the tabs alike
         List<Group> works = authorWord(in.request) != null || in.grouped
                 ? SearchGrouper.group(main, in.shownIds, in.fuzzy) : null;
         String author = works != null && namesAuthor(works, in.request) ? authorWord(in.request) : null;
         List<Row> allRows = rows(main, unknown, in, null, hiddenByGenre, author, in.grouped ? works : null);
-        int[] tabHiddenByGenre = new int[1];
+        int[] tabHiddenByGenre = new int[2];
         List<Row> rows = in.tab == null ? allRows : rows(main, unknown, in, in.tab, tabHiddenByGenre, author, null);
         // the cards hidden from the list shown: on a site's tab, that site's own
         hidden = in.tab == null ? hidden + hiddenByGenre[0] : hiddenOnTab + tabHiddenByGenre[0];
+        muted = only(muted, in.tab);
+        int byRules = (in.tab == null ? hiddenByGenre[1] : tabHiddenByGenre[1])
+                + (in.tab == null && in.grouped ? SearchGrouper.group(muted, in.shownIds, in.fuzzy).size() : muted.size());
 
         List<Chip> chips = new ArrayList<>();
         List<Provider> failed = new ArrayList<>();
@@ -305,7 +323,7 @@ public final class SearchUi {
         }
         return new State(Collections.unmodifiableList(chips), allRows.size(), pass, answered, in.sources.size(),
                 Collections.unmodifiableList(failed), SearchGrouper.sites(shown), Collections.unmodifiableList(rows), hidden,
-                unknownRows, empty(in, rows, pass, tab, hidden, !waiting.isEmpty()), tab, more, in,
+                byRules, unknownRows, empty(in, rows, pass, tab, hidden + byRules, !waiting.isEmpty()), tab, more, in,
                 SearchPlates.of(in.offers, in.request, in.people, in.tab), Collections.unmodifiableList(waiting),
                 next == Long.MAX_VALUE ? 0 : next);
     }
@@ -397,6 +415,10 @@ public final class SearchUi {
         return out;
     }
 
+    private static boolean isMuted(Offer offer, Input in) {
+        return !in.revealed && in.rules.isMuted(offer.book);
+    }
+
     private static void addRows(List<Row> out, List<Row> noGenre, List<Offer> offers, Input in, Provider tab,
             boolean unknown, int[] hidden, String author, List<Group> works) {
         if (tab == null && in.grouped) {
@@ -404,13 +426,13 @@ public final class SearchUi {
                     : SearchGrouper.group(offers, in.shownIds, in.fuzzy);
             Collections.sort(groups, SearchOrder.groups(in.sort, author));
             for (Group g : groups) {
-                addRow(out, noGenre, g.representative, g, g.offers, in.genres, unknown, hidden);
+                addRow(out, noGenre, g.representative, g, g.offers, in, unknown, hidden);
             }
         } else {
             List<Offer> sorted = new ArrayList<>(offers);
             Collections.sort(sorted, SearchOrder.offers(in.sort, author, tab != null));
             for (Offer o : sorted) {
-                addRow(out, noGenre, o, null, Collections.singletonList(o), in.genres, unknown, hidden);
+                addRow(out, noGenre, o, null, Collections.singletonList(o), in, unknown, hidden);
             }
         }
     }
@@ -418,9 +440,24 @@ public final class SearchUi {
     /**
      * A work passes the genres when one of its cards has a chosen genre, whatever the sites without a genre say;
      * a work none of whose cards has a genre is kept as "no data"; a work whose genres are all others is hidden.
+     * The listener's rules come first and judge a work by all its cards: one site's "Попаданцы" tells the others'
+     * "Фантастика, фэнтези". The recordings of the readers they hide are not among the cards any more.
      */
     private static void addRow(List<Row> out, List<Row> noGenre, Offer shown, Group g, List<Offer> cards,
-            Set<Genre> genres, boolean unknown, int[] hidden) {
+            Input in, boolean unknown, int[] hidden) {
+        HideRules.Reason hiddenBy = null;
+        if (!in.rules.isEmpty()) {
+            List<BookPOJO> books = new ArrayList<>();
+            for (Offer card : cards) {
+                books.add(card.book);
+            }
+            hiddenBy = in.rules.reason(books);
+            if (hiddenBy != null && !in.revealed) {
+                hidden[1]++;
+                return;
+            }
+        }
+        Set<Genre> genres = in.genres;
         boolean known = false;
         boolean pass = genres.isEmpty();
         for (int i = 0; !pass && i < cards.size(); i++) {
@@ -429,11 +466,11 @@ public final class SearchUi {
             pass = !Collections.disjoint(own, genres);
         }
         if (pass) {
-            out.add(new Row(shown, g, unknown));
+            out.add(new Row(shown, g, unknown, hiddenBy));
         } else if (known) {
             hidden[0] += cards.size();
         } else {
-            noGenre.add(new Row(shown, g, true));
+            noGenre.add(new Row(shown, g, true, hiddenBy));
         }
     }
 

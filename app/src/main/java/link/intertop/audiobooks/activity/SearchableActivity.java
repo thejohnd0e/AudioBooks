@@ -22,6 +22,7 @@ import android.provider.SearchRecentSuggestions;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.format.DateUtils;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.util.TypedValue;
@@ -51,6 +52,7 @@ import com.arellomobile.mvp.MvpAppCompatActivity;
 import com.arellomobile.mvp.presenter.InjectPresenter;
 import com.arellomobile.mvp.presenter.ProvidePresenter;
 import com.bumptech.glide.Glide;
+import com.google.android.material.color.MaterialColors;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.GridSpacingItemDecoration;
 import link.intertop.audiobooks.MySuggestionProvider;
@@ -60,6 +62,7 @@ import link.intertop.audiobooks.adapter.BooksListAddapter;
 import link.intertop.audiobooks.adapter.GenreListAddapter;
 import link.intertop.audiobooks.adapter.SearchebleAdapter;
 import link.intertop.audiobooks.databinding.ActivitySearchableBinding;
+import link.intertop.audiobooks.dialogs.HideBook;
 import link.intertop.audiobooks.dialogs.NarrationsDialog;
 import link.intertop.audiobooks.fragment.SourceTexts;
 import link.intertop.audiobooks.interface_pacatge.searchable.SearchableView;
@@ -68,6 +71,7 @@ import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.GenrePOJO;
 import link.intertop.audiobooks.pojo.SearcheblPOJO;
 import link.intertop.audiobooks.pojo.SearchebleArrayPOJO;
+import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.presenter.SearchbalePresenter;
 import link.intertop.audiobooks.search.Genre;
@@ -501,6 +505,9 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         } else if (id == R.id.search_group) {
             mPresenter.setGrouped(!item.isChecked());
             return true;
+        } else if (id == R.id.search_hide) {
+            mPresenter.setHiding(!item.isChecked());
+            return true;
         } else if (id == R.id.search_show_score) {
             PreferenceManager.getDefaultSharedPreferences(this).edit()
                     .putBoolean(PREF_SHOW_SCORE, !item.isChecked()).apply();
@@ -546,6 +553,11 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         MenuItem group = mMenu.findItem(R.id.search_group);
         if (group != null) {
             group.setChecked(mState.input.grouped);
+        }
+        MenuItem hide = mMenu.findItem(R.id.search_hide);
+        if (hide != null) {
+            hide.setVisible(!HiddenBooks.rules(this).isEmpty());
+            hide.setChecked(HiddenBooks.inSearch(this));
         }
         MenuItem score = mMenu.findItem(R.id.search_show_score);
         if (score != null) {
@@ -883,7 +895,9 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
 
     private void bindAllChip(SearchUi.State state) {
         String name = getString(R.string.search_all_sources);
-        String count = state.allCount > 0 ? String.valueOf(state.allCount) : RUNNING_MARK;
+        boolean finished = state.pass == SearchUi.Pass.DONE || state.pass == SearchUi.Pass.PARTIAL;
+        String count = state.allCount > 0 || finished ? String.valueOf(state.allCount)
+                : state.pass == SearchUi.Pass.FAILED ? FAILED_MARK : RUNNING_MARK;
         int color;
         switch (state.pass) {
             case RUNNING:
@@ -991,14 +1005,22 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 break;
             case DONE:
             case PARTIAL:
-                parts.add(RussianResources.of(this).getQuantityString(R.plurals.search_found_books, shown, shown) + " "
-                        + RussianResources.of(this).getQuantityString(R.plurals.search_on_sites, state.sites, state.sites));
+                if (shown > 0 || state.hiddenByRules == 0) { // else the count of the hidden ones says it all
+                    parts.add(RussianResources.of(this).getQuantityString(R.plurals.search_found_books, shown, shown) + " "
+                            + RussianResources.of(this).getQuantityString(R.plurals.search_on_sites, state.sites, state.sites));
+                }
                 break;
             case FAILED:
                 parts.add(getString(R.string.search_summary_none_answered));
                 break;
             default:
                 break;
+        }
+        // before the sites that did not answer: their names may take the rest of the two lines
+        String hidden = state.hiddenByRules == 0 ? ""
+                : getString(R.string.search_summary_hidden_books, state.hiddenByRules);
+        if (!hidden.isEmpty()) {
+            parts.add(hidden);
         }
         if (!state.waiting.isEmpty() && state.pass != SearchUi.Pass.RUNNING) {
             // the pass no longer waits for them: their cards join when they come
@@ -1013,13 +1035,15 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         if (state.unknown > 0) {
             parts.add(getString(R.string.search_summary_unknown, state.unknown));
         }
-        binding.summary.setText(join(parts, " · "));
+        showSummary(join(parts, " · "), hidden);
 
         String action = null;
         if (state.pass == SearchUi.Pass.RUNNING) {
             action = getString(R.string.search_action_stop);
         } else if (state.empty == SearchUi.Empty.TAB_FAILED && state.tab != null) {
             action = getString(R.string.search_action_retry_one, state.tab.source.title);
+        } else if (onlyRulesHide(state)) {
+            action = getString(R.string.search_action_show_hidden);
         } else if (state.empty == SearchUi.Empty.SCOPE_HID_ALL) {
             action = getString(R.string.search_action_everywhere);
         } else if (!state.failed.isEmpty()) {
@@ -1028,10 +1052,35 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             action = getString(R.string.search_action_refresh);
         } else if (state.hasMore && state.tab == null && state.pass == SearchUi.Pass.DONE) {
             action = getString(R.string.search_action_more);
+        } else if (state.hiddenByRules > 0) {
+            action = getString(R.string.search_action_show_hidden);
         }
         binding.action.setText(action);
         binding.action.setVisibility(action == null ? View.GONE : View.VISIBLE);
         binding.summaryRow.setVisibility(parts.isEmpty() && action == null ? View.GONE : View.VISIBLE);
+    }
+
+    /** {@code text} with its part {@code hidden} as a link that shows the hidden books: the button may have other work. */
+    private void showSummary(@NonNull String text, @NonNull String hidden) {
+        SpannableString summary = new SpannableString(text);
+        int from = hidden.isEmpty() ? -1 : text.indexOf(hidden);
+        if (from >= 0) {
+            summary.setSpan(new ForegroundColorSpan(MaterialColors.getColor(binding.summary, R.attr.hrefColor)), from,
+                    from + hidden.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        binding.summary.setText(summary);
+        binding.summary.setOnClickListener(v -> {
+            mPresenter.revealHidden();
+            if (v.isFocused()) {
+                binding.list.requestFocus(); // the remote goes on to the books: the line is no link any more
+            }
+        });
+        binding.summary.setClickable(from >= 0);
+    }
+
+    /** Nothing is listed, and only because the listener does not want to see what was found. */
+    private static boolean onlyRulesHide(SearchUi.State state) {
+        return state.empty == SearchUi.Empty.SCOPE_HID_ALL && state.hiddenByRules > 0 && state.hiddenByScope == 0;
     }
 
     private void onAction() {
@@ -1044,6 +1093,8 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             mPresenter.stop();
         } else if (state.empty == SearchUi.Empty.TAB_FAILED && state.tab != null) {
             mPresenter.retrySource(state.tab.source);
+        } else if (onlyRulesHide(state)) {
+            mPresenter.revealHidden();
         } else if (state.empty == SearchUi.Empty.SCOPE_HID_ALL) {
             mPresenter.setGenres(EnumSet.noneOf(Genre.class));
             mPresenter.setScope(EnumSet.noneOf(SearchRequest.Field.class));
@@ -1051,8 +1102,10 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             mPresenter.retryFailed();
         } else if (state.input.restoredAt > 0) {
             mPresenter.loadBoks(true);
-        } else {
+        } else if (state.hasMore && state.tab == null && state.pass == SearchUi.Pass.DONE) {
             mPresenter.loadNext();
+        } else {
+            mPresenter.revealHidden();
         }
     }
 
@@ -1067,12 +1120,18 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         Map<String, List<String>> aliases = new HashMap<>();
         boolean score = showScore();
         ParentalControl.Store parental = ParentalControl.store(this);
+        Map<String, String> reasons = new HashMap<>();
         for (SearchUi.Row row : state.rows) {
-            books.add(display(row, labels, notes, aliases, score, parental));
+            BookPOJO book = display(row, labels, notes, aliases, score, parental);
+            books.add(book);
+            if (row.hiddenBy != null) {
+                reasons.put(book.getUrl(), HideBook.reason(this, row.hiddenBy));
+            }
         }
         // a list the listener has not scrolled stays at its top: a better card that arrives goes above the first
         // one shown, where the list would otherwise keep its place and hide it
         boolean atTop = !binding.list.canScrollVertically(-1);
+        mAddapterBooks.setHiddenReasons(reasons);
         mAddapterBooks.submit(books, labels, notes, aliases);
         if (atTop) {
             binding.list.scrollToPosition(0);
@@ -1198,7 +1257,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             case ALL_FAILED:
                 return getString(R.string.search_empty_all_failed);
             case SCOPE_HID_ALL:
-                return getString(R.string.search_empty_scope);
+                return getString(onlyRulesHide(state) ? R.string.search_empty_hidden : R.string.search_empty_scope);
             case TAB_SEARCHING:
                 return getString(R.string.search_empty_tab_searching, tab);
             case TAB_NOTHING:
@@ -1299,6 +1358,14 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
+    @Override
+    public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
+        com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), text,
+                com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> undo.run())
+                .show();
+    }
+
     /** The authors / readers screen: "not found" in the empty area. */
     @Override
     public void setNotFoundVisibile(boolean b) {
@@ -1340,8 +1407,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             return;
         }
         if (count > 0) {
-            binding.summary.setText(RussianResources.of(this).getQuantityString(
-                    R.plurals.search_sources_failed, count, count));
+            showSummary(RussianResources.of(this).getQuantityString(R.plurals.search_sources_failed, count, count), "");
             binding.action.setText(R.string.retry);
             binding.action.setVisibility(View.VISIBLE);
             binding.summaryRow.setVisibility(View.VISIBLE);

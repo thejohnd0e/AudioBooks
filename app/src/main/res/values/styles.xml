@@ -582,4 +582,15 @@
         <item name="iconSize">24dp</item>
         <item name="backgroundTint">?attr/colorSurfaceCard</item>
     </style>
+
+    <!-- the player, the time of the whole book: digits of one width, so the numbers do not tremble as they run -->
+    <style name="BookProgressText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?attr/subTextColor</item>
+        <item name="android:textSize">@dimen/subTextSize</item>
+    </style>
 </resources>

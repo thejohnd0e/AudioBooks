@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the listener's note on the book (BookNotes); a tap changes it -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/bookNote"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:background="@drawable/bg_book_card"
+    android:clickable="true"
+    android:drawablePadding="10dp"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:lineSpacingExtra="2dp"
+    android:padding="12dp"
+    android:textColor="?attr/colorPrimaryText"
+    android:textSize="14sp"
+    android:visibility="gone"
+    tools:text="Бросил на пятой главе"
+    tools:visibility="visible" />

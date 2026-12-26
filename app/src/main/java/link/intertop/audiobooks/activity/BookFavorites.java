@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.core.widget.NestedScrollView;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.download.SeriesShelf;
 import link.intertop.audiobooks.model.BooksDBModel;
 import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.pojo.BookPOJO;
@@ -59,12 +60,13 @@ public final class BookFavorites implements FavoritePeople.Listener {
             return take(FavoritePeople.split(field), fieldUrl);
         }
 
-        /** The one name of a series, which is not split as people are; the URL is the book's own page. */
+        /**
+         * The one name of a series, which is not split as people are, without the book's place in it ("Ведьмак (3)"):
+         * every book of the series is of one series; the URL is the book's own page.
+         */
         boolean setSeries(@Nullable String series, @Nullable String bookUrl) {
-            if (series == null || series.trim().isEmpty()) {
-                return false;
-            }
-            return take(Collections.singletonList(series.trim()), bookUrl);
+            String name = SeriesShelf.nameOf(series);
+            return name != null && take(Collections.singletonList(name), bookUrl);
         }
 
         private boolean take(List<String> next, @Nullable String fieldUrl) {

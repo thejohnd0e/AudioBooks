@@ -3,6 +3,11 @@ package link.intertop.audiobooks.util;
 import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import link.intertop.audiobooks.dialogs.EraDialog;
+import link.intertop.audiobooks.policy.Era;
+import link.intertop.audiobooks.policy.HiddenBooks;
+import link.intertop.audiobooks.policy.HideRules;
+import link.intertop.audiobooks.search.Topic;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.AudioDBModel;
 import link.intertop.audiobooks.model.AudioListDBModel;
@@ -16,6 +21,7 @@ import link.intertop.audiobooks.room.AppDatabase;
 import link.intertop.audiobooks.room.FavoriteEntity;
 import link.intertop.audiobooks.room.HistoryEntity;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +39,9 @@ public final class RecommendAi {
     private static final String LISTEN_FIRST =
             "В первую очередь предложи, что послушать, но если книга хорошо подходит для чтения — тоже включи её. "
                     + "Если не уверен, что есть аудиоверсия, не утверждай, что она есть. Без спойлеров.";
+
+    /** {@link #avoid} names no more than this many of each kind. */
+    private static final int MAX_AVOIDED = 20;
 
     /** Raw book entry from Favorites or Finished before deduplication. */
     public static final class InputBook {
@@ -237,6 +246,61 @@ public final class RecommendAi {
                 + "Книги из этого списка не предлагай. "
                 + "Для каждой укажи автора и название и коротко объясни, почему она подходит к этой полке. "
                 + LISTEN_FIRST;
+    }
+
+    /**
+     * What a recommendation must leave out, from the lists of «Не показывать»; "" when they are empty. An AI cannot be
+     * filtered afterwards: it answers in its own app.
+     */
+    @NonNull
+    static String avoid(@NonNull List<String> genres, @NonNull List<String> authors, @NonNull List<String> series,
+            @NonNull List<String> words, @NonNull List<String> eras) {
+        List<String> parts = new ArrayList<>();
+        addAvoided(parts, "жанры: ", genres);
+        addAvoided(parts, "авторов: ", authors);
+        addAvoided(parts, "серии: ", series);
+        addAvoided(parts, "книги на темы: ", words);
+        addAvoided(parts, "книги этих стран и лет: ", eras);
+        return parts.isEmpty() ? "" : "\nНе предлагай " + String.join("; ", parts) + ".";
+    }
+
+    /**
+     * The genres to name to an AI. {@link Topic#SF_FANTASY} is for the sites that do not tell the two apart; an AI does, so
+     * with one of them hidden on its own the mixed name would forbid the other as well.
+     */
+    @NonNull
+    static Set<Topic> named(@NonNull Set<Topic> topics) {
+        Set<Topic> named = EnumSet.noneOf(Topic.class);
+        named.addAll(topics);
+        if (named.contains(Topic.FANTASY) || named.contains(Topic.SF)) {
+            named.remove(Topic.SF_FANTASY);
+        }
+        return named;
+    }
+
+    private static void addAvoided(@NonNull List<String> parts, @NonNull String what, @NonNull List<String> names) {
+        if (!names.isEmpty()) { // the latest ones: a long list would drown the question
+            parts.add(what + String.join(", ", names.subList(Math.max(0, names.size() - MAX_AVOIDED), names.size())));
+        }
+    }
+
+    @NonNull
+    public static String avoid(@NonNull Context context) {
+        if (!HiddenBooks.isOn(context)) {
+            return "";
+        }
+        List<String> genres = new ArrayList<>();
+        for (Topic topic : named(HiddenBooks.topics(context))) {
+            genres.add(context.getString(topic.title).toLowerCase(new Locale("ru")));
+        }
+        List<String> eras = new ArrayList<>();
+        for (String entry : HiddenBooks.entries(context, HiddenBooks.ERAS)) {
+            if (!entry.equals(HideRules.UNKNOWN)) {
+                eras.add(EraDialog.label(context, Era.of(entry)));
+            }
+        }
+        return avoid(genres, HiddenBooks.entries(context, HiddenBooks.AUTHORS),
+                HiddenBooks.entries(context, HiddenBooks.SERIES), HiddenBooks.entries(context, HiddenBooks.WORDS), eras);
     }
 
     /** The books of the shelf {@code id}, newest favourites first, deduplicated. Call off the main thread. */

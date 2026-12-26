@@ -29,6 +29,10 @@ public final class BookQueryNormalizer {
             "(?:,\\s*|\\s+)(?:и\\s+др\\.?|et\\s+al\\.?)[\\s.]*$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
+    /** An author's field that names nobody: any author fits it. */
+    private static final Pattern NOBODY = Pattern.compile("(?:^|\\s)(?:без автора|автор|неизвест|разны|сборник|коллектив|народ|антолог)",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
     private static final Pattern MULTI_SPACE = Pattern.compile("\\s+");
     private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{Nd}]+");
 
@@ -72,7 +76,8 @@ public final class BookQueryNormalizer {
     }
 
     /**
-     * Computes match quality in [0.0, 1.0]. Returns 0.0 when title overlap is below 0.35.
+     * Computes match quality in [0.0, 1.0]. Returns 0.0 when title overlap is below 0.35, or when the book is not known
+     * to be the author's: the candidate names another one, or none at all.
      */
     public static double scoreMatch(
             @Nullable String targetTitle,
@@ -88,10 +93,16 @@ public final class BookQueryNormalizer {
             return 0.0;
         }
         String normTargetAuthor = cleanAuthor(targetAuthor);
-        if (normTargetAuthor.isEmpty() || candidateAuthor == null || candidateAuthor.trim().isEmpty()) {
+        if (normTargetAuthor.isEmpty()) {
             return titleScore;
         }
+        if (candidateAuthor == null || candidateAuthor.trim().isEmpty()) {
+            return NOBODY.matcher(normTargetAuthor).find() ? titleScore : 0.0;
+        }
         double authorScore = authorOverlap(normTargetAuthor, candidateAuthor);
+        if (authorScore == 0.0 && isAnother(normTargetAuthor, candidateAuthor)) {
+            return 0.0;
+        }
         return Math.min(1.0, titleScore * 0.7 + authorScore * 0.3);
     }
 
@@ -135,6 +146,40 @@ public final class BookQueryNormalizer {
         }
         // Matching at least the surname gives strong confidence even if co-authors/initials differ.
         return Math.min(1.0, (double) hits / Math.min(ta.size(), 2));
+    }
+
+    /** The name is the author's: both words of it, in any order. */
+    static boolean isFullName(@NonNull String author, @NonNull String name) {
+        return authorOverlap(author, name) >= 1.0;
+    }
+
+    /** Two authors with no word in common, nor nearly so ("Эйкман" and "Айкман"); {@link PenNames} knows more. */
+    private static boolean isAnother(@NonNull String author, @NonNull String other) {
+        if (NOBODY.matcher(author).find() || NOBODY.matcher(other).find()) {
+            return false;
+        }
+        for (String a : tokens(author)) {
+            for (String b : tokens(other)) {
+                if (Math.min(a.length(), b.length()) >= 4 && Math.max(a.length(), b.length()) >= 5 && isNear(a, b)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The words differ in one letter at most: another, one more or one less. */
+    private static boolean isNear(@NonNull String a, @NonNull String b) {
+        int start = 0;
+        int common = Math.min(a.length(), b.length());
+        while (start < common && a.charAt(start) == b.charAt(start)) {
+            start++;
+        }
+        int end = 0;
+        while (end < common - start && a.charAt(a.length() - 1 - end) == b.charAt(b.length() - 1 - end)) {
+            end++;
+        }
+        return Math.max(a.length(), b.length()) - start - end <= 1;
     }
 
     @NonNull

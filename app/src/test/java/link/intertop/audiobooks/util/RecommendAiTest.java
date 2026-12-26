@@ -4,10 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import link.intertop.audiobooks.search.Topic;
 import link.intertop.audiobooks.util.RecommendAi.InputBook;
 import link.intertop.audiobooks.util.RecommendAi.Item;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.Test;
 
@@ -114,5 +116,31 @@ public class RecommendAiTest {
         assertTrue(prompt.endsWith("Без спойлеров."));
         assertFalse(prompt.contains("http"));
         assertEquals("", RecommendAi.buildShelfPrompt("Фантастика", Collections.emptyList()));
+    }
+
+    @Test
+    public void theQuestionNamesWhatNotToAdvise() {
+        List<String> none = Collections.emptyList();
+        assertEquals("", RecommendAi.avoid(none, none, none, none, none));
+        assertEquals("\nНе предлагай жанры: фэнтези, попаданцы; авторов: Иван Петров; книги на темы: сталин; "
+                        + "книги этих стран и лет: Россия и СССР, с 1991 года.",
+                RecommendAi.avoid(Arrays.asList("фэнтези", "попаданцы"), Collections.singletonList("Иван Петров"), none,
+                        Collections.singletonList("сталин"), Collections.singletonList("Россия и СССР, с 1991 года")));
+        List<String> many = new java.util.ArrayList<>();
+        for (int i = 1; i <= 50; i++) {
+            many.add("автор" + i);
+        }
+        String text = RecommendAi.avoid(none, many, none, none, none);
+        assertTrue("the latest", text.contains("автор50"));
+        assertFalse(text.contains("автор30,"));
+    }
+
+    /** "Фантастика и фэнтези" is for the sites that mix them: said to an AI, it would forbid the one left visible. */
+    @Test
+    public void anAiIsNotToldTheMixedGenreNextToItsParts() {
+        assertEquals(EnumSet.of(Topic.FANTASY, Topic.POPADANCY),
+                RecommendAi.named(EnumSet.of(Topic.FANTASY, Topic.SF_FANTASY, Topic.POPADANCY)));
+        assertEquals(EnumSet.of(Topic.SF_FANTASY), RecommendAi.named(EnumSet.of(Topic.SF_FANTASY)));
+        assertTrue(RecommendAi.named(EnumSet.noneOf(Topic.class)).isEmpty());
     }
 }

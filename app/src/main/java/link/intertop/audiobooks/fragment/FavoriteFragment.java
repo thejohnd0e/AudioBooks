@@ -1001,6 +1001,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
         BookSheetPeople.bind(layout, book); // the stars of the author and reader rows, once their visibility is set
         BookSheetDownload.bind(layout, book, dialog);
         ShelfDialog.bindRow(layout, book, dialog, this::shelvesChanged);
+        link.intertop.audiobooks.dialogs.BookNoteDialogFragment.bindRow(layout, book.getUrl(), dialog);
         dialog.show();
         link.intertop.audiobooks.PaletteBinder.forRemote(dialog, layout);
     }

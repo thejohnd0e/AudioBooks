@@ -100,10 +100,12 @@ public interface Activity extends MvpView {
 
     /**
      * The chapters could not be loaded: {@code message} and the full {@code report} (the exception with its stack trace)
-     * in a dialog that can copy it, or {@code message} alone when the user turned the reports off.
+     * in a dialog that can copy it and, with {@code draft}, send it to us; {@code message} alone when the user turned
+     * the reports off.
      */
     @StateStrategyType(OneExecutionStateStrategy.class)
-    void showLoadError(String message, String report);
+    void showLoadError(String message, String report,
+            @androidx.annotation.Nullable link.intertop.audiobooks.util.ReportDraft draft);
 
     /** The book's site refused the app with its browser check: «Пройти» (passed, the book loads again), offered once. */
     @StateStrategyType(OneExecutionStateStrategy.class)

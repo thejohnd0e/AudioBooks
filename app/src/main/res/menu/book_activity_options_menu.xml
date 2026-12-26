@@ -98,6 +98,14 @@
             app:iconTint="?attr/colorItemMenu"
             app:showAsAction="never" />
 
+        <!-- the listener's note on the book (BookNoteDialogFragment.title) -->
+        <item
+            android:id="@+id/bookNoteItem"
+            android:icon="@drawable/ic_note"
+            android:title="@string/book_note_add"
+            app:iconTint="?attr/colorItemMenu"
+            app:showAsAction="never" />
+
         <!-- «Отметить как прослушанную» / «…непрослушанную» (ListenedMarks.menuItem); hidden for a book played to its end -->
         <item
             android:id="@+id/markListened"

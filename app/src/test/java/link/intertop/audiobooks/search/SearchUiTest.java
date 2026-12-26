@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.SearcheblPOJO;
 import link.intertop.audiobooks.pojo.SearchebleArrayPOJO;
@@ -614,5 +615,93 @@ public class SearchUiTest {
                 "Найдена поиском"), rowTitles(s));
         assertEquals(3, s.chips.size());
         assertEquals(0, s.input.personKind);
+    }
+
+    private static HideRules hiding(Topic topic) {
+        List<String> none = new ArrayList<>();
+        return new HideRules(EnumSet.of(topic), none, none, none, none, none, none, none, author -> false);
+    }
+
+    /** What the listener hides leaves the search too when asked; one site's genre tells it for the whole work. */
+    @Test
+    public void hiddenBooksLeaveTheSearchAndAreCounted() {
+        state(Provider.AKNIGA, false, Status.OK, 2);
+        state(Provider.IZIBUK, false, Status.OK, 1);
+        Offer akniga = offer(Provider.AKNIGA, "Мастер и Маргарита", "Михаил Булгаков", "Чтец");
+        akniga.book.setGenre("Фантастика, фэнтези");
+        Offer izibuk = offer(Provider.IZIBUK, "Мастер и Маргарита", "Михаил Булгаков", "Чтец");
+        izibuk.book.setGenre("Попаданцы");
+        Offer other = offer(Provider.AKNIGA, "Мастер и Маргарита. Лекция", "Иван Петров", "Иван Петров");
+        other.book.setGenre("Лекции");
+        in.offers = Arrays.asList(akniga, izibuk, other);
+        int all = SearchUi.reduce(in).rows.size();
+        assertEquals(0, SearchUi.reduce(in).hiddenByRules);
+
+        in.rules = hiding(Topic.POPADANCY);
+        SearchUi.State s = SearchUi.reduce(in);
+        assertEquals(all - 1, s.rows.size());
+        assertEquals(1, s.hiddenByRules);
+        assertEquals(0, s.hiddenByScope);
+
+        in.offers = Arrays.asList(akniga, izibuk);
+        s = SearchUi.reduce(in);
+        assertTrue(s.rows.isEmpty());
+        assertEquals("not «ничего не найдено»", Empty.SCOPE_HID_ALL, s.empty);
+        assertEquals(1, s.hiddenByRules);
+
+        in.offers = Arrays.asList(akniga, izibuk, other);
+        in.revealed = true;
+        s = SearchUi.reduce(in);
+        assertEquals("shown for once", all, s.rows.size());
+        assertEquals(0, s.hiddenByRules);
+        for (SearchUi.Row row : s.rows) {
+            HideRules.Reason reason = row.hiddenBy;
+            assertEquals("with the reason", row.offer.book == other.book ? null : Topic.POPADANCY,
+                    reason == null ? null : reason.topic);
+        }
+    }
+
+    /** A hidden reader's recording leaves the work, and the work leaves only with its last recording. */
+    @Test
+    public void aHiddenReadersRecordingsLeaveTheirWorks() {
+        state(Provider.AKNIGA, false, Status.OK, 2);
+        state(Provider.IZIBUK, false, Status.OK, 1);
+        Offer unwanted = offer(Provider.AKNIGA, "Мастер и Маргарита", "Михаил Булгаков", "Игорь Кириллов");
+        Offer other = offer(Provider.IZIBUK, "Мастер и Маргарита", "Михаил Булгаков", "Александр Клюквин");
+        in.offers = Arrays.asList(unwanted, other);
+        assertEquals(1, SearchUi.reduce(in).rows.size());
+        assertEquals(2, SearchUi.reduce(in).rows.get(0).group.narrations.size());
+
+        List<String> none = new ArrayList<>();
+        in.rules = new HideRules(EnumSet.noneOf(Topic.class), none, Arrays.asList("Кириллов Игорь"), none, none, none, none,
+                none, author -> false);
+        SearchUi.State s = SearchUi.reduce(in);
+        assertEquals(1, s.rows.size());
+        assertEquals(1, s.rows.get(0).group.narrations.size());
+        assertEquals("Александр Клюквин", s.rows.get(0).offer.book.getArtist());
+        assertEquals("said all the same", 1, s.hiddenByRules);
+        in.tab = Provider.AKNIGA;
+        s = SearchUi.reduce(in);
+        assertTrue(s.rows.isEmpty());
+        assertEquals(1, s.hiddenByRules);
+        assertEquals(Empty.SCOPE_HID_ALL, s.empty);
+        in.tab = Provider.IZIBUK;
+        assertEquals(1, SearchUi.reduce(in).rows.size());
+        assertEquals(0, SearchUi.reduce(in).hiddenByRules);
+        in.tab = null;
+        in.grouped = false;
+        s = SearchUi.reduce(in);
+        assertEquals(1, s.rows.size());
+        assertEquals(1, s.hiddenByRules);
+        in.offers = Arrays.asList(unwanted);
+        in.grouped = true;
+        assertEquals(Empty.SCOPE_HID_ALL, SearchUi.reduce(in).empty);
+
+        in.revealed = true;
+        assertEquals(HideRules.Kind.READER, SearchUi.reduce(in).rows.get(0).hiddenBy.kind);
+        in.offers = Arrays.asList(unwanted, other);
+        s = SearchUi.reduce(in);
+        assertEquals("every recording again", 2, s.rows.get(0).group.narrations.size());
+        assertNull("the work itself is not a hidden one", s.rows.get(0).hiddenBy);
     }
 }

@@ -64,12 +64,15 @@ public final class NewReleases {
      * book on two sites is one; none for a book of which a copy was opened ({@code opened}: the whole history, a copy
      * opened on a site the person's listing never showed included). One book is the same title by the same authors
      * ({@link #sameBook}): two different books of one title stay two. «Продолжить» and the marks in Избранное →
-     * Авторы / Чтецы both count by it.
+     * Авторы / Чтецы both count by it. Of a book's copies only those {@code shown} accepts may stand for it: it stays
+     * while there is one, whatever the newest is.
      */
     @NonNull
-    public static List<PersonBookEntity> unopened(@NonNull List<PersonBookEntity> fresh, @NonNull Opened opened) {
+    public static List<PersonBookEntity> unopened(@NonNull List<PersonBookEntity> fresh, @NonNull Opened opened,
+            @NonNull Shown shown) {
         Map<String, List<PersonBookEntity>> heads = new HashMap<>();
         Map<PersonBookEntity, Boolean> openedHeads = new LinkedHashMap<>();
+        Map<PersonBookEntity, List<PersonBookEntity>> copies = new HashMap<>();
         for (PersonBookEntity row : fresh) {
             String title = titleKey(row.name);
             List<PersonBookEntity> ofTitle = heads.get(title);
@@ -86,18 +89,31 @@ public final class NewReleases {
             if (head == null) {
                 ofTitle.add(head = row);
                 openedHeads.put(head, false);
+                copies.put(head, new ArrayList<>());
             }
+            copies.get(head).add(row);
             if (opened.has(row.urlBook, row.name, row.author)) {
                 openedHeads.put(head, true);
             }
         }
         List<PersonBookEntity> out = new ArrayList<>();
         for (Map.Entry<PersonBookEntity, Boolean> entry : openedHeads.entrySet()) {
-            if (!entry.getValue()) {
-                out.add(entry.getKey());
+            if (entry.getValue()) {
+                continue;
+            }
+            for (PersonBookEntity row : copies.get(entry.getKey())) {
+                if (shown.test(row)) {
+                    out.add(row);
+                    break;
+                }
             }
         }
         return out;
+    }
+
+    /** Whether a new book may be shown. */
+    public interface Shown {
+        boolean test(@NonNull PersonBookEntity row);
     }
 
     /** The books opened (the history), to tell which news was seen. */

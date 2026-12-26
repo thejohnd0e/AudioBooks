@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.dialogs.BookNoteDialogFragment;
 import link.intertop.audiobooks.room.PersonBookDao;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -38,6 +39,8 @@ import link.intertop.audiobooks.model.ContinueVisibility;
 import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.model.NewReleases;
+import link.intertop.audiobooks.policy.HiddenBooks;
+import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.room.AppDatabase;
@@ -275,6 +278,7 @@ public class HomeFragment extends Fragment {
             mLoadTask = null;
         }
         mUndoSnackbar = null;
+        mScroll = null;
         super.onDestroyView();
     }
 
@@ -296,16 +300,19 @@ public class HomeFragment extends Fragment {
                 List<BookPOJO> fresh = new ArrayList<>();
                 PersonBookDao people = AppDatabase.getDatabase(app).personBookDao();
                 FavoritePeople followed = FavoritePeople.get(app);
+                HiddenBooks.readListened(app);
+                HideRules hide = HiddenBooks.rules(app);
                 long since = System.currentTimeMillis() - NewReleases.FRESH_MS;
                 // as the marks in Избранное → Авторы / Чтецы count them: a book on two sites once, opened on one none
                 for (PersonBookEntity row : NewReleases.unopened(people.getFresh(-1, since),
-                        new NewReleases.Opened(people.getOpened()))) {
-                    if (!followed.hasKey(row.kind, row.personKey)) {
-                        continue; // no longer followed: its rows go at the next check, its books already now
-                    }
-                    BookPOJO book = row.toPojo();
-                    if (fresh.size() < FRESH_LIMIT && ParentalControl.isAllowed(app, book)) {
-                        fresh.add(book);
+                        new NewReleases.Opened(people.getOpened()), one -> {
+                            BookPOJO book = one.toPojo();
+                            // of somebody no longer followed the rows go at the next check, the books already now
+                            return followed.hasKey(one.kind, one.personKey) && !hide.hidesNews(one.kind, book)
+                                    && ParentalControl.isAllowed(app, book);
+                        })) {
+                    if (fresh.size() < FRESH_LIMIT) {
+                        fresh.add(row.toPojo());
                     }
                 }
                 return new Content(ContinueModel.load(app, ContinueListening.LIMIT), saved, fresh);
@@ -404,13 +411,10 @@ public class HomeFragment extends Fragment {
             new PaletteDialogBuilder(requireContext())
                     .setTitle(book.getName())
                     .setItems(new CharSequence[]{getString(R.string.continue_remove),
-                            getString(R.string.book_mark_listened)}, (d, which) -> {
+                            getString(R.string.book_mark_listened),
+                            getString(BookNoteDialogFragment.title(book.getUrl()))}, (d, which) -> {
                         d.dismiss();
-                        if (which == 0) {
-                            hideFromContinue(book);
-                        } else {
-                            markListenedFromContinue(book);
-                        }
+                        act(which, book);
                     })
                     .show();
             return;
@@ -418,15 +422,22 @@ public class HomeFragment extends Fragment {
         PopupMenu menu = new PopupMenu(requireContext(), anchor);
         menu.getMenu().add(Menu.NONE, 0, 0, R.string.continue_remove);
         menu.getMenu().add(Menu.NONE, 1, 1, R.string.book_mark_listened);
+        menu.getMenu().add(Menu.NONE, 2, 2, BookNoteDialogFragment.title(book.getUrl()));
         menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 0) {
-                hideFromContinue(book);
-            } else {
-                markListenedFromContinue(book);
-            }
+            act(item.getItemId(), book);
             return true;
         });
         menu.show();
+    }
+
+    private void act(int which, @NonNull BookPOJO book) {
+        if (which == 0) {
+            hideFromContinue(book);
+        } else if (which == 1) {
+            markListenedFromContinue(book);
+        } else if (isAdded()) {
+            BookNoteDialogFragment.open(getParentFragmentManager(), book.getUrl());
+        }
     }
 
     /**

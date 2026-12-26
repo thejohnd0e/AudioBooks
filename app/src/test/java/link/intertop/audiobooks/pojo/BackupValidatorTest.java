@@ -196,4 +196,23 @@ public class BackupValidatorTest {
             // the typed rejection is the contract
         }
     }
+
+    @Test
+    public void keepsWhatIsNotShown() throws Exception {
+        java.util.Map<String, String> hidden = BackupPOJO.parse(
+                "{\"mVersion\":2,\"mHidden\":{\"hide_topics\":\"FANTASY\",\"hide_words\":\"маг\\nсталин\"}}").getHidden();
+        assertEquals("FANTASY", hidden.get("hide_topics"));
+        assertEquals("маг\nсталин", hidden.get("hide_words"));
+        assertNull(BackupPOJO.parse("{\"mBooksFavorite\":[]}").getHidden());
+        assertRejected("{\"mVersion\":2,\"mHidden\":\"x\"}");
+    }
+
+    @Test
+    public void keepsTheNotesOnBooks() throws Exception {
+        assertEquals("Бросил\nна пятой главе", BackupPOJO.parse(
+                "{\"mVersion\":2,\"mNotes\":{\"https://akniga.org/x\":\"Бросил\\nна пятой главе\"}}")
+                .getNotes().get("https://akniga.org/x"));
+        assertNull(BackupPOJO.parse("{\"mBooksFavorite\":[]}").getNotes());
+        assertRejected("{\"mVersion\":2,\"mNotes\":\"x\"}");
+    }
 }

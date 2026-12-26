@@ -116,6 +116,9 @@ public class RecommendAiDialogFragment extends DialogFragment {
             binding.recommendNote.setText(R.string.recommend_ai_shelf_note);
             binding.recommendEmpty.setText(R.string.recommend_ai_shelf_empty);
         }
+        if (!RecommendAi.avoid(context).isEmpty()) {
+            binding.recommendNote.append(" " + getString(R.string.recommend_ai_hidden_note));
+        }
 
         AlertDialog dialog = new PaletteDialogBuilder(context)
                 .setTitle(shelfName == null ? getString(R.string.recommend_ai_title)
@@ -298,7 +301,7 @@ public class RecommendAiDialogFragment extends DialogFragment {
             return;
         }
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        AskAi.askRecommendation(activity, prefs, prompt);
+        AskAi.askRecommendation(activity, prefs, prompt + RecommendAi.avoid(activity));
     }
 
     private final class BookAdapter extends RecyclerView.Adapter<BookAdapter.Holder> {

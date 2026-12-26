@@ -19,6 +19,7 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.adapter.BookSheetDownload;
 import link.intertop.audiobooks.adapter.BookSheetPeople;
+import link.intertop.audiobooks.dialogs.HideBook;
 import link.intertop.audiobooks.interface_pacatge.searchable.SearchableModel;
 import link.intertop.audiobooks.interface_pacatge.searchable.SearchablePresenter;
 import link.intertop.audiobooks.interface_pacatge.searchable.SearchableView;
@@ -34,6 +35,8 @@ import link.intertop.audiobooks.pojo.SearcheblPOJO;
 import link.intertop.audiobooks.pojo.SearchebleArrayPOJO;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
+import link.intertop.audiobooks.policy.HiddenBooks;
+import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.search.Genre;
 import link.intertop.audiobooks.search.GenrePicks;
@@ -135,6 +138,8 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
     private long mFetchedAt;
     private int mGeneration;
     private SearchUi.State mState;
+    /** The hidden books of this search are shown for once ({@link #revealHidden}). */
+    private boolean mRevealHidden;
     private final PublishSubject<SearchUi.Input> mReduce = PublishSubject.create();
     private Disposable mReducing;
     private SearchSnapshot.Store mStore;
@@ -259,6 +264,20 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         if (mPersonKind < 0) {
             mPreferences.edit().putString(PREF_SORT, sort.name()).apply();
         }
+        publish();
+    }
+
+    /** Whether what the listener does not want to see is hidden here too: kept, as in the settings. */
+    public void setHiding(boolean hiding) {
+        HiddenBooks.setInSearch(mContext, hiding);
+        mRevealHidden = false;
+        publish();
+        HiddenBooks.refresh(mContext, this::publish);
+    }
+
+    /** Shows the hidden books of this search only. */
+    public void revealHidden() {
+        mRevealHidden = true;
         publish();
     }
 
@@ -562,6 +581,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             mTick = null;
         }
         mGeneration++;
+        mRevealHidden = false;
         clearOffers();
         mPersonSources.clear();
         mPersonKnown.clear();
@@ -628,6 +648,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         mSession = session(new ArrayList<SearchSession.Source<BookPOJO>>(planned));
         mSession.search(name);
         publish();
+        HiddenBooks.refresh(mContext, this::publish);
     }
 
     /** Back to the text search: its saved order and genres apply again (its scope was never changed). */
@@ -808,6 +829,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             mSession.dispose();
         }
         mGeneration++;
+        mRevealHidden = false;
         clearOffers();
         filter = -1;
         mRestoredAt = 0;
@@ -820,6 +842,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         mSession = booksSession(sources);
         mSession.search(q);
         publish();
+        HiddenBooks.refresh(mContext, this::publish); // what was listened to since
     }
 
     /** The active sites the search may ask, the one selected in the settings first. */
@@ -912,6 +935,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             mSession.dispose();
         }
         mGeneration++;
+        mRevealHidden = false;
         clearOffers();
         List<Provider> sources = new ArrayList<>();
         Map<String, ProviderPage.Status> statuses = new HashMap<>();
@@ -1037,6 +1061,9 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         SearchUi.Input in = new SearchUi.Input();
         in.request = mRequest;
         in.genres = mGenres;
+        HideRules rules = HiddenBooks.searchRules(mContext);
+        in.revealed = mRevealHidden;
+        in.rules = mPersonKind >= 0 ? rules.forListing(mPersonName) : rules.forSearch(mRequest.text);
         in.offers = new ArrayList<>(mOffers);
         in.sources = mSources;
         Map<String, SearchSession.State> states = new LinkedHashMap<>();
@@ -1380,6 +1407,22 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         BookSheetPeople.bind(layout, bookPOJO); // stars for the author and the reader, once their rows are set
         BookSheetDownload.bind(layout, bookPOJO, dialog); // the real offer, not a group's display copy
         link.intertop.audiobooks.dialogs.ShelfDialog.bindRow(layout, bookPOJO, dialog, null);
+        link.intertop.audiobooks.dialogs.BookNoteDialogFragment.bindRow(layout, bookPOJO.getUrl(), dialog);
+        List<BookPOJO> cards = new ArrayList<>();
+        if (row != null && row.group != null) {
+            for (Offer offer : row.group.offers) {
+                cards.add(offer.book);
+            }
+        } else {
+            cards.add(bookPOJO);
+        }
+        HideBook.bindRow(layout, bookPOJO, HiddenBooks.rules(mContext).reason(cards), dialog, (text, undo) -> {
+            publish();
+            getViewState().showUndoable(text, () -> {
+                undo.run();
+                publish();
+            });
+        });
         dialog.show();
     }
 }

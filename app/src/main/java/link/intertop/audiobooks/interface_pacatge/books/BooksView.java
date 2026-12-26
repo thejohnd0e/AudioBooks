@@ -26,6 +26,14 @@ public interface BooksView extends MvpView {
     @StateStrategyType(AddToEndSingleStrategy.class)
     void showDataBooks(@NonNull ArrayList<BookPOJO> genres);
 
+    /** Why the hidden books that {@link #showDataBooks} is about to show are hidden, by URL; empty while they are not. */
+    @StateStrategyType(AddToEndSingleStrategy.class)
+    void showHiddenReasons(@NonNull java.util.Map<String, String> reasons);
+
+    /** Says what was hidden or shown again, with «Отменить». */
+    @StateStrategyType(OneExecutionStateStrategy.class)
+    void showUndoable(@NonNull String text, @NonNull Runnable undo);
+
     @StateStrategyType(AddToEndSingleStrategy.class)
     void showDataGenres(@NonNull ArrayList<GenrePOJO> genres);
 
@@ -35,9 +43,13 @@ public interface BooksView extends MvpView {
     @StateStrategyType(AddToEndSingleStrategy.class)
     void showProgres(boolean b);
 
-    /** The last page asked for did not arrive: a list with nothing in it says so and offers to ask again. */
+    /**
+     * The last page asked for did not arrive: a list with nothing in it says so and offers to ask again, or, with
+     * {@code checkUrl}, to pass the browser check of the site on that page, or, with {@code report}, to send it to us.
+     */
     @StateStrategyType(AddToEndSingleStrategy.class)
-    void showFailed(boolean failed);
+    void showFailed(boolean failed, @androidx.annotation.Nullable String checkUrl,
+            @androidx.annotation.Nullable link.intertop.audiobooks.util.ReportDraft report);
 
     @StateStrategyType(OneExecutionStateStrategy.class)
     void showToast(int message);
@@ -79,6 +91,9 @@ public interface BooksView extends MvpView {
 
     @StateStrategyType(SkipStrategy.class)
     void showDurationPicker(@NonNull ListingFilters.Duration current);
+
+    @StateStrategyType(SkipStrategy.class)
+    void showEraPicker(@NonNull link.intertop.audiobooks.policy.Era current);
 
     /**
      * Offers another route to the site whose listing failed; the action opens the proxy settings or tells the

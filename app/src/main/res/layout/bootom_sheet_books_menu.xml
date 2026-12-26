@@ -209,6 +209,27 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <!-- the listener's note on the book (BookNoteDialogFragment) -->
+            <TextView
+                android:id="@+id/bookNoteRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:drawableStart="@drawable/ic_note"
+                android:drawablePadding="30dp"
+                android:focusable="true"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp"
+                android:text="@string/book_note_add"
+                android:textColor="?attr/colorPrimaryText"
+                android:textSize="16sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
             <TextView
                 android:id="@+id/selectSeveral"
                 android:layout_width="match_parent"
@@ -342,6 +363,27 @@
                 android:text="@string/open_series"
                 android:textColor="?attr/colorPrimaryText"
                 android:textSize="16sp" />
+
+            <!-- «Не показывать…» (HideBook), in the catalogs and the search -->
+            <TextView
+                android:id="@+id/hide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:drawableStart="@drawable/ic_eye_off"
+                android:drawablePadding="30dp"
+                android:focusable="true"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp"
+                android:text="@string/hide_row"
+                android:textColor="?attr/colorPrimaryText"
+                android:textSize="16sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
         </LinearLayout>
     </ScrollView>
 

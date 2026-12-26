@@ -142,7 +142,6 @@ public class ActivityCookies extends AppCompatActivity {
             actionBar.setDisplayHomeAsUpEnabled(true);
         }
 
-        Toast.makeText(this, R.string.wait_loading, Toast.LENGTH_LONG).show();
         binding.webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -234,7 +233,7 @@ public class ActivityCookies extends AppCompatActivity {
                 boolean hasLivelibContent = isReviewsUrl
                         ? (LivelibReviewSource.hasReviewCardWithText(parsed)
                         || LivelibReviewSource.hasConfirmedNoReviews(parsed))
-                        : parsed.selectFirst(".object-edition, a[href^=\"/book/\"]") != null;
+                        : parsed.selectFirst(LivelibReviewSource.FOUND_SELECTOR) != null;
                 if (!SiteHttp.isChallenge(null, parsed.title())
                         && parsed.selectFirst("#ddg-l10n-title") == null
                         && hasLivelibContent) {

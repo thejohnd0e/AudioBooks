@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Seven groups, each its own screen (SettingsFragment#onNavigateToScreen); keys of the entries are unchanged. -->
+<!-- Eight groups, each its own screen (SettingsFragment#onNavigateToScreen); keys of the entries are unchanged. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -134,6 +134,16 @@
             android:key="one_speed"
             android:title="@string/one_speed" />
 
+        <!-- BookSound.PREF_STEP: read by the player's speed window at each press -->
+        <ListPreference
+            android:defaultValue="1"
+            android:dialogTitle="@string/sound_step"
+            android:entries="@array/sound_step_titles"
+            android:entryValues="@array/sound_step_values"
+            android:icon="@drawable/ic_source_tune"
+            android:key="sound_step"
+            android:title="@string/sound_step" />
+
         <!-- ForceStop.PREF: the player pauses after this long playing untouched -->
         <ListPreference
             android:defaultValue="0"
@@ -144,6 +154,99 @@
             android:key="force_stop"
             android:title="@string/force_stop" />
 
+    </PreferenceScreen>
+
+    <!-- what the listener does not want to see (policy.HiddenBooks); the lists open in HideListDialogFragment -->
+    <PreferenceScreen
+        android:icon="@drawable/ic_eye_off"
+        android:key="group_hidden"
+        android:summary="@string/settings_hidden_summary"
+        android:title="@string/settings_hidden">
+
+        <Preference
+            android:key="hide_note"
+            android:persistent="false"
+            android:selectable="false"
+            android:summary="@string/hide_note" />
+
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="hide_on"
+            android:summaryOff="@string/hide_on_no"
+            android:summaryOn="@string/hide_on_yes"
+            android:title="@string/hide_on" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_topics"
+            android:persistent="false"
+            android:title="@string/hide_topics" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_words"
+            android:persistent="false"
+            android:title="@string/hide_words" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_eras"
+            android:persistent="false"
+            android:title="@string/hide_eras" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_authors"
+            android:persistent="false"
+            android:title="@string/hide_authors" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_readers"
+            android:persistent="false"
+            android:title="@string/hide_readers" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_series"
+            android:persistent="false"
+            android:title="@string/hide_series" />
+
+        <Preference
+            android:dependency="hide_on"
+            android:key="hide_books"
+            android:persistent="false"
+            android:title="@string/hide_books" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:dependency="hide_on"
+            android:key="hide_listened"
+            android:summary="@string/hide_listened_desc"
+            android:title="@string/hide_listened" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:dependency="hide_on"
+            android:key="hide_in_search"
+            android:summary="@string/hide_in_search_desc"
+            android:title="@string/hide_in_search" />
+
+        <PreferenceCategory
+            android:dependency="hide_on"
+            android:key="show_always"
+            android:title="@string/show_always">
+
+            <Preference
+                android:key="show_authors"
+                android:persistent="false"
+                android:title="@string/show_authors" />
+
+            <Preference
+                android:key="show_books"
+                android:persistent="false"
+                android:title="@string/show_books" />
+        </PreferenceCategory>
     </PreferenceScreen>
 
     <PreferenceScreen

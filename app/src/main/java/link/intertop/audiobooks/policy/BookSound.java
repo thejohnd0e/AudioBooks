@@ -46,6 +46,8 @@ public final class BookSound {
 
     /** The settings «Одна скорость для всех книг» and that speed, in hundredths; synced like the other settings. */
     public static final String PREF_ONE = "one_speed", PREF_ONE_VALUE = "one_speed_value";
+    /** The setting «Шаг скорости и тона»: one press of minus or plus, in hundredths of 1× and in tenths of a semitone. */
+    public static final String PREF_STEP = "sound_step";
     /** Told to the listeners in place of a book when the one speed changed: every book is at it. */
     private static final String EVERY = "*";
     /** Held here: the preferences keep their listeners weakly. */
@@ -70,6 +72,15 @@ public final class BookSound {
     /** Whether one speed serves every book. */
     public static boolean isOne() {
         return settings().getBoolean(PREF_ONE, false);
+    }
+
+    /** The setting {@link #PREF_STEP}: 1, 2 or 5; the finest unless another was chosen. */
+    public static int step() {
+        return stepOf(settings().getString(PREF_STEP, null));
+    }
+
+    static int stepOf(@Nullable String value) {
+        return "5".equals(value) ? 5 : "2".equals(value) ? 2 : 1;
     }
 
     /** The speed kept for the book at {@code bookUrl} itself; 1 for a book never set, or none. */

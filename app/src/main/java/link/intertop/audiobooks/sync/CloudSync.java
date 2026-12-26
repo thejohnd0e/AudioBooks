@@ -119,6 +119,10 @@ public final class CloudSync {
         link.intertop.audiobooks.policy.BookSound.setUserListener(() -> request(app, 10_000));
         link.intertop.audiobooks.model.Shelves.setUserListener(() -> request(app, 10_000)); // books put one by one
         link.intertop.audiobooks.model.AiQuestions.setUserListener(() -> request(app, 10_000)); // moved place by place
+        link.intertop.audiobooks.model.BookNotes.setUserListener(() -> { // written once, then saved
+            request(app, 0);
+            DriveListExport.onFinishedChanged(app);
+        });
         ListenStore.setFinishedListener(() -> DriveListExport.onFinishedChanged(app));
         ConnectivityManager network = app.getSystemService(ConnectivityManager.class);
         if (network != null) {

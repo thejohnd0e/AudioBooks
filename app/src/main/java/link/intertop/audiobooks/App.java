@@ -146,6 +146,8 @@ public class App extends Application {
         try {
             StringBuilder sb = new StringBuilder();
             sb.append("=== CRASH ").append(new java.util.Date()).append(" ===\n");
+            sb.append("Version: ").append(BuildConfig.VERSION_NAME).append(" (").append(BuildConfig.VERSION_CODE)
+                    .append(")\n"); // read by ReportDraft.ofCrash after an update too
             sb.append("Screen: ").append(currentActivityName).append("\n");
             Runtime r = Runtime.getRuntime();
             long maxMb = r.maxMemory() / (1024 * 1024);

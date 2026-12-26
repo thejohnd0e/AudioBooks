@@ -28,6 +28,8 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import link.intertop.audiobooks.dialogs.HideListDialogFragment;
+import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.PaletteBinder;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -497,6 +499,14 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 return false; // chosen once the template is saved: onSharedPreferenceChanged
             });
         }
+
+        for (String key : HiddenBooks.TEXTS) {
+            preferenceClickListner(key, p -> {
+                HideListDialogFragment.open(getChildFragmentManager(), key);
+                return true;
+            });
+        }
+        fillHidden();
 
         Preference questions = findPreference("ai_questions");
         if (questions != null) {
@@ -984,7 +994,21 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                 }
             });
         }
+        if (HiddenBooks.TEXTS.contains(key)) {
+            fillHidden();
+        }
         updatePrefSummary(findPreference(key));
+    }
+
+    /** «Не показывать»: each list says what is on it, the latest first. */
+    private void fillHidden() {
+        for (String key : HiddenBooks.TEXTS) {
+            Preference list = findPreference(key);
+            if (list != null) {
+                String entries = HideListDialogFragment.summary(requireContext(), key);
+                list.setSummary(entries.isEmpty() ? getString(R.string.hide_none) : entries);
+            }
+        }
     }
 
     /** Writes a backup; returns the number of unreadable rows left out, or -1 when nothing was written. */
@@ -1034,6 +1058,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         backup.setSound(link.intertop.audiobooks.policy.BookSound.entries());
         backup.setShelves(link.intertop.audiobooks.model.Shelves.entries());
         backup.setQuestions(link.intertop.audiobooks.model.AiQuestions.entries());
+        backup.setNotes(link.intertop.audiobooks.model.BookNotes.entries());
+        backup.setHidden(HiddenBooks.lists(context));
         backup.setPlaces(new link.intertop.audiobooks.pojo.StorageUtil(context).checkpoints());
         backup.setSkippedRows(booksDBModel.getSkippedRows() + audioDBModel.getSkippedRows());
         if (backup.getSkippedRows() > 0) {
@@ -1265,6 +1291,12 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             if (backup.getQuestions() != null) {
                 link.intertop.audiobooks.model.AiQuestions.restore(backup.getQuestions());
             }
+            if (backup.getNotes() != null) {
+                link.intertop.audiobooks.model.BookNotes.restore(backup.getNotes());
+            }
+            if (backup.getHidden() != null) {
+                HiddenBooks.restore(context, backup.getHidden());
+            }
             link.intertop.audiobooks.model.BackupPlaces.restore(context, backup);
             return true;
         } catch (RuntimeException e) {
@@ -1341,6 +1373,8 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
                     : SeekStep.PREF_KEYS.equals(p.getKey())
                             ? getString(R.string.media_keys_step_summary,
                                     String.valueOf(listPref.getEntry()).toLowerCase(new java.util.Locale("ru")))
+                    : BookSound.PREF_STEP.equals(p.getKey())
+                            ? getString(R.string.sound_step_summary, listPref.getEntry())
                     : "force_stop".equals(p.getKey())
                             ? ("0".equals(listPref.getValue()) || listPref.getValue() == null
                                     ? getString(R.string.force_stop_off)

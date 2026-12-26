@@ -44,6 +44,7 @@ public class ListenedExportTest {
                         "12:34",
                         DATE_MS,
                         true,
+                        null,
                         null),
                 new ListenedExport.Entry(
                         "https://example.com/b2",
@@ -54,6 +55,7 @@ public class ListenedExportTest {
                         null,
                         0L,
                         false,
+                        null,
                         null));
 
         String csv = ListenedExport.format(
@@ -61,9 +63,9 @@ public class ListenedExportTest {
 
         assertTrue(csv.startsWith("\uFEFF"));
         String body = csv.substring(1);
-        String expected = "Дата,Название,Автор,Серия,Чтец,Длительность,Статус,Ссылка\r\n"
-                + "2026-06-15,\"Книга, \"\"Первая\"\"\nЧасть 1\",Иван Иванов,\"Цикл, 1\",Пётр Петров,12:34,Прослушана,https://example.com/b1\r\n"
-                + ",Вторая книга,,,,,В процессе,https://example.com/b2\r\n";
+        String expected = "Дата,Название,Автор,Серия,Чтец,Длительность,Статус,Ссылка,Заметка\r\n"
+                + "2026-06-15,\"Книга, \"\"Первая\"\"\nЧасть 1\",Иван Иванов,\"Цикл, 1\",Пётр Петров,12:34,Прослушана,https://example.com/b1,\r\n"
+                + ",Вторая книга,,,,,В процессе,https://example.com/b2,\r\n";
         assertEquals(expected, body);
     }
 
@@ -79,6 +81,7 @@ public class ListenedExportTest {
                         "05:10",
                         DATE_MS,
                         true,
+                        null,
                         null));
 
         String md = ListenedExport.format(
@@ -107,6 +110,7 @@ public class ListenedExportTest {
                         "10:00",
                         DATE_MS,
                         true,
+                        null,
                         null),
                 new ListenedExport.Entry(
                         "https://example.com/2",
@@ -117,6 +121,7 @@ public class ListenedExportTest {
                         null,
                         0L,
                         false,
+                        null,
                         null));
 
         String txt = ListenedExport.format(
@@ -133,5 +138,39 @@ public class ListenedExportTest {
                 ListenedExport.Format.TXT, Collections.emptyList(), ListenedExport.Scope.FINISHED, UTC);
         assertEquals("Прослушанные книги\n\nСписок пока пуст.\n", empty);
         assertFalse(empty.contains("1."));
+    }
+
+    private static ListenedExport.Entry entry(String url, long dateMs, boolean finished, String note) {
+        return new ListenedExport.Entry(url, "Книга", "Автор", null, null, null, dateMs, finished, null, note);
+    }
+
+    @Test
+    public void notesGoIntoEveryFormat() {
+        List<ListenedExport.Entry> entries = Arrays.asList(
+                entry("https://example.com/1", DATE_MS, true, "Понравилась,\nчитает отлично | да"),
+                entry("https://example.com/2", 0L, false, null));
+
+        assertTrue(ListenedExport.format(ListenedExport.Format.CSV, entries, ListenedExport.Scope.FINISHED, UTC)
+                .contains("https://example.com/1,\"Понравилась,\nчитает отлично | да\"\r\n"));
+        String md = ListenedExport.format(ListenedExport.Format.MARKDOWN, entries, ListenedExport.Scope.FINISHED, UTC);
+        assertTrue(md.contains("| Статус | Заметка |\n|---|---|---|---|---|---|---|---|\n"));
+        assertTrue(md.contains("| Прослушана | Понравилась, читает отлично \\| да |\n"));
+        assertTrue(md.contains("| В процессе |  |\n"));
+        String txt = ListenedExport.format(ListenedExport.Format.TXT, entries, ListenedExport.Scope.FINISHED, UTC);
+        assertTrue(txt.contains("   https://example.com/1\n   Заметка: Понравилась,\n   читает отлично | да\n2. "));
+        assertTrue(txt.endsWith("   https://example.com/2\n"));
+    }
+
+    @Test
+    public void theDiaryAddsUnfinishedBooksWithANote() {
+        List<ListenedExport.Entry> diary = ListenedExport.withNoted(
+                Arrays.asList(entry("f1", 30, true, null), entry("f2", 10, true, "Хорошая")),
+                Arrays.asList(entry("f1", 30, true, null), entry("h1", 20, false, "Бросил"),
+                        entry("h2", 15, false, null), entry("f2", 10, true, "Хорошая")));
+        StringBuilder urls = new StringBuilder();
+        for (ListenedExport.Entry e : diary) {
+            urls.append(e.urlBook).append(' ');
+        }
+        assertEquals("f1 h1 f2 ", urls.toString());
     }
 }

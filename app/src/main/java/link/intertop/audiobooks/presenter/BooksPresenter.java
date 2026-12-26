@@ -25,6 +25,7 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.adapter.BookSheetDownload;
 import link.intertop.audiobooks.adapter.BookSheetPeople;
+import link.intertop.audiobooks.dialogs.HideBook;
 import link.intertop.audiobooks.fragment.BooksFragment;
 import link.intertop.audiobooks.interface_pacatge.books.BooksView;
 import link.intertop.audiobooks.model.AutorsModel;
@@ -35,8 +36,12 @@ import link.intertop.audiobooks.net.AppProxy;
 import link.intertop.audiobooks.net.RouteOffer;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.GenrePOJO;
+import link.intertop.audiobooks.policy.AuthorFacts;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
+import link.intertop.audiobooks.policy.Era;
+import link.intertop.audiobooks.policy.HiddenBooks;
+import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.search.Genre;
 import link.intertop.audiobooks.search.GenrePicks;
@@ -51,12 +56,15 @@ import link.intertop.audiobooks.search.ProviderPage;
 import link.intertop.audiobooks.search.SearchUrls;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.squareup.picasso.Picasso;
+import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.schedulers.Schedulers;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -71,6 +79,9 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
      * (older versions stored a preset's enum name; {@link ListingFilters.Duration#of(String)} reads both).
      */
     private static final String PREF_DURATION = "listing_duration_filter";
+    /** {@link Era#key} of the years and the country the books, and apart from them the authors, are narrowed to. */
+    private static final String PREF_BOOK_ERA = "listing_era_filter";
+    private static final String PREF_AUTHOR_ERA = "author_era_filter";
     private static final String PREF_GENRE_SORT = "genre_sort";
     private static final String PREF_AUTHOR_SORT = "author_sort";
     private static final String PREF_PERFORMER_SORT = "performer_sort";
@@ -91,6 +102,11 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     private final Context mContext;
     private final Provider mProvider;
     private ListingFilters.Duration mDuration = ListingFilters.Duration.ANY;
+    private Era mEra = Era.ANY;
+    /** The author, reader or series the listing is of: its books are not weighed against {@link #mEra}. */
+    private String mListing = "";
+    /** Whether each author judged so far is of {@link #mEra}. */
+    private Map<GenrePOJO, Boolean> mOfEra = new IdentityHashMap<>();
     /** The local order of a genre list ({@link #genre} is the cursor's genres in this order). */
     private GenreSort mGenreSort = GenreSort.NONE;
     /** The genre picks {@link #genre} was last sorted with: a pick made since re-sorts it on return. */
@@ -113,6 +129,16 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     /** The listing URL; a period or a server-side duration chosen in the filter bar rewrites it in place. */
     private String mUrl;
 
+    /** What the listener does not want to see, on this listing. */
+    private HideRules mRules = HideRules.NONE;
+    /** Why each card fetched so far is hidden, null when it is not: a card is judged once. */
+    private final Map<BookPOJO, HideRules.Reason> mReasons = new IdentityHashMap<>();
+    /** Hidden cards among those that pass the filters; they are in {@link #books} when revealed. */
+    private int mHidden;
+    private boolean mRevealed;
+    /** The reasons under the hidden books in the list, by URL. */
+    private Map<String, String> mHiddenNotes = Collections.emptyMap();
+
     /**
      * @param period the period kept with a rewritten URL ({@link BooksView#rememberUrl}), or null
      * @param genre  the genre a genre list is narrowed to, or null
@@ -128,11 +154,14 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         switch (mModelId) {
             case Consts.MODEL_BOOKS:
                 books = new ArrayList<>();
+                mRules = HiddenBooks.rules(context).forListing(listingName(context));
                 mModelBook = new BooksModel();
                 mDuration = ListingFilters.Duration.of(
                         getDefaultSharedPreferences(context).getString(PREF_DURATION, ""));
                 // idempotent: a URL restored from the fragment arguments already carries the bound
                 mUrl = ListingFilters.withDuration(mProvider, mUrl, mDuration);
+                mListing = listingName(context);
+                mEra = Era.of(getDefaultSharedPreferences(context).getString(PREF_BOOK_ERA, ""));
                 // baza-knig's URL holds only the absolute date: the kept choice, else one read back from it
                 mPeriod = period != null && ListingFilters.periods(mProvider, mUrl).contains(period)
                         ? period : ListingFilters.periodOf(mProvider, mUrl, today());
@@ -152,6 +181,8 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
                 AutorsModel autorsModel = new AutorsModel();
                 if (mModelId == Consts.MODEL_ARTIST) {
                     autorsModel.setPerformerMode(true);
+                } else {
+                    mEra = Era.of(getDefaultSharedPreferences(context).getString(PREF_AUTHOR_ERA, ""));
                 }
                 mModelGenre = autorsModel;
                 break;
@@ -169,6 +200,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     /** Cancels the running load and resets the loading state with it, so no spinner or flag stays stuck. */
     private void cancel() {
         mDisposables.clear();
+        mJudging = false;
         isLoading = false;
         isRefreshing = false;
         getViewState().showProgres(false);
@@ -192,6 +224,10 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
                 && !GenrePicks.all(mContext).equals(mPicks)) {
             showGenres();
         }
+        if (mModelId == Consts.MODEL_BOOKS) {
+            followRules();
+            HiddenBooks.refresh(mContext, this::followRules); // a book may have been listened to the end since
+        }
     }
 
     private ListingCursor<?> cursor() {
@@ -201,7 +237,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     @Override
     public void loadBoks() {
         if (!cursor().isEnd() && !isLoading) {
-            startHunt(books == null ? 0 : books.size());
+            startHunt(shownCount());
             if (cursor().nextPage() == 1) {
                 refreshPeriodDate();
             }
@@ -279,8 +315,67 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
             }
             shown = matching;
         }
+        if (!mEra.isAny()) {
+            List<GenrePOJO> unjudged = new ArrayList<>();
+            for (GenrePOJO item : mGenreCursor.items()) {
+                if (!mOfEra.containsKey(item)) {
+                    unjudged.add(item);
+                }
+            }
+            if (unjudged.size() > JUDGED_AT_ONCE) {
+                judge(unjudged); // a built-in list: shown when all of them are
+                return;
+            }
+            mOfEra.putAll(ofEra(unjudged, mEra));
+            ArrayList<GenrePOJO> matching = new ArrayList<>();
+            for (GenrePOJO item : shown) {
+                if (Boolean.TRUE.equals(mOfEra.get(item))) {
+                    matching.add(item);
+                }
+            }
+            shown = matching;
+        }
         genre = mGenreSort.sorted(shown, mPicks);
         getViewState().showDataGenres(genre);
+        showFilterBar();
+    }
+
+    /** An author takes some microseconds to find; a page of a site's list has tens of them, a built-in list thousands. */
+    private static final int JUDGED_AT_ONCE = 300;
+
+    @NonNull
+    private Map<GenrePOJO, Boolean> ofEra(@NonNull List<GenrePOJO> authors, @NonNull Era era) {
+        Map<GenrePOJO, Boolean> out = new IdentityHashMap<>();
+        if (!authors.isEmpty()) {
+            AuthorFacts facts = AuthorFacts.get(mContext);
+            for (GenrePOJO author : authors) {
+                out.put(author, era.of(facts, author.getName(), null).answer == Era.Answer.YES);
+            }
+        }
+        return out;
+    }
+
+    /** Authors are being judged in the background: the list is not empty, it is on its way. */
+    private boolean mJudging;
+
+    private void judge(@NonNull List<GenrePOJO> authors) {
+        Era era = mEra;
+        mJudging = true;
+        getViewState().showProgres(true);
+        mDisposables.add(Single.fromCallable(() -> ofEra(authors, era))
+                .subscribeOn(Schedulers.computation())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(judged -> {
+                    if (era.equals(mEra)) { // else another choice is being judged
+                        mJudging = false;
+                        mOfEra.putAll(judged);
+                        showGenres();
+                        getViewState().showProgres(isLoading);
+                    }
+                }, e -> {
+                    mJudging = false;
+                    getViewState().showProgres(isLoading);
+                }));
     }
 
     @Override
@@ -306,11 +401,41 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         }
         // the cards are already here: re-filter them, then hunt for more when the filter hid most of them;
         // a new filter counts every card it shows, not only the ones fetched from now on
-        books = filtered(mBookCursor.items());
-        getViewState().showDataBooks(books);
+        showBooks();
         startHunt(0);
         huntOn();
         showFilterBar();
+    }
+
+    public void onEraClick() {
+        getViewState().showEraPicker(mEra);
+    }
+
+    /** The years and the country chosen for this kind of lists: the cards are here already, only shown anew. */
+    public void onEraSelected(@NonNull Era era) {
+        if (era.equals(mEra) || mModelId != Consts.MODEL_BOOKS && mModelId != Consts.MODEL_AUTOR) {
+            return;
+        }
+        mEra = era;
+        getDefaultSharedPreferences(mContext).edit()
+                .putString(mModelId == Consts.MODEL_BOOKS ? PREF_BOOK_ERA : PREF_AUTHOR_ERA, era.key()).apply();
+        if (mModelId == Consts.MODEL_BOOKS) {
+            showBooks();
+        } else {
+            mOfEra = new IdentityHashMap<>();
+            showGenres();
+        }
+        getViewState().setPosition(0);
+        startHunt(0);
+        huntOn();
+        showFilterBar();
+    }
+
+    /** Of the chosen years and country; a page of an author or of a series is shown whole, as it was opened for that. */
+    private boolean isOfEra(@NonNull BookPOJO book) {
+        return mEra.isAny() || !mListing.isEmpty() && (HideRules.isOneName(mListing, book.getAutor())
+                || HideRules.series(mListing).equals(HideRules.series(book.getSeries())))
+                || mEra.of(AuthorFacts.get(mContext), book.getAutor(), book.getName()).answer == Era.Answer.YES;
     }
 
     @Override
@@ -359,8 +484,8 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     private void reload() {
         cancel();
         mBookCursor = new ListingCursor<>(b -> Url.canonical(b.getUrl()));
-        books = new ArrayList<>();
-        getViewState().showDataBooks(books);
+        mReasons.clear();
+        showBooks();
         getViewState().setPosition(0);
         loadBoks();
         showFilterBar();
@@ -371,9 +496,109 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         return ListingFilters.listsDuration(mProvider, mUrl) ? mDuration : ListingFilters.Duration.ANY;
     }
 
-    /** The cards that pass the duration filter and, on a ranking narrowed to a genre, are of that genre. */
+    /**
+     * The cards that pass the duration filter and, on a ranking narrowed to a genre, are of that genre; without the
+     * books the listener does not want to see, unless revealed.
+     */
     private ArrayList<BookPOJO> filtered(ArrayList<BookPOJO> items) {
-        return ListingFilters.filter(items, effectiveDuration(), ListingFilters.cardGenre(mProvider, mUrl));
+        ArrayList<BookPOJO> matching = ListingFilters.filter(items, effectiveDuration(),
+                ListingFilters.cardGenre(mProvider, mUrl));
+        if (!mEra.isAny()) {
+            ArrayList<BookPOJO> ofEra = new ArrayList<>();
+            for (BookPOJO book : matching) {
+                if (isOfEra(book)) {
+                    ofEra.add(book);
+                }
+            }
+            matching = ofEra;
+        }
+        mHidden = 0;
+        mHiddenNotes = Collections.emptyMap();
+        if (mRules.isEmpty()) {
+            return matching;
+        }
+        ArrayList<BookPOJO> shown = new ArrayList<>();
+        Map<String, String> notes = new HashMap<>();
+        for (BookPOJO book : matching) {
+            HideRules.Reason reason = hiddenReason(book);
+            if (reason != null) {
+                mHidden++;
+                notes.put(book.getUrl(), HideBook.reason(mContext, reason));
+            }
+            if (reason == null || mRevealed) {
+                shown.add(book);
+            }
+        }
+        if (mRevealed) {
+            mHiddenNotes = notes;
+        }
+        return shown;
+    }
+
+    @Nullable
+    private HideRules.Reason hiddenReason(@NonNull BookPOJO book) {
+        if (!mReasons.containsKey(book)) {
+            mReasons.put(book, mRules.reason(book));
+        }
+        return mReasons.get(book);
+    }
+
+    /** Filters the fetched cards anew and shows them. */
+    private void showBooks() {
+        books = filtered(mBookCursor.items());
+        getViewState().showHiddenReasons(mHiddenNotes);
+        getViewState().showDataBooks(books);
+    }
+
+    /** The lists of «Не показывать» or the favourites may have changed: the list follows without a request. */
+    private void followRules() {
+        mRules = HiddenBooks.rules(mContext).forListing(listingName(mContext));
+        mReasons.clear();
+        ArrayList<BookPOJO> before = books;
+        Map<String, String> notesBefore = mHiddenNotes;
+        int hiddenBefore = mHidden;
+        if (mRevealed && mRules.isEmpty()) {
+            mRevealed = false;
+        }
+        books = filtered(mBookCursor.items());
+        if (!sameCards(before, books) || !notesBefore.equals(mHiddenNotes)) {
+            getViewState().showHiddenReasons(mHiddenNotes);
+            getViewState().showDataBooks(books);
+        }
+        if (hiddenBefore != mHidden) {
+            startHunt(0);
+            huntOn();
+            showFilterBar();
+        }
+    }
+
+    private static boolean sameCards(@NonNull List<BookPOJO> a, @NonNull List<BookPOJO> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            if (a.get(i) != b.get(i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** «Показать» / «Скрыть снова»: the hidden books join the list in their places, each with its reason. */
+    public void onHiddenToggle() {
+        mRevealed = !mRevealed;
+        showBooks();
+        startHunt(0);
+        huntOn();
+        showFilterBar();
+    }
+
+    private void onHiddenChanged(@NonNull String text, @NonNull Runnable undo) {
+        followRules();
+        getViewState().showUndoable(text, () -> {
+            undo.run();
+            followRules();
+        });
     }
 
     /**
@@ -381,9 +606,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
      * its hunt fetches within its own budget and the filter strip offers the rest.
      */
     public void loadToFill() {
-        boolean filtering = mModelId == Consts.MODEL_BOOKS
-                && !(effectiveDuration().isAny() && ListingFilters.cardGenre(mProvider, mUrl) == null);
-        if (filtering || isLoading || cursor().isEnd()) {
+        if (filtering() || isLoading || cursor().isEnd()) {
             return;
         }
         int count = cursor().items().size();
@@ -400,6 +623,12 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     private int mFillCount = -1;
     private int mFillsWithoutCards;
 
+    /** Something keeps fetched cards out of the list: a duration, a genre, or what the listener does not want to see. */
+    private boolean filtering() {
+        return !mEra.isAny() || !effectiveDuration().isAny() || ListingFilters.cardGenre(mProvider, mUrl) != null
+                || mHidden > 0 && !mRevealed;
+    }
+
     /** Starts a hunt that counts the matches beyond {@code baseShown} cards. */
     private void startHunt(int baseShown) {
         mHuntBaseShown = baseShown;
@@ -408,20 +637,24 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
 
     /** After a page of a filtered book listing: fetches the next one while the hunt budget allows. */
     private void huntOn() {
-        if (mModelId != Consts.MODEL_BOOKS || isLoading
-                || effectiveDuration().isAny() && ListingFilters.cardGenre(mProvider, mUrl) == null
-                || mBookCursor.isEnd()
-                || !ListingFilters.keepHunting(books.size() - mHuntBaseShown, books.size(), mHuntPages)) {
+        int shown = shownCount();
+        if (mModelId != Consts.MODEL_BOOKS && mModelId != Consts.MODEL_AUTOR || isLoading || !filtering()
+                || cursor().isEnd() || !ListingFilters.keepHunting(shown - mHuntBaseShown, shown, mHuntPages)) {
             return;
         }
         getViewState().showProgres(true);
-        getData(mBookCursor.nextPage());
+        getData(cursor().nextPage());
+    }
+
+    private int shownCount() {
+        return mModelId == Consts.MODEL_BOOKS ? books == null ? 0 : books.size() : genre == null ? 0 : genre.size();
     }
 
     private void showFilterBar() {
         getViewState().showFilterBar(ListingFilters.bar(mModelId == Consts.MODEL_BOOKS, mProvider, mUrl, mDuration,
-                mModelId == Consts.MODEL_BOOKS ? period() : null, books == null ? 0 : books.size(),
-                mBookCursor.items().size(), mBookCursor.isEnd(), isLoading));
+                mModelId == Consts.MODEL_BOOKS ? period() : null,
+                mModelId == Consts.MODEL_BOOKS || mModelId == Consts.MODEL_AUTOR ? mEra : null, shownCount(),
+                cursor().items().size(), cursor().isEnd(), isLoading, mHidden, mRevealed));
     }
 
     private static Calendar today() {
@@ -567,23 +800,31 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         BookSheetPeople.bind(layout, books.get(position));
         BookSheetDownload.bind(layout, books.get(position), dialog);
         link.intertop.audiobooks.dialogs.ShelfDialog.bindRow(layout, books.get(position), dialog, null);
+        link.intertop.audiobooks.dialogs.BookNoteDialogFragment.bindRow(layout, books.get(position).getUrl(), dialog);
+        HideBook.bindRow(layout, books.get(position), hiddenReason(books.get(position)), dialog, this::onHiddenChanged);
         dialog.show();
+    }
+
+    /** The author, series or genre the listing is of: its title without the label of a sort; "" for a catalog. */
+    @NonNull
+    private String listingName(@NonNull Context context) {
+        String name = mSubTitle == null ? "" : mSubTitle;
+        for (Sort label : Sort.values()) {
+            String text = context.getString(label.label);
+            if (name.equals(text)) {
+                name = "";
+            } else {
+                name = name.replace(" " + text, "");
+            }
+        }
+        return name.trim();
     }
 
     @SuppressLint("ApplySharedPref")
     @Override
     public void onOptionItemSelected(int itemId) {
         // the label of the sort the listing was opened with is replaced, not appended to
-        String subTitle = mSubTitle == null ? "" : mSubTitle;
-        for (Sort label : Sort.values()) {
-            String text = getStringById(label.label);
-            if (subTitle.equals(text)) {
-                subTitle = "";
-            } else {
-                subTitle = subTitle.replace(" " + text, "");
-            }
-        }
-        subTitle = subTitle.trim();
+        String subTitle = listingName(mContext);
         Sort sort = Sort.ofMenuId(itemId);
 
         Provider source = BooksFragment.sourceOf(itemId);
@@ -697,8 +938,10 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
                                     if (page <= 1) {
                                         mHuntBaseShown = 0; // page 1 replaced the list the hunt counted from
                                     }
-                                    books = filtered(cursor.items());
-                                    getViewState().showDataBooks(books);
+                                    if (page <= 1) {
+                                        mReasons.clear();
+                                    }
+                                    showBooks();
                                 });
                                 if (!result.isFailure()) {
                                     mHuntPages++;
@@ -714,8 +957,23 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
             mDisposables.add(mModelGenre.getBooks(url, page)
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(result -> onPage(request, page, result, mGenreCursor, this::showGenres),
-                            e -> onPage(request, page, ProviderPage.<GenrePOJO>failed(e), mGenreCursor, null)));
+                    .subscribe(result -> {
+                                onPage(request, page, result, mGenreCursor, () -> {
+                                    if (page <= 1) {
+                                        mHuntBaseShown = 0;
+                                    }
+                                    showGenres();
+                                });
+                                if (!result.isFailure()) {
+                                    mHuntPages++;
+                                    huntOn();
+                                }
+                                showFilterBar();
+                            },
+                            e -> {
+                                onPage(request, page, ProviderPage.<GenrePOJO>failed(e), mGenreCursor, null);
+                                showFilterBar();
+                            }));
         }
     }
 
@@ -726,17 +984,23 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
     private <T> void onPage(int request, int page, ProviderPage<T> result, ListingCursor<T> cursor, Runnable show) {
         try {
             RouteAttempt tried = takeRetry(request);
-            getViewState().showFailed(result.isFailure());
+            // the site lets a browser in: the user passes its check there, the app then uses that session; a plain 403/503
+            // (an outage, a refusal) is no check a browser could pass
+            boolean check = result.isFailure() && result.challenge
+                    && link.intertop.audiobooks.activity.ActivityCookies.passes(mProvider);
+            getViewState().showFailed(result.isFailure(),
+                    !check ? null : result.challengedUrl != null ? result.challengedUrl : mUrl,
+                    check || !link.intertop.audiobooks.util.ReportSender.isOn(mContext) ? null
+                            : link.intertop.audiobooks.util.ReportDraft.of(link.intertop.audiobooks.util.ReportDraft.LIST,
+                                    result.error, mUrl));
             if (result.isFailure()) {
                 mFailedAt = SystemClock.elapsedRealtime();
                 if (tried != null) {
                     routeFailed(tried, result);
                 } else if (mRoute != null && mRoute.deferred) {
                     return; // the accepted offer retries below, on the other route
-                } else if (result.challenge && link.intertop.audiobooks.activity.ActivityCookies.passes(mProvider)) {
-                    // the site lets a browser in: the user passes its check there, the app then uses that session; a
-                    // plain 403/503 (an outage, a refusal) is no check a browser could pass
-                    getViewState().showSiteCheckOffer(mProvider, result.challengedUrl);
+                } else if (check) {
+                    offerSiteCheck(result);
                 } else if (!offerRoute(result)) {
                     showFailure(result);
                 }
@@ -756,7 +1020,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         } finally {
             isLoading = false;
             isRefreshing = false;
-            getViewState().showProgres(false);
+            getViewState().showProgres(mJudging);
             getViewState().showRefreshing(false);
             RouteAttempt deferred = mRoute;
             if (deferred != null && deferred.deferred && request == mRequest) {
@@ -791,6 +1055,13 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
             getViewState().showToast(CookesExeption.messageFor(mUrl));
         } else if (!nothingListed()) { // an empty list says it itself (showFailed)
             getViewState().showToast(R.string.error_load_data);
+        }
+    }
+
+    /** A list with rows offers the check in a bar; an empty one says it itself (showFailed). */
+    private void offerSiteCheck(ProviderPage<?> result) {
+        if (!nothingListed()) {
+            getViewState().showSiteCheckOffer(mProvider, result.challengedUrl);
         }
     }
 
@@ -927,7 +1198,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
         if (result.status == ProviderPage.Status.RATE_LIMITED) {
             getViewState().showToast(rateLimited(result));
         } else if (result.challenge && link.intertop.audiobooks.activity.ActivityCookies.passes(mProvider)) {
-            getViewState().showSiteCheckOffer(mProvider, result.challengedUrl);
+            offerSiteCheck(result);
         } else if (result.status == ProviderPage.Status.BLOCKED) {
             getViewState().showToast(CookesExeption.messageFor(mUrl)); // the cookie hint is what can help
         } else {

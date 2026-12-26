@@ -25,6 +25,11 @@ public class FavoritePeopleTest {
         assertNotEquals(FavoritePeople.key(FavoritePeople.SERIES, "Метро 2033"),
                 FavoritePeople.key(FavoritePeople.SERIES, "Метро 2035"));
         assertNull(FavoritePeople.key(FavoritePeople.SERIES, " — "));
+        assertEquals("the book's place some sites add is not the series' name",
+                FavoritePeople.key(FavoritePeople.SERIES, "Автостопом по Галактике (1)"),
+                FavoritePeople.key(FavoritePeople.SERIES, "Автостопом по Галактике (2)"));
+        assertEquals(FavoritePeople.key(FavoritePeople.SERIES, "Метро 2033"),
+                FavoritePeople.key(FavoritePeople.SERIES, "Метро 2033 (3)"));
         assertEquals("people keep their own key", FavoritePeople.key("Стивен Кинг"),
                 FavoritePeople.key(FavoritePeople.AUTHOR, "Кинг Стивен"));
     }
@@ -117,6 +122,16 @@ public class FavoritePeopleTest {
         assertEquals(2, rekeyed.id);
         assertEquals(FavoritePeople.key("Иван Сидоров"), rekeyed.personKey);
         assertEquals(200, rekeyed.addedAt);
+
+        FavoritePersonEntity second = row(7, "Ведьмак (2)", "ведьмак 2", "https://yakniga.org/b/2", 700);
+        FavoritePersonEntity first = row(6, "Ведьмак (1)", "ведьмак 1", "https://izib.uk/art1", 600);
+        second.kind = first.kind = FavoritePeople.SERIES;
+        List<Integer> places = new ArrayList<>();
+        List<FavoritePersonEntity> one = FavoritePeople.rekey(Arrays.asList(second, first), places);
+        assertEquals(Arrays.asList(6, 7), places);
+        assertEquals(1, one.size());
+        assertEquals("a series followed from its first and its second book is one", "Ведьмак", one.get(0).name);
+        assertEquals("ведьмак", one.get(0).personKey);
 
         List<Integer> none = new ArrayList<>();
         assertTrue("rows of today's keys stay", FavoritePeople.rekey(Collections.singletonList(

@@ -151,6 +151,17 @@
         <item>300</item>
     </string-array>
 
+    <string-array name="sound_step_titles">
+        <item>0,01× и 0,1 полутона</item>
+        <item>0,02× и 0,2 полутона</item>
+        <item>0,05× и 0,5 полутона</item>
+    </string-array>
+    <string-array name="sound_step_values" translatable="false">
+        <item>1</item>
+        <item>2</item>
+        <item>5</item>
+    </string-array>
+
     <string-array name="media_keys_step_titles">
         <item>Переключают главу</item>
         <item>Перематывают на 10 сек</item>

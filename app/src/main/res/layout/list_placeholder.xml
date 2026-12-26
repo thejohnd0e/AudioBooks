@@ -15,6 +15,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center"
+        android:maxWidth="420dp"
         android:textColor="?attr/subTextColor"
         android:textSize="@dimen/titleSize" />
 
@@ -25,6 +26,28 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/text_margin"
         android:text="@string/retry"
+        android:textColor="?attr/colorAccentPrimary"
+        android:visibility="gone"
+        app:rippleColor="?attr/colorAccentPrimary" />
+
+    <!-- a catalog that did not arrive: the globe's list of sites, without looking for the globe -->
+    <Button
+        android:id="@+id/placeholderOther"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/list_other_site"
+        android:textColor="?attr/colorAccentPrimary"
+        android:visibility="gone"
+        app:rippleColor="?attr/colorAccentPrimary" />
+
+    <!-- the site changed or the app is wrong: the user may tell us (ReportDialogFragment) -->
+    <Button
+        android:id="@+id/placeholderReport"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/report_send"
         android:textColor="?attr/colorAccentPrimary"
         android:visibility="gone"
         app:rippleColor="?attr/colorAccentPrimary" />

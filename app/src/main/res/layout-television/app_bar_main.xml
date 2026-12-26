@@ -6,11 +6,13 @@
     android:layout_height="match_parent"
     tools:context=".activity.MainActivity">
 
+    <!-- a TV box that says it has a touchscreen would keep the remote off the icons (touchscreenBlocksFocus) -->
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay">
+        android:theme="@style/AppTheme.AppBarOverlay"
+        android:touchscreenBlocksFocus="false">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"

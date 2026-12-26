@@ -31,6 +31,19 @@
             app:closeIcon="@drawable/ic_close"
             tools:text="1–2 ч" />
 
+        <!-- the years and the country; a long country gives way to the count and the button -->
+        <com.google.android.material.chip.Chip
+            android:id="@+id/eraChip"
+            style="@style/Widget.App.FilterChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:ellipsize="end"
+            android:maxWidth="190dp"
+            app:chipIcon="@drawable/ic_calendar_range"
+            app:closeIcon="@drawable/ic_close"
+            tools:text="XIX век" />
+
         <TextView
             android:id="@+id/filterStatus"
             android:layout_width="0dp"
@@ -56,6 +69,67 @@
             android:paddingStart="@dimen/margin_small"
             android:paddingEnd="@dimen/margin_small"
             android:text="@string/filter_more"
+            android:textAllCaps="false"
+            android:textColor="@color/filter_more_text"
+            android:textSize="13sp"
+            app:rippleColor="@color/filter_accent_container" />
+    </LinearLayout>
+
+    <!-- how many books of the list are hidden («Не показывать»), and the way to see them; gone while none is -->
+    <LinearLayout
+        android:id="@+id/hiddenStrip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="32dp"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/recycler_item_margin"
+        android:paddingEnd="2dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/hiddenStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
+            tools:text="Скрыто: 5" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/hiddenMore"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
+            android:minWidth="0dp"
+            android:minHeight="32dp"
+            android:paddingStart="@dimen/margin_small"
+            android:paddingEnd="@dimen/margin_small"
+            android:text="@string/filter_more"
+            android:textAllCaps="false"
+            android:textColor="@color/filter_more_text"
+            android:textSize="13sp"
+            app:rippleColor="@color/filter_accent_container" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/hiddenToggle"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
+            android:minWidth="0dp"
+            android:minHeight="32dp"
+            android:paddingStart="@dimen/margin_small"
+            android:paddingEnd="@dimen/margin_small"
+            android:text="@string/hide_strip_show"
             android:textAllCaps="false"
             android:textColor="@color/filter_more_text"
             android:textSize="13sp"

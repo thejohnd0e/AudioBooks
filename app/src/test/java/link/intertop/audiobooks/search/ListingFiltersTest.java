@@ -143,7 +143,7 @@ public class ListingFiltersTest {
         assertFalse(ListingFilters.listsDuration(Provider.AKNIGA, Url.COLLECTIONS_AKNIGA));
         assertFalse(ListingFilters.listsDuration(Provider.AKNIGA, Url.COLLECTIONS_TOP_AKNIGA));
         assertFalse(ListingFilters.bar(true, Provider.AKNIGA, Url.COLLECTIONS_TOP_AKNIGA, Duration.UNDER_30M, null,
-                0, 0, false, false).visible);
+                0, 0, false, false, 0, false).visible);
     }
 
     // ---------------------------------------------------------------- server-side duration (baza-knig)
@@ -289,32 +289,32 @@ public class ListingFiltersTest {
 
     @Test
     public void theBarShowsOnlyWhatTheListingCanDo() {
-        ListingFilters.Bar bar = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M, Period.WEEK, 2, 30, false, false);
+        ListingFilters.Bar bar = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M, Period.WEEK, 2, 30, false, false, 0, false);
         assertTrue(bar.visible);
         assertTrue(bar.isFiltering());
         assertEquals(Period.WEEK, bar.period);
         assertEquals(Arrays.asList(Period.DAY, Period.WEEK, Period.MONTH, Period.ALL), bar.periods);
         assertFalse(bar.end);
         assertTrue("more pages, nothing loading: offer to search further", bar.canSearchMore);
-        ListingFilters.Bar end = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M, Period.WEEK, 2, 30, true, false);
+        ListingFilters.Bar end = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M, Period.WEEK, 2, 30, true, false, 0, false);
         assertTrue(end.end);
         assertFalse(end.canSearchMore);
-        ListingFilters.Bar loading = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M, Period.WEEK, 2, 30, false, true);
+        ListingFilters.Bar loading = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M, Period.WEEK, 2, 30, false, true, 0, false);
         assertTrue(loading.loading);
         assertFalse("a load running is not the end of the list", loading.end);
         assertFalse(loading.canSearchMore);
-        assertFalse(ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.ANY, Period.WEEK, 30, 30, false, false).canSearchMore);
+        assertFalse(ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.ANY, Period.WEEK, 30, 30, false, false, 0, false).canSearchMore);
         // otrub's popular list: a period chip but no duration chip
-        ListingFilters.Bar otrub = ListingFilters.bar(true, Provider.OTRUB, Url.BEST_WEEK_OTRUB, Duration.UNDER_30M, Period.WEEK, 0, 10, false, false);
+        ListingFilters.Bar otrub = ListingFilters.bar(true, Provider.OTRUB, Url.BEST_WEEK_OTRUB, Duration.UNDER_30M, Period.WEEK, 0, 10, false, false, 0, false);
         assertTrue(otrub.visible);
         assertFalse(otrub.durationAvailable);
         assertFalse("a stored duration filter must not hide an otrub list", otrub.isFiltering());
         assertEquals(Period.WEEK, otrub.period);
         // izibuk: the duration chip without any period; genre and author lists never show the bar
-        ListingFilters.Bar izibuk = ListingFilters.bar(true, Provider.IZIBUK, Url.INDEX_IZIBUK, Duration.UNDER_30M, null, 0, 0, false, false);
+        ListingFilters.Bar izibuk = ListingFilters.bar(true, Provider.IZIBUK, Url.INDEX_IZIBUK, Duration.UNDER_30M, null, 0, 0, false, false, 0, false);
         assertTrue(izibuk.isFiltering());
         assertTrue(izibuk.periods.isEmpty());
-        assertFalse(ListingFilters.bar(false, Provider.KNIGAVUHE, Url.SECTIONS, Duration.UNDER_30M, null, 0, 0, false, false).visible);
+        assertFalse(ListingFilters.bar(false, Provider.KNIGAVUHE, Url.SECTIONS, Duration.UNDER_30M, null, 0, 0, false, false, 0, false).visible);
     }
 
     @Test
@@ -379,7 +379,7 @@ public class ListingFiltersTest {
         assertEquals(0, ListingFilters.filter(all, Duration.UNDER_30M, "fantastika").size());
         assertEquals(all, ListingFilters.filter(all, Duration.ANY, null));
         String ranking = Url.SERVER_OTRUB + "/popular/?genre=fantastika&period=week&p=";
-        ListingFilters.Bar bar = ListingFilters.bar(true, Provider.OTRUB, ranking, Duration.ANY, Period.WEEK, 1, 3, false, false);
+        ListingFilters.Bar bar = ListingFilters.bar(true, Provider.OTRUB, ranking, Duration.ANY, Period.WEEK, 1, 3, false, false, 0, false);
         assertTrue(bar.isFiltering());
         assertTrue(bar.canSearchMore);
     }
@@ -400,5 +400,31 @@ public class ListingFiltersTest {
         }
         assertNull(ListingFilters.topSort(null));
         assertNull(ListingFilters.topUrl(null));
+    }
+
+    /** «Скрыто: N»: also on a listing that takes no filter; it offers to search on while little is left to read. */
+    @Test
+    public void theBarCountsTheHiddenBooks() {
+        ListingFilters.Bar plain = ListingFilters.bar(true, Provider.AKNIGA, Url.COLLECTIONS_TOP_AKNIGA, Duration.ANY, null, 5, 30,
+                false, false, 25, false);
+        assertFalse("no filter item", plain.visible);
+        assertFalse(plain.isFiltering());
+        assertEquals(25, plain.hidden);
+        assertTrue(plain.canSearchMore);
+        assertTrue(plain.hiddenLeftFew);
+
+        ListingFilters.Bar revealed = ListingFilters.bar(true, Provider.AKNIGA, Url.COLLECTIONS_TOP_AKNIGA, Duration.ANY, null, 30,
+                30, false, false, 25, true);
+        assertTrue(revealed.revealed);
+        assertFalse(revealed.hiddenLeftFew);
+        assertFalse("the whole list is read", ListingFilters.bar(true, Provider.AKNIGA, Url.COLLECTIONS_TOP_AKNIGA, Duration.ANY,
+                null, 5, 30, true, false, 25, false).hiddenLeftFew);
+        ListingFilters.Bar filtering = ListingFilters.bar(true, Provider.KNIGAVUHE, Url.BEST_WEEK, Duration.UNDER_30M,
+                Period.WEEK, 3, 30, false, false, 2, false);
+        assertTrue(filtering.visible);
+        assertFalse("the filter's own line has the button", filtering.hiddenLeftFew);
+        assertTrue(filtering.canSearchMore);
+        assertEquals("nothing hidden, no filters: no bar", ListingFilters.Bar.HIDDEN, ListingFilters.bar(true,
+                Provider.AKNIGA, Url.COLLECTIONS_TOP_AKNIGA, Duration.ANY, null, 30, 30, false, false, 0, false));
     }
 }

@@ -10,10 +10,12 @@
     android:fitsSystemWindows="true"
     tools:context=".activity.SearchableActivity">
 
+    <!-- a TV box that says it has a touchscreen would keep the remote off the icons (touchscreenBlocksFocus) -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay">
+        android:theme="@style/AppTheme.AppBarOverlay"
+        android:touchscreenBlocksFocus="false">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -71,14 +73,16 @@
         android:gravity="center_vertical"
         android:minHeight="@dimen/search_row_height"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/margin_small"
         android:paddingEnd="@dimen/margin_small">
 
+        <!-- the remote's ring goes around it while it is a link («скрыто вами: 5»), so the room is its own -->
         <TextView
             android:id="@+id/summary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:paddingHorizontal="@dimen/margin_small"
+            android:paddingVertical="4dp"
             android:maxLines="3"
             android:ellipsize="end"
             android:textColor="?attr/subTextColor"

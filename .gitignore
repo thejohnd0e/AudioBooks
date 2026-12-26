@@ -59,6 +59,8 @@ tools/region/*.csv.gz
 # tools/people: the crawl (250 MB) and its lists (33 MB) stay local; people.bin is built from them
 tools/people/raw/
 tools/people/lists/
+# tools/authors: the tables of Wikidata (170 MB); authors.bin is built from them
+tools/authors/raw/
 example/src/names/IndexBuilder.java
 # Release APKs copied here by :app:assembleRelease (see app/build.gradle)
 /dist/

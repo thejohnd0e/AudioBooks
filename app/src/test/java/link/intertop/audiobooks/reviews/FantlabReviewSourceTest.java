@@ -37,6 +37,20 @@ public class FantlabReviewSourceTest {
     }
 
     @Test
+    public void parseSearchKnowsTheOtherNamesOfAWork() {
+        String json = "{\"matches\":[{\"work_id\":1999838,\"rusname\":\"Внутренняя комната\",\"name\":\"The Inner Room\","
+                + "\"all_autor_rusname\":\"Дж. С. Флетчер\",\"altname\":\"\",\"markcount\":0},{\"work_id\":123156,"
+                + "\"rusname\":\"Скрытые покои\",\"name\":\"The Inner Room\",\"altname\":\"Тайная комната; Внутренняя комната\","
+                + "\"all_autor_rusname\":\"Роберт Эйкман\",\"midmark\":[7.27],\"markcount\":99}]}";
+        FantlabReviewSource.SearchHit hit = FantlabReviewSource.parseSearch(json, "Внутренняя комната", "Эйкман Роберт");
+        assertNotNull(hit);
+        assertEquals(123156L, hit.workId);
+        assertEquals("Скрытые покои (Внутренняя комната)", hit.title);
+        assertEquals("Скрытые покои", FantlabReviewSource.parseSearch(json, "Скрытые покои", "Роберт Эйкман").title);
+        assertNull("a namesake of another author", FantlabReviewSource.parseSearch(json, "Внутренняя комната", "Иван Петров"));
+    }
+
+    @Test
     public void parseSearchHandlesArrayMidmark() {
         String arrayJson = "{\"matches\":[{\"work_id\":1542289,\"rusname\":\"Глубокие воды\","
                 + "\"all_autor_rusname\":\"Патриция Хайсмит\",\"midmark\":[7.63157987594604],\"markcount\":19}]}";

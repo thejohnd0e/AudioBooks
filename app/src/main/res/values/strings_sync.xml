@@ -22,7 +22,7 @@
     <string name="sync_off_confirm">Отключить облачную синхронизацию? Данные в облаке останутся.</string>
     <string name="sync_drive_export_category">Список прослушанных книг</string>
     <string name="sync_drive_export_title">Обновлять на Google Диске</string>
-    <string name="sync_drive_export_desc">При дослушивании книги обновлять файл в папке AudioBooks на Google Диске</string>
+    <string name="sync_drive_export_desc">Файл в папке AudioBooks на Google Диске обновляется, когда вы дослушали книгу или записали к ней заметку. Недослушанные книги с заметкой тоже попадут в список.</string>
     <string name="sync_drive_export_format">Формат файла на Диске</string>
     <string name="sync_drive_export_pending">%1$s • ожидает загрузки</string>
     <string name="sync_drive_export_status">%1$s • обновлён %2$s</string>

@@ -58,49 +58,91 @@ public class BookPresenterSpeedTest {
         assertEquals(1.1f, BookPresenter.speedAt(BookPresenter.speedStep(1.1f)), 0f);
     }
 
+    private static float held(float value, int direction) {
+        return BookPresenter.speedStepped(value, direction, BookPresenter.SPEED_STEPS_PER_UNIT);
+    }
+
+    private static float pressed(float value, int direction) {
+        return BookPresenter.speedStepped(value, direction, 100);
+    }
+
     @Test
-    public void minusAndPlusMoveByTheSlidersStep() {
-        assertEquals(1.05f, BookPresenter.speedStepped(1f, 1), 0f);
-        assertEquals(0.95f, BookPresenter.speedStepped(1f, -1), 0f);
-        assertEquals(1.55f, BookPresenter.speedStepped(1.5f, 1), 0f);
-        assertEquals(1.3f, BookPresenter.speedStepped(1.25f, 1), 0f);
-        assertEquals(1.2f, BookPresenter.speedStepped(1.25f, -1), 0f);
+    public void onePressIsAHundredthOfTheSpeed() {
+        assertEquals("1,01×", BookPresenter.speedText(pressed(1f, 1)));
+        assertEquals("0,99×", BookPresenter.speedText(pressed(1f, -1)));
+        assertEquals(1.06f, pressed(1.05f, 1), 0f);
+        float value = PlaybackSettings.MIN_SPEED;
+        for (int hundredths = 26; hundredths <= 400; hundredths++) {
+            value = pressed(value, 1);
+            assertEquals(hundredths / 100f, value, 0f);
+        }
+        assertEquals(PlaybackSettings.MAX_SPEED, pressed(value, 1), 0f);
+        for (int hundredths = 399; hundredths >= 25; hundredths--) {
+            value = pressed(value, -1);
+            assertEquals(hundredths / 100f, value, 0f);
+        }
+        assertEquals(PlaybackSettings.MIN_SPEED, pressed(value, -1), 0f);
+    }
+
+    @Test
+    public void onePressIsATenthOfASemitone() {
+        float value = -PlaybackSettings.MAX_PITCH;
+        for (int tenths = -59; tenths <= 60; tenths++) {
+            value = BookPresenter.pitchStepped(value, 1, 10);
+            assertEquals(tenths / 10f, value, 0f);
+        }
+        assertEquals(PlaybackSettings.MAX_PITCH,
+                BookPresenter.pitchStepped(value, 1, 10), 0f);
+        assertEquals("−0,1", BookPresenter.pitchText(
+                BookPresenter.pitchStepped(0f, -1, 10)));
+        // held down, it goes to the half semitones
+        assertEquals(0.5f, BookPresenter.pitchStepped(0.1f, 1, BookPresenter.PITCH_STEPS_PER_SEMITONE), 0f);
+        assertEquals(0f, BookPresenter.pitchStepped(0.1f, -1, BookPresenter.PITCH_STEPS_PER_SEMITONE), 0f);
+    }
+
+    @Test
+    public void minusAndPlusHeldMoveByTheSlidersStep() {
+        assertEquals(1.05f, held(1f, 1), 0f);
+        assertEquals(0.95f, held(1f, -1), 0f);
+        assertEquals(1.55f, held(1.5f, 1), 0f);
+        assertEquals(1.3f, held(1.25f, 1), 0f);
+        assertEquals(1.2f, held(1.25f, -1), 0f);
         // a speed kept by the old dialog (tenths) is on the grid too
-        assertEquals(1.15f, BookPresenter.speedStepped(1.1f, 1), 0f);
-        assertEquals("1,05×", BookPresenter.speedText(BookPresenter.speedStepped(1f, 1)));
+        assertEquals(1.15f, held(1.1f, 1), 0f);
+        assertEquals("1,05×", BookPresenter.speedText(held(1f, 1)));
     }
 
     @Test
     public void aSpeedOffTheGridGoesToTheNextStep() {
         // as a media controller may set it
-        assertEquals(1.25f, BookPresenter.speedStepped(1.23f, 1), 0f);
-        assertEquals(1.2f, BookPresenter.speedStepped(1.23f, -1), 0f);
-        assertEquals(1.25f, BookPresenter.speedStepped(1.249f, 1), 0f);
-        assertEquals(1.2f, BookPresenter.speedStepped(1.249f, -1), 0f);
-        assertEquals(1.3f, BookPresenter.speedStepped(1.251f, 1), 0f);
-        assertEquals(1.25f, BookPresenter.speedStepped(1.251f, -1), 0f);
+        assertEquals(1.25f, held(1.23f, 1), 0f);
+        assertEquals(1.2f, held(1.23f, -1), 0f);
+        assertEquals(1.25f, held(1.249f, 1), 0f);
+        assertEquals(1.2f, held(1.249f, -1), 0f);
+        assertEquals(1.3f, held(1.251f, 1), 0f);
+        assertEquals(1.25f, held(1.251f, -1), 0f);
     }
 
     @Test
     public void bothEndsOfThePlayersRangeAreReachedAndKept() {
-        assertEquals(PlaybackSettings.MIN_SPEED, BookPresenter.speedStepped(0.3f, -1), 0f);
-        assertEquals(PlaybackSettings.MIN_SPEED, BookPresenter.speedStepped(PlaybackSettings.MIN_SPEED, -1), 0f);
-        assertEquals(0.3f, BookPresenter.speedStepped(PlaybackSettings.MIN_SPEED, 1), 0f);
-        assertEquals(PlaybackSettings.MAX_SPEED, BookPresenter.speedStepped(3.95f, 1), 0f);
-        assertEquals(3.95f, BookPresenter.speedStepped(PlaybackSettings.MAX_SPEED, -1), 0f);
-        assertEquals(PlaybackSettings.MAX_SPEED, BookPresenter.speedStepped(PlaybackSettings.MAX_SPEED, 1), 0f);
+        assertEquals(PlaybackSettings.MIN_SPEED, held(0.3f, -1), 0f);
+        assertEquals(PlaybackSettings.MIN_SPEED, held(PlaybackSettings.MIN_SPEED, -1), 0f);
+        assertEquals(0.3f, held(PlaybackSettings.MIN_SPEED, 1), 0f);
+        assertEquals(PlaybackSettings.MAX_SPEED, held(3.95f, 1), 0f);
+        assertEquals(3.95f, held(PlaybackSettings.MAX_SPEED, -1), 0f);
+        assertEquals(PlaybackSettings.MAX_SPEED, held(PlaybackSettings.MAX_SPEED, 1), 0f);
     }
 
     @Test
     public void pressesDoNotDrift() {
         float value = 1f;
         for (int i = 0; i < 20; i++) {
-            value = BookPresenter.speedStepped(value, 1);
+            value = held(value, 1);
         }
         assertEquals(2f, value, 0f);
         value = PlaybackSettings.MAX_SPEED;
         for (int i = 0; i < 75; i++) {
-            value = BookPresenter.speedStepped(value, -1);
+            value = held(value, -1);
         }
         assertEquals(PlaybackSettings.MIN_SPEED, value, 0f);
     }

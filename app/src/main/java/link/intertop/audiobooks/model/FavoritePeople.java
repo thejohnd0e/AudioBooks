@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import androidx.annotation.Nullable;
+import link.intertop.audiobooks.download.SeriesShelf;
 import link.intertop.audiobooks.pojo.FavoritePersonPOJO;
 import link.intertop.audiobooks.room.AppDatabase;
 import link.intertop.audiobooks.room.FavoritePersonDao;
@@ -117,9 +118,13 @@ public final class FavoritePeople {
         write(() -> mDb.runInTransaction(() -> {
             for (int kind : KINDS) {
                 List<Integer> stale = new ArrayList<>();
-                List<FavoritePersonEntity> healed = rekey(mDao.getAll(kind), stale);
-                for (int id : stale) {
-                    mDao.deleteId(id);
+                List<FavoritePersonEntity> rows = mDao.getAll(kind);
+                List<FavoritePersonEntity> healed = rekey(rows, stale);
+                for (FavoritePersonEntity e : rows) {
+                    if (stale.contains(e.id)) {
+                        mDao.deleteId(e.id);
+                        mDb.personBookDao().rekey(kind, e.personKey, key(kind, e.name)); // their news stay theirs
+                    }
                 }
                 for (FavoritePersonEntity e : healed) {
                     mDao.insert(e);
@@ -148,16 +153,24 @@ public final class FavoritePeople {
 
     /**
      * Identity of a series: its words in order, lower case, ё as е, without punctuation; null when it has neither a
-     * letter nor a digit. Unlike a person's, numbers count ("Метро 2033" is not "Метро 2035").
+     * letter nor a digit. Unlike a person's, numbers count ("Метро 2033" is not "Метро 2035"), but not the book's
+     * place some sites add: "Ведьмак (1)" and "Ведьмак (2)" are one series.
      */
     @Nullable
-    static String seriesKey(@Nullable String name) {
+    static String seriesKey(@Nullable String series) {
+        String name = SeriesShelf.nameOf(series);
         if (name == null) {
             return null;
         }
         String key = name.toLowerCase(java.util.Locale.ROOT).replace('ё', 'е')
                 .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
         return key.isEmpty() ? null : key;
+    }
+
+    /** The name as it is kept and shown: a series without the place of the book it was followed from. */
+    private static String shownName(int kind, String name) {
+        String series = kind == SERIES ? SeriesShelf.nameOf(name) : null;
+        return series == null ? name.trim() : series;
     }
 
     /** Identity of a person: TextNorm.person(name) words + "|" + initials; null when the name has no letters. */
@@ -412,7 +425,7 @@ public final class FavoritePeople {
             }
             FavoritePersonEntity e = new FavoritePersonEntity();
             e.kind = row.getKind();
-            e.name = row.getName().trim();
+            e.name = shownName(row.getKind(), row.getName());
             e.personKey = key;
             e.urls = joinUrls(row.getUrls(), null);
             e.addedAt = row.getAddedAt();
@@ -441,7 +454,7 @@ public final class FavoritePeople {
                 }
                 FavoritePersonEntity e = new FavoritePersonEntity();
                 e.kind = row.getKind();
-                e.name = row.getName().trim();
+                e.name = shownName(row.getKind(), row.getName());
                 e.personKey = key;
                 e.urls = joinUrls(row.getUrls(), null);
                 e.addedAt = row.getAddedAt();
@@ -549,7 +562,7 @@ public final class FavoritePeople {
             FavoritePersonEntity healed = new FavoritePersonEntity();
             healed.id = oldest.id;
             healed.kind = oldest.kind;
-            healed.name = oldest.name;
+            healed.name = shownName(oldest.kind, oldest.name);
             healed.personKey = group.getKey();
             healed.urls = joinUrls(urls, null);
             healed.addedAt = oldest.addedAt;
@@ -579,7 +592,7 @@ public final class FavoritePeople {
         }
         e = new FavoritePersonEntity();
         e.kind = kind;
-        e.name = name.trim();
+        e.name = shownName(kind, name);
         e.personKey = key;
         e.urls = joinUrls(null, url);
         e.addedAt = System.currentTimeMillis();

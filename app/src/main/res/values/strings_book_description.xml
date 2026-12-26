@@ -55,7 +55,14 @@
     <string name="book_desc_reader_off">%1$s — больше не в избранных чтецах</string>
     <string name="book_desc_book_on">Книга в избранном</string>
     <string name="book_desc_book_off">Книга больше не в избранном</string>
-    <!-- the player, under the chapter's progress: the whole book (BookActivity.showBookProgress) -->
+    <!-- the player, under the chapter's progress: the whole book (BookActivity.showBookProgress); behind and all of it,
+         the percent, what is left (the second one at a speed that is not 1×) -->
+    <string name="player_book_played">%1$s / %2$s</string>
+    <string name="player_book_percent">Книга %1$d%%</string>
+    <string name="player_book_left">−%1$s</string>
+    <string name="player_book_left_speed">−%1$s при %2$s</string>
+    <string name="player_book_two">%1$s · %2$s</string>
+    <!-- the same in words, for a screen reader -->
     <string name="player_book_progress">Книга: %1$d%% · %2$s · %3$s</string>
     <!-- the same in the book's first minute -->
     <string name="player_book_progress_start">Книга: %1$d%% · %2$s</string>

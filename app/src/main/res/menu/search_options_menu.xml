@@ -24,6 +24,13 @@
         android:checked="true"
         android:title="@string/search_group"
         app:showAsAction="never" />
+    <!-- shown once the listener hides anything («Настройки → Не показывать») -->
+    <item
+        android:id="@+id/search_hide"
+        android:checkable="true"
+        android:title="@string/search_hide"
+        android:visible="false"
+        app:showAsAction="never" />
     <item
         android:id="@+id/search_show_score"
         android:checkable="true"

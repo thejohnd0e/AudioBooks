@@ -90,9 +90,10 @@ public final class RemainingTime {
         return hours > 0 ? hours + " ч." : minutes + " мин.";
     }
 
-    /** A time no {@link #format} of anything up to {@code seconds} is longer than: its hours and 59 minutes. */
-    public static long widest(long seconds) {
-        return Math.max(0, seconds) / 3600 * 3600 + 59 * 60;
+    /** The seconds left at {@code speed} of a book of {@code total} seconds: at 1× with those behind exactly the total. */
+    public static long left(long total, long played, float speed) {
+        long rest = Math.max(0, total - played);
+        return speed > 0 ? Math.round(rest / (double) speed) : rest;
     }
 
     /** "1,5×", "2×", "0,75×". */

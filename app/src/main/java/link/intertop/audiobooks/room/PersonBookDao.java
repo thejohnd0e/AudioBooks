@@ -55,6 +55,10 @@ public interface PersonBookDao {
     @Query("UPDATE person_book SET is_new = 0 WHERE found_at < :before")
     void expireNew(long before);
 
+    /** The person's books under a new key; one already there stays under the old. */
+    @Query("UPDATE OR IGNORE person_book SET person_key = :key WHERE kind = :kind AND person_key = :old")
+    void rekey(int kind, String old, String key);
+
     @Query("SELECT DISTINCT person_key FROM person_book WHERE kind = :kind")
     List<String> getPersonKeys(int kind);
 

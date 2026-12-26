@@ -20,11 +20,25 @@
             app:popupTheme="@style/AppTheme.PopupOverlay"
             app:titleTextColor="@android:color/white" />
 
+        <!-- what to do here: stays while the check runs -->
+        <TextView
+            android:id="@+id/check_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorPrimary"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="12dp"
+            android:text="@string/site_check_hint"
+            android:textColor="@android:color/white"
+            android:textSize="16sp" />
+
     </com.google.android.material.appbar.AppBarLayout>
 
     <WebView
         android:id="@+id/web_view"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

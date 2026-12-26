@@ -110,14 +110,16 @@ public class RemainingTimeTest {
         assertEquals(1800, new RemainingTime(new int[] {600, 1200, 900}).at(7, 50_000, 1f).played);
     }
 
+    /** The numbers of the player's line agree to the second: behind and left are the whole. */
     @Test
-    public void nothingUpToATimeIsWrittenLongerThanItsWidest() {
-        for (long total : new long[] {0, 59, 2_400, 3_600, 8_040, 36_000, 360_000}) {
-            int widest = RemainingTime.format(RemainingTime.widest(total)).length();
-            for (long at = 0; at <= total; at += 60) {
-                assertTrue(total + ": " + at, RemainingTime.format(at).length() <= widest);
-            }
+    public void whatIsBehindAndLeftIsTheWhole() {
+        RemainingTime time = new RemainingTime(new int[] {600, 1200, 900});
+        for (long ms : new long[] {1_000, 1_500, 299_999, 300_000}) {
+            RemainingTime.Line line = time.at(1, ms, 1f);
+            assertEquals(2700, line.played + RemainingTime.left(2700, line.played, 1f));
         }
+        assertEquals(1200, RemainingTime.left(2700, 900, 1.5f));
+        assertEquals(0, RemainingTime.left(2700, 2701, 1f));
     }
 
     @Test

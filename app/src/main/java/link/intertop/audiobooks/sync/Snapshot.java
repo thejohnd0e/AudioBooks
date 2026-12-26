@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.model.Shelves;
+import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.BookmarkPOJO;
 import link.intertop.audiobooks.pojo.FavoritePersonPOJO;
@@ -51,7 +52,7 @@ final class Snapshot {
      * their absence is no reason to refuse the document.
      */
     private static final List<String> OPTIONAL_SECTIONS = Arrays.asList("bookmarks", "listened", "lengths",
-            "covers", "sound", "shelves", "questions");
+            "covers", "sound", "shelves", "questions", "notes");
 
     /** The optional sections of the versions that did not yet note which ones they know ({@link SyncRun}). */
     static final String FIRST_SECTIONS = "bookmarks,listened,lengths,covers,sound";
@@ -101,6 +102,8 @@ final class Snapshot {
     Map<String, String> shelves = new TreeMap<>();
     /** The questions to an AI the user made or changed, as {@link link.intertop.audiobooks.model.AiQuestions#entries} keeps them. */
     Map<String, String> questions = new TreeMap<>();
+    /** The listener's notes on books: book → text ({@link link.intertop.audiobooks.model.BookNotes}). */
+    Map<String, String> notes = new TreeMap<>();
     /** Synced settings as text, typed and filtered by CloudSync. */
     Map<String, String> prefs = new TreeMap<>();
     /** Members a newer version of the format added: written back as they came, so an older app does not drop them. */
@@ -195,7 +198,8 @@ final class Snapshot {
      * {@code mine} and {@code theirs} merged against {@code base}, the state both last agreed on (empty when unknown:
      * the merge is then a union). A key changed on one side only takes that change, a deletion included; changed on
      * both, an edit beats a deletion, a later opening or place beats an earlier one (a place past the book's start
-     * beats its start), and the cloud's setting wins (a new device's defaults never override the user's settings).
+     * beats its start), and the cloud's setting wins (a new device's defaults never override the user's settings), but the
+     * lists of «Не показывать» are merged entry by entry.
      * Order and book metadata come from {@code mine} first; {@link #seq} is left to the caller.
      */
     @NonNull
@@ -208,6 +212,7 @@ final class Snapshot {
         out.pos = merge(base.pos, mine.pos, theirs.pos, Pos::equals,
                 (a, b) -> a.start() != b.start() ? (a.start() ? b : a) : a.t > b.t ? a : b);
         out.prefs = merge(base.prefs, mine.prefs, theirs.prefs, String::equals, (a, b) -> b);
+        HiddenBooks.merge(base.prefs, mine.prefs, theirs.prefs, out.prefs); // lists, not one value: by their entries
         // the key is the place, so only the note can differ: the cloud's note is kept unless it was cleared there
         out.bookmarks = merge(base.bookmarks, mine.bookmarks, theirs.bookmarks, Snapshot::sameMark,
                 (a, b) -> b.getNote() != null ? b : a);
@@ -219,6 +224,8 @@ final class Snapshot {
         out.shelves = Shelves.normalized(merge(base.shelves, mine.shelves, theirs.shelves, String::equals,
                 (a, b) -> b), out.fav.keySet());
         out.questions = merge(base.questions, mine.questions, theirs.questions, String::equals, (a, b) -> b);
+        out.notes = merge(base.notes, mine.notes, theirs.notes, String::equals,
+                link.intertop.audiobooks.model.BookNotes::merged);
         Set<String> urls = new HashSet<>(out.fav.keySet());
         urls.addAll(out.hist.keySet());
         for (String url : urls) {
@@ -262,7 +269,7 @@ final class Snapshot {
                 && sameMap(prefs, o.prefs, String::equals) && sameMap(bookmarks, o.bookmarks, Snapshot::sameMark)
                 && listened.equals(o.listened) && lengths.equals(o.lengths) && covers.equals(o.covers)
                 && sound.equals(o.sound) && shelves.equals(o.shelves)
-                && questions.equals(o.questions);
+                && questions.equals(o.questions) && notes.equals(o.notes);
     }
 
     /** The same mark: the place is the key, so the note is all there is to differ. */
@@ -276,7 +283,7 @@ final class Snapshot {
      */
     void dropBooks(@NonNull java.util.function.Predicate<String> drop) {
         for (Map<String, ?> section : Arrays.<Map<String, ?>>asList(books, fav, hist, pos, listened, lengths, covers,
-                sound)) {
+                sound, notes)) {
             section.keySet().removeIf(drop);
         }
         shelves.keySet().removeIf(key -> Shelves.bookOf(key) != null && drop.test(Shelves.bookOf(key)));
@@ -303,6 +310,9 @@ final class Snapshot {
         if (!sections.contains("questions")) {
             questions.clear();
         }
+        if (!sections.contains("notes")) {
+            notes.clear();
+        }
     }
 
     /** A copy whose maps change on their own. */
@@ -324,6 +334,7 @@ final class Snapshot {
         s.sound.putAll(sound);
         s.shelves.putAll(shelves);
         s.questions.putAll(questions);
+        s.notes.putAll(notes);
         s.rest = rest;
         return s;
     }
@@ -457,6 +468,9 @@ final class Snapshot {
         }
         if (json.get("questions") instanceof JsonObject) {
             section(json, "questions", String.class, s.questions);
+        }
+        if (json.get("notes") instanceof JsonObject) {
+            section(json, "notes", String.class, s.notes);
         }
         s.rest = new JsonObject();
         for (Map.Entry<String, JsonElement> e : json.entrySet()) {

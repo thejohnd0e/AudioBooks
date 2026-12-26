@@ -59,4 +59,17 @@ public class BookQueryNormalizerTest {
         assertTrue("Expected yo/ye match, got " + yoVariant, yoVariant > 0.9);
         assertEquals(0.0, wrong, 0.0001);
     }
+
+    @Test
+    public void aBookOfAnotherAuthorIsNoMatchHoweverItsTitleReads() {
+        String title = "Внутренняя комната";
+        assertEquals(0.0, BookQueryNormalizer.scoreMatch(title, "Эйкман Роберт", title, "Дж. С. Флетчер"), 0.0001);
+        assertTrue(BookQueryNormalizer.scoreMatch(title, "Эйкман Роберт", title, "Роберт Эйкман") > 0.9);
+        assertTrue("another spelling", BookQueryNormalizer.scoreMatch(title, "Р. Айкман", title, "Роберт Эйкман") > 0.6);
+        assertTrue("nobody is named", BookQueryNormalizer.scoreMatch("Русские сказки", "Народное творчество",
+                "Русские сказки", "Афанасьев Александр") > 0.6);
+        assertTrue(BookQueryNormalizer.scoreMatch("Гуси-лебеди", "Народное творчество", "Гуси-лебеди", "") > 0.9);
+        assertEquals("a film or an article", 0.0, BookQueryNormalizer.scoreMatch(title, "Эйкман Роберт", title, ""), 0.0001);
+        assertTrue(BookQueryNormalizer.scoreMatch("Русские сказки", "", "Русские сказки", "Афанасьев Александр") > 0.9);
+    }
 }

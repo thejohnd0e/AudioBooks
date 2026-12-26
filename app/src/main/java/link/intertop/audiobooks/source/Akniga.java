@@ -995,6 +995,8 @@ public final class Akniga implements SourceParser {
         return el == null ? "" : el.attr("data-bid");
     }
 
+    private static final String REFUSED = ", refused: ";
+
     /**
      * {@code bookJson} is the {@code /ajax/b/<bid>} answer (null when the page had no key): one HLS
      * URL shared by all chapters, each clipped by its start/finish time.
@@ -1008,7 +1010,7 @@ public final class Akniga implements SourceParser {
             String hres = hres(book);
             String hls = decryptHres(hres);
             // {"error":true,"error_reason":"token"}: the player token refused, which the site's own player asks again
-            why = book.has("error") ? ", refused: " + string(book, "error_reason")
+            why = book.has("error") ? REFUSED + string(book, "error_reason")
                     : !hres.isEmpty() && hls.isEmpty() ? ", hres not decryptable" : "";
             if (!hls.isEmpty()) {
                 JsonElement items = book.get("items");
@@ -1054,6 +1056,9 @@ public final class Akniga implements SourceParser {
                     break;
                 }
             }
+        }
+        if (chapters.isEmpty() && REFUSED.equals(why)) { // no reason given: the site has no sound for this book
+            throw new SoundRefusedException("akniga gives no sound for this book");
         }
         return chapters.done("akniga book" + why);
     }

@@ -251,7 +251,7 @@ public final class HiddenWebPageLoader implements LivelibReviewSource.PageLoader
                 }
                 return null;
             }
-            if (doc.selectFirst(".object-edition, a[href^=\"/book/\"]") != null) {
+            if (doc.selectFirst(LivelibReviewSource.FOUND_SELECTOR) != null) {
                 return doc;
             }
             return null;
@@ -275,7 +275,7 @@ public final class HiddenWebPageLoader implements LivelibReviewSource.PageLoader
             return true;
         }
         if (expectedUrl.contains("/find/")) {
-            return actualUrl.contains("/find/") || actualUrl.contains("/book/");
+            return actualUrl.contains("/find/") || actualUrl.contains("/book/") || actualUrl.contains("/work/");
         }
         return true;
     }

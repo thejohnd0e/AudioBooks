@@ -425,6 +425,8 @@
                         app:strokeColor="?attr/colorTextMuted" />
                 </LinearLayout>
 
+                <include layout="@layout/view_book_note" />
+
                 <View
                     android:id="@+id/descLine"
                     android:layout_width="match_parent"

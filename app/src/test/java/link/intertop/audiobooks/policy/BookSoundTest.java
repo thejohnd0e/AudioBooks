@@ -61,4 +61,14 @@ public class BookSoundTest {
         assertFalse(BookSound.isOneValue("1.2"));
         assertFalse(BookSound.isOneValue(""));
     }
+
+    @Test
+    public void theStepOfOnePressIsTheFinestUnlessChosen() {
+        assertEquals(1, BookSound.stepOf(null));
+        assertEquals(1, BookSound.stepOf("3"));
+        for (int step : new int[] {1, 2, 5}) {
+            assertEquals(step, BookSound.stepOf(String.valueOf(step)));
+            assertEquals(0, 100 % step + 10 % step); // both grids are whole
+        }
+    }
 }

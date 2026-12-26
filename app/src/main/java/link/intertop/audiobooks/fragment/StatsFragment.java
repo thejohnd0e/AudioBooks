@@ -26,6 +26,7 @@ import link.intertop.audiobooks.activity.LoadBook;
 import link.intertop.audiobooks.activity.MainActivity;
 import link.intertop.audiobooks.dialogs.PaletteDialogBuilder;
 import link.intertop.audiobooks.model.ListenStore;
+import link.intertop.audiobooks.model.BookNotes;
 import link.intertop.audiobooks.model.ListenedExport;
 import link.intertop.audiobooks.model.ListeningStats;
 import link.intertop.audiobooks.room.AppDatabase;
@@ -58,6 +59,9 @@ public class StatsFragment extends Fragment {
     public static final String TAG = "stats";
 
     private final CompositeDisposable mDisposables = new CompositeDisposable();
+
+    /** So much of a note is shown in the list of finished books. */
+    private static final int MAX_NOTE = 160;
 
     private ListenedExport.Format pendingExportFormat = ListenedExport.Format.CSV;
     private ListenedExport.Scope pendingExportScope = ListenedExport.Scope.FINISHED;
@@ -193,6 +197,11 @@ public class StatsFragment extends Fragment {
                     sub.append(" · ");
                 }
                 sub.append(date);
+            }
+            String note = BookNotes.line(e.note);
+            if (!note.isEmpty()) {
+                sub.append(sub.length() > 0 ? "\n" : "").append('«')
+                        .append(note.length() > MAX_NOTE ? note.substring(0, MAX_NOTE).trim() + "…" : note).append('»');
             }
             items[i] = sub.length() > 0 ? title + "\n" + sub : title;
         }

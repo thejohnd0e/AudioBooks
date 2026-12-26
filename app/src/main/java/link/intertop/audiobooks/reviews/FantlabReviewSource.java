@@ -124,11 +124,16 @@ public class FantlabReviewSource implements ReviewSourceClient {
     private SearchHit search(@NonNull String url, @NonNull String targetTitle, @NonNull String targetAuthor)
             throws IOException {
         String json = fetchJson(url);
-        return parseSearch(json, targetTitle, targetAuthor);
+        return PenNames.find(targetAuthor, author -> parseSearch(json, targetTitle, author));
     }
 
     @NonNull
     protected String fetchJson(@NonNull String url) throws IOException {
+        return loadJson(url);
+    }
+
+    @NonNull
+    static String loadJson(@NonNull String url) throws IOException {
         Connection.Response response = SiteHttp.execute(
                 SiteHttp.connect(url)
                         .ignoreContentType(true)
@@ -140,6 +145,11 @@ public class FantlabReviewSource implements ReviewSourceClient {
     @NonNull
     static String buildSearchUrl(@NonNull String query) {
         return API_BASE + "/search-works?q=" + ReviewTextUtil.urlEncode(query) + "&page=1";
+    }
+
+    @NonNull
+    static String buildAuthorsUrl(@NonNull String author) {
+        return API_BASE + "/search-autors?q=" + ReviewTextUtil.urlEncode(author) + "&page=1";
     }
 
     @NonNull
@@ -201,10 +211,23 @@ public class FantlabReviewSource implements ReviewSourceClient {
             if (author == null || author.trim().isEmpty()) {
                 author = ReviewTextUtil.optString(item, "autor1_rusname");
             }
+            if (author == null || author.trim().isEmpty()) {
+                author = ReviewTextUtil.optString(item, "all_autor_name");
+            }
             if (author == null) {
                 author = "";
             }
+            String other = null;
             double score = BookQueryNormalizer.scoreMatch(targetTitle, targetAuthor, title, author);
+            // the names other translators gave it: "Скрытые покои" is "Внутренняя комната" as well
+            String names = ReviewTextUtil.optString(item, "altname");
+            for (String name : names == null ? new String[0] : names.split(";")) {
+                double byName = BookQueryNormalizer.scoreMatch(targetTitle, targetAuthor, name, author);
+                if (byName > score) {
+                    score = byName;
+                    other = name.trim();
+                }
+            }
             if (score >= MIN_MATCH_SCORE && score > bestScore) {
                 bestScore = score;
                 Double rating = ReviewTextUtil.optDoubleOrFirst(item, "midmark");
@@ -217,7 +240,7 @@ public class FantlabReviewSource implements ReviewSourceClient {
                 int count = ReviewTextUtil.optInt(item, "markcount", 0);
                 best = new SearchHit(
                         workId,
-                        title.trim(),
+                        other == null ? title.trim() : title.trim() + " (" + other + ")",
                         author.trim(),
                         SITE_BASE + "/work" + workId,
                         rating,

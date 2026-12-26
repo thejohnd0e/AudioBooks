@@ -91,6 +91,10 @@ public class NewReleasesTest {
         return book;
     }
 
+    private static List<PersonBookEntity> unopened(List<PersonBookEntity> fresh, NewReleases.Opened opened) {
+        return NewReleases.unopened(fresh, opened, row -> true);
+    }
+
     private static NewReleases.Opened none() {
         return new NewReleases.Opened(Collections.<BookTitle>emptyList());
     }
@@ -110,7 +114,7 @@ public class NewReleasesTest {
                 row("p", "knigavuhe/1", " гость  из БЕЗДНЫ "), row("p", "akniga/2", "Ёлка"),
                 row("p", "knigavuhe/2", "Елка"));
         assertEquals(Arrays.asList("akniga/1", "akniga/2"),
-                rowUrls(NewReleases.unopened(fresh, none())));
+                rowUrls(unopened(fresh, none())));
     }
 
     /** A copy opened on any site: the book is news no more, its other copy included. */
@@ -119,7 +123,7 @@ public class NewReleasesTest {
         List<PersonBookEntity> fresh = Arrays.asList(row("p", "akniga/1", "Гость из бездны"),
                 row("p", "knigavuhe/1", "Гость из бездны"), row("p", "akniga/2", "Спираль времени"));
         assertEquals(Collections.singletonList("akniga/2"),
-                rowUrls(NewReleases.unopened(fresh, new NewReleases.Opened(
+                rowUrls(unopened(fresh, new NewReleases.Opened(
                         Collections.singletonList(opened("knigavuhe/1", "Гость из бездны", null))))));
     }
 
@@ -128,7 +132,7 @@ public class NewReleasesTest {
     public void differentBooksOfOneTitleStayTwo() {
         List<PersonBookEntity> fresh = Arrays.asList(row("r", "akniga/1", "Дракон", "Александр Петров"),
                 row("r", "akniga/2", "Дракон", "Александр Сидоров"));
-        assertEquals(Arrays.asList("akniga/1", "akniga/2"), rowUrls(NewReleases.unopened(fresh, none())));
+        assertEquals(Arrays.asList("akniga/1", "akniga/2"), rowUrls(unopened(fresh, none())));
     }
 
     /** Opening one of them leaves the other news. */
@@ -136,7 +140,7 @@ public class NewReleasesTest {
     public void openingOneBookOfATitleLeavesTheOtherNews() {
         List<PersonBookEntity> fresh = Arrays.asList(row("r", "akniga/1", "Дракон", "Александр Петров"),
                 row("r", "akniga/2", "Дракон", "Александр Сидоров"));
-        assertEquals(Collections.singletonList("akniga/2"), rowUrls(NewReleases.unopened(fresh,
+        assertEquals(Collections.singletonList("akniga/2"), rowUrls(unopened(fresh,
                 new NewReleases.Opened(Collections.singletonList(opened("akniga/1", "Дракон", "Петров А."))))));
     }
 
@@ -150,7 +154,7 @@ public class NewReleasesTest {
                 row("p", "izibuk/2", "Сияние", "Кинг Стивен"),
                 row("p", "knigavuhe/2", "Сияние", "С. Кинг"),
                 row("p", "uknig/2", "Сияние", null));
-        assertEquals(Arrays.asList("akniga/1", "akniga/2"), rowUrls(NewReleases.unopened(fresh, none())));
+        assertEquals(Arrays.asList("akniga/1", "akniga/2"), rowUrls(unopened(fresh, none())));
     }
 
     /**
@@ -161,7 +165,7 @@ public class NewReleasesTest {
     public void aCopyOpenedAnywhereMakesTheBookSeen() {
         List<PersonBookEntity> fresh = Arrays.asList(row("p", "akniga/1", "Сияние", "Стивен Кинг"),
                 row("p", "akniga/2", "Мизери", "Стивен Кинг"));
-        assertEquals(Collections.singletonList("akniga/2"), rowUrls(NewReleases.unopened(fresh,
+        assertEquals(Collections.singletonList("akniga/2"), rowUrls(unopened(fresh,
                 new NewReleases.Opened(Collections.singletonList(opened("biblus/9", "Сияние", "Кинг С."))))));
     }
 
@@ -170,5 +174,19 @@ public class NewReleasesTest {
         List<PersonBookEntity> rows = Arrays.asList(row("a", "1", "X"), row("b", "2", "Y"), row("a", "3", "Z"));
         assertEquals(Arrays.asList("1", "3"), rowUrls(NewReleases.byPerson(rows).get("a")));
         assertEquals(Collections.singletonList("2"), rowUrls(NewReleases.byPerson(rows).get("b")));
+    }
+
+    /** The newest recording is one not to be shown (a hidden reader's): the book is news by another of its copies. */
+    @Test
+    public void anotherCopyStandsForTheOneNotShown() {
+        List<PersonBookEntity> fresh = Arrays.asList(row("p", "akniga/1", "Солярис", "Станислав Лем"),
+                row("p", "knigavuhe/1", "Солярис", "Лем Станислав"), row("p", "akniga/2", "Эдем", "Станислав Лем"));
+        assertEquals(Arrays.asList("knigavuhe/1", "akniga/2"),
+                rowUrls(NewReleases.unopened(fresh, none(), row -> !row.urlBook.equals("akniga/1"))));
+        assertEquals(Collections.singletonList("akniga/2"),
+                rowUrls(NewReleases.unopened(fresh, none(), row -> row.name.equals("Эдем"))));
+        assertEquals("opened by the copy not shown", Collections.singletonList("akniga/2"), rowUrls(NewReleases.unopened(
+                fresh, new NewReleases.Opened(Collections.singletonList(opened("akniga/1", "Солярис", "Станислав Лем"))),
+                row -> !row.urlBook.equals("akniga/1"))));
     }
 }

@@ -46,6 +46,10 @@ public interface SearchableView extends MvpView {
     @StateStrategyType(OneExecutionStateStrategy.class)
     void showToast(int message);
 
+    /** Says what was hidden or shown again, with «Отменить». */
+    @StateStrategyType(OneExecutionStateStrategy.class)
+    void showUndoable(@NonNull String text, @NonNull Runnable undo);
+
     @StateStrategyType(OneExecutionStateStrategy.class)
     void showToast(String message);
 

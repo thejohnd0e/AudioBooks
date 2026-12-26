@@ -54,6 +54,7 @@ import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.adapter.ListFocus;
 import link.intertop.audiobooks.dialogs.QrDialog;
+import link.intertop.audiobooks.dialogs.ReportDialogFragment;
 import link.intertop.audiobooks.fragment.BooksFragment;
 import link.intertop.audiobooks.fragment.FavoriteFragment;
 import link.intertop.audiobooks.fragment.ProxyDialogFragment;
@@ -73,6 +74,8 @@ import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.SourceSnapshot;
 import link.intertop.audiobooks.search.Sources;
 import link.intertop.audiobooks.update.Updater;
+import link.intertop.audiobooks.util.ReportDraft;
+import link.intertop.audiobooks.util.ReportSender;
 import link.intertop.audiobooks.util.StartScreen;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.navigation.NavigationView;
@@ -390,6 +393,7 @@ public class MainActivity extends MvpAppCompatActivity
     protected void onStart() {
         super.onStart();
         ProxyFinder.get(this).addListener(proxyListener); // onResume looks at the state of now
+        offerCrashReport(); // after a crash the system restores this screen: not a fresh start
         if (!freshStart) {
             return;
         }
@@ -705,6 +709,21 @@ public class MainActivity extends MvpAppCompatActivity
                     }
                 })
                 .show();
+    }
+
+    /** The app crashed since the last start: once, whether to tell us. */
+    private void offerCrashReport() {
+        ReportDraft crash = ReportSender.takeCrash(this);
+        if (crash == null) {
+            return;
+        }
+        dialogs.add(done -> {
+            if (ReportDialogFragment.open(getSupportFragmentManager(), crash)) {
+                afterDialog(ReportDialogFragment.class, done);
+            } else {
+                done.run();
+            }
+        });
     }
 
     /** Runs {@code done} once, when the dialog of {@code type} that is about to open (or is open) is gone. */

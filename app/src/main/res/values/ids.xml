@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- the field of a book's note (dialogs.BookNoteDialogFragment) -->
+    <item name="book_note_field" type="id" />
     <!-- the focus ring a TV remote shows (util.TvFocus): kept on the focused view -->
     <item name="tv_focus_ring" type="id" />
+    <item name="tv_focus_window" type="id" />
     <!-- true on a row the remote may start on in a dialog, in place of a button -->
     <item name="dialog_first_focus" type="id" />
     <!-- the filter item's submenu on a book listing, filled in BooksFragment -->
     <item name="filter_duration" type="id" />
+    <item name="filter_era" type="id" />
     <item name="filter_period_group" type="id" />
     <!-- the order item's submenu on a genre list, filled in BooksFragment -->
     <item name="genre_sort_group" type="id" />

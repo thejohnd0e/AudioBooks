@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +25,7 @@ import java.util.TimeZone;
 
 /**
  * Collects listened/history books and formats them as CSV, Markdown, or plain text for manual export and
- * Google Drive auto-export.
+ * Google Drive auto-export: a diary of what was listened to, with the listener's notes ({@link BookNotes}).
  */
 public final class ListenedExport {
 
@@ -85,6 +86,9 @@ public final class ListenedExport {
         public final boolean finished;
         @Nullable
         public final BookPOJO book;
+        /** The listener's note on the book; "" without one. */
+        @NonNull
+        public final String note;
 
         public Entry(
                 @NonNull String urlBook,
@@ -95,7 +99,8 @@ public final class ListenedExport {
                 @Nullable String time,
                 long dateMs,
                 boolean finished,
-                @Nullable BookPOJO book) {
+                @Nullable BookPOJO book,
+                @Nullable String note) {
             this.urlBook = urlBook;
             this.name = clean(name);
             this.author = clean(author);
@@ -105,6 +110,7 @@ public final class ListenedExport {
             this.dateMs = dateMs;
             this.finished = finished;
             this.book = book;
+            this.note = clean(note);
         }
     }
 
@@ -132,9 +138,35 @@ public final class ListenedExport {
                     firstNonBlank(row.time, meta != null ? meta.time : null),
                     row.finishedAt,
                     true,
-                    meta != null ? meta.toPojo() : null));
+                    meta != null ? meta.toPojo() : null,
+                    BookNotes.of(row.urlBook)));
         }
         return result;
+    }
+
+    /**
+     * The listening diary: the finished books and those of the history left unfinished with a note («бросил на пятой
+     * главе»), newest first.
+     */
+    @NonNull
+    public static List<Entry> collectDiary(@NonNull Context context) {
+        return withNoted(collectFinished(context), collectAllHistory(context));
+    }
+
+    @NonNull
+    static List<Entry> withNoted(@NonNull List<Entry> finished, @NonNull List<Entry> history) {
+        List<Entry> diary = new ArrayList<>(finished);
+        Set<String> listed = new HashSet<>();
+        for (Entry e : finished) {
+            listed.add(e.urlBook);
+        }
+        for (Entry e : history) {
+            if (!e.note.isEmpty() && listed.add(e.urlBook)) {
+                diary.add(e);
+            }
+        }
+        Collections.sort(diary, (a, b) -> Long.compare(b.dateMs, a.dateMs));
+        return diary;
     }
 
     /** Collects all history and finished books, deduplicated by URL, newest date first. */
@@ -167,7 +199,8 @@ public final class ListenedExport {
                     firstNonBlank(h.time, fin != null ? fin.time : null),
                     dateMs,
                     isFinished,
-                    h.toPojo()));
+                    h.toPojo(),
+                    BookNotes.of(h.urlBook)));
         }
         for (FinishedBookEntity fin : finishedRows) {
             if (combined.containsKey(fin.urlBook)) {
@@ -183,7 +216,8 @@ public final class ListenedExport {
                     firstNonBlank(fin.time, meta != null ? meta.time : null),
                     fin.finishedAt,
                     true,
-                    meta != null ? meta.toPojo() : null));
+                    meta != null ? meta.toPojo() : null,
+                    BookNotes.of(fin.urlBook)));
         }
 
         List<Entry> result = new ArrayList<>(combined.values());
@@ -228,7 +262,7 @@ public final class ListenedExport {
         SimpleDateFormat df = isoDateFormat(timeZone);
         StringBuilder sb = new StringBuilder();
         sb.append('\uFEFF');
-        sb.append("Дата,Название,Автор,Серия,Чтец,Длительность,Статус,Ссылка\r\n");
+        sb.append("Дата,Название,Автор,Серия,Чтец,Длительность,Статус,Ссылка,Заметка\r\n");
         for (Entry e : entries) {
             appendCsvField(sb, formatDate(df, e.dateMs));
             sb.append(',');
@@ -245,6 +279,8 @@ public final class ListenedExport {
             appendCsvField(sb, statusText(e.finished));
             sb.append(',');
             appendCsvField(sb, e.urlBook);
+            sb.append(',');
+            appendCsvField(sb, e.note);
             sb.append("\r\n");
         }
         return sb.toString();
@@ -260,8 +296,12 @@ public final class ListenedExport {
             sb.append("*Список пока пуст.*\n");
             return sb.toString();
         }
-        sb.append("| Дата | Название | Автор | Серия | Чтец | Длительность | Статус |\n");
-        sb.append("|---|---|---|---|---|---|---|\n");
+        boolean notes = false; // the column is there once there is something in it
+        for (Entry e : entries) {
+            notes |= !e.note.isEmpty();
+        }
+        sb.append("| Дата | Название | Автор | Серия | Чтец | Длительность | Статус |").append(notes ? " Заметка |\n" : "\n");
+        sb.append("|---|---|---|---|---|---|---|").append(notes ? "---|\n" : "\n");
         for (Entry e : entries) {
             String title = e.name.isEmpty() ? e.urlBook : e.name;
             String link = e.urlBook.isEmpty()
@@ -274,7 +314,7 @@ public final class ListenedExport {
                     .append(" | ").append(escapeMarkdown(e.artist))
                     .append(" | ").append(escapeMarkdown(e.time))
                     .append(" | ").append(statusText(e.finished))
-                    .append(" |\n");
+                    .append(notes ? " | " + escapeMarkdown(e.note) + " |\n" : " |\n");
         }
         return sb.toString();
     }
@@ -313,6 +353,9 @@ public final class ListenedExport {
             sb.append(" | ").append(statusText(e.finished)).append('\n');
             if (!e.urlBook.isEmpty()) {
                 sb.append("   ").append(e.urlBook).append('\n');
+            }
+            if (!e.note.isEmpty()) {
+                sb.append("   Заметка: ").append(e.note.replace("\n", "\n   ")).append('\n');
             }
         }
         return sb.toString();

@@ -37,12 +37,15 @@ public class LivelibReviewSource implements ReviewSourceClient {
     private static final String KEY_USER_AGENT = "livelib_user_agent";
     private static final double MIN_MATCH_SCORE = 0.35;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("(\\d+(?:[.,]\\d+)?)");
-    private static final Pattern BOOK_ID_SLUG_PATTERN = Pattern.compile("/book/(\\d+)-([^/?#]+)");
-    private static final Pattern BOOK_ID_PATTERN = Pattern.compile("/book/(\\d+)");
+    /** A book has a page of its edition (/book/), a story never printed alone only one of the work (/work/). */
+    private static final Pattern BOOK_ID_SLUG_PATTERN = Pattern.compile("/(book|work)/(\\d+)-([^/?#]+)");
+    private static final Pattern BOOK_ID_PATTERN = Pattern.compile("/(?:book|work)/(\\d+)");
     private static final Pattern PAGE_NUM_PATTERN = Pattern.compile("(?:~|/reviews~)(\\d+)(?:$|[/?#])");
     private static final int MAX_OFFERED_PAGES = 10;
     private static final long PAGE_LOADER_TIMEOUT_MS = 25_000L;
 
+    /** What a page of search results has at least one of. */
+    public static final String FOUND_SELECTOR = ".object-edition, a[href^=\"/book/\"], a[href^=\"/work/\"]";
     static final String CARD_SELECTOR =
             "article[class*=\"_PostConstructorReview\"], article.review-card, .review-card, .lenta-card, .review-item, [itemtype*=\"Review\"]";
     static final String TEXT_SELECTOR =
@@ -175,7 +178,15 @@ public class LivelibReviewSource implements ReviewSourceClient {
                 return BookReviewPage.notFound(ReviewSource.LIVELIB, searchUrl);
             }
             activeFallbackUrl = buildReviewsUrl(hit.bookUrl);
-            Document reviewsDoc = fetchDocument(activeFallbackUrl, searchUrl);
+            Document reviewsDoc;
+            try {
+                reviewsDoc = fetchDocument(activeFallbackUrl, searchUrl);
+            } catch (HttpStatusException e) {
+                if (e.getStatusCode() != 404) {
+                    throw e;
+                }
+                return withoutReviews(hit); // nobody has written about this story yet, so it has no such page
+            }
             return parseReviews(reviewsDoc, hit, 1);
         } catch (CookesExeption | RateLimitedException e) {
             return BookReviewPage.blocked(ReviewSource.LIVELIB, activeFallbackUrl);
@@ -240,7 +251,7 @@ public class LivelibReviewSource implements ReviewSourceClient {
     private SearchHit search(@NonNull String url, @NonNull String targetTitle, @NonNull String targetAuthor)
             throws IOException {
         Document doc = fetchDocument(url, SITE_BASE + "/");
-        return parseSearch(doc, targetTitle, targetAuthor);
+        return PenNames.find(targetAuthor, author -> parseSearch(doc, targetTitle, author));
     }
 
     @NonNull
@@ -307,7 +318,7 @@ public class LivelibReviewSource implements ReviewSourceClient {
     static String buildReviewsUrl(@NonNull String bookUrl) {
         Matcher m = BOOK_ID_SLUG_PATTERN.matcher(bookUrl);
         if (m.find()) {
-            return SITE_BASE + "/book/" + m.group(1) + "/reviews-" + m.group(2);
+            return SITE_BASE + "/" + m.group(1) + "/" + m.group(2) + "/reviews-" + m.group(3);
         }
         if (bookUrl.contains("/reviews")) {
             return bookUrl;
@@ -401,20 +412,24 @@ public class LivelibReviewSource implements ReviewSourceClient {
         Elements cards = doc.select(".object-edition");
         SearchHit best = null;
         double bestScore = MIN_MATCH_SCORE - 0.0001;
+        boolean read = false;
 
         for (Element card : cards) {
-            Element titleLink = card.selectFirst(".brow-title a.title, a.brow-book-name, a.title[href*=\"/book/\"], a[href^=\"/book/\"]");
+            Element titleLink = card.selectFirst(".brow-title a.title, a.brow-book-name, a.title[href*=\"/book/\"],"
+                    + " a[href^=\"/book/\"], a[href^=\"/work/\"]");
             if (titleLink == null) {
                 continue;
             }
             String href = normalizeBookPath(titleLink.attr("href"));
-            String title = titleLink.text().trim();
+            Element nameLink = card.selectFirst(".brow-title a.title, a.brow-book-name");
+            String title = (nameLink == null ? titleLink : nameLink).text().trim();
             if (title.isEmpty()) {
-                title = titleLink.attr("title").trim();
+                title = titleLink.attr("title").trim(); // the cover's: "Автор - Название"
             }
             if (href == null || title.isEmpty()) {
                 continue;
             }
+            read = true;
             Element authorEl = card.selectFirst("a.description, a[href*=\"/author/\"], .brow-book-author");
             String author = authorEl != null ? authorEl.text().trim() : "";
 
@@ -427,24 +442,30 @@ public class LivelibReviewSource implements ReviewSourceClient {
             }
         }
 
-        if (best != null) {
-            return best;
+        if (read) {
+            return best; // with the author compared: the links below tell the title only
         }
 
         // Fallback if LiveLib changes card wrapper classes.
-        for (Element link : doc.select("a[href^=\"/book/\"]")) {
+        for (Element link : doc.select("a[href^=\"/book/\"], a[href^=\"/work/\"]")) {
             String href = normalizeBookPath(link.attr("href"));
             String title = link.text().trim();
             if (href == null || title.isEmpty()) {
                 continue;
             }
-            double score = BookQueryNormalizer.scoreMatch(targetTitle, targetAuthor, title, "");
+            double score = BookQueryNormalizer.scoreMatch(targetTitle, "", title, "");
             if (score >= MIN_MATCH_SCORE && score > bestScore) {
                 bestScore = score;
                 best = new SearchHit(href, title, "", SITE_BASE + href, null);
             }
         }
         return best;
+    }
+
+    @NonNull
+    private static BookReviewPage withoutReviews(@NonNull SearchHit hit) {
+        return new BookReviewPage(ReviewSource.LIVELIB, hit.title, hit.author, hit.bookUrl, hit.rating,
+                ReviewSource.LIVELIB.ratingScale, 0, new ArrayList<>(), null, false, false, null);
     }
 
     @NonNull
@@ -550,7 +571,7 @@ public class LivelibReviewSource implements ReviewSourceClient {
         if (path.startsWith(SITE_BASE)) {
             path = path.substring(SITE_BASE.length());
         }
-        if (!path.startsWith("/book/")) {
+        if (!path.startsWith("/book/") && !path.startsWith("/work/")) {
             return null;
         }
         int q = path.indexOf('?');

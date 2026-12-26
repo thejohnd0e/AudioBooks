@@ -1,6 +1,7 @@
 package link.intertop.audiobooks.source;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -26,6 +27,17 @@ public class AknigaTracksTest {
         String hres = CryptoJs.encrypt(new com.google.gson.JsonPrimitive("https://r1.akniga.club/b/1/pl.m3u8")
                 .toString(), "EKxtcg46V");
         assertEquals("https://r1.akniga.club/b/1/pl.m3u8", Akniga.decryptHres(hres));
+    }
+
+    /** A live answer of 2026-12-26 for /ajax/b/82329: its page is there, the site's own player gets the same. */
+    @Test
+    public void aBookTheSiteGivesNoSoundForIsNoChangedPage() {
+        org.jsoup.nodes.Document page = org.jsoup.Jsoup.parse("<article class='book--page' data-bid='82329'></article>");
+        assertThrows(SoundRefusedException.class, () -> Akniga.parseTracks(page,
+                "{\"error\":true,\"sMsgTitle\":\"\",\"sMsg\":\"\",\"bStateError\":false}", "https://akniga.org/kniga"));
+        IllegalStateException token = assertThrows(IllegalStateException.class, () -> Akniga.parseTracks(page,
+                "{\"error\":true,\"error_reason\":\"token\"}", "https://akniga.org/kniga"));
+        assertEquals("a token refused is another matter", IllegalStateException.class, token.getClass());
     }
 
     /** A wrong passphrase leaves a valid padding by chance, one time in 256: its noise is no link. */

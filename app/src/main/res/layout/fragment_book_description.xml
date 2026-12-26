@@ -467,6 +467,8 @@
                     app:strokeColor="?attr/colorTextMuted" />
             </LinearLayout>
 
+            <include layout="@layout/view_book_note" />
+
             <!-- Description Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
