@@ -40,6 +40,19 @@ public class AknigaTracksTest {
         assertEquals("a token refused is another matter", IllegalStateException.class, token.getClass());
     }
 
+    /** A live answer of 2026-12-26 for /ajax/b/47913: a book sold on LitRes, whose trial alone is given. */
+    @Test
+    public void aBookOfWhichOnlyATrialIsLeftIsToldAsSuch() {
+        org.jsoup.nodes.Document page = org.jsoup.Jsoup.parse("<article class='book--page' data-bid='47913'></article>");
+        link.intertop.audiobooks.BookFragmentException trial = assertThrows(
+                link.intertop.audiobooks.BookFragmentException.class, () -> Akniga.parseTracks(page,
+                        "{\"preview_url\":\"https:\\/\\/www.litres.ru\\/get_mp3_trial\\/64898947.mp3?lfrom=196543628\","
+                                + "\"sTextAuthor\":\"\"}", "https://akniga.org/sorokin-vladimir-metel"));
+        assertEquals("https://akniga.org/sorokin-vladimir-metel", trial.getMessage());
+        assertEquals("other sites are offered, as for a book taken down", true,
+                trial instanceof link.intertop.audiobooks.BookRemovedException);
+    }
+
     /** A wrong passphrase leaves a valid padding by chance, one time in 256: its noise is no link. */
     @Test
     public void theNoiseOfAWrongPassphraseIsNotALink() {

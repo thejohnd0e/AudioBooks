@@ -11,10 +11,13 @@
     app:layout_behavior="@string/bottom_sheet_behavior">
 
 
+    <!-- over the cover, which takes the row's place in the expanded player (PlayerColumn.setRise) -->
     <LinearLayout
+        android:id="@+id/playerTopRow"
         android:layout_width="match_parent"
         android:layout_height="@dimen/player_row_height"
         android:orientation="vertical"
+        android:translationZ="1dp"
         tools:showIn="@layout/fragment_book_coments">
 
 
@@ -73,7 +76,7 @@
                 android:visibility="gone" />
 
             <!-- one of the two: what plays in the folded player (or how many chapters are chosen), or the book and its
-                 chapter in the expanded one. The heights are in dp: the row's own height does not grow with the font -->
+                 author in the expanded one whose cover is none or too small to tell them. The heights are in dp: the row's own height does not grow with the font -->
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -114,7 +117,7 @@
                         app:autoSizeTextType="uniform" />
 
                     <TextView
-                        android:id="@+id/playerChapter"
+                        android:id="@+id/playerBookLine"
                         android:layout_width="match_parent"
                         android:layout_height="20dp"
                         android:ellipsize="end"
@@ -231,6 +234,7 @@
         android:layout_weight="1">
 
         <link.intertop.audiobooks.PlayerColumn
+            android:id="@+id/playerColumn"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">

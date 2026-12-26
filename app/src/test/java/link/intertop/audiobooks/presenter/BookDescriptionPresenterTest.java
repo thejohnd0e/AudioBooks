@@ -44,6 +44,8 @@ public class BookDescriptionPresenterTest {
                 new link.intertop.audiobooks.source.SoundRefusedException("akniga gives no sound for this book")));
         assertEquals(R.string.book_taken_down,
                 BookDescriptionPresenter.errorMessage(new BookRemovedException("https://poleknig.com/books/1")));
+        assertEquals(R.string.book_fragment_only, BookDescriptionPresenter.errorMessage(
+                new link.intertop.audiobooks.BookFragmentException("https://akniga.org/kniga")));
         assertEquals(R.string.error_load_data,
                 BookDescriptionPresenter.errorMessage(new UncheckedIOException(new IOException("cut body"))));
         // nothing was asked: the device is offline

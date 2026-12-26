@@ -4,6 +4,8 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.util.SparseArray;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
@@ -19,11 +21,16 @@ public class PlayerColumn extends LinearLayout {
     private static final int[] SPARE = {R.id.playerCover, R.id.bookProgress, R.id.chapterSearch};
     /** The chapters a short screen makes room for, a part of the next one with them: there is more below. */
     private static final float ROWS = 2.3f, LEAST_ROWS = 1;
+    /** A cover lower than this, the top row's place included, leaves the row its book's name: it is too small to read. */
+    private static final int LEAST_RAISED_DP = 200;
 
     /** The rows' heights and margins as the layout has them: height, top, bottom. */
     private final SparseArray<int[]> mFull = new SparseArray<>();
     /** How many chapters {@link #neededHeight} counts with. */
     private float mRows = ROWS;
+    /** The place of the player's top row, which the cover may take; 0 when that row is needed. */
+    private int mRise;
+    private boolean mRaised;
     /** While the rows are fitted: what changes in them is measured right away, no other layout is asked for. */
     private boolean mFitting;
 
@@ -59,7 +66,45 @@ public class PlayerColumn extends LinearLayout {
             list.forceLayout(); // its height follows the rows under it, which its measure spec does not tell
         }
         super.onMeasure(widthSpec, heightSpec);
+        View cover = findViewById(R.id.playerCover);
+        if (cover instanceof PlayerCover) {
+            raise((PlayerCover) cover, cover.getVisibility() != GONE
+                    && rises(cover.getMeasuredHeight(), mRise, getResources().getDisplayMetrics().density));
+        }
         mFitting = false;
+    }
+
+    /** Whether a cover this high, in pixels, takes {@code rise} more above it: it must get large enough to be read. */
+    static boolean rises(int height, int rise, float density) {
+        return height > 0 && rise > 0 && height + rise >= LEAST_RAISED_DP * density;
+    }
+
+    /** Lets the cover take the player's top row, {@code rise} pixels high, if it gets large by it; 0: not now. */
+    public void setRise(int rise) {
+        if (mRise != rise) {
+            mRise = rise;
+            requestLayout();
+        }
+    }
+
+    /** Whether the cover is over the top row now: what the row told is on the cover. */
+    public boolean isRaised() {
+        return mRaised;
+    }
+
+    private void raise(PlayerCover cover, boolean raised) {
+        cover.setRise(raised ? mRise : 0);
+        if (mRaised == raised) {
+            return;
+        }
+        mRaised = raised;
+        // the cover is drawn outside this column and what scrolls it; a scrolled column must not be
+        for (ViewParent parent = getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
+            ((ViewGroup) parent).setClipChildren(!raised);
+            if (((View) parent).getId() == R.id.player) {
+                break;
+            }
+        }
     }
 
     @Override

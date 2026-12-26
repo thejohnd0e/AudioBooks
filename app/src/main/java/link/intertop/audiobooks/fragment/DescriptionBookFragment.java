@@ -1357,7 +1357,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
     @Override
     public void showToast(final int id) {
-        if (id == R.string.book_taken_down || id == R.string.book_taken_down_partial) {
+        if (BookActivity.isNoBookHere(id)) {
             showLongToast(id);
             return;
         }

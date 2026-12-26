@@ -1279,12 +1279,13 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 getViewState().showProgres(false);
                 if (!finalLocalAudio.isEmpty()) {
                     if (mLastError instanceof BookRemovedException) {
-                        getViewState().showLongToast(R.string.book_taken_down_partial);
+                        getViewState().showLongToast(mLastError instanceof link.intertop.audiobooks.BookFragmentException
+                                ? R.string.book_fragment_only_partial : R.string.book_taken_down_partial);
                     }
                     error = false;
                     onCompleteAudio();
                 } else if (mLastError instanceof BookRemovedException) {
-                    getViewState().showLongToast(R.string.book_taken_down);
+                    getViewState().showLongToast(BookDescriptionPresenter.errorMessage(mLastError));
                     error = true;
                 } else if (mLastError instanceof CookesExeption
                         && ActivityCookies.passes(Provider.ofUrl(mBookPOJO.getUrl()))) {

@@ -18,8 +18,23 @@ public final class PlayerCover extends AppCompatImageView {
     @Nullable
     private OnPicture mOnPicture; // null in the parent's constructor, which may already set a picture
 
+    private int mRise;
+
     public PlayerCover(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
+    }
+
+    /**
+     * How far, in pixels, the cover reaches up over the place its parent gives it ({@link PlayerColumn#setRise}): over
+     * the top row of the expanded player, whose place it takes. To be set before the parent lays its rows out.
+     */
+    void setRise(int rise) {
+        mRise = rise;
+    }
+
+    @Override
+    public void layout(int left, int top, int right, int bottom) {
+        super.layout(left, top - mRise, right, bottom);
     }
 
     public void setOnPicture(@NonNull OnPicture listener) {

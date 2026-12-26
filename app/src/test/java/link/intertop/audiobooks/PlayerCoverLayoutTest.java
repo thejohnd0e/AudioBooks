@@ -44,11 +44,19 @@ public class PlayerCoverLayoutTest {
         assertTrue(site.substring(0, site.indexOf("/>")).contains("android:nextFocusDown=\"@id/btnListenBook\""));
     }
 
+    /** The cover takes the top row's place only where it gets large enough to be read; else the row names the book. */
+    @Test public void aLargeCoverTakesTheTopRowsPlace() {
+        assertTrue(PlayerColumn.rises(430, 114, 1.5f)); // 8 inches, the chapters folded away
+        org.junit.Assert.assertFalse(PlayerColumn.rises(168, 114, 1.5f)); // 3.4 inches: 188dp with the row
+        org.junit.Assert.assertFalse(PlayerColumn.rises(0, 400, 1.5f)); // no room for a cover at all
+        org.junit.Assert.assertFalse(PlayerColumn.rises(900, 0, 1.5f)); // the row is needed
+    }
+
     @Test public void playerIncludesBookDetailsAndChapterHeading() throws Exception {
         String layout = new String(Files.readAllBytes(Paths.get("src/main/res/layout/player.xml")),
                 StandardCharsets.UTF_8);
         assertTrue(layout.contains("@+id/playerBookTitle"));
-        assertTrue(layout.contains("@+id/playerChapter"));
+        assertTrue(layout.contains("@+id/playerBookLine"));
         assertTrue(layout.contains("@layout/player_chapters_toggle"));
     }
 }

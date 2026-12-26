@@ -471,6 +471,8 @@
     <string name="offline">Офлайн</string>
     <string name="ofline_desc">Скрывать незагруженные главы из списка в офлайн режиме</string>
     <string name="book_taken_down">Удалена правообладателем</string>
+    <string name="book_fragment_only">На этом сайте только отрывок</string>
+    <string name="book_fragment_only_partial">На этом сайте только отрывок. Доступны скачанные главы</string>
     <string name="book_find_elsewhere">Найти на других сайтах</string>
     <string name="book_not_elsewhere">На других сайтах эта книга не нашлась</string>
     <string name="source_book_checking">Проверяется…</string>

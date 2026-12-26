@@ -15,6 +15,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.BookPages;
@@ -1005,10 +1006,12 @@ public final class Akniga implements SourceParser {
         String bookName = Html.text(doc.selectFirst(".caption__article-main"));
         Chapters chapters = new Chapters(bookName, bookUrl);
         String why = ""; // what the site answered instead, for the report; "" when the page had no player key
+        boolean trialOnly = false; // {"preview_url":"https://www.litres.ru/get_mp3_trial/…"} and no hres: sold on LitRes
         if (bookJson != null) {
             JsonObject book = object(bookJson);
             String hres = hres(book);
             String hls = decryptHres(hres);
+            trialOnly = hres.isEmpty() && !string(book, "preview_url").isEmpty();
             // {"error":true,"error_reason":"token"}: the player token refused, which the site's own player asks again
             why = book.has("error") ? REFUSED + string(book, "error_reason")
                     : !hres.isEmpty() && hls.isEmpty() ? ", hres not decryptable" : "";
@@ -1056,6 +1059,9 @@ public final class Akniga implements SourceParser {
                     break;
                 }
             }
+        }
+        if (chapters.isEmpty() && trialOnly) {
+            throw new BookFragmentException(bookUrl);
         }
         if (chapters.isEmpty() && REFUSED.equals(why)) { // no reason given: the site has no sound for this book
             throw new SoundRefusedException("akniga gives no sound for this book");

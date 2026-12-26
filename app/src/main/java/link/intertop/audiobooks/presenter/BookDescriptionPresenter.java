@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import com.arellomobile.mvp.InjectViewState;
 import com.arellomobile.mvp.MvpPresenter;
 import link.intertop.audiobooks.App;
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.CookesExeption;
@@ -182,6 +183,9 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
         }
         if (e instanceof RateLimitedException) {
             return R.string.site_rate_limited;
+        }
+        if (e instanceof BookFragmentException) {
+            return R.string.book_fragment_only;
         }
         if (e instanceof BookRemovedException) {
             return R.string.book_taken_down;
