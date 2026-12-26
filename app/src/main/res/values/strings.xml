@@ -258,7 +258,7 @@
     <string name="back">Назад</string>
     <string name="error_load_photo">Не удалось загрузить изображение</string>
 
-    <string name="setIgnoredBatteryOptimyze">Для корректной работы приложения необходимо добавить его в список игнорирования экономии заряда батареи (Battery optimizetion).</string>
+    <string name="setIgnoredBatteryOptimyze">Для корректной работы приложения необходимо добавить его в список исключений из экономии заряда батареи.</string>
 
 
     <!--About -->
@@ -471,17 +471,20 @@
     <string name="offline">Офлайн</string>
     <string name="ofline_desc">Скрывать незагруженные главы из списка в офлайн режиме</string>
     <string name="book_taken_down">Удалена правообладателем</string>
+    <string name="book_restricted">Этот сайт не даёт слушать книгу в вашей стране</string>
+    <string name="book_restricted_partial">Этот сайт не даёт слушать книгу в вашей стране. Доступны скачанные главы</string>
     <string name="book_fragment_only">На этом сайте только отрывок</string>
     <string name="book_fragment_only_partial">На этом сайте только отрывок. Доступны скачанные главы</string>
     <string name="book_find_elsewhere">Найти на других сайтах</string>
     <string name="book_not_elsewhere">На других сайтах эта книга не нашлась</string>
     <string name="source_book_checking">Проверяется…</string>
     <string name="source_book_available">Доступна</string>
-    <string name="source_book_removed">Удалена правообладателем</string>
+    <string name="source_book_removed">Здесь её уже не послушать</string>
     <string name="source_book_unknown">Не удалось проверить</string>
     <string name="book_sites_checking">Проверяем: %1$d из %2$d</string>
-    <string name="book_sites_available">Доступна на сайтах: %1$d из %2$d</string>
-    <string name="book_sites_all_removed">Удалена правообладателем на всех сайтах</string>
+    <!-- %1$s: «на 3 сайтах» (search_on_sites) -->
+    <string name="book_sites_available">Можно слушать %1$s</string>
+    <string name="book_sites_all_removed">Сейчас эту книгу нельзя послушать ни на одном сайте</string>
     <string name="book_sites_none">Доступных вариантов пока нет. Не удалось проверить: %1$d</string>
     <string name="book_taken_down_partial">Удалена правообладателем. Доступны скачанные главы</string>
     <string name="clear_saving">Очистить сохраненное</string>

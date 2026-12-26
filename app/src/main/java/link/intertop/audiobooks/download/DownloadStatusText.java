@@ -63,6 +63,12 @@ public final class DownloadStatusText {
         return join(parts);
     }
 
+    /** The state in a word or two, for a button: "Скачивается", "Ждём сеть"; null for NONE. */
+    @Nullable
+    public static String state(@NonNull Context context, @NonNull DownloadStatus s) {
+        return stateLabel(RussianResources.of(context), s);
+    }
+
     /** The state alone, e.g. for a menu item: "скачивается 12/40", "скачано", "ждём сеть"; null for NONE. */
     @Nullable
     public static String brief(@NonNull Context context, @NonNull DownloadStatus s) {

@@ -183,6 +183,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private MaterialButton mBtnFavorite;
     @Nullable
     private MaterialButton mBtnDownload;
+    private View mDownload;
+    private TextView mDownloadText;
+    private ProgressBar mDownloadBar;
     private MaterialButton mBtnBookmarks;
     /** The questions to an AI, a button each; null on a TV. */
     @Nullable
@@ -653,6 +656,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mNote.setOnClickListener(v -> BookNoteDialogFragment.open(getParentFragmentManager(), bookUrl()));
         bindNote();
 
+        mDownload = view.findViewById(R.id.bookDownload);
+        mDownloadText = view.findViewById(R.id.bookDownloadText);
+        mDownloadBar = view.findViewById(R.id.bookDownloadBar);
+        mDownload.setOnClickListener(v -> ClearSavedActivity.startActivity(requireActivity()));
         mBtnDownload = view.findViewById(R.id.btnDownloadBook);
         if (mBtnDownload != null) {
             BookPOJO book = book();
@@ -837,6 +844,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mBtnListen = null;
         mBtnFavorite = null;
         mBtnDownload = null;
+        mDownload = null;
         mBtnBookmarks = null;
         mAskAi = null;
         mSiteBook = null;
@@ -1532,7 +1540,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
     @NonNull
     public static DownloadAction downloadAction(boolean canDownload, @Nullable DownloadStatus status,
-            @Nullable String brief) {
+            @Nullable String word) {
         if (!canDownload) {
             return new DownloadAction(false, R.string.action_download, null, R.drawable.ic_download, false, false);
         }
@@ -1544,7 +1552,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                     R.drawable.ic_check_circle_outline, true, false);
         }
         boolean running = isRunning(status);
-        return new DownloadAction(true, R.string.action_download, brief,
+        return new DownloadAction(true, R.string.action_download, word,
                 running ? R.drawable.ic_progress_download : R.drawable.ic_download,
                 running || status.state == DownloadStatus.COMPLETE, running);
     }
@@ -1567,8 +1575,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         BookPOJO book = book();
         boolean canDownload = BookDownloader.canDownload(requireContext(), book);
         DownloadStatus status = canDownload ? currentDownloadStatus() : null;
-        String brief = status == null ? null : DownloadStatusText.brief(requireContext(), status);
-        DownloadAction state = downloadAction(canDownload, status, brief);
+        bindDownloadLine(status);
+        String word = status == null || !isRunning(status) ? null : DownloadStatusText.state(requireContext(), status);
+        DownloadAction state = downloadAction(canDownload, status, word);
         mBtnDownload.setVisibility(state.visible ? View.VISIBLE : View.GONE);
         if (!state.visible) {
             return;
@@ -1581,6 +1590,20 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mBtnDownload.setIconTint(ColorStateList.valueOf(accent));
         mBtnDownload.setStrokeColor(ColorStateList.valueOf(state.highlighted ? accent : muted));
         mBtnDownload.setContentDescription(label);
+    }
+
+    /** Under the buttons: chapters, megabytes, the speed and the time left, or what of the book is held. */
+    private void bindDownloadLine(@Nullable DownloadStatus status) {
+        if (mDownload == null) {
+            return;
+        }
+        String line = status == null ? "" : DownloadStatusText.line(requireContext(), status);
+        mDownload.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!line.isEmpty()) {
+            mDownloadText.setText(line);
+            mDownloadBar.setProgress(status.percent());
+            mDownloadBar.setVisibility(status.state == DownloadStatus.COMPLETE ? View.GONE : View.VISIBLE);
+        }
     }
 
     /** The book this page describes, as the pager passed it in. */

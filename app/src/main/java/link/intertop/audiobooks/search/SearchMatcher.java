@@ -1,19 +1,22 @@
 package link.intertop.audiobooks.search;
 
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.policy.WordForms;
 import link.intertop.audiobooks.search.SearchRequest.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * How well a card answers a query, field by field (the search spec §6.2, A.2). Every query word is matched to at
  * most one word of the card and every card word serves one query word; the matching takes the most pairs, then the
  * best quality (Kuhn–Munkres on a matrix of at most 12 query words). A pair is exact (1.0), a prefix of four letters
- * or more (0.9: unfinished typing, case endings), one edit for five letters or more (0.8) or two for nine or more
+ * or more (0.9: unfinished typing, case endings), another form of the word or the other alphabet (0.85), one edit for five letters or more (0.8) or two for nine or more
  * (0.65); numbers only match exactly, so "том 2" never meets "том 3". The result is a {@link Tier} and a score 0–100,
  * both depending only on the query and the card, never on the other results.
  */
@@ -191,7 +194,159 @@ public final class SearchMatcher {
         return new Match(tier, score, covered && matched > 0, Collections.unmodifiableSet(fields), !exact);
     }
 
-    /** Quality of query word {@code t} matching card word {@code w}: 1, 0.9, 0.8, 0.65 or 0 (see the class comment). */
+    /** How a word of the request stands in a card: not at all, by a guess (a slip, a common beginning), or as asked. */
+    static final byte ABSENT = 0;
+    static final byte GUESSED = 1;
+    static final byte PRESENT = 2;
+
+    /** For each significant word of the request, how it stands in the card. */
+    static byte[] grades(Card card, SearchRequest request) {
+        List<String> q = TextNorm.tokens(request.text);
+        List<String> wanted = new ArrayList<>();
+        for (String t : q) {
+            if (TextNorm.isSignificant(t)) {
+                wanted.add(t);
+            }
+        }
+        if (wanted.isEmpty()) {
+            wanted = q;
+        }
+        byte[] grades = new byte[wanted.size()];
+        for (int i = 0; i < grades.length; i++) {
+            grades[i] = grade(card, wanted.get(i));
+        }
+        return grades;
+    }
+
+    /**
+     * Whether a card is about the request. A site may pad its results with books that share a few letters (Книга в ухе:
+     * "эйкман" → «За окном», «Огнём и мечом»). Of a request's significant words more than half must be there. A card
+     * without an author is always taken for related: the site may have found it by the author it does not show
+     * (akniga.me). A word counts in another case ("толстого" – "толстой"), as an initial ("стивен" – "С. Кинг"), in the
+     * other alphabet ("king", "S.T.A.L.K.E.R."), and by a guess unless it is {@code spelt}.
+     */
+    static boolean isRelated(Card card, byte[] grades, boolean[] spelt) {
+        if (!card.has(Field.AUTHOR)) {
+            return true;
+        }
+        int found = 0;
+        for (int i = 0; i < grades.length; i++) {
+            found += grades[i] == PRESENT || grades[i] == GUESSED && !spelt[i] ? 1 : 0;
+        }
+        return found * 2 > grades.length;
+    }
+
+    /**
+     * The request's words that were spelt right: no fewer cards hold the word itself than something alike. Of those a
+     * guess is another word: with «Ведьмак» found, "ведьмак" is not a slip in «Ведьма»; "дастоевский", which one card
+     * repeats and fifty correct, still is.
+     */
+    static boolean[] spelt(List<byte[]> cards) {
+        int words = cards.isEmpty() ? 0 : cards.get(0).length;
+        boolean[] spelt = new boolean[words];
+        for (int i = 0; i < words; i++) {
+            int present = 0;
+            int guessed = 0;
+            for (byte[] grades : cards) {
+                present += grades[i] == PRESENT ? 1 : 0;
+                guessed += grades[i] == GUESSED ? 1 : 0;
+            }
+            spelt[i] = present > 0 && present >= guessed;
+        }
+        return spelt;
+    }
+
+    /** Whether a found {@code book} is what {@code request} asks for, wholly or partly: worth opening its page. */
+    public static boolean isWorth(BookPOJO book, SearchRequest request) {
+        Card card = Card.of(book);
+        byte[] grades = grades(card, request);
+        return isRelated(card, grades, new boolean[grades.length]);
+    }
+
+    private static byte grade(Card card, String t) {
+        byte best = ABSENT;
+        for (Field f : FIELDS) {
+            StringBuilder letters = new StringBuilder(); // "s t a l k e r"
+            List<String> words = card.words.get(f.ordinal());
+            for (int i = 0; i <= words.size(); i++) {
+                String w = i < words.size() ? words.get(i) : "";
+                if (w.length() == 1) {
+                    letters.append(w);
+                    if ((f == Field.AUTHOR || f == Field.READER) && t.startsWith(w)) {
+                        return PRESENT;
+                    }
+                    continue;
+                }
+                if (letters.length() > 1) {
+                    best = (byte) Math.max(best, likeness(t, letters.toString()));
+                }
+                letters.setLength(0);
+                if (!w.isEmpty()) {
+                    best = (byte) Math.max(best, likeness(t, w));
+                }
+                if (best == PRESENT) {
+                    return best;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static byte likeness(String t, String w) {
+        double q = quality(t, w);
+        if (q >= SAME_WORD) {
+            return PRESENT;
+        }
+        if (q > 0) {
+            return GUESSED;
+        }
+        if (TextNorm.isNumber(t) || TextNorm.isNumber(w)) {
+            return ABSENT;
+        }
+        if (TextNorm.isOtherAlphabet(t, w)) {
+            return isAlike(TextNorm.latin(t), TextNorm.latin(w)) ? GUESSED : ABSENT;
+        }
+        return isAlike(t, w) ? GUESSED : ABSENT;
+    }
+
+    /** One edit in a longer word, or a common beginning of three letters or more that is three quarters of the longer. */
+    private static boolean isAlike(String t, String w) {
+        int same = 0;
+        while (same < t.length() && same < w.length() && t.charAt(same) == w.charAt(same)) {
+            same++;
+        }
+        return same >= 3 && same * 4 >= 3 * Math.max(t.length(), w.length())
+                || t.length() >= 5 && StringSim.osa(t, w, 1) == 1;
+    }
+
+    /** The forms of the words met lately: a search compares the same ones over and over. */
+    private static final Map<String, Set<String>> FORMS = Collections.synchronizedMap(
+            new LinkedHashMap<String, Set<String>>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Set<String>> eldest) {
+                    return size() > 2000;
+                }
+            });
+
+    private static Set<String> forms(String word) {
+        Set<String> forms = FORMS.get(word);
+        if (forms == null) {
+            forms = WordForms.of(word);
+            FORMS.put(word, forms);
+        }
+        return forms;
+    }
+
+    /** Whether one word is a case or a number of the other ("толстого" – "толстой"). */
+    private static boolean isForm(String t, String w) {
+        return t.length() >= 4 && w.length() >= 3 && t.startsWith(w.substring(0, 2))
+                && (forms(t).contains(w) || forms(w).contains(t));
+    }
+
+    /** The least quality of a pair that is one word: another case or the other alphabet, no slip. */
+    private static final double SAME_WORD = 0.85;
+
+    /** Quality of query word {@code t} matching card word {@code w}: 1, 0.9, 0.85, 0.8, 0.65 or 0 (see the class comment). */
     static double quality(String t, String w) {
         if (w.equals(t)) {
             return 1.0;
@@ -201,6 +356,10 @@ public final class SearchMatcher {
         }
         if (t.length() >= 4 && w.startsWith(t)) {
             return 0.9;
+        }
+        if (isForm(t, w) || t.length() >= 3 && TextNorm.isOtherAlphabet(t, w)
+                && TextNorm.latin(t).equals(TextNorm.latin(w))) {
+            return SAME_WORD;
         }
         if (t.length() >= 5 && StringSim.osa(t, w, 1) == 1) {
             return 0.8;

@@ -2,6 +2,7 @@ package link.intertop.audiobooks.source;
 
 import static link.intertop.audiobooks.source.Json.string;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.model.OtherSourceModel;
 import link.intertop.audiobooks.net.JsonPage;
@@ -380,7 +381,7 @@ public final class Bookinfo implements SourceParser {
         String url = bookUrl(o).isEmpty() ? base : bookUrl(o);
         List<JsonObject> files = objects(o.get("audio_files"));
         if (isFragment(o, files)) {
-            throw new BookRemovedException(url);
+            throw new BookFragmentException(url);
         }
         Collections.sort(files, (a, b) -> Integer.compare(number(a, "position"), number(b, "position")));
         Players.Chapters chapters = new Players.Chapters(string(o, "title"), base);

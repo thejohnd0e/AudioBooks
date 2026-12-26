@@ -6,6 +6,7 @@ import static link.intertop.audiobooks.source.Json.string;
 
 import androidx.annotation.Nullable;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.model.BookPages;
@@ -521,12 +522,15 @@ public final class AudioknigaOne implements SourceParser {
 
     /**
      * The chapters of {@code playerInit}: one MP3 or HLS playlist each, with its duration. A book the site only sells
-     * through LitRes (a fragment player) or took down is a {@link BookRemovedException}.
+     * through LitRes (a fragment player) is a {@link BookFragmentException}, one taken down a {@link BookRemovedException}.
      */
     public static ArrayList<AudioPOJO> parseTracks(Document doc, String bookUrl) {
         String list = Players.findPlayerScript(doc, "playerInit(", '[');
         if (list == null) {
-            if (doc.selectFirst(".litres-player, .berrors") != null) {
+            if (doc.selectFirst(".litres-player") != null) {
+                throw new BookFragmentException(bookUrl);
+            }
+            if (doc.selectFirst(".berrors") != null) {
                 throw new BookRemovedException(bookUrl);
             }
             throw new IllegalStateException("playerInit not found on " + bookUrl);
@@ -534,7 +538,8 @@ public final class AudioknigaOne implements SourceParser {
         Players.Chapters chapters = new Players.Chapters(text(doc, "h1[itemprop=name]"), bookUrl);
         chapters.each(Json.array(list), item -> {
             JsonObject o = item.getAsJsonObject();
-            if (!"ready".equals(string(o, "state")) || !"0".equals(string(o, "error"))) {
+            String state = string(o, "state"); // some books have none
+            if (!state.isEmpty() && !"ready".equals(state) || !"0".equals(string(o, "error"))) {
                 return null; // still being converted, or broken
             }
             return chapters.chapter(string(o, "title"), string(o, "url"), seconds(o.get("duration")));

@@ -5,12 +5,15 @@ import static link.intertop.audiobooks.source.Json.arrayOf;
 import static link.intertop.audiobooks.source.Json.seconds;
 import static link.intertop.audiobooks.source.Json.string;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.net.JsonSlice;
 import link.intertop.audiobooks.net.SiteHttp;
 import link.intertop.audiobooks.pojo.AudioPOJO;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+
+import okhttp3.HttpUrl;
 
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -284,6 +287,12 @@ public final class Players {
     }
 
     /** Chapters of one book: an item without a usable URL or with bad fields is skipped and counted. */
+    /** Audio on LitRes' own hosts is always a trial: the whole books are only sold there. */
+    public static boolean isTrial(String url) {
+        HttpUrl u = HttpUrl.parse(url);
+        return u != null && (u.host().equals("litres.ru") || u.host().endsWith(".litres.ru"));
+    }
+
     public static final class Chapters {
 
         public interface ItemParser {
@@ -295,6 +304,8 @@ public final class Players {
         private final String bookName;
         private final String base;
         public int skipped;
+        /** A LitRes trial stood among the chapters: it is never one of them. */
+        private boolean trial;
 
         public Chapters(String bookName, String base) {
             this.bookName = bookName;
@@ -304,7 +315,8 @@ public final class Players {
         /** A chapter of this book (not yet added), or null — counted as skipped — when {@code href} is unusable. */
         public AudioPOJO chapter(String name, String href, int seconds) {
             String url = resolve(base, href);
-            if (url.isEmpty()) {
+            if (url.isEmpty() || isTrial(url)) {
+                trial |= !url.isEmpty();
                 skipped++;
                 return null;
             }
@@ -337,7 +349,11 @@ public final class Players {
             return list.isEmpty();
         }
 
+        /** The chapters; a book that is only a LitRes trial is a {@link BookFragmentException}. */
         public ArrayList<AudioPOJO> done(String what) {
+            if (list.isEmpty() && trial) {
+                throw new BookFragmentException(base);
+            }
             if (list.isEmpty()) {
                 throw new IllegalStateException("no playable chapters in " + what + " (" + skipped + " skipped)");
             }

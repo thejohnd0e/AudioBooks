@@ -2,6 +2,7 @@ package link.intertop.audiobooks.source;
 
 import static link.intertop.audiobooks.source.Html.text;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.model.BookPages;
 import link.intertop.audiobooks.net.JsonSlice;
@@ -314,13 +315,16 @@ public final class AudioknigaLife implements SourceParser {
     }
 
     /**
-     * The chapters of {@code playerInit}: direct MP3s with their durations. A book the site blocked, or one it only
-     * links to a LitRes fragment of, is a {@link BookRemovedException}.
+     * The chapters of {@code playerInit}: direct MP3s with their durations. A book the site blocked is a
+     * {@link BookRemovedException}, one it only links to a LitRes fragment of a {@link BookFragmentException}.
      */
     public static ArrayList<AudioPOJO> parseTracks(Document doc, String bookUrl) {
         String list = playlist(doc);
         if (list == null) {
-            if (doc.selectFirst(".sukanah, .llitres") != null) {
+            if (doc.selectFirst(".llitres") != null) {
+                throw new BookFragmentException(bookUrl);
+            }
+            if (doc.selectFirst(".sukanah") != null) {
                 throw new BookRemovedException(bookUrl);
             }
             throw new IllegalStateException("playerInit not found on " + bookUrl);

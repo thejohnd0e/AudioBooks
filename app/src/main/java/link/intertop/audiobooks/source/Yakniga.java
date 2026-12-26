@@ -2,6 +2,7 @@ package link.intertop.audiobooks.source;
 
 import static link.intertop.audiobooks.source.Json.string;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.model.BookPages;
 import link.intertop.audiobooks.net.JsonPage;
@@ -715,8 +716,11 @@ public final class Yakniga implements SourceParser {
     public static ArrayList<AudioPOJO> parseTracks(Document page) {
         JsonObject o = record(page);
         String bookUrl = bookUrl(string(o, "authorAlias"), string(o, "aliasName"));
-        if (stub(o) || flag(o, "copyrightBlock")) {
+        if (flag(o, "copyrightBlock")) {
             throw new BookRemovedException(bookUrl);
+        }
+        if (stub(o)) {
+            throw new BookFragmentException(bookUrl);
         }
         Players.Chapters chapters = new Players.Chapters(clean(string(o, "title")), SERVER + "/");
         JsonObject list = object(o, "chapters");

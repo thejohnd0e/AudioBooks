@@ -2,6 +2,7 @@ package link.intertop.audiobooks.source;
 
 import static link.intertop.audiobooks.source.Html.text;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.net.SiteHttp;
@@ -432,7 +433,7 @@ public final class Uknig implements SourceParser {
             }
         }
         if (!doc.select(".fragment-player").isEmpty()) {
-            throw new BookRemovedException(bookUrl);
+            throw new BookFragmentException(bookUrl);
         }
         throw new IllegalStateException("no player on " + bookUrl);
     }

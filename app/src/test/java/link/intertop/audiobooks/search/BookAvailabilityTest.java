@@ -156,12 +156,10 @@ public class BookAvailabilityTest {
         assertEquals(0, s.unknown);
     }
 
-    @Test public void aRemovalIsKeptForDaysNotForever() {
-        long day = TimeUnit.DAYS.toMillis(1);
-        long now = 100 * day;
-        assertTrue(BookAvailability.isFresh(now - day, now));
-        assertFalse(BookAvailability.isFresh(now - 8 * day, now));
-        assertFalse("never", BookAvailability.isFresh(0, now));
-        assertFalse("the clock went back", BookAvailability.isFresh(now + day, now));
+    @Test public void aBookClosedToTheCountryIsAsGoodAsRemovedWhileItLasts() {
+        Result r = BookAvailability.failed(new link.intertop.audiobooks.BookRestrictedException("u"));
+        assertEquals(State.REMOVED, r.state);
+        assertTrue("told apart, so that it is not written down as removed", r != Result.REMOVED);
+        assertEquals(Result.REMOVED, BookAvailability.failed(new link.intertop.audiobooks.BookFragmentException("u")));
     }
 }

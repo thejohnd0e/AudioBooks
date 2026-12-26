@@ -102,6 +102,15 @@ Java sources are under `app/src/main/java/link/intertop/audiobooks/`.
   there). Refresh it before every full release: `python tools/authors/build_authors.py --fetch`, then the same without
   `--fetch`; a few minutes, the server may ask to wait. `EraTest` checks it on real names.
 
+### Only what can be listened to
+
+Lists, the search, the new releases and the window with a book's sites leave out the books a site has removed and those of which it holds only a LitRes trial. Favourites, the history, downloads and a series' own list keep all their books.
+
+- A site's parser says it with an exception while it reads the chapters: `BookRemovedException`, `BookFragmentException` (a trial; `Players.isTrial` knows LitRes files) or `BookRestrictedException` (closed for the listener's country, remembered for 30 minutes only). A new site needs these three, see `LitresTrialTest`.
+- `search/PlayableCheck` opens the books of a list's page before it is shown: up to 4 at a time per site and 3 seconds in all. Answers that come later are remembered, and `late()` tells an open search to drop those rows. A site that refuses is left alone for 10 minutes.
+- `search/BookAvailability` keeps the answers in `books_known.bin`, so the second visit needs no requests.
+- `search/SearchMatcher` compares each word of the request with a card: exact, another form of the word (`policy/WordForms`), a typo, the other alphabet. Once anything related is found, `SearchUi` drops the unrelated cards that some sites add to their answers.
+
 ### Notes on books
 
 - `model/BookNotes`: one text for a book, by its canonical URL. Synced (section `notes`; changed on two devices, both

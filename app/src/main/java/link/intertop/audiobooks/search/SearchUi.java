@@ -98,6 +98,11 @@ public final class SearchUi {
         }
     }
 
+    /** Tells the books that cannot be listened to. */
+    public interface Gone {
+        boolean is(String url);
+    }
+
     /** The facts the screen is computed from. */
     public static final class Input {
         public SearchRequest request = SearchRequest.anywhere("");
@@ -139,6 +144,8 @@ public final class SearchUi {
          * {@code READER}, for the screen; -1 for a text search.
          */
         public int personKind = -1;
+        /** The books known not to play on their sites, by URL: they are left out ({@link PlayableCheck}). */
+        public Gone gone = url -> false;
     }
 
     public static final class State {
@@ -242,7 +249,9 @@ public final class SearchUi {
         List<Offer> muted = new ArrayList<>(); // the recordings of readers the listener does not want to hear
         int hidden = 0;
         int hiddenOnTab = 0;
-        for (Offer o : in.offers) {
+        Map<Provider, Integer> dropped = new HashMap<>(); // by site, for the count on its chip
+        Map<Provider, Boolean> padding = new HashMap<>(); // the site's last card has nothing of the request in it
+        for (Offer o : fitting(in, dropped, padding)) {
             o.score(in.request);
             if (in.request.isAnywhere() || o.match().covered) {
                 (isMuted(o, in) ? muted : main).add(o);
@@ -301,7 +310,13 @@ public final class SearchUi {
                     || kind == ChipKind.RATE_LIMITED || kind == ChipKind.STOPPED) {
                 failed.add(p);
             }
-            Chip chip = new Chip(p, kind, s == null ? 0 : s.count, s != null && s.hasMore, p == in.tab, slow);
+            int count = s == null ? 0 : s.count - (dropped.containsKey(p) ? dropped.get(p) : 0);
+            if (kind == ChipKind.FOUND && count <= 0) {
+                kind = ChipKind.EMPTY; // all it found was left out
+            }
+            // past the first card that has nothing to do with the request a site has only more of the kind
+            boolean goesOn = s != null && s.hasMore && !Boolean.TRUE.equals(padding.get(p));
+            Chip chip = new Chip(p, kind, Math.max(0, count), goesOn, p == in.tab, slow);
             more |= chip.hasMore && kind == ChipKind.FOUND; // a busy one is still on its page
             if (p == in.tab) {
                 tab = chip;
@@ -326,6 +341,61 @@ public final class SearchUi {
                 byRules, unknownRows, empty(in, rows, pass, tab, hidden + byRules, !waiting.isEmpty()), tab, more, in,
                 SearchPlates.of(in.offers, in.request, in.people, in.tab), Collections.unmodifiableList(waiting),
                 next == Long.MAX_VALUE ? 0 : next);
+    }
+
+    /**
+     * The cards worth showing: not those of books known not to play, nor, once any site has found what was asked, those
+     * that have nothing to do with it ({@link SearchMatcher#isRelated}). While nothing holds the request all are kept:
+     * the listener may have spelt it in a way only a site understands. A person's own list, and a request in chosen
+     * fields, which hides what does not match by itself, are not judged.
+     */
+    private static List<Offer> fitting(Input in, Map<Provider, Integer> dropped, Map<Provider, Boolean> padding) {
+        List<Offer> alive = new ArrayList<>();
+        List<byte[]> grades = new ArrayList<>();
+        for (Offer o : in.offers) {
+            if (in.gone.is(o.url())) {
+                count(dropped, o.source);
+            } else {
+                alive.add(o);
+                grades.add(o.grades(in.request));
+            }
+        }
+        if (in.personKind >= 0 || !in.request.isAnywhere()) {
+            return alive;
+        }
+        boolean[] spelt = SearchMatcher.spelt(grades);
+        boolean found = false;
+        Set<String> works = new HashSet<>(); // what fits, on whatever site: another may not name the series that made it fit
+        for (Offer o : alive) {
+            if (o.card.has(Field.AUTHOR) ? SearchMatcher.isRelated(o.card, o.grades(in.request), spelt)
+                    : o.score(in.request).match().covered) {
+                found = true;
+                works.add(work(o));
+            }
+        }
+        if (!found) {
+            return alive;
+        }
+        List<Offer> out = new ArrayList<>();
+        for (Offer o : alive) {
+            boolean fits = SearchMatcher.isRelated(o.card, o.grades(in.request), spelt) || works.contains(work(o));
+            if (fits) {
+                out.add(o);
+            } else {
+                count(dropped, o.source);
+            }
+            padding.put(o.source, !fits && o.nativeRank != Integer.MAX_VALUE); // a site that sorts by date may go on
+        }
+        return out;
+    }
+
+    private static String work(Offer o) {
+        return o.card.title + '|' + TextNorm.words(o.card.authors);
+    }
+
+    private static void count(Map<Provider, Integer> counts, Provider p) {
+        Integer n = counts.get(p);
+        counts.put(p, n == null ? 1 : n + 1);
     }
 
     /** Fewest works of the author for a request to name one; and from this many catalogs at least. */

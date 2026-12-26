@@ -166,6 +166,21 @@ public final class ReleaseCheck {
         }
     }
 
+    /**
+     * The new books that can be listened to: nobody needs news of a trial. One left out is not kept as seen, so it is
+     * news on the day its site has it. The first look, which only learns what is there, asks nothing.
+     */
+    private static List<BookPOJO> playable(Context app, Provider provider, List<BookPOJO> unseen, boolean asks) {
+        if (!asks || unseen.isEmpty()) {
+            return unseen;
+        }
+        try {
+            return PlayableCheck.keep(app, provider, ProviderPage.of(unseen, false)).items;
+        } catch (java.io.InterruptedIOException left) {
+            return java.util.Collections.emptyList(); // looked at the next time
+        }
+    }
+
     /** The {@link NewReleases#marker}s of {@code looked} that are of one of {@code people}. */
     @NonNull
     static Set<String> stillLooked(@NonNull Set<String> looked, @NonNull List<FavoritePeople.Person> people) {
@@ -291,7 +306,7 @@ public final class ReleaseCheck {
                 dao.fillGenre(job.kind, job.key, book.getUrl(), genre);
             }
         }
-        for (BookPOJO listed : NewReleases.unseen(known, items)) {
+        for (BookPOJO listed : playable(app, provider, NewReleases.unseen(known, items), baselined)) {
             // a series page lists names only: a new book of it is read from its own page (one request, news only)
             BookPOJO book = baselined && job.kind == FavoritePeople.SERIES ? card(provider, listed) : listed;
             PersonBookEntity row = new PersonBookEntity();

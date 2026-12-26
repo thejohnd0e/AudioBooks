@@ -64,6 +64,15 @@ public class AudioModel implements AudioModelInterfece {
         return load(url, parser != null ? page -> BookPages.get(page, parser::fetch, false) : SiteHttp::get);
     }
 
+    /**
+     * How many chapters the book at {@code url} has: as {@link #loadOnce}, but past {@link BookPages}, whose few places
+     * a list of books being checked would take from the book on screen.
+     */
+    public static int count(@NonNull String url) throws IOException {
+        SourceParser parser = Provider.parserOf(url);
+        return load(url, parser != null ? parser::fetch : SiteHttp::get).size();
+    }
+
     static Observable<ArrayList<AudioPOJO>> audio(String url, PageSource pages) {
         return Observable.create(emitter -> {
             ArrayList<AudioPOJO> chapters;

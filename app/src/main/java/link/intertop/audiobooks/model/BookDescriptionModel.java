@@ -70,7 +70,7 @@ public class BookDescriptionModel implements DescriptionModel {
     @Override
     public Observable<ArrayList<BookPOJO>> getBooks() {
         return Single.defer(this::page)
-                .map(document -> parseBooks(document, mPageUrl))
+                .map(document -> playable(parseBooks(document, mPageUrl)))
                 .toObservable();
     }
 
@@ -118,6 +118,17 @@ public class BookDescriptionModel implements DescriptionModel {
             throw new IOException("no book on page: " + url);
         }
         return description;
+    }
+
+    /** Without the books already known not to play: the block is a hint, not worth opening each of its pages. */
+    private static ArrayList<BookPOJO> playable(ArrayList<BookPOJO> books) {
+        ArrayList<BookPOJO> kept = new ArrayList<>();
+        for (BookPOJO book : books) {
+            if (!link.intertop.audiobooks.search.PlayableCheck.isGone(link.intertop.audiobooks.App.getInstance(), book.getUrl())) {
+                kept.add(book);
+            }
+        }
+        return kept;
     }
 
     /** Pure: the "other books" block of the page; sources without one give an empty list. */

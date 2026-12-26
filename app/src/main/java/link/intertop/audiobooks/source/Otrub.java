@@ -411,9 +411,6 @@ public final class Otrub implements SourceParser {
             return Players.inlinePlayerjs(doc, bookUrl, bookName);
         }
         ArrayList<AudioPOJO> tracks = Players.xsPlaylist(Json.object(player), bookUrl, bookName, "otrub player");
-        if (tracks.get(0).getUrl().contains("litres.ru/")) {
-            throw new BookRemovedException(bookUrl);
-        }
         return tracks;
     }
 

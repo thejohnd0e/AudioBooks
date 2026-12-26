@@ -64,6 +64,8 @@ public final class SearchGrouper {
         private boolean authorHolds;
         private boolean seriesHolds;
         private SearchRequest heldFor;
+        private byte[] grades;
+        private SearchRequest gradedFor;
 
         public Offer(BookPOJO book, Provider source, int order, int nativeRank) {
             this(book, source, order, nativeRank, 0);
@@ -96,6 +98,15 @@ public final class SearchGrouper {
                 scoredFor = request;
             }
             return this;
+        }
+
+        /** {@link SearchMatcher#grades} of the card, cached per request. */
+        byte[] grades(SearchRequest request) {
+            if (!request.equals(gradedFor)) {
+                grades = SearchMatcher.grades(card, request);
+                gradedFor = request;
+            }
+            return grades;
         }
 
         /**

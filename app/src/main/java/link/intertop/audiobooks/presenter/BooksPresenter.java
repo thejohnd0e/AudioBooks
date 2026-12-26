@@ -49,6 +49,7 @@ import link.intertop.audiobooks.search.GenreSort;
 import link.intertop.audiobooks.search.ListingCursor;
 import link.intertop.audiobooks.search.ListingFilters;
 import link.intertop.audiobooks.search.PeopleIndex;
+import link.intertop.audiobooks.search.PlayableCheck;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.Sources;
 import link.intertop.audiobooks.source.Sort;
@@ -501,8 +502,13 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
      * books the listener does not want to see, unless revealed.
      */
     private ArrayList<BookPOJO> filtered(ArrayList<BookPOJO> items) {
-        ArrayList<BookPOJO> matching = ListingFilters.filter(items, effectiveDuration(),
-                ListingFilters.cardGenre(mProvider, mUrl));
+        ArrayList<BookPOJO> matching = new ArrayList<>();
+        for (BookPOJO book : ListingFilters.filter(items, effectiveDuration(),
+                ListingFilters.cardGenre(mProvider, mUrl))) {
+            if (!PlayableCheck.isGone(mContext, book.getUrl())) { // answered after its page was shown, or opened since
+                matching.add(book);
+            }
+        }
         if (!mEra.isAny()) {
             ArrayList<BookPOJO> ofEra = new ArrayList<>();
             for (BookPOJO book : matching) {

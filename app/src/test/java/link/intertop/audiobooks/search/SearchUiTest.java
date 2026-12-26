@@ -1,6 +1,7 @@
 package link.intertop.audiobooks.search;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -97,7 +98,7 @@ public class SearchUiTest {
                 offer(Provider.AKNIGA, "Мастер и Маргарита", "Булгаков Михаил", "Клюквин Александр"),
                 offer(Provider.KNIGOBLUD, "Мастер и Маргарита", "Михаил Булгаков", "Клюквин Александр"),
                 offer(Provider.BIBLUS, "Мастер и Маргарита", "Булгаков Михаил", "Клюквин Александр"),
-                offer(Provider.IZIBUK, "Белая гвардия", "Булгаков Михаил", null));
+                offer(Provider.IZIBUK, "О романе «Мастер и Маргарита»", "Лакшин Владимир", null));
         SearchUi.State all = SearchUi.reduce(in);
         assertEquals(2, all.rows.size());
         assertEquals("the match first", "Мастер и Маргарита", all.rows.get(0).offer.book.getName());
@@ -192,10 +193,10 @@ public class SearchUiTest {
         in.offers = Arrays.asList(
                 offer(Provider.AKNIGA, "Мастер и Маргарита", "Булгаков", null),
                 offer(Provider.KNIGOBLUD, "Мастер и Маргарита", "Булгаков", null),
-                offer(Provider.IZIBUK, "Белая гвардия", "Булгаков", null));
+                offer(Provider.IZIBUK, "Загадки романа Мастер и Маргарита", "Лакшин", null));
         SearchUi.State s = SearchUi.reduce(in);
         assertEquals(3, s.rows.size());
-        assertEquals("Белая гвардия", s.rows.get(0).offer.book.getName());
+        assertEquals("Загадки романа Мастер и Маргарита", s.rows.get(0).offer.book.getName());
     }
 
     /** A row keeps its key while shown, even when a card with a smaller URL joins its group later. */
@@ -703,5 +704,71 @@ public class SearchUiTest {
         s = SearchUi.reduce(in);
         assertEquals("every recording again", 2, s.rows.get(0).group.narrations.size());
         assertNull("the work itself is not a hidden one", s.rows.get(0).hiddenBy);
+    }
+
+    @Test
+    public void booksThatHaveNothingToDoWithTheRequestAreLeftOut() {
+        in.request = SearchRequest.anywhere("эйкман");
+        Offer dagger = offer(Provider.IZIBUK, "Кинжалы", "Роберт Эйкман", "Олег Булдаков");
+        Offer window = offer(Provider.IZIBUK, "За окном", "Джулиан Барнс", "Михаил Росляков");
+        in.offers = Arrays.asList(dagger, window);
+        states.put(Provider.IZIBUK.name(), new SearchSession.State(Provider.IZIBUK.name(), false, Status.OK, 2, true));
+        SearchUi.State s = SearchUi.reduce(in);
+        assertEquals(1, s.rows.size());
+        assertEquals(1, s.chips.get(0).count);
+        assertFalse("its next page is more of the same", s.chips.get(0).hasMore);
+        in.offers = Arrays.asList(window);
+        assertEquals("nothing holds the request: the site may know better", 1, SearchUi.reduce(in).rows.size());
+        in.offers = Arrays.asList(dagger, window);
+        in.personKind = 1;
+        assertEquals("a person's own list is not judged by words", 2, SearchUi.reduce(in).rows.size());
+    }
+
+    @Test
+    public void booksKnownNotToPlayAreLeftOut() {
+        Offer plays = offer(Provider.IZIBUK, "Мастер и Маргарита", "Булгаков Михаил", "Юрский");
+        Offer gone = offer(Provider.KNIGOBLUD, "Мастер и Маргарита", "Булгаков Михаил", "Юрский");
+        in.offers = Arrays.asList(plays, gone);
+        in.gone = gone.url()::equals;
+        state(Provider.IZIBUK, false, Status.OK, 1);
+        state(Provider.KNIGOBLUD, false, Status.OK, 1);
+        state(Provider.AKNIGA, false, Status.EMPTY, 0);
+        state(Provider.BIBLUS, false, Status.EMPTY, 0);
+        SearchUi.State s = SearchUi.reduce(in);
+        assertEquals(1, s.rows.size());
+        assertEquals(1, s.rows.get(0).group.offers.size());
+        assertEquals(Provider.IZIBUK, s.chips.get(0).source);
+        assertEquals("all it found was left out", ChipKind.EMPTY, s.chips.get(1).kind);
+    }
+
+    /** "ведьмак" also answered with witches, "дозор" with a donor. */
+    @Test
+    public void aWordAlikeIsLeftOutOnceTheWordItselfIsFound() {
+        in.request = SearchRequest.anywhere("ведьмак");
+        Offer asked = offer(Provider.AKNIGA, "Ведьмак. Последнее желание", "Сапковский Анджей", null);
+        Offer witch = offer(Provider.BIBLUS, "Твоя прекрасная ведьма", "Елена Малиновская", null);
+        in.offers = Arrays.asList(asked, witch);
+        assertEquals(Arrays.asList("Ведьмак. Последнее желание"), rowTitles(SearchUi.reduce(in)));
+        in.offers = Arrays.asList(witch);
+        assertEquals("nothing better", 1, SearchUi.reduce(in).rows.size());
+        // a slip that some card repeats does not hide the author
+        in.request = SearchRequest.anywhere("дастоевский");
+        in.offers = Arrays.asList(offer(Provider.BIBLUS, "Дастоевский. Лекция", "Кто-то", null),
+                offer(Provider.AKNIGA, "Идиот", "Достоевский Фёдор", null), offer(Provider.IZIBUK, "Бесы", "Достоевский Фёдор", null));
+        assertEquals(3, SearchUi.reduce(in).rows.size());
+    }
+
+    /** One site names the series, another does not: the same book is kept on both. */
+    @Test
+    public void aBookThatFitsOnOneSiteFitsOnAll() {
+        in.request = SearchRequest.anywhere("метро 2033");
+        Offer named = offer(Provider.AKNIGA, "К свету", "Дьяков Андрей", null);
+        named.book.setSeries("Метро 2033");
+        named = new Offer(named.book, named.source, named.order, named.nativeRank);
+        in.offers = Arrays.asList(named, offer(Provider.IZIBUK, "К Свету", "Андрей Дьяков", null),
+                offer(Provider.IZIBUK, "Дао Метро", "Мария Раями", null));
+        SearchUi.State s = SearchUi.reduce(in);
+        assertEquals(1, s.rows.size());
+        assertEquals(2, s.rows.get(0).group.offers.size());
     }
 }

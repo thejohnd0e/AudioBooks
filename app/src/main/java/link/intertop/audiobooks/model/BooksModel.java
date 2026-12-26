@@ -1,9 +1,13 @@
 package link.intertop.audiobooks.model;
 
+import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.net.SiteHttp;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.search.PlayableCheck;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.ProviderPage;
+import link.intertop.audiobooks.search.SearchMatcher;
+import link.intertop.audiobooks.search.SearchRequest;
 import link.intertop.audiobooks.search.SearchUrls;
 import io.reactivex.Single;
 
@@ -26,14 +30,17 @@ public class BooksModel implements link.intertop.audiobooks.interface_pacatge.bo
         if (url == null) {
             return ProviderPage.empty();
         }
-        return provider.parser.searchResults(provider.parser.fetch(url), page);
+        ProviderPage<BookPOJO> found = provider.parser.searchResults(provider.parser.fetch(url), page);
+        SearchRequest asked = SearchRequest.anywhere(query);
+        return PlayableCheck.keepFound(App.getInstance(), provider, found, book -> SearchMatcher.isWorth(book, asked));
     }
 
-    ProviderPage<BookPOJO> listing(String url, int page) throws IOException {
+    /** A page of a listing, without the books its site does not play ({@link PlayableCheck}). */
+    public static ProviderPage<BookPOJO> listing(String url, int page) throws IOException {
         Provider provider = Provider.ofUrl(url);
         if (provider == null) {
             return ProviderPage.empty();
         }
-        return provider.parser.loadListing(url, page);
+        return PlayableCheck.keep(App.getInstance(), provider, provider.parser.loadListing(url, page));
     }
 }

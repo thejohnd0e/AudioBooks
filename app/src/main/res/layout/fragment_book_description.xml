@@ -467,6 +467,8 @@
                     app:strokeColor="?attr/colorTextMuted" />
             </LinearLayout>
 
+            <include layout="@layout/view_book_download" />
+
             <include layout="@layout/view_book_note" />
 
             <!-- Description Card -->

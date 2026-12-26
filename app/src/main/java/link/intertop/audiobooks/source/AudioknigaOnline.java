@@ -9,6 +9,7 @@ import static link.intertop.audiobooks.source.Html.text;
 
 import androidx.annotation.Nullable;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.BookPages;
@@ -247,7 +248,8 @@ public final class AudioknigaOnline implements SourceParser {
     @Override
     public ArrayList<AudioPOJO> tracks(Document page, String base) throws IOException {
         if (soldOnly(page)) {
-            throw new BookRemovedException(base);
+            throw page.selectFirst("iframe[src*=litres.ru]") != null ? new BookFragmentException(base)
+                    : new BookRemovedException(base);
         }
         return encoded(Players.loadPlayerjs(page, base, text(page, "h1.short-title")));
     }

@@ -2,8 +2,9 @@ package link.intertop.audiobooks.source;
 
 import static link.intertop.audiobooks.source.Html.text;
 
-import link.intertop.audiobooks.model.BookPages;
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.model.BookPages;
 import link.intertop.audiobooks.net.SiteHttp;
 import link.intertop.audiobooks.pojo.AudioPOJO;
 import link.intertop.audiobooks.pojo.BookPOJO;
@@ -27,6 +28,7 @@ import java.util.Collections;
 import java.util.List;
 
 import okhttp3.HttpUrl;
+import org.jsoup.HttpStatusException;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
@@ -158,14 +160,20 @@ public final class AudioknigiFun implements SourceParser {
     public ArrayList<AudioPOJO> tracks(Document page, String base) throws IOException {
         String playlist = playlistUrl(page);
         if (playlist.isEmpty()) {
-            // LitRes books carry only its trial fragment (a Playerjs "Ознакомительный фрагмент"): taken down, as on uknig
+            // LitRes books carry only its trial fragment (a Playerjs "Ознакомительный фрагмент")
             if (page.text().contains("Ознакомительный фрагмент")) {
-                throw new BookRemovedException(base);
+                throw new BookFragmentException(base);
             }
             throw new IllegalStateException("audioknigi.fun page has no full audio: " + base);
         }
-        return parseTracks(SiteHttp.body(SiteHttp.xhr(playlist, base)),
-                text(page.selectFirst("h1")));
+        try {
+            return parseTracks(SiteHttp.body(SiteHttp.xhr(playlist, base)), text(page.selectFirst("h1")));
+        } catch (HttpStatusException e) {
+            if (e.getStatusCode() == 404) { // {"ok":false,"error":"rights_restricted"}, whatever the country
+                throw new BookRemovedException(base);
+            }
+            throw e;
+        }
     }
 
     /** The series listing linked from the book page, all its pages, oldest first. */
@@ -439,12 +447,14 @@ public final class AudioknigiFun implements SourceParser {
         if (playlist == null || !playlist.isJsonPrimitive()) {
             throw new IllegalStateException("audioknigi.fun playlist: " + root.get("error"));
         }
-        String items = playlist.getAsString();
+        // the items without the array around them, or the whole array; some once more escaped
+        String items = playlist.getAsString().trim();
+        String array = items.startsWith("[") ? items : "[{" + items + "}]";
         JsonArray list;
         try {
-            list = JsonParser.parseString("[{" + items + "}]").getAsJsonArray();
+            list = JsonParser.parseString(array).getAsJsonArray();
         } catch (JsonParseException escaped) {
-            list = JsonParser.parseString("[{" + items.replaceAll("\\\\(.)", "$1") + "}]").getAsJsonArray();
+            list = JsonParser.parseString(array.replaceAll("\\\\(.)", "$1")).getAsJsonArray();
         }
         ArrayList<AudioPOJO> chapters = new ArrayList<>();
         for (JsonElement item : list) {

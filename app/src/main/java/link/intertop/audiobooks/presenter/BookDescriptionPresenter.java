@@ -8,6 +8,7 @@ import com.arellomobile.mvp.MvpPresenter;
 import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.BookRestrictedException;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.CookesExeption;
 import link.intertop.audiobooks.net.RateLimitedException;
@@ -186,6 +187,9 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
         }
         if (e instanceof BookFragmentException) {
             return R.string.book_fragment_only;
+        }
+        if (e instanceof BookRestrictedException) {
+            return R.string.book_restricted;
         }
         if (e instanceof BookRemovedException) {
             return R.string.book_taken_down;

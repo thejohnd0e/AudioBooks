@@ -41,6 +41,7 @@ import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.search.Genre;
 import link.intertop.audiobooks.search.GenrePicks;
 import link.intertop.audiobooks.search.PersonSearch;
+import link.intertop.audiobooks.search.PlayableCheck;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.ProviderPage;
 import link.intertop.audiobooks.search.SearchGrouper.Narration;
@@ -149,6 +150,8 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
     private EnumSet<Provider> mSilent = EnumSet.noneOf(Provider.class);
     /** Recomputes the screen when the clock alone changes it (a slow mark, the end of a wait). */
     private Disposable mTick;
+    /** Books of the results that turned out not to play after they were shown. */
+    private Disposable mLate;
 
     // the books of one person (FavoritePeople.AUTHOR or READER); -1 in a text search
     private int mPersonKind = -1;
@@ -201,6 +204,8 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
                                 .onErrorComplete(), false, 1)
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(this::show, e -> Log.e(TAG, "search screen", e));
+                mLate = PlayableCheck.late().observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(more -> publish(), e -> Log.e(TAG, "late answers", e));
                 SearchSnapshot last = restoreLast ? mStore.load(System.currentTimeMillis()) : null;
                 if (last != null && (ownQuery == null || link.intertop.audiobooks.search.TextNorm.key(ownQuery)
                         .equals(link.intertop.audiobooks.search.TextNorm.key(last.text)))) {
@@ -296,6 +301,9 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             }
             if (mTick != null) {
                 mTick.dispose();
+            }
+            if (mLate != null) {
+                mLate.dispose();
             }
         }
         if (mSession != null) {
@@ -674,7 +682,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
 
         @Override
         public ProviderPage<BookPOJO> listing(Provider p, String url, int page) throws IOException {
-            return p.parser.loadListing(p.parser.pageUrl(url, page), page); // BooksPresenter's paging
+            return PlayableCheck.keep(mContext, p, p.parser.loadListing(p.parser.pageUrl(url, page), page)); // BooksPresenter's paging
         }
 
         @Override
@@ -1084,6 +1092,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         in.slow = EnumSet.copyOf(mSlow);
         in.silent = EnumSet.copyOf(mSilent);
         in.personKind = mPersonKind;
+        in.gone = url -> PlayableCheck.isGone(mContext, url);
         Set<String> shown = new HashSet<>();
         if (mState != null) {
             for (SearchUi.Row r : mState.rows) {

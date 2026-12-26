@@ -1,21 +1,28 @@
 package link.intertop.audiobooks.search;
 
 import android.content.Context;
-import android.content.SharedPreferences;
+import android.util.AtomicFile;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import link.intertop.audiobooks.BookRemovedException;
-import link.intertop.audiobooks.net.RateLimitedException;
+import link.intertop.audiobooks.BookRestrictedException;
 import link.intertop.audiobooks.CookesExeption;
 import link.intertop.audiobooks.model.AudioModel;
+import link.intertop.audiobooks.net.RateLimitedException;
 import link.intertop.audiobooks.source.SourceParser;
 
-import io.reactivex.Flowable;
-import io.reactivex.Scheduler;
-import io.reactivex.schedulers.Schedulers;
+import org.jsoup.HttpStatusException;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Collection;
@@ -26,14 +33,20 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import org.jsoup.HttpStatusException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import io.reactivex.Flowable;
+import io.reactivex.Scheduler;
+import io.reactivex.schedulers.Schedulers;
 
 /**
  * Whether a found book can be listened to on its site: its page is loaded and its chapters read, as the book's screen
- * does, without playing. Only the site's own takedown notice makes a book {@link State#REMOVED}; a site that did not
- * answer, refused or showed something else leaves it {@link State#UNKNOWN}. What is learnt, here or by opening a book,
- * is kept: a removed one for {@link #REMOVED_DAYS} days, an available one until the app ends, an unknown one not at all.
+ * does, without playing. Only the site's own takedown notice, or a LitRes trial in place of the book, makes a book
+ * {@link State#REMOVED}; a site that did not answer, refused or showed something else leaves it {@link State#UNKNOWN}.
+ * What is learnt, here, by a list ({@link PlayableCheck}) or by opening a book, is kept for some days ({@link KnownBooks}),
+ * an unknown one not at all.
  */
 public final class BookAvailability {
 
@@ -44,15 +57,14 @@ public final class BookAvailability {
     static final long SITE_PAUSE_MS = 250;
     /** A site that did not answer this many times is not asked for its other cards. */
     static final int SILENT_LIMIT = 2;
-    static final int REMOVED_DAYS = 7;
-    private static final int MAX_KEPT = 500;
-    private static final String PREFS = "books_removed";
 
     public enum State { CHECKING, AVAILABLE, REMOVED, UNKNOWN }
 
     public static final class Result {
         public static final Result CHECKING = new Result(State.CHECKING, 0);
         static final Result REMOVED = new Result(State.REMOVED, 0);
+        /** Not played in the listener's country: as good as removed while it lasts. */
+        static final Result RESTRICTED = new Result(State.REMOVED, 0);
         static final Result UNKNOWN = new Result(State.UNKNOWN, 0);
 
         public final State state;
@@ -84,12 +96,14 @@ public final class BookAvailability {
         int chapters(String url) throws Exception;
     }
 
-    private static final Map<String, Integer> AVAILABLE = new LinkedHashMap<String, Integer>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Integer> eldest) {
-            return size() > MAX_KEPT;
-        }
-    };
+    private static final String FILE = "books_known.bin";
+    private static final long SAVE_DELAY_MS = 3_000;
+    private static final KnownBooks KNOWN = new KnownBooks();
+    /** The books closed to the listener's country, with when that was seen: another route may open them. */
+    private static final Map<String, Long> RESTRICTED = new ConcurrentHashMap<>();
+    static final long RESTRICTED_MS = TimeUnit.MINUTES.toMillis(30);
+    private static boolean read;
+    private static final AtomicBoolean SAVING = new AtomicBoolean();
 
     private BookAvailability() {
     }
@@ -97,17 +111,12 @@ public final class BookAvailability {
     /** What is known of the book at {@code url} without asking its site; null when nothing. */
     @Nullable
     public static Result known(@NonNull Context context, @NonNull String url) {
-        synchronized (AVAILABLE) {
-            Integer chapters = AVAILABLE.get(url);
-            if (chapters != null) {
-                return loaded(chapters);
-            }
+        Long restricted = RESTRICTED.get(url);
+        if (restricted != null && System.currentTimeMillis() - restricted < RESTRICTED_MS) {
+            return Result.RESTRICTED;
         }
-        return isFresh(prefs(context).getLong(url, 0), System.currentTimeMillis()) ? Result.REMOVED : null;
-    }
-
-    static boolean isFresh(long removedAt, long now) {
-        return removedAt > 0 && removedAt <= now && now - removedAt < TimeUnit.DAYS.toMillis(REMOVED_DAYS);
+        Integer chapters = books(context).get(url, today());
+        return chapters == null ? null : chapters == KnownBooks.REMOVED ? Result.REMOVED : loaded(chapters);
     }
 
     /** Keeps what opening or checking the book at {@code url} showed. */
@@ -115,29 +124,54 @@ public final class BookAvailability {
         if (url == null || result.state == State.UNKNOWN || result.state == State.CHECKING) {
             return;
         }
-        SharedPreferences prefs = prefs(context);
-        synchronized (AVAILABLE) {
-            if (result.state == State.AVAILABLE) {
-                AVAILABLE.put(url, result.chapters);
-                if (prefs.contains(url)) {
-                    prefs.edit().remove(url).apply();
-                }
-                return;
-            }
-            AVAILABLE.remove(url);
-            long now = System.currentTimeMillis();
-            Map<String, ?> all = prefs.getAll();
-            SharedPreferences.Editor edit = prefs.edit();
-            if (all.size() >= MAX_KEPT) {
-                edit.clear();
-            } else {
-                for (Map.Entry<String, ?> e : all.entrySet()) {
-                    if (!(e.getValue() instanceof Long) || !isFresh((Long) e.getValue(), now)) {
-                        edit.remove(e.getKey());
+        if (result == Result.RESTRICTED) {
+            RESTRICTED.put(url, System.currentTimeMillis());
+            return;
+        }
+        RESTRICTED.remove(url);
+        int chapters = result.state == State.REMOVED ? KnownBooks.REMOVED : Math.max(1, result.chapters);
+        if (books(context).put(url, chapters, today()) && SAVING.compareAndSet(false, true)) {
+            Context app = context.getApplicationContext();
+            Schedulers.io().scheduleDirect(() -> {
+                SAVING.set(false);
+                save(app);
+            }, SAVE_DELAY_MS, TimeUnit.MILLISECONDS); // the answers of a list come by the dozen
+        }
+    }
+
+    private static int today() {
+        return (int) TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis());
+    }
+
+    private static KnownBooks books(Context context) {
+        synchronized (KNOWN) {
+            if (!read) {
+                read = true;
+                File file = new File(context.getFilesDir(), FILE);
+                if (file.exists()) {
+                    try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(file)))) {
+                        KNOWN.read(in, today());
+                    } catch (IOException e) {
+                        Log.w("BookAvailability", "known books not read", e); // learnt anew
                     }
                 }
             }
-            edit.putLong(url, now).apply();
+        }
+        return KNOWN;
+    }
+
+    private static synchronized void save(Context app) {
+        AtomicFile file = new AtomicFile(new File(app.getFilesDir(), FILE));
+        FileOutputStream raw = null;
+        try {
+            raw = file.startWrite();
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(raw));
+            KNOWN.write(out, today());
+            out.flush();
+            file.finishWrite(raw);
+        } catch (IOException e) {
+            file.failWrite(raw);
+            Log.w("BookAvailability", "known books not kept", e);
         }
     }
 
@@ -150,11 +184,8 @@ public final class BookAvailability {
     /** The outcome of a load that failed with {@code error}. */
     @NonNull
     public static Result failed(@Nullable Throwable error) {
-        return error instanceof BookRemovedException ? Result.REMOVED : Result.UNKNOWN;
-    }
-
-    private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return error instanceof BookRestrictedException ? Result.RESTRICTED
+                : error instanceof BookRemovedException ? Result.REMOVED : Result.UNKNOWN;
     }
 
     /** Checks the cards {@code offers} on their sites, the first ones first; each outcome comes as it is ready, off the main thread. */

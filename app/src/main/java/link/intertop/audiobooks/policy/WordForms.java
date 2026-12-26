@@ -16,7 +16,7 @@ import java.util.Set;
  * stands for itself. A guess at the gender or at a vowel that comes and goes adds forms that do not exist ("дракна"):
  * nobody writes them. Words are in the search form of TextNorm: lower case, "ё" as "е".
  */
-final class WordForms {
+public final class WordForms {
 
     private static final String VOWELS = "аеиоуыэюя";
     private static final String VELAR = "гкх";
@@ -84,7 +84,7 @@ final class WordForms {
 
     /** {@code word} and its other forms. */
     @NonNull
-    static Set<String> of(@NonNull String word) {
+    public static Set<String> of(@NonNull String word) {
         WordForms forms = new WordForms();
         forms.mForms.add(word);
         List<String> irregular = IRREGULAR.get(word);

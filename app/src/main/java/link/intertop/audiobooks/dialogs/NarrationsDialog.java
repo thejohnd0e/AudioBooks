@@ -52,7 +52,8 @@ import java.util.Map;
 /**
  * The recordings of one work, numbered, each with the sites that carry it; a site opens its card. While it is open the
  * sites are asked whether the book is still there ({@link BookAvailability}): each row says so as its answer comes, and
- * once all sites of a recording have answered its removed ones go below the others. Any row can be chosen at any moment.
+ * once all sites of a recording have answered those that do not play it leave the list, the recording too when none is
+ * left. Any row can be chosen at any moment.
  */
 public final class NarrationsDialog {
 
@@ -78,6 +79,7 @@ public final class NarrationsDialog {
     /** The recordings as they stand. */
     private List<Narration> order = new ArrayList<>();
     private final LinearLayout list;
+    private final TextView subtitle;
     private final TextView summary;
     private final AlertDialog dialog;
     /** Offline nothing is asked and the rows say nothing. */
@@ -103,14 +105,10 @@ public final class NarrationsDialog {
                 results.put(o.url(), known != null ? known : Result.CHECKING);
             }
         }
-        int sites = SearchGrouper.sites(offers);
-        Resources res = RussianResources.of(activity);
         View head = activity.getLayoutInflater().inflate(R.layout.search_narrations_title, null);
         ((TextView) head.findViewById(R.id.narrationsTitle)).setText(
                 title == null ? activity.getString(R.string.search_narrations_title) : title);
-        ((TextView) head.findViewById(R.id.narrationsSubtitle)).setText(
-                res.getQuantityString(R.plurals.search_narrations, narrations.size(), narrations.size()) + " "
-                        + res.getQuantityString(R.plurals.search_on_sites, sites, sites));
+        subtitle = head.findViewById(R.id.narrationsSubtitle);
         summary = head.findViewById(R.id.narrationsState);
         summary.setVisibility(checks ? View.VISIBLE : View.GONE);
         list = new LinearLayout(activity);
@@ -145,7 +143,7 @@ public final class NarrationsDialog {
         if (!asked.isEmpty()) {
             checking = BookAvailability.check(asked)
                     .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(this::onChecked, e -> Log.e(TAG, "check", e), this::onAllChecked);
+                    .subscribe(this::onChecked, e -> Log.e(TAG, "check", e));
         }
     }
 
@@ -168,24 +166,14 @@ public final class NarrationsDialog {
         if (row != null) {
             showState(row, checked.url);
         }
-        showSummary();
         for (Narration n : narrations) {
-            if (holds(n, checked.url) && checked(n) && !urls(ordered(n.offers)).equals(shown.get(n))) {
-                // the recording's removed sites go below its others at once, not one by one under the finger
-                String focused = focused();
-                fill(n);
-                focus(focused);
+            if (holds(n, checked.url) && checked(n) && !urls(playable(n.offers)).equals(shown.get(n))) {
+                // the recording's sites without the book go at once, not one by one under the finger
+                render();
                 movedAt = SystemClock.uptimeMillis();
             }
         }
-    }
-
-    /** The recordings removed everywhere go below the others. */
-    private void onAllChecked() {
-        if (!ordered().equals(order)) {
-            render();
-            movedAt = SystemClock.uptimeMillis();
-        }
+        showSummary();
     }
 
     private static boolean holds(Narration n, String url) {
@@ -219,36 +207,32 @@ public final class NarrationsDialog {
         return checks && r != null && r.state == State.REMOVED;
     }
 
-    /** {@code offers} with the removed ones after the others, each part in its order. */
-    private List<Offer> ordered(List<Offer> offers) {
+    /** {@code offers} without those whose site does not play the book. */
+    private List<Offer> playable(List<Offer> offers) {
         List<Offer> out = new ArrayList<>();
-        List<Offer> gone = new ArrayList<>();
         for (Offer o : offers) {
-            (removed(o) ? gone : out).add(o);
-        }
-        out.addAll(gone);
-        return out;
-    }
-
-    /** The recordings, those removed everywhere last. */
-    private List<Narration> ordered() {
-        List<Narration> out = new ArrayList<>();
-        List<Narration> gone = new ArrayList<>();
-        for (Narration n : narrations) {
-            boolean all = true;
-            for (Offer o : n.offers) {
-                all &= removed(o);
+            if (!removed(o)) {
+                out.add(o);
             }
-            (all ? gone : out).add(n);
         }
-        out.addAll(gone);
         return out;
     }
 
-    /** Draws the recordings anew, in their present order; a remote's focus stays on its site. */
+    /** The recordings some site still plays, or may play. */
+    private List<Narration> playable() {
+        List<Narration> out = new ArrayList<>();
+        for (Narration n : narrations) {
+            if (!playable(n.offers).isEmpty()) {
+                out.add(n);
+            }
+        }
+        return out;
+    }
+
+    /** Draws the recordings anew; a remote's focus stays on its site, or goes to the first one when that one is gone. */
     private void render() {
         String focused = focused();
-        order = ordered();
+        order = playable();
         list.removeAllViews();
         rows.clear();
         blocks.clear();
@@ -258,6 +242,9 @@ public final class NarrationsDialog {
             blocks.put(n, block);
             list.addView(block);
             fill(n);
+        }
+        if (focused != null && !rows.containsKey(focused) && !order.isEmpty()) {
+            focused = shown.get(order.get(0)).get(0);
         }
         focus(focused);
     }
@@ -276,7 +263,7 @@ public final class NarrationsDialog {
             block.addView(divider(line, dp(24)));
         }
         block.addView(header(inflater, n, at + 1));
-        List<Offer> sites = ordered(n.offers);
+        List<Offer> sites = playable(n.offers);
         for (int i = 0; i < sites.size(); i++) {
             if (i > 0) {
                 block.addView(divider(line, dp(64))); // under the site names, past the icons
@@ -330,16 +317,17 @@ public final class NarrationsDialog {
                 : reader.trim();
         ((TextView) header.findViewById(R.id.narrationReader)).setText(reader);
         List<String> facts = new ArrayList<>();
-        String time = timeOf(n.offers);
+        List<Offer> offers = playable(n.offers);
+        int sites = SearchGrouper.sites(offers);
+        String time = timeOf(offers);
         if (!time.isEmpty()) {
             facts.add(time);
         }
         if (!n.edition.isEmpty()) {
             facts.add(n.edition);
         }
-        if (n.sites() > 1) {
-            facts.add(RussianResources.of(activity).getQuantityString(R.plurals.search_sites, n.sites(),
-                    n.sites()));
+        if (sites > 1) {
+            facts.add(RussianResources.of(activity).getQuantityString(R.plurals.search_sites, sites, sites));
         }
         TextView factsLine = header.findViewById(R.id.narrationFacts);
         factsLine.setText(TextUtils.join(" · ", facts));
@@ -393,7 +381,7 @@ public final class NarrationsDialog {
                     mark.setBounds(0, 0, dp(16), dp(16));
                 }
                 break;
-            case REMOVED:
+            case REMOVED: // seen only until the recording's other sites have answered
                 text = activity.getString(R.string.source_book_removed);
                 break;
             case UNKNOWN:
@@ -412,6 +400,11 @@ public final class NarrationsDialog {
     }
 
     private void showSummary() {
+        Resources res = RussianResources.of(activity);
+        int sites = SearchGrouper.sites(playable(offers));
+        subtitle.setText(order.isEmpty() ? "" : res.getQuantityString(R.plurals.search_narrations, order.size(), order.size())
+                + " " + res.getQuantityString(R.plurals.search_on_sites, sites, sites));
+        subtitle.setVisibility(order.isEmpty() ? View.GONE : View.VISIBLE);
         if (!checks) {
             return;
         }
@@ -424,12 +417,18 @@ public final class NarrationsDialog {
         if (left > 0) {
             text = activity.getString(R.string.book_sites_checking, results.size() - left, results.size());
         } else if (s.available > 0) {
-            text = activity.getString(R.string.book_sites_available, s.available, s.sites);
+            text = activity.getString(R.string.book_sites_available,
+                    res.getQuantityString(R.plurals.search_on_sites, s.available, s.available));
         } else if (s.unknown == 0) {
             text = activity.getString(R.string.book_sites_all_removed);
         } else {
             text = activity.getString(R.string.book_sites_none, s.unknown);
         }
+        boolean said = left == 0 && s.available == sites && s.available > 0; // every site shown plays it: the line above says so
+        if (said && summary.getVisibility() != View.GONE) {
+            movedAt = SystemClock.uptimeMillis();
+        }
+        summary.setVisibility(said ? View.GONE : View.VISIBLE);
         summary.setText(text);
         summary.setTextColor(left == 0 && s.available > 0 ? href : muted);
     }

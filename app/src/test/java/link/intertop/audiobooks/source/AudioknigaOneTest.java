@@ -595,4 +595,12 @@ public class AudioknigaOneTest {
         assertEquals(1, AudioknigaOne.commentPages(hls));
         assertTrue(AudioknigaOne.parseComments(hls).isEmpty());
     }
+
+    /** Some books name no state for their files: they play. */
+    @Test
+    public void aFileWithoutAStatePlays() {
+        org.jsoup.nodes.Document page = org.jsoup.Jsoup.parse("<h1 itemprop='name'>Тхаги</h1><script>playerInit( 11095, 'Тхаги', 'json', [{\"id\":\"0\","
+                + "\"title\":\" tkhagi\",\"url\":\"https:\\/\\/k6.audiokniga.one\\/11095\\/tkhagi.mp3\",\"error\":0,\"duration\":3360}]);</script>");
+        assertEquals(1, AudioknigaOne.parseTracks(page, "https://audiokniga.one/11095-thagi.html").size());
+    }
 }

@@ -28,6 +28,12 @@ public final class TextNorm {
     /** Latin letters that look Cyrillic, lower-cased: b, h, k, m, t stand for the capitals В, Н, К, М, Т. */
     private static final String LATIN = "aceopxybhkmt";
     private static final String CYRILLIC = "асеорхувнкмт";
+    /** а … я, one after another. */
+    /** The letters of Ukrainian and Belarusian that Russian has not: "кінг". */
+    private static final String OTHER = "іїєґў";
+    private static final String[] OTHER_LATIN = {"i", "i", "e", "g", "u"};
+    private static final String[] TO_LATIN = {"a", "b", "v", "g", "d", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o",
+            "p", "r", "s", "t", "u", "f", "h", "ts", "ch", "sh", "sch", "", "y", "", "e", "yu", "ya"};
     /** Markers of a recording's edition: words in order, a trailing '*' matches any ending ("сокращённая"). */
     private static final String[][] EDITION = {{"полная", "версия"}, {"полный", "вариант"}, {"сокращ*"},
             {"радиоспектакль"}, {"аудиоспектакль"}, {"спектакль"}, {"радиопостановка"}, {"инсценировка"},
@@ -279,6 +285,42 @@ public final class TextNorm {
         Person small = a.words.size() <= b.words.size() ? a : b;
         Person big = small == a ? b : a;
         return big.words.containsAll(small.words);
+    }
+
+    /** Whether {@code word} is spelt with Latin letters. */
+    static boolean isLatin(String word) {
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the two words are written in different alphabets: Russian, Latin, Ukrainian. */
+    static boolean isOtherAlphabet(String a, String b) {
+        return isLatin(a) != isLatin(b) || hasOther(a) != hasOther(b);
+    }
+
+    private static boolean hasOther(String word) {
+        for (int i = 0; i < word.length(); i++) {
+            if (OTHER.indexOf(word.charAt(i)) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The word in Latin letters, near enough to compare the two spellings of a name ("кинг" – "king"). */
+    static String latin(String word) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            int other = OTHER.indexOf(c);
+            out.append(c >= 'а' && c <= 'я' ? TO_LATIN[c - 'а'] : other >= 0 ? OTHER_LATIN[other] : String.valueOf(c));
+        }
+        return out.toString();
     }
 
     /** Every word of every person, sorted: the author part of a group key. */

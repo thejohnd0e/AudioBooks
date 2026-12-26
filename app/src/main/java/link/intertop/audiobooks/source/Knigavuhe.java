@@ -16,6 +16,8 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
+import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.BookRestrictedException;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
@@ -653,6 +655,13 @@ public final class Knigavuhe implements SourceParser {
 
     /** The player JSON inside a page script ({@code new BookPlayer(id, [...])}). */
     public static ArrayList<AudioPOJO> parseTracks(Document doc, String bookUrl) {
+        Element blocked = doc.selectFirst(".book_blocked");
+        if (blocked != null && Players.findPlayerScript(doc, "new BookPlayer(", '[') == null) {
+            // "… ограничен по просьбе правообладателя" for everybody; the bare "Доступ к аудиокниге ограничен" by the
+            // listener's country: the same page plays from another one (26.12.2026: not from Finland, but from Russia)
+            throw BookRemovedException.isNotice(blocked.text()) ? new BookRemovedException(bookUrl)
+                    : new BookRestrictedException(bookUrl);
+        }
         Chapters chapters = new Chapters(text(doc.selectFirst(".book_title_name")), bookUrl);
         chapters.each(array(playerScript(doc, "new BookPlayer(", '[')), item -> {
             JsonObject o = item.getAsJsonObject();

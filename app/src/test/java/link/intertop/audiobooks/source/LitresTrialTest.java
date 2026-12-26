@@ -1,9 +1,14 @@
 package link.intertop.audiobooks.source;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.BookRestrictedException;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -13,8 +18,8 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * A book the site only sells through LitRes plays a one-item {@code litres.ru/audiotrial} playlist: it is reported as
- * taken down, as on golosom, not played as the book (pages saved with «Ночной Дозор»).
+ * A book the site only sells through LitRes plays a one-item {@code litres.ru/audiotrial} playlist: it is told
+ * as a trial on whatever site it stands, never played as the book (pages saved with «Ночной Дозор»).
  */
 public class LitresTrialTest {
 
@@ -26,26 +31,79 @@ public class LitresTrialTest {
     }
 
     @Test
-    public void knigobludTrialIsARemovedBook() throws IOException {
+    public void knigobludTrialIsNotTheBook() throws IOException {
         String url = "https://www.knigoblud.club/nochnoy-dozor";
         Document page = fixture("knigoblud/series.html", url);
-        assertThrows(BookRemovedException.class, () -> Knigoblud.parseTracks(page, url));
+        assertThrows(BookFragmentException.class, () -> Knigoblud.parseTracks(page, url));
     }
 
     @Test
-    public void otrubTrialIsARemovedBook() throws IOException {
+    public void otrubTrialIsNotTheBook() throws IOException {
         String url = "https://otrub.in/nochnojj-dozor-2.html";
         Document page = fixture("otrub/series-book.html", url);
-        assertThrows(BookRemovedException.class, () -> Otrub.parseTracks(page, url));
+        assertThrows(BookFragmentException.class, () -> Otrub.parseTracks(page, url));
     }
 
     @Test
-    public void izibukTrialIsARemovedBook() throws IOException {
+    public void izibukTrialIsNotTheBook() throws IOException {
         String url = "https://izib.uk/art1439";
         Document page = fixture("izibuk/series.html", url);
-        assertThrows(BookRemovedException.class, () -> Izibuk.parseTracks(page, url));
+        assertThrows(BookFragmentException.class, () -> Izibuk.parseTracks(page, url));
         String several = "https://izib.uk/art20481";
         Document readers = fixture("izibuk/book-several-readers.html", several);
-        assertThrows(BookRemovedException.class, () -> Izibuk.parseTracks(readers, several));
+        assertThrows(BookFragmentException.class, () -> Izibuk.parseTracks(readers, several));
+    }
+
+    @Test
+    public void biblusTrialIsNotTheBook() {
+        String url = "https://biblus.org/temnye-proemy-tajjnye-dela.html";
+        Document page = Jsoup.parse("<h1>Темные проемы. Тайные дела</h1><script>domReady(function() { var player = new XSPlayer({"
+                + "\"mp3_url_prefix\":\"r4.audioknigi.xyz\",\"tracks\":[[1,\"Темные проемы\",980,0,\"https:\\/\\/www.litres.ru\\/audiotrial\\/?art=70971016\"]],\"duration\":62010});"
+                + "});</script>", url);
+        assertThrows(BookFragmentException.class, () -> Biblus.parseTracks(page, url));
+    }
+
+    /** Any site: a trial among the chapters is no chapter; alone it makes the book a trial. */
+    @Test
+    public void theSharedChapterListTakesNoTrial() {
+        String url = "https://example.org/book";
+        assertThrows(BookFragmentException.class, () -> Players.parsePlayerjsPlaylist(
+                "[{\"title\":\"Ознакомительный фрагмент\",\"file\":\"https://partnersdnld.litres.ru/get_mp3_trial/74643496.mp3\"}]",
+                url, "x"));
+        assertEquals(1, Players.parsePlayerjsPlaylist("[{\"title\":\"1\",\"file\":\"https://a.example.org/1.mp3\"},"
+                + "{\"title\":\"Фрагмент\",\"file\":\"https://www.litres.ru/audiotrial/?art=1\"}]", url, "x").size());
+        // the narrator's folder is called so, the book is whole (bookish.site)
+        assertFalse(Players.isTrial("https://file.bookish.site/audio/150843/litres.ru/01.mp3"));
+        assertFalse(Players.isTrial("https://notlitres.ru/01.mp3"));
+        assertTrue(Players.isTrial("https://www.litres.ru/audiotrial/?art=70971016"));
+    }
+
+    @Test
+    public void audioknigiProTrialStandsInThePageItself() {
+        String url = "https://audioknigi.pro/audioknigi/73377-demony-dolzhny-umerety.html";
+        Document page = Jsoup.parse("<h1>Демоны должны умереть</h1><div class='ak-litres-box'><div id='vk-player-inline' data-ap-id='73377'>"
+                + "<script type='application/json'>[{\"title\":\"Ознакомительный фрагмент\",\"file\":"
+                + "\"https://partnersdnld.litres.ru/get_mp3_trial/74643496.mp3\"}]</script></div></div>", url);
+        assertThrows(BookFragmentException.class, () -> new AudioknigiPro().tracks(page, url));
+    }
+
+    /** The bare notice depends on the listener's country, the one with a reason does not. */
+    @Test
+    public void knigavuheTellsAClosedCountryFromATakedown() {
+        String url = "https://knigavuhe.org/book/17-azazel/";
+        assertThrows(BookRestrictedException.class, () -> Knigavuhe.parseTracks(
+                Jsoup.parse("<div class='book_blocked'>Доступ к аудиокниге ограничен.</div>", url), url));
+        BookRemovedException gone = assertThrows(BookRemovedException.class, () -> Knigavuhe.parseTracks(Jsoup.parse(
+                "<div class='book_blocked'>Доступ к аудиокниге ограничен по просьбе правообладателя</div>", url), url));
+        assertFalse(gone instanceof BookRestrictedException);
+    }
+
+    @Test
+    public void noticesInOtherWords() {
+        assertTrue(BookRemovedException.isNotice("По требованию правоторговца, аудиокнига в данной озвучке заблокирована..."));
+        assertTrue(BookRemovedException.isNotice("Аудиокнига удалена по просьбе правообладателя"));
+        assertTrue(BookRemovedException.isNotice("По просьбе правообладателя книга удалена"));
+        assertFalse(BookRemovedException.isNotice("Раздел для правообладателей. По требованию удаляем за день"));
+        assertFalse(BookRemovedException.isNotice("По требованию правообладателя доступ к книгам. Старый файл удален."));
     }
 }

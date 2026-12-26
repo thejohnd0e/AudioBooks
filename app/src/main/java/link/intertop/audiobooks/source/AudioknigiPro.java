@@ -8,6 +8,7 @@ import static link.intertop.audiobooks.source.Html.text;
 import androidx.annotation.Nullable;
 
 import link.intertop.audiobooks.model.BookPages;
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.net.SiteHttp;
 import link.intertop.audiobooks.pojo.AudioPOJO;
@@ -163,6 +164,10 @@ public final class AudioknigiPro implements SourceParser {
     /** The playlist answers only an XHR with a Referer on the site; 204 when the book has none. */
     @Override
     public ArrayList<AudioPOJO> tracks(Document page, String base) throws IOException {
+        Element inline = page.selectFirst("#vk-player-inline > script[type=application/json]");
+        if (inline != null) { // the playlist in the page itself: so far only the LitRes trial
+            return Players.parsePlayerjsPlaylist(inline.data(), base, title(page));
+        }
         String answer = SiteHttp.body(SiteHttp.xhr(playlistUrl(page, base), base));
         if (answer.trim().isEmpty()) {
             throw unavailable(page, base);
@@ -344,7 +349,7 @@ public final class AudioknigiPro implements SourceParser {
 
     /**
      * The playlist URL of a book page ({@code data-ap-ajax}). A page without one that carries the LitRes trial fragment
-     * (or a takedown notice) is a {@link BookRemovedException}, any other an {@link IllegalStateException}.
+     * is a {@link BookFragmentException}, one with a takedown notice a {@link BookRemovedException}, any other an {@link IllegalStateException}.
      */
     public static String playlistUrl(Document doc, String bookUrl) {
         Element player = doc.selectFirst("#vk-player-inline[data-ap-ajax]");
@@ -355,7 +360,10 @@ public final class AudioknigiPro implements SourceParser {
     }
 
     private static IllegalStateException unavailable(Document doc, String bookUrl) {
-        if (doc.selectFirst("a.full-litres") != null || BookRemovedException.isNotice(doc.text())) {
+        if (doc.selectFirst("a.full-litres, .ak-litres-box") != null) {
+            return new BookFragmentException(bookUrl);
+        }
+        if (BookRemovedException.isNotice(doc.text())) {
             return new BookRemovedException(bookUrl);
         }
         return new IllegalStateException("audioknigi.pro page has no playlist: " + bookUrl);

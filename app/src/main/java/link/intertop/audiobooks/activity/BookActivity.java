@@ -262,9 +262,6 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private android.content.res.ColorStateList mCollapseTint;
     private String mLastChapterTitle = "";
     private ProgressBar mProgressBar;
-    private View mDownloadStatus;
-    private TextView mDownloadStatusText;
-    private ProgressBar mDownloadStatusBar;
     /** The book's download status as the chapter list last computed it; drives the status row and the menu title. */
     private DownloadStatus mLastDownloadStatus;
     private ImageButton mPreviousTop;
@@ -705,12 +702,6 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mList = findViewById(R.id.list);
         mNameCurent = findViewById(R.id.name_curent);
         mProgressBar = findViewById(R.id.progressBar);
-        mDownloadStatus = findViewById(R.id.downloadStatus);
-        mDownloadStatusText = findViewById(R.id.downloadStatusText);
-        mDownloadStatusBar = findViewById(R.id.downloadStatusBar);
-        if (mDownloadStatus != null) {
-            mDownloadStatus.setOnClickListener(view -> ClearSavedActivity.startActivity(this));
-        }
         mPreviousTop = findViewById(R.id.previousTop);
         mPlayTop = findViewById(R.id.playTop);
         mNextTop = findViewById(R.id.nextTop);
@@ -1207,14 +1198,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
 
     /**
      * Gives the cover the place of the top row, whose book's name is on it. The row is needed while chapters are
-     * chosen, a download is told under it, another book plays, or the cover does not tell the book.
+     * chosen, another book plays, or the cover does not tell the book.
      */
     private void bindCoverRise() {
         if (mPlayerColumn == null || mCoverGlow == null || mPlayerTopRow == null) {
             return;
         }
         boolean free = mCoverTells && mPlayerCover.getDrawable() != null
-                && (mDownloadStatus == null || mDownloadStatus.getVisibility() == View.GONE)
                 && (mAudioAdapter == null || !mAudioAdapter.isSelecting()) && !isOtherBookInPlayer();
         mPlayerColumn.setRise(free ? mPlayerTopRow.getHeight() : 0);
     }
@@ -2248,7 +2238,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** Whether the message says that the site has no such book any more, or only a trial of it: others may have it. */
     public static boolean isNoBookHere(int id) {
         return id == R.string.book_taken_down || id == R.string.book_taken_down_partial
-                || id == R.string.book_fragment_only || id == R.string.book_fragment_only_partial;
+                || id == R.string.book_fragment_only || id == R.string.book_fragment_only_partial
+                || id == R.string.book_restricted || id == R.string.book_restricted_partial;
     }
 
     @Override
@@ -2391,10 +2382,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     }
 
-    /**
-     * The row above the chapter list: what the book's download is doing (state, chapters, bytes, speed, time left),
-     * hidden while nothing is selected for download. Tapping it opens the Downloads screen.
-     */
+    /** What the book's download is doing, as last told by the list of its chapters; its page shows it. */
     @Nullable
     public DownloadStatus downloadStatus() {
         return mLastDownloadStatus;
@@ -2407,16 +2395,6 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 ((link.intertop.audiobooks.fragment.DescriptionBookFragment) fragment).onDownloadsChanged();
             }
         }
-        if (mDownloadStatus == null) return;
-        String line = DownloadStatusText.line(this, status);
-        if (line.isEmpty()) {
-            mDownloadStatus.setVisibility(View.GONE);
-            return;
-        }
-        mDownloadStatusText.setText(line);
-        mDownloadStatusBar.setProgress(status.percent());
-        mDownloadStatusBar.setVisibility(status.state == DownloadStatus.COMPLETE ? View.GONE : View.VISIBLE);
-        mDownloadStatus.setVisibility(View.VISIBLE);
     }
 
     @Override

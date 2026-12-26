@@ -3,9 +3,11 @@ package link.intertop.audiobooks.model;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.OtherArtistPOJO;
+import link.intertop.audiobooks.search.PlayableCheck;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.Sources;
 import io.reactivex.Observable;
@@ -15,6 +17,7 @@ import io.reactivex.schedulers.Schedulers;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -130,7 +133,10 @@ public class OtherSourceModel implements
             Document doc = site.parser.fetch(pageUrl);
             OtherArtistPOJO pojo = pickSameBook(site, parseSearch(site, doc), book);
             if (pojo != null) {
-                found.add(pojo);
+                if (PlayableCheck.keepUrls(App.getInstance(), site, Collections.singleton(pojo.getUrl()))
+                        .contains(pojo.getUrl())) {
+                    found.add(pojo);
+                }
                 break;
             }
             if (page >= lastPage(doc)) {

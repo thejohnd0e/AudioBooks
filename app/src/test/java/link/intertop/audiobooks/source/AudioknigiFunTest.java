@@ -262,4 +262,15 @@ public class AudioknigiFunTest {
         }
         assertEquals("", AudioknigiFun.playlistUrl(Jsoup.parse("<h1>x</h1>", AudioknigiFun.SERVER)));
     }
+
+    /** Since December 2026 some answers hold the whole array, not its items alone. */
+    @Test
+    public void aPlaylistThatIsAWholeArray() {
+        ArrayList<AudioPOJO> one = AudioknigiFun.parseTracks("{\"ok\":true,\"playlist\":\"[{\\\"title\\\":\\\"Приют\\\","
+                + "\\\"file\\\":\\\"https://slovushko.com/01_28.mp3?md5=a\\\"}]\"}", "Приют");
+        assertEquals("https://slovushko.com/01_28.mp3?md5=a", one.get(0).getUrl());
+        ArrayList<AudioPOJO> escaped = AudioknigiFun.parseTracks("{\"playlist\":\"[{\\\\\\\"title\\\\\\\":\\\\\\\"Сонет\\\\\\\","
+                + "\\\\\\\"file\\\\\\\":\\\\\\\"https://slovushko.com/01.mp3\\\\\\\"}]\"}", "Стихи");
+        assertEquals("Сонет", escaped.get(0).getName());
+    }
 }

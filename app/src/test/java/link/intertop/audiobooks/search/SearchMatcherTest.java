@@ -119,4 +119,49 @@ public class SearchMatcherTest {
         assertEquals(-1, none[0]);
         assertEquals(-1, none[1]);
     }
+
+    private static boolean related(String query, Card card) {
+        byte[] grades = SearchMatcher.grades(card, SearchRequest.anywhere(query));
+        return SearchMatcher.isRelated(card, grades, new boolean[grades.length]);
+    }
+
+    /** Книга в ухе answered "эйкман" with these after the author's three books (26.12.2026). */
+    @Test
+    public void aSitesPaddingIsNotRelated() {
+        for (String[] b : new String[][]{{"Огнем и мечом", "Генрик Сенкевич"}, {"За окном", "Джулиан Барнс"},
+                {"Девушка, которая играла с огнем", "Стиг Ларссон"}, {"Дом окнами в поле", "Александр Вампилов"}}) {
+            assertFalse(b[0], related("эйкман", new Card(b[0], b[1], null, "Лора Луганская")));
+        }
+        assertTrue(related("эйкман", new Card("Кинжалы", "Роберт Эйкман", null, null)));
+        assertTrue("a slip", related("эйкмен", new Card("Кинжалы", "Роберт Эйкман", null, null)));
+    }
+
+    @Test
+    public void halfOfANameIsAnotherPerson() {
+        assertFalse(related("роберт эйкман", new Card("Дверь в лето", "Роберт Хайнлайн", null, null)));
+        assertFalse(related("гарри поттер", new Card("Неукротимая планета", "Гарри Гаррисон", null, null)));
+        assertTrue("no author given: the title may be the book", related("кинг оно", new Card("Оно", null, null, null)));
+        assertTrue("two words of three", related("стивен кинг оно", new Card("Мизери", "Стивен Кинг", null, null)));
+    }
+
+    @Test
+    public void aWordInAnotherFormIsStillTheWord() {
+        assertTrue(related("толстого", new Card("Анна Каренина", "Лев Толстой", null, null)));
+        assertTrue(related("достоевского", new Card("Идиот", "Фёдор Достоевский", null, null)));
+        assertTrue(related("стивен кинг", new Card("Мизери", "С. Кинг", null, null)));
+        assertTrue(related("king", new Card("Мизери", "Стивен Кинг", null, null)));
+        assertTrue(related("сталкер", new Card("Мастера и шедевры", "Кто-то", "S.T.A.L.K.E.R.", null)));
+        assertTrue(related("stalker", new Card("Сталкер. Тени", "Кто-то", null, null)));
+        assertFalse(related("маринина", new Card("Осень", "Марина Цветаева", null, null)));
+    }
+
+    @Test
+    public void anotherFormOfAWordAndTheOtherAlphabetAreTheWordItself() {
+        for (String[] p : new String[][]{{"толстого", "толстой"}, {"достоевского", "достоевский"}, {"война", "войны"},
+                {"кинга", "кинг"}, {"king", "кинг"}, {"кинг", "кінг"}, {"дозор", "дозоры"}}) {
+            assertTrue(p[0], SearchMatcher.quality(p[0], p[1]) >= 0.85);
+        }
+        assertEquals("a guess", 0.8, SearchMatcher.quality("ведьмак", "ведьма"), 0);
+        assertEquals("a guess", 0.8, SearchMatcher.quality("эйкман", "эйхман"), 0);
+    }
 }

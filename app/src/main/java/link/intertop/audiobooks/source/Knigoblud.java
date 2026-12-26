@@ -9,7 +9,7 @@ import static link.intertop.audiobooks.source.Html.href;
 import static link.intertop.audiobooks.source.Html.lastPage;
 import static link.intertop.audiobooks.source.Html.text;
 
-import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.OtherArtistModel;
@@ -433,13 +433,10 @@ public final class Knigoblud implements SourceParser {
         return bookPOJO;
     }
 
-    /** The {@code KB.playerInit} playlist; a LitRes trial ({@code litres.ru} chapter) is a {@link BookRemovedException}. */
+    /** The {@code KB.playerInit} playlist; a LitRes trial ({@code litres.ru} chapter) is a {@link BookFragmentException}. */
     public static ArrayList<AudioPOJO> parseTracks(Document doc, String bookUrl) {
         ArrayList<AudioPOJO> tracks = Players.xsPlaylist(Json.object(Players.playerScript(doc, "KB.playerInit(", '{')),
                 bookUrl, text(doc.selectFirst("h1")), "knigoblud player");
-        if (tracks.get(0).getUrl().contains("litres.ru/")) {
-            throw new BookRemovedException(bookUrl);
-        }
         return tracks;
     }
 

@@ -1280,7 +1280,9 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 if (!finalLocalAudio.isEmpty()) {
                     if (mLastError instanceof BookRemovedException) {
                         getViewState().showLongToast(mLastError instanceof link.intertop.audiobooks.BookFragmentException
-                                ? R.string.book_fragment_only_partial : R.string.book_taken_down_partial);
+                                ? R.string.book_fragment_only_partial
+                                : mLastError instanceof link.intertop.audiobooks.BookRestrictedException
+                                ? R.string.book_restricted_partial : R.string.book_taken_down_partial);
                     }
                     error = false;
                     onCompleteAudio();

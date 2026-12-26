@@ -3,6 +3,7 @@ package link.intertop.audiobooks.source;
 import static link.intertop.audiobooks.source.Json.arrayOf;
 import static link.intertop.audiobooks.source.Json.string;
 
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.model.OtherSourceModel;
 import link.intertop.audiobooks.net.JsonPage;
@@ -215,7 +216,7 @@ public final class Lis10book implements SourceParser {
         JsonObject book = object(page);
         String slug = string(book, "slug");
         if ("fragment".equals(string(book, "donorTier"))) {
-            throw new BookRemovedException(bookUrl(slug));
+            throw new BookFragmentException(bookUrl(slug));
         }
         return parseTracks(SiteHttp.getJson(SERVER + "/api/p/" + slug), bookUrl(slug));
     }
@@ -571,7 +572,7 @@ public final class Lis10book implements SourceParser {
     public static ArrayList<AudioPOJO> parseTracks(Document playlist, String bookUrl) {
         JsonObject o = object(playlist);
         if (flag(o, "blocked") || flag(o, "fragment")) {
-            throw new BookRemovedException(bookUrl);
+            throw new BookFragmentException(bookUrl);
         }
         Players.Chapters chapters = new Players.Chapters(string(o, "title"), bookUrl);
         chapters.each(arrayOf(o, "chapters"), item -> {

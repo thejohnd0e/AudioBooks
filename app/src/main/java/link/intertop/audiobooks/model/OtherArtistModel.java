@@ -8,10 +8,12 @@ import static link.intertop.audiobooks.model.OtherSourceModel.samePerson;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.OtherSourceModel.Hit;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.OtherArtistPOJO;
+import link.intertop.audiobooks.search.PlayableCheck;
 import link.intertop.audiobooks.search.Provider;
 import io.reactivex.Observable;
 
@@ -62,7 +64,20 @@ public class OtherArtistModel implements
         if (support(url) == Support.UNSUPPORTED) {
             return new ArrayList<>();
         }
-        return site.parser.otherReaders(url, book.getName(), book.getAutor(), book.getArtist());
+        ArrayList<OtherArtistPOJO> readers =
+                site.parser.otherReaders(url, book.getName(), book.getAutor(), book.getArtist());
+        List<String> urls = new ArrayList<>();
+        for (OtherArtistPOJO reader : readers) {
+            urls.add(reader.getUrl());
+        }
+        Set<String> plays = PlayableCheck.keepUrls(App.getInstance(), site, urls);
+        ArrayList<OtherArtistPOJO> kept = new ArrayList<>();
+        for (OtherArtistPOJO reader : readers) {
+            if (plays.contains(reader.getUrl())) {
+                kept.add(reader);
+            }
+        }
+        return kept;
     }
 
     /** Hits with our title and author on another page with another reader; one entry per page. */

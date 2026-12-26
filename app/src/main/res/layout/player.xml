@@ -10,7 +10,6 @@
     app:behavior_peekHeight="@dimen/player_row_height"
     app:layout_behavior="@string/bottom_sheet_behavior">
 
-
     <!-- over the cover, which takes the row's place in the expanded player (PlayerColumn.setRise) -->
     <LinearLayout
         android:id="@+id/playerTopRow"
@@ -19,7 +18,6 @@
         android:orientation="vertical"
         android:translationZ="1dp"
         tools:showIn="@layout/fragment_book_coments">
-
 
         <ProgressBar
             android:id="@+id/progressBar"
@@ -46,7 +44,6 @@
                 android:contentDescription="@string/collapse"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_arrow_down_drop_circle_outline" />
-
 
             <!-- the chapter selection: close, all/some/none chosen, the count in name_curent, download, delete -->
             <ImageButton
@@ -132,7 +129,6 @@
                 </LinearLayout>
             </FrameLayout>
 
-
             <ImageButton
                 android:id="@+id/dowland"
                 android:layout_width="wrap_content"
@@ -191,40 +187,6 @@
                     android:src="@drawable/ic_skip_next" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-
-
-    <!-- what the book's download is doing: state, chapters, bytes, speed, time left; opens the Downloads screen -->
-    <LinearLayout
-        android:id="@+id/downloadStatus"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?android:selectableItemBackground"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/text_margin"
-        android:paddingEnd="@dimen/text_margin"
-        android:paddingBottom="6dp"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <TextView
-            android:id="@+id/downloadStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="?attr/subTextColor"
-            android:textSize="@dimen/subTextSize"
-            tools:text="Скачивается · 12/40 глав · 245 МБ из ≈1,1 ГБ · 950 КБ/с · ~15 мин" />
-
-        <ProgressBar
-            android:id="@+id/downloadStatusBar"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:layout_marginTop="4dp"
-            android:max="100"
-            tools:progress="30" />
     </LinearLayout>
 
     <!-- fits its rows to a short screen, and scrolls where even the least of them do not fit -->

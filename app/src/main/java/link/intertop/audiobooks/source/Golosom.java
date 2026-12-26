@@ -5,7 +5,7 @@ import static link.intertop.audiobooks.source.Html.href;
 import static link.intertop.audiobooks.source.Html.labelled;
 import static link.intertop.audiobooks.source.Html.text;
 
-import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.model.OtherArtistModel;
 import link.intertop.audiobooks.model.OtherSourceModel;
 import link.intertop.audiobooks.pojo.AudioPOJO;
@@ -217,13 +217,13 @@ public final class Golosom implements SourceParser {
 
     /**
      * The {@code App.playerInit} playlist. A LitRes trial (its buy item, or a {@code litres.ru} chapter) is a
-     * {@link BookRemovedException}: the card does not tell it, and {@code "blocked"} stays false.
+     * {@link BookFragmentException}: the card does not tell it, and {@code "blocked"} stays false.
      */
     public static ArrayList<AudioPOJO> parseTracks(Document doc, String bookUrl) {
         ArrayList<AudioPOJO> tracks = Players.xsPlaylist(Json.object(Players.playerScript(doc, "App.playerInit(", '{')),
                 bookUrl, text(doc, "h1[itemprop=name]"), "golosom player");
-        if (doc.selectFirst(".PlayerPlaylistBuyItem") != null || tracks.get(0).getUrl().contains("litres.ru/")) {
-            throw new BookRemovedException(bookUrl);
+        if (doc.selectFirst(".PlayerPlaylistBuyItem") != null) {
+            throw new BookFragmentException(bookUrl);
         }
         return tracks;
     }

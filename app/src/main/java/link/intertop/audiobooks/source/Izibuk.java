@@ -9,7 +9,7 @@ import static link.intertop.audiobooks.source.Html.text;
 import static link.intertop.audiobooks.source.Json.object;
 import static link.intertop.audiobooks.source.Players.playerScript;
 
-import link.intertop.audiobooks.BookRemovedException;
+import link.intertop.audiobooks.BookFragmentException;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.model.OtherArtistModel;
 import link.intertop.audiobooks.model.OtherSourceModel;
@@ -556,14 +556,11 @@ public final class Izibuk implements SourceParser {
 
     /**
      * The {@code new XSPlayer({...})} playlist: files under {@code mp3_url_prefix}, signed with {@code sign}. A LitRes
-     * trial (a {@code litres.ru} track, «Ознакомительный фрагмент») is a {@link BookRemovedException}.
+     * trial (a {@code litres.ru} track, «Ознакомительный фрагмент») is a {@link BookFragmentException}.
      */
     public static ArrayList<AudioPOJO> parseTracks(Document doc, String bookUrl) {
         ArrayList<AudioPOJO> tracks = Players.xsTracks(object(playerScript(doc, "new XSPlayer(", '{')), bookUrl,
                 text(doc.selectFirst("[itemprop=name]")), "izibuk player");
-        if (tracks.get(0).getUrl().contains("litres.ru/")) {
-            throw new BookRemovedException(bookUrl);
-        }
         return tracks;
     }
 
