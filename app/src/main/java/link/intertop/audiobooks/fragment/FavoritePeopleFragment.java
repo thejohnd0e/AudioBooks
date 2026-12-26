@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.Bars;
 import java.util.HashMap;
 import androidx.annotation.WorkerThread;
 import link.intertop.audiobooks.room.AppDatabase;
@@ -524,7 +525,7 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
         show();
         final int k = kind;
         final String name = row.person.name;
-        Snackbar.make(binding.getRoot(), getString(k == FavoritePeople.SERIES ? R.string.series_follow_off
+        Bars.make(binding.getRoot(), getString(k == FavoritePeople.SERIES ? R.string.series_follow_off
                         : R.string.favorite_people_removed, name), Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> people.undoRemove(k, name))
                 .show();
@@ -559,8 +560,8 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
             }
             addAction(dialog, actions, R.drawable.ic_minus_circle, getString(R.string.favorite_series_remove),
                     () -> remove(row));
+            link.intertop.audiobooks.PaletteBinder.bindBottomSheet(layout, dialog);
             dialog.show();
-            link.intertop.audiobooks.PaletteBinder.forRemote(dialog, layout);
             return;
         }
         addAction(dialog, actions, R.drawable.ic_magnify, getString(R.string.favorite_people_search),
@@ -576,8 +577,8 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
         }
         addAction(dialog, actions, R.drawable.ic_minus_circle, getString(R.string.favorite_people_remove),
                 () -> remove(row));
+        link.intertop.audiobooks.PaletteBinder.bindBottomSheet(layout, dialog);
         dialog.show();
-        link.intertop.audiobooks.PaletteBinder.forRemote(dialog, layout);
     }
 
     private void addAction(@NonNull BottomSheetDialog dialog, @NonNull ViewGroup parent, int icon,

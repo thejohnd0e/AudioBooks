@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.Bars;
 import static android.content.Context.UI_MODE_SERVICE;
 import static link.intertop.audiobooks.Consts.MODEL_ARTIST;
 import static link.intertop.audiobooks.Consts.MODEL_AUTOR;
@@ -594,7 +595,7 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
     @Override
     public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
         if (binding != null) {
-            Snackbar.make(binding.getRoot(), text, Snackbar.LENGTH_LONG)
+            Bars.make(binding.getRoot(), text, Snackbar.LENGTH_LONG)
                     .setAction(R.string.undo, v -> undo.run())
                     .show();
         }
@@ -651,7 +652,7 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             getPresenter().onRouteOfferDismissed();
             return;
         }
-        mRouteOffer = Snackbar.make(binding.getRoot(), getString(message, site), ROUTE_OFFER_MS)
+        mRouteOffer = Bars.make(binding.getRoot(), getString(message, site), ROUTE_OFFER_MS)
                 .setAction(action, v -> {
                     if (!isAdded()) {
                         return;
@@ -684,7 +685,7 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
         if (mRouteOffer != null) {
             mRouteOffer.dismiss();
         }
-        mRouteOffer = Snackbar.make(binding.getRoot(), getString(R.string.site_check_offer, site.title),
+        mRouteOffer = Bars.make(binding.getRoot(), getString(R.string.site_check_offer, site.title),
                         Snackbar.LENGTH_INDEFINITE)
                 .setAction(R.string.site_check_action, v -> {
                     if (isAdded()) {

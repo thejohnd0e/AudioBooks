@@ -1360,7 +1360,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
 
     @Override
     public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
-        com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), text,
+        link.intertop.audiobooks.Bars.make(binding.getRoot(), text,
                 com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> undo.run())
                 .show();

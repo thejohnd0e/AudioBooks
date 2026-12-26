@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.Bars;
 import link.intertop.audiobooks.dialogs.BookNoteDialogFragment;
 import link.intertop.audiobooks.room.PersonBookDao;
 import android.content.BroadcastReceiver;
@@ -531,7 +532,7 @@ public class HomeFragment extends Fragment {
             return;
         }
         Snackbar previous = mUndoSnackbar;
-        Snackbar snackbar = Snackbar.make(requireView(), text, Snackbar.LENGTH_LONG)
+        Snackbar snackbar = Bars.make(requireView(), text, Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> undoHideFromContinue());
         snackbar.addCallback(new Snackbar.Callback() {
             @Override

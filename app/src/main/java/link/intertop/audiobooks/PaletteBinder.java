@@ -450,17 +450,16 @@ public final class PaletteBinder {
         if (window == null) return;
 
         Context context = dialog.getContext();
-        // a sheet stands at the screen's edge and keeps the plain surface
-        boolean sheet = dialog instanceof com.google.android.material.bottomsheet.BottomSheetDialog;
-        int surface = sheet ? surface(context) : raisedSurface(surface(context));
+        if (dialog instanceof com.google.android.material.bottomsheet.BottomSheetDialog) {
+            // its window is the whole screen and stays clear: the sheet alone is painted
+            window.getDecorView().post(() -> paintSheet(dialog));
+            return;
+        }
+        int surface = raisedSurface(surface(context));
         int accent = accent(context);
         float density = context.getResources().getDisplayMetrics().density;
 
-        GradientDrawable card = new GradientDrawable();
-        card.setShape(GradientDrawable.RECTANGLE);
-        card.setCornerRadius(16f * density);
-        card.setColor(surface);
-        card.setStroke(Math.max(1, Math.round(density)), 0x26FFFFFF);
+        GradientDrawable card = card(density, surface, 16);
 
         window.setBackgroundDrawable(card.getConstantState().newDrawable());
 
@@ -470,15 +469,8 @@ public final class PaletteBinder {
         if (content != null && content != decor) {
             content.setBackground(card.getConstantState().newDrawable());
         }
-        if (!sheet) {
-            // over the content: its opaque rows would cover a stroke of the background
-            GradientDrawable border = new GradientDrawable();
-            border.setShape(GradientDrawable.RECTANGLE);
-            border.setCornerRadius(16f * density);
-            border.setColor(android.graphics.Color.TRANSPARENT);
-            border.setStroke(Math.max(1, Math.round(density)), 0x26FFFFFF);
-            decor.setForeground(border);
-        }
+        // over the content: its opaque rows would cover a stroke of the background
+        decor.setForeground(card(density, android.graphics.Color.TRANSPARENT, 16));
         paint(decor, background(context), surface, accent);
         styleAlertDialogWidgets(dialog, accent);
 
@@ -495,6 +487,22 @@ public final class PaletteBinder {
             paint(decor, background(context), surface, accent(context));
             styleAlertDialogWidgets(dialog, accent(context));
         });
+    }
+
+    /** What a window or a bar over the screen stands on: the palette's raised surface with a thin border. */
+    @NonNull
+    public static GradientDrawable card(@NonNull Context context, int cornerDp) {
+        return card(context.getResources().getDisplayMetrics().density, raisedSurface(surface(context)), cornerDp);
+    }
+
+    @NonNull
+    private static GradientDrawable card(float density, int surface, int cornerDp) {
+        GradientDrawable card = new GradientDrawable();
+        card.setShape(GradientDrawable.RECTANGLE);
+        card.setCornerRadius(cornerDp * density);
+        card.setColor(surface);
+        card.setStroke(Math.max(1, Math.round(density)), 0x26FFFFFF);
+        return card;
     }
 
     /**
@@ -554,21 +562,30 @@ public final class PaletteBinder {
 
     public static void bindBottomSheet(@NonNull View content, @NonNull android.app.Dialog dialog) {
         Context context = content.getContext();
-        int bg = background(context);
-        int surface = surface(context);
-        int accent = accent(context);
-        content.setBackgroundColor(surface);
-        paint(content, bg, surface, accent);
+        content.setBackground(null); // the sheet's own card is under it
+        paint(content, background(context), surface(context), accent(context));
         dialog.setOnShowListener(d -> {
+            paintSheet(dialog);
             View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (sheet != null) {
-                sheet.setBackgroundColor(surface);
-            }
-            paint(content, background(context), surface(context), accent(context));
             if (sheet != null) {
                 forRemote(sheet, content);
             }
         });
+    }
+
+    /** A sheet at the screen's bottom: the surface of the app's windows, with their round corners above. */
+    private static void paintSheet(@NonNull android.app.Dialog dialog) {
+        View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        if (sheet == null) {
+            return;
+        }
+        Context context = dialog.getContext();
+        GradientDrawable card = card(context, 16);
+        float corner = 16 * context.getResources().getDisplayMetrics().density;
+        card.setCornerRadii(new float[] {corner, corner, corner, corner, 0, 0, 0, 0});
+        sheet.setBackgroundTintList(null); // Material's own, of the theme's surface
+        sheet.setBackground(card);
+        paint(((ViewGroup) sheet).getChildAt(0), background(context), surface(context), accent(context));
     }
 
     /**

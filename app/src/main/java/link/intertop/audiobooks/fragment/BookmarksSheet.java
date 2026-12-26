@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.Bars;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -144,7 +145,7 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
             }
         };
         write(() -> dao.delete(mark.id), shown);
-        Snackbar bar = Snackbar.make(anchor, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
+        Snackbar bar = Bars.make(anchor, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> write(() -> dao.insert(mark), shown));
         // it joins the sheet's own layout, under the sheet, which casts a higher shadow and hid it: it goes above
         View sheet = (View) anchor.getParent();
@@ -188,7 +189,7 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
         frame.setPadding(pad, pad / 2, pad, 0);
         frame.addView(input);
         new PaletteDialogBuilder(context)
-                .setTitle(R.string.bookmark_note_edit)
+                .setTitle(input.getText().length() == 0 ? R.string.bookmark_note : R.string.bookmark_note_edit)
                 .setView(frame)
                 .setPositiveButton(R.string.bookmark_save, (d, which) -> {
                     String note = Bookmarks.cleanNote(input.getText().toString());

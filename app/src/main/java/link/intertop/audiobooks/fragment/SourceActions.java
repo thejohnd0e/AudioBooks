@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.Bars;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
@@ -91,7 +92,7 @@ final class SourceActions {
         SourceTexts.ProxyState state = direct ? SourceTexts.ProxyState.WORKS : SourceTexts.proxyState(context);
         String reason = SourceTexts.proxyReason(context, state);
         if (state == SourceTexts.ProxyState.OFF) {
-            Snackbar.make(anchor, text + SourceTexts.SEP + reason, SNACKBAR_MS)
+            Bars.make(anchor, text + SourceTexts.SEP + reason, SNACKBAR_MS)
                     .setAction(R.string.sources_proxy_needed_action, v -> enableProxy.run())
                     .show();
             return;
@@ -150,7 +151,7 @@ final class SourceActions {
      */
     static void show(@NonNull View anchor, @NonNull SharedPreferences prefs, @NonNull SourceSnapshot before,
             @NonNull SourceSnapshot after, @NonNull CharSequence text) {
-        Snackbar.make(anchor, text, SNACKBAR_MS)
+        Bars.make(anchor, text, SNACKBAR_MS)
                 .setAction(R.string.sources_undo, v -> {
                     if (!before.restoreIf(prefs, after)) {
                         Toast.makeText(v.getContext(), R.string.sources_undo_stale, Toast.LENGTH_SHORT).show();

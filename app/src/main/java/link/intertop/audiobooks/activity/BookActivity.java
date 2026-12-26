@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.activity;
 
+import link.intertop.audiobooks.Bars;
 import static android.view.KeyEvent.KEYCODE_MEDIA_PLAY;
 import static android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
 import static link.intertop.audiobooks.Consts.handleUserInput;
@@ -1348,14 +1349,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         String name = people.get(0);
         boolean on = mFavorites.toggle(kind, name);
-        Snackbar bar = Snackbar.make(snackbarHost(),
+        Snackbar bar = Bars.make(snackbarHost(),
                 getString(on ? R.string.book_fav_added : R.string.book_fav_removed, name), Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> mFavorites.undo(kind, name));
-        //above the collapsed player, which is drawn over the screen's bottom
-        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
-            bar.setAnchorView(mPlayer);
-        }
-        bar.show();
+        showBar(bar);
     }
 
     /** This book's mark changed (here, its undo, the player's start, a cloud sync): the ⋮ item follows. */
@@ -1431,17 +1428,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         // a book played to its end keeps the item after its mark comes off: on a TV it is the only undo
         mUnmarkedHere = !marked;
         setListened(url, marked);
-        Snackbar bar = Snackbar.make(snackbarHost(),
+        Snackbar bar = Bars.make(snackbarHost(),
                 marked ? R.string.book_marked_listened : R.string.book_marked_unlistened, Snackbar.LENGTH_LONG);
         if (!Tv.is(this)) {
             // a remote cannot press a bar: on a TV the opposite item in the same menu is the undo
             bar.setAction(R.string.undo, v -> setListened(url, !marked));
         }
-        //above the collapsed player, which is drawn over the screen's bottom
-        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
-            bar.setAnchorView(mPlayer);
-        }
-        bar.show();
+        showBar(bar);
     }
 
     /** The speed item: "Скорость · 1,5×" in the overflow, the text "1,5×" on the toolbar; opens the speed dialog. */
@@ -1655,16 +1648,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             String text = other
                     ? getString(R.string.bookmark_added_other, chapter, time, bookName == null ? "" : bookName)
                     : getString(R.string.bookmark_added, chapter, time);
-            Snackbar bar = Snackbar.make(snackbarHost(), text, Snackbar.LENGTH_LONG)
+            Snackbar bar = Bars.make(snackbarHost(), text, Snackbar.LENGTH_LONG)
                     .setDuration(6000);
             if (id >= 0) {
                 bar.setAction(R.string.bookmark_note, v -> BookmarksSheet.editNote(BookActivity.this, id, null));
             }
-            //above the collapsed player, which is drawn over the screen's bottom
-            if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
-                bar.setAnchorView(mPlayer);
-            }
-            bar.show();
+            showBar(bar);
         }
     };
 
@@ -1795,27 +1784,31 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             mTvUndoUntil = android.os.SystemClock.elapsedRealtime() + 8000;
             text = getString(R.string.seek_undo_tv, text);
         }
-        Snackbar bar = Snackbar.make(snackbarHost(), text, 8000)
+        Snackbar bar = Bars.make(snackbarHost(), text, 8000)
                 .setAction(R.string.seek_undo_action, v -> mPresenter.undoSeek(chapter, positionMs));
-        //above the collapsed player, which is drawn over the screen's bottom
-        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
+        showBar(bar);
+    }
+
+    /** A message with "Отменить" from one of the tabs, above the collapsed player as this screen's own are. */
+    public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
+        Snackbar bar = Bars.make(snackbarHost(), text, Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> undo.run())
+                .setTextMaxLines(3); // a series' name runs long: on one line the message was cut before its end
+        showBar(bar);
+    }
+
+    /** Over the folded player, which is drawn over the screen's bottom; in the open one over its time and buttons. */
+    private void showBar(@NonNull Snackbar bar) {
+        int state = bottomSheetBehavior == null ? BottomSheetBehavior.STATE_HIDDEN : bottomSheetBehavior.getState();
+        if (state == BottomSheetBehavior.STATE_COLLAPSED) {
             bar.setAnchorView(mPlayer);
+        } else if (state == BottomSheetBehavior.STATE_EXPANDED && mPlayerColumn != null && mTimeStart != null) {
+            bar.setAnchorView((View) mTimeStart.getParent());
         }
         bar.show();
     }
 
     /** The player's own layer is drawn over the screen: a bar made on the screen would be hidden behind the open player. */
-    /** A message with "Отменить" from one of the tabs, above the collapsed player as this screen's own are. */
-    public void showUndoable(@NonNull String text, @NonNull Runnable undo) {
-        Snackbar bar = Snackbar.make(snackbarHost(), text, Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo, v -> undo.run())
-                .setTextMaxLines(3); // a series' name runs long: on one line the message was cut before its end
-        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
-            bar.setAnchorView(mPlayer);
-        }
-        bar.show();
-    }
-
     private View snackbarHost() {
         boolean open = bottomSheetBehavior != null && mPlayer != null
                 && bottomSheetBehavior.getState() != BottomSheetBehavior.STATE_COLLAPSED
@@ -2172,14 +2165,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (mSiteCheckOffer != null && mSiteCheckOffer.isShownOrQueued()) {
             return;
         }
-        mSiteCheckOffer = Snackbar.make(findViewById(R.id.view_pager), getString(R.string.site_check_offer, site.title),
+        mSiteCheckOffer = Bars.make(findViewById(R.id.view_pager), getString(R.string.site_check_offer, site.title),
                         Snackbar.LENGTH_INDEFINITE)
                 .setAction(R.string.site_check_action, v -> mSiteCheck.launch(ActivityCookies.intent(this, site, mBookPOJO.getUrl(), true)));
-        //above the collapsed player, which is drawn over the screen's bottom
-        if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_COLLAPSED) {
-            mSiteCheckOffer.setAnchorView(mPlayer);
-        }
-        mSiteCheckOffer.show();
+        showBar(mSiteCheckOffer);
     }
 
     @Override
@@ -2352,8 +2341,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         Button find = new Button(this);
         find.setText(R.string.book_find_elsewhere);
         find.setAllCaps(false);
-        find.setTextColor(android.graphics.Color.WHITE);
-        find.setBackgroundColor(accent);
+        find.setTextColor(androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.18
+                ? android.graphics.Color.BLACK : android.graphics.Color.WHITE); // as on «Слушать»
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setColor(accent);
+        pill.setCornerRadius(28 * density);
+        find.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x40FFFFFF), pill, null));
         find.setTextSize(18);
         int btnPad = (int) (12 * density);
         find.setPadding(btnPad * 2, btnPad, btnPad * 2, btnPad);
@@ -2385,7 +2379,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         dialog.show();
         find.requestFocus();
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF1A1A1A));
+            dialog.getWindow().setBackgroundDrawable(link.intertop.audiobooks.PaletteBinder.card(this, 16));
         }
     }
 

@@ -1,6 +1,7 @@
 package link.intertop.audiobooks.adapter;
 
 
+import link.intertop.audiobooks.Bars;
 import static androidx.preference.PreferenceManager.getDefaultSharedPreferences;
 
 import android.annotation.SuppressLint;
@@ -281,7 +282,7 @@ public class GenreListAddapter extends RecyclerView.Adapter<GenreListAddapter.My
             SharedPreferences pref = getDefaultSharedPreferences(view.getContext());
             if (!pref.getBoolean(key, false)) {
                 pref.edit().putBoolean(key, true).apply();
-                Snackbar.make(view, genres ? R.string.genre_star_hint : mStarKind == FavoritePeople.AUTHOR
+                Bars.make(view, genres ? R.string.genre_star_hint : mStarKind == FavoritePeople.AUTHOR
                         ? R.string.people_star_hint_author : R.string.people_star_hint_reader,
                         Snackbar.LENGTH_LONG).show();
             }

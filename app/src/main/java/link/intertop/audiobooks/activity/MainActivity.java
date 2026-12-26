@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.activity;
 
+import link.intertop.audiobooks.Bars;
 import static link.intertop.audiobooks.Consts.handleUserInput;
 
 import link.intertop.audiobooks.App;
@@ -337,7 +338,7 @@ public class MainActivity extends MvpAppCompatActivity
         if (before == null || after == null || text == null || anchor == null) {
             return;
         }
-        Snackbar.make(anchor, text, SNACKBAR_MS)
+        Bars.make(anchor, text, SNACKBAR_MS)
                 .setAction(R.string.sources_undo, v -> {
                     if (before.restoreIf(PreferenceManager.getDefaultSharedPreferences(this), after)) {
                         mPresenter.onItemSelected(R.id.nav_audiobooks);

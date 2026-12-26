@@ -51,6 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/sources_move_up"
+                app:cornerRadius="24dp"
                 app:icon="@drawable/ic_source_up" />
 
             <LinearLayout
@@ -85,6 +86,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/sources_move_down"
+                app:cornerRadius="24dp"
                 app:icon="@drawable/ic_source_down" />
         </LinearLayout>
 

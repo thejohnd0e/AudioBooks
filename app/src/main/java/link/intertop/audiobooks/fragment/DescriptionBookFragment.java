@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.fragment;
 
+import link.intertop.audiobooks.Bars;
 import static android.content.Context.CLIPBOARD_SERVICE;
 import static android.content.Context.UI_MODE_SERVICE;
 
@@ -466,7 +467,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private void undoable(String text, Runnable undo) {
         View root = getView();
         if (root != null) {
-            Snackbar.make(root, text, Snackbar.LENGTH_LONG).setAction(R.string.undo, view -> undo.run()).show();
+            Bars.make(root, text, Snackbar.LENGTH_LONG).setAction(R.string.undo, view -> undo.run()).show();
         }
     }
 

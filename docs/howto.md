@@ -68,7 +68,7 @@ Java sources are under `app/src/main/java/link/intertop/audiobooks/`.
   preferences, synced and backed up; `search/Topic` holds the genres one can tick and their words. Two devices that
   changed the same list merge it entry by entry (`HiddenBooks.merge`). `hide_on` switches everything off for a while.
 - Own words match in every case and number: `policy/WordForms` declines the word, it does not cut endings. Check a change
-  of it against a dictionary (pymorphy3) on real catalog pages: at 8.9.38 it knew 98 % of the forms of 8000 words.
+  of it against a dictionary (pymorphy3) on real catalog pages: at 9.0 it knew 98 % of the forms of 8000 words.
 - A book is found by title and author in any spelling (`policy/BookList`); an exact name beats a looser one.
 - `hide_listened` hides what was played to the end or marked listened, by address and on other sites by title and author
   (`policy/ListenedBooks`). It is read from the database in the background: call `HiddenBooks.refresh` where a list opens.

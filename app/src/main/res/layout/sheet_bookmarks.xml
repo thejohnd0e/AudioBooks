@@ -33,6 +33,7 @@
         android:text="@string/bookmark_here"
         android:textAllCaps="false"
         android:textColor="?attr/colorPrimaryText"
+        app:cornerRadius="24dp"
         app:icon="@drawable/ic_bookmark_outline"
         app:iconTint="?attr/colorAccentPrimary"
         app:strokeColor="?attr/colorTextMuted"

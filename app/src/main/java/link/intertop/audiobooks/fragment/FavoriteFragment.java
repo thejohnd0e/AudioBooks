@@ -1,4 +1,5 @@
 package link.intertop.audiobooks.fragment;
+import link.intertop.audiobooks.Bars;
 import static link.intertop.audiobooks.Consts.TABLE_FAVORITE;
 import static link.intertop.audiobooks.Consts.TABLE_HISTORY;
 import static link.intertop.audiobooks.Consts.TABLE_SAVED;
@@ -855,7 +856,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
             mPresenter.commitRemove();
             return;
         }
-        Snackbar.make(binding.getRoot(), mPresenter.leavesShelfOnly() ? R.string.shelf_taken_off
+        Bars.make(binding.getRoot(), mPresenter.leavesShelfOnly() ? R.string.shelf_taken_off
                 : R.string.book_removed, Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> mPresenter.undoRemove())
                 .addCallback(new BaseTransientBottomBar.BaseCallback<Snackbar>() {
