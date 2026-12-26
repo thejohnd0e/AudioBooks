@@ -156,6 +156,11 @@ public class CarModeActivity extends AppCompatActivity {
         mCover = findViewById(R.id.cover); // gone on a phone lying: loaded for the backdrop alone
         mPlay = findViewById(R.id.play);
         mRemaining = findViewById(R.id.remaining);
+        mRemaining.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft) {
+                v.post(this::showLeft);
+            }
+        });
         mProgress = findViewById(R.id.progress);
         mElapsed = findViewById(R.id.elapsed);
         mLength = findViewById(R.id.length);
@@ -372,7 +377,8 @@ public class CarModeActivity extends AppCompatActivity {
     }
 
     /**
-     * How much of the whole book is left, at the speed. Hidden when a chapter's length is unknown, rather than a guess.
+     * The percent of the whole book and how much of it is left, at the speed. Hidden when a chapter's length is unknown,
+     * rather than a guess.
      */
     private void showLeft() {
         String url = MediaPlayerService.currentBookUrl();
@@ -390,10 +396,27 @@ public class CarModeActivity extends AppCompatActivity {
         }
         long left = line.state == RemainingTime.TOTAL ? (long) (mBookTime.total() / (speed > 0 ? speed : 1)) : line.left;
         String text = line.state == RemainingTime.DONE ? getString(R.string.player_book_done)
-                : getString(R.string.car_mode_left, RemainingTime.format(left));
+                : getString(leftText(speed), line.permille / 10, RemainingTime.format(left));
         if (!text.contentEquals(mRemaining.getText())) {
             mRemaining.setText(text);
         }
+    }
+
+    /** The text whose lines fit, by the longest times this book will have: it does not change as the book plays. */
+    private int leftText(float speed) {
+        int room = mRemaining.getWidth();
+        long total = (long) (mBookTime.total() / (speed > 0 ? speed : 1));
+        String longest = RemainingTime.format(total - total % 3600 + 59 * 60);
+        for (int text : new int[] {R.string.car_mode_left, R.string.car_mode_left_two}) {
+            float width = 0;
+            for (String row : getString(text, 99, longest).split("\n")) {
+                width = Math.max(width, mRemaining.getPaint().measureText(row));
+            }
+            if (width <= room || room <= 0) { // not laid out yet: once more then (onCreate)
+                return text;
+            }
+        }
+        return R.string.car_mode_left_short;
     }
 
     /** Its cover, else the default one (the same as in its lists), also while it loads and when it cannot. */

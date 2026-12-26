@@ -59,8 +59,10 @@
 
         <TextView
             android:id="@+id/remaining"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:gravity="center"
             android:includeFontPadding="false"
             android:textColor="?attr/carForeground"
@@ -69,7 +71,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             android:visibility="invisible"
-            tools:text="До конца книги 2 ч. 41 мин." />
+            tools:text="Книга 22% · осталось 2 ч. 41 мин." />
 
         <!-- the playing chapter: dragged to seek in it -->
         <SeekBar

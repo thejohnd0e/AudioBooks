@@ -176,7 +176,7 @@
             app:layout_constraintStart_toStartOf="@id/left"
             app:layout_constraintTop_toBottomOf="@id/play"
             android:visibility="invisible"
-            tools:text="До конца книги 2 ч. 41 мин." />
+            tools:text="Книга 22% · осталось 2 ч. 41 мин." />
 
         <!-- the playing chapter: dragged to seek in it -->
         <SeekBar

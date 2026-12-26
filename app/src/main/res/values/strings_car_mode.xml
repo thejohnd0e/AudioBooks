@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- «Режим авто»: the time left in the whole book, at the speed: "До конца книги 2 ч. 41 мин." -->
-    <string name="car_mode_left">До конца книги %1$s</string>
+    <!-- «Режим авто»: the whole book, its time left at the speed: "Книга 22% · осталось 2 ч. 41 мин." -->
+    <string name="car_mode_left">Книга %1$d%% · осталось %2$s</string>
+    <!-- the same where one line has no room for it -->
+    <string name="car_mode_left_two">Осталось %2$s\nКнига %1$d%%</string>
+    <!-- the same between the buttons of the smallest phone held sideways -->
+    <string name="car_mode_left_short">%1$d%% · осталось\n%2$s</string>
     <!-- the bar of the chapter, for a screen reader -->
     <string name="car_mode_place">Место в главе</string>
     <!-- after a long jump by the bar: "Вернуться на 12:34" -->
