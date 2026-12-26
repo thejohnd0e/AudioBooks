@@ -102,7 +102,8 @@ public class OtherArtistListAddapter extends
         }
 
         void bind(OtherArtistPOJO book) {
-            mText.setText(book.getName());
+            mText.setText(FavoriteText.of(itemView.getContext(),
+                    link.intertop.audiobooks.model.FavoritePeople.READER, book.getName()));
         }
     }
 }

@@ -62,6 +62,7 @@ public class NarratorActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_narrator);
+        link.intertop.audiobooks.widgets.PlayerStrip.under(this);
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         link.intertop.audiobooks.PaletteBinder.bind(this);

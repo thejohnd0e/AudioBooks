@@ -41,6 +41,10 @@ public final class Bars {
             ((ViewGroup.MarginLayoutParams) params).setMargins(margin, margin, margin, margin);
             card.setLayoutParams(params); // the bar remembers them: it adds the anchor's and the system bars' own
         }
+        View strip = view.getRootView().findViewById(R.id.playerStrip);
+        if (strip != null && strip.isShown()) {
+            bar.setAnchorView(strip); // over the player's strip, not on it
+        }
         TypedValue color = new TypedValue();
         if (context.getTheme().resolveAttribute(R.attr.colorPrimaryText, color, true)) {
             bar.setTextColor(androidx.core.content.ContextCompat.getColorStateList(context, color.resourceId));

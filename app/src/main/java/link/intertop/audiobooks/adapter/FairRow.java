@@ -7,6 +7,8 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import java.util.Arrays;
+import link.intertop.audiobooks.model.FavoritePeople;
 
 /**
  * The book list's author | reader line: two one-line texts, the author at the start and the reader at the end, that
@@ -37,6 +39,11 @@ public class FairRow extends ViewGroup {
     private int mRoom = -1;
     private int mAuthorWidth;
     private int mReaderWidth;
+    /** Which of the author's and the reader's people the listener follows ({@link LikedNames}); null: none. */
+    private boolean[] mLikedAuthors;
+    private boolean[] mLikedReaders;
+    /** The names or their marks are new: the texts are set again though the letters may be the same. */
+    private boolean mRepaint;
 
     public FairRow(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -51,11 +58,21 @@ public class FairRow extends ViewGroup {
 
     /** A book's names; a null or blank one hides its half. */
     public void setNames(String author, String reader) {
-        if (TextUtils.equals(author, mAuthorName) && TextUtils.equals(reader, mReaderName)) {
+        LikedNames.Liked likedAuthor = FavoriteText.liked(getContext(), FavoritePeople.AUTHOR);
+        LikedNames.Liked likedReader = FavoriteText.liked(getContext(), FavoritePeople.READER);
+        author = LikedNames.arrange(author, likedAuthor);
+        reader = LikedNames.arrange(reader, likedReader);
+        boolean[] likedAuthors = LikedNames.flags(author, likedAuthor);
+        boolean[] likedReaders = LikedNames.flags(reader, likedReader);
+        if (TextUtils.equals(author, mAuthorName) && TextUtils.equals(reader, mReaderName)
+                && Arrays.equals(likedAuthors, mLikedAuthors) && Arrays.equals(likedReaders, mLikedReaders)) {
             return; // the same book again: nothing to redo (both texts start hidden, as for no names)
         }
         mAuthorName = author;
         mReaderName = reader;
+        mLikedAuthors = likedAuthors;
+        mLikedReaders = likedReaders;
+        mRepaint = true;
         String[][] names = NameFit.variants(author, reader);
         String[] authors = names[0];
         String[] readers = names[1];
@@ -98,8 +115,9 @@ public class FairRow extends ViewGroup {
         int[] choice = NameFit.choose(mAuthorWidths, mReaderWidths, room);
         mAuthorWidth = choice[2];
         mReaderWidth = choice[3];
-        show(mAuthor, mAuthors, mAuthorWidths, choice[0], mAuthorWidth);
-        show(mReader, mReaders, mReaderWidths, choice[1], mReaderWidth);
+        show(mAuthor, mAuthors, mAuthorWidths, choice[0], mAuthorWidth, mLikedAuthors);
+        show(mReader, mReaders, mReaderWidths, choice[1], mReaderWidth, mLikedReaders);
+        mRepaint = false;
         mRoom = room;
     }
 
@@ -115,14 +133,14 @@ public class FairRow extends ViewGroup {
         return widths;
     }
 
-    private static void show(TextView text, String[] names, int[] widths, int step, int width) {
+    private void show(TextView text, String[] names, int[] widths, int step, int width, boolean[] liked) {
         if (names == null) {
             return;
         }
         String shown = widths[step] <= width ? names[step] : cut(text, names[step],
                 width - text.getCompoundPaddingLeft() - text.getCompoundPaddingRight() - 1);
-        if (!TextUtils.equals(text.getText(), shown)) {
-            text.setText(shown);
+        if (mRepaint || !TextUtils.equals(text.getText(), shown)) {
+            text.setText(FavoriteText.paint(shown, LikedNames.places(liked, shown), FavoriteText.color(getContext())));
         }
     }
 

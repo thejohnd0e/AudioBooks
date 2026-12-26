@@ -25,4 +25,8 @@ public interface MainView extends MvpView {
     @StateStrategyType(SkipStrategy.class)
     void showBooksActivity(BookPOJO bookPOJO);
 
+    /** The book playing now, on its player. */
+    @StateStrategyType(SkipStrategy.class)
+    void showPlayer(BookPOJO bookPOJO);
+
 }

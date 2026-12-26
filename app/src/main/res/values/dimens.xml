@@ -20,6 +20,9 @@
     <dimen name="item_genre_title_top_margin">4dp</dimen>
     <dimen name="player_row_height_redesign">76dp</dimen>
     <dimen name="player_row_height">@dimen/player_row_height_redesign</dimen>
+    <!-- the strip with the playing book under the lists; as high as the folded player where there is room (values-h600dp) -->
+    <dimen name="player_strip_height">60dp</dimen>
+    <dimen name="player_strip_cover">44dp</dimen>
     <dimen name="player_btn_size">44dp</dimen>
     <dimen name="player_play_btn_size">48dp</dimen>
     <!-- the opened player's own two rows of buttons, larger on a tablet held upright (values-sw520dp-port, values-sw720dp-port) -->

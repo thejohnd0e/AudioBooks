@@ -120,6 +120,22 @@ Lists, the search, the new releases and the window with a book's sites leave out
 - `model/ListenedExport` puts it into the exported lists. The file on Google Drive (`sync/DriveListExport`) is
   a diary: the finished books and the unfinished ones with a note; it is uploaded again when a note changes.
 
+### The strip with the playing book
+
+`widgets.PlayerStrip` shows the book being listened to at the bottom of every screen that has lists: in
+`content_main.xml` for the main screen, and by `PlayerStrip.under(this)`, called right after `setContentView`, on the
+other activities. A new activity with a list needs that one call. The book's page has no strip: its folded player is in
+the same place. A TV has none either; there «Сейчас играет» is always in the menu.
+
+- The state comes from `SessionMirror`, which hears the player for the launcher widgets anyway. `listened()` is the book
+  the player holds; when a book's page was only looked at (`MediaPlayerService.isOnlyOpened()`), it stays the one before.
+- A tap calls `BookActivity.startOnPlayer`: the player is pulled out at once, and Back returns to the list. Once the
+  listener folds the player, Back works as on any book's page.
+- `Bars.make` puts the pop-up bars above the strip.
+
+Favourite people and followed series are coloured in the lists by `adapter.FavoriteText` (`?attr/favoriteColor`, as on the
+book's page); `adapter.LikedNames` finds them in a field of several names.
+
 ## Adding an audiobook site
 
 A site is one row in `search/Provider.java` and one adapter, `source/<Site>.java implements SourceParser`. Everything

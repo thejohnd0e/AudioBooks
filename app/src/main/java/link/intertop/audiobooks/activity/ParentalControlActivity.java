@@ -72,6 +72,7 @@ public class ParentalControlActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityParentalControlBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        link.intertop.audiobooks.widgets.PlayerStrip.under(this);
 
         if (savedInstanceState == null) {
             isShowDialog = false;

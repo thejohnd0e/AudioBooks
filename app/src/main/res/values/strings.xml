@@ -872,8 +872,8 @@
     <string name="pin_locked">Слишком много попыток. Повторите через %1$d с</string>
     <string name="equalizer_off">Выкл</string>
     <string name="equalizer_unavailable">Эквалайзер недоступен на этом устройстве</string>
-    <string name="equalizer_custom">Свой</string>
-    <string name="equalizer_voice">Голос</string>
+    <string name="equalizer_custom">Custom</string>
+    <string name="equalizer_voice">Voice Boost</string>
     <!-- said after the name of the timer's, the equalizer's or the speed's button in the player -->
     <string name="player_label_timer">Таймер</string>
     <string name="player_label_sound">Звук</string>

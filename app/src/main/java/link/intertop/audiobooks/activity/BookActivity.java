@@ -154,7 +154,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** A book was finished, or a finished one plays again: the offer of the next one changed (model.NextBook). */
     public static final String Broadcast_NEXT_BOOK = "NextBook";
 
-    private static final String EXTRA_TV_PLAYER = "tvPlayer";
+    private static final String EXTRA_ON_PLAYER = "onPlayer";
+    private static final String KEY_CAME_FOR_PLAYER = "cameForPlayer";
 
     public static final String Broadcast_SHOW_EQUALIZER = "ShowEqualizer";
 
@@ -338,6 +339,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private final BookFavorites.Listener mFavoritesListener = this::onBookFavoritesChanged;
 
     private boolean mNotificationClick;
+    /** Opened straight on the player, not folded since: Back returns to the list it was opened from. */
+    private boolean mCameForPlayer;
 
     @SuppressLint("UnsafeOptInUsageError")
     private AudioAdapter mAudioAdapter;
@@ -521,12 +524,17 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         startNewActivity(context, bookPOJO, notificationClick, false);
     }
 
-    /** {@code tvPlayer}: on a TV the book opens on its player, not on its page (the book playing now, «Продолжить»). */
+    /** The book playing now, at once on its player: the strip at the bottom of the lists, the menu's «Сейчас играет». */
+    public static void startOnPlayer(@NonNull Context context, @NonNull BookPOJO bookPOJO) {
+        startNewActivity(context, bookPOJO, false, true);
+    }
+
+    /** {@code onPlayer}: the book opens on its player, not on its page (the book playing now, «Продолжить»). */
     public static void startNewActivity(@NonNull Context context, @NonNull BookPOJO bookPOJO,
-            boolean notificationClick, boolean tvPlayer) {
+            boolean notificationClick, boolean onPlayer) {
         Intent intent = new Intent(context, BookActivity.class);
         intent.putExtra("notificationClick", notificationClick);
-        intent.putExtra(EXTRA_TV_PLAYER, tvPlayer);
+        intent.putExtra(EXTRA_ON_PLAYER, onPlayer);
         String json = new GsonBuilder().serializeNulls().create().toJson(bookPOJO);
         intent.putExtra(ARG_BOOK, json);
         //one policy for every way in; a "notificationClick" extra is never a reason to skip it
@@ -794,6 +802,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     new BottomSheetBehavior.BottomSheetCallback() {
                         @Override
                         public void onStateChanged(@NonNull View bottomSheet, int newState) {
+                            if (BottomSheetBehavior.STATE_COLLAPSED == newState) {
+                                mCameForPlayer = false; // the listener went on to the book's page
+                            }
                             if (actionBar != null) {
                                 if (BottomSheetBehavior.STATE_COLLAPSED == newState) {
                                     mPresenter.stateCollapsed();
@@ -1056,8 +1067,15 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return true;
         });
         setUpChapterSearch();
-        if (Tv.is(this) && getIntent().getBooleanExtra(EXTRA_TV_PLAYER, false)) {
-            showTvPlayer(true); // the book playing now: its player, not its page
+        if (getIntent().getBooleanExtra(EXTRA_ON_PLAYER, false)) { // the book playing now: its player, not its page
+            if (Tv.is(this)) {
+                showTvPlayer(true);
+            } else if (savedInstanceState != null) {
+                mCameForPlayer = savedInstanceState.getBoolean(KEY_CAME_FOR_PLAYER); // turned
+            } else if (bottomSheetBehavior != null) {
+                mCameForPlayer = true;
+                mPresenter.stateExpanded(); // onResume pulls it out
+            }
         }
         getSystemService(AUDIO_SERVICE);
 
@@ -1080,7 +1098,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     showTvPlayer(false);
                     return;
                 }
-                if (bottomSheetBehavior != null
+                if (bottomSheetBehavior != null && !mCameForPlayer
                         && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
                     bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
                     return;
@@ -1733,6 +1751,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putBoolean(KEY_CAME_FOR_PLAYER, mCameForPlayer);
         ViewPager2 pager = findViewById(R.id.view_pager);
         if (pager != null && sectionsPagerAdapter != null) {
             outState.putInt(KEY_TAB, mTabToReturn >= 0 ? mTabToReturn : sectionsPagerAdapter.kindAt(pager.getCurrentItem()));

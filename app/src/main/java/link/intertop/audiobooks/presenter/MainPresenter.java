@@ -149,7 +149,7 @@ public class MainPresenter extends MvpPresenter<MainView> implements
             // the activity opens it, so parental control can ask for the PIN on screen
             BookPOJO book = MediaPlayerService.currentBook();
             if (book != null) {
-                getViewState().showBooksActivity(book);
+                getViewState().showPlayer(book);
             }
         }
     }

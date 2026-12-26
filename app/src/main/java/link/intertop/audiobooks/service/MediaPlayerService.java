@@ -261,6 +261,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private static volatile String restoringBookUrl;
     @Nullable
     private static volatile BookPOJO currentBook;
+    /** {@link #untouched} of the book held, as last shown. */
+    private static volatile boolean onlyOpened;
 
     private static final AtomicReference<Request> pendingRequest = new AtomicReference<>();
 
@@ -559,6 +561,11 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     @Nullable
     public static String restoringBookUrl() {
         return restoringBookUrl;
+    }
+
+    /** The book held was only loaded by its page: nobody has started it or moved it yet. */
+    public static boolean isOnlyOpened() {
+        return onlyOpened;
     }
 
     /** The book the service holds, as the screen that opened it knows it; null without a book. */
@@ -2351,6 +2358,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         updateStallNotice();
         handler.removeCallbacks(notifyTask);
         handler.post(notifyTask);
+        onlyOpened = untouched;
         tellListener();
         //the rows of «Продолжить слушать» show what the player's own button shows, for the book it holds or reads
         ContinuePlaybackState.publish(new ContinuePlaybackState(restoring ? restoringBookUrl : bookUrl, showsPause()));

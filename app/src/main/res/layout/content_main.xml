@@ -16,4 +16,9 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
+    <link.intertop.audiobooks.widgets.PlayerStrip
+        android:id="@+id/playerStrip"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/player_strip_height" />
+
 </LinearLayout>

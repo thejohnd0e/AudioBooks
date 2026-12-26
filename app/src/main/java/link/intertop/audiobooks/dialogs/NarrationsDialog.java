@@ -315,7 +315,8 @@ public final class NarrationsDialog {
         String reader = n.best.book.getArtist();
         reader = reader == null || reader.trim().isEmpty() ? activity.getString(R.string.search_reader_unknown)
                 : reader.trim();
-        ((TextView) header.findViewById(R.id.narrationReader)).setText(reader);
+        ((TextView) header.findViewById(R.id.narrationReader)).setText(link.intertop.audiobooks.adapter.FavoriteText.of(
+                activity, link.intertop.audiobooks.model.FavoritePeople.READER, reader));
         List<String> facts = new ArrayList<>();
         List<Offer> offers = playable(n.offers);
         int sites = SearchGrouper.sites(offers);

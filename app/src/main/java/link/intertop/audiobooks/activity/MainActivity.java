@@ -1138,6 +1138,13 @@ public class MainActivity extends MvpAppCompatActivity
     }
 
     @Override
+    public void showPlayer(@Nullable BookPOJO bookPOJO) {
+        if (bookPOJO != null) {
+            BookActivity.startOnPlayer(this, bookPOJO);
+        }
+    }
+
+    @Override
     public void showBooksActivity(@Nullable BookPOJO bookPOJO) {
         if (bookPOJO == null) return;
         if (LoadBook.opensAsListing(bookPOJO.getUrl())) {

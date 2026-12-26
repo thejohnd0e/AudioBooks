@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="player_strip_height">@dimen/player_row_height</dimen>
+    <dimen name="player_strip_cover">52dp</dimen>
+</resources>

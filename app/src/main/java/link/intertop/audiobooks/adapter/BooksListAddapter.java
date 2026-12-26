@@ -59,6 +59,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import link.intertop.audiobooks.model.FavoritePeople;
 
 /** @noinspection ClassEscapesDefinedScope*/
 public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.MyHolder> implements ListFocus.Keyed {
@@ -96,6 +97,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     private static final Object COVER = new Object();
     /** The listener's note on the book changed: only its line is set again. */
     private static final Object NOTE = new Object();
+    /** A favourite author, reader or series was added or taken away: only the names are set again. */
+    private static final Object PEOPLE = new Object();
     /** The list while in a window, and its screen's lifecycle (null: not found). */
     @Nullable
     private RecyclerView mList;
@@ -149,6 +152,10 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         }
     };
 
+    /** Someone became a favourite or no longer is, here or on another device: the names change colour at once. */
+    private final FavoritePeople.Listener mFavorites =
+            kind -> notifyItemRangeChanged(0, getItemCount(), PEOPLE);
+
     /** A book marked listened or unmarked (its page, «Продолжить», another device): its ring follows. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks =
             (prefs, url) -> refreshProgress(url);
@@ -186,9 +193,11 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             CustomCover.listen(mCustomCovers);
             BookNotes.listen(mBookNotes);
             ListenedMarks.addListener(view.getContext(), mMarks);
+            FavoritePeople.get(view.getContext()).addListener(mFavorites);
             watch((RecyclerView) view);
             notifyItemRangeChanged(0, getItemCount(), COVER); // what was read while it was away; asks again
             notifyItemRangeChanged(0, getItemCount(), NOTE);
+            notifyItemRangeChanged(0, getItemCount(), PEOPLE);
         }
 
         @Override
@@ -197,6 +206,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             CustomCover.unlisten(mCustomCovers);
             BookNotes.unlisten(mBookNotes);
             ListenedMarks.removeListener(view.getContext(), mMarks);
+            FavoritePeople.get(view.getContext()).removeListener(mFavorites);
             watch(null);
             rows((RecyclerView) view, false);
         }
@@ -361,32 +371,13 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 mComents.setVisibility(View.GONE);
             }
 
-            if (mNames != null) {
-                mNames.setNames(book.getAutor(), book.getArtist());
-            } else {
-                if (book.getAutor() != null && !book.getAutor().isEmpty()) {
-                    mAutor.setText(book.getAutor());
-                    mAutor.setVisibility(View.VISIBLE);
-                } else {
-                    mAutor.setVisibility(View.GONE);
-                }
-                // readers come with trailing spaces (an em space too), which would keep the reader off the row's end
-                mArtist.setText(book.getArtist() == null ? null
-                        : EDGE_SPACES.matcher(book.getArtist()).replaceAll(""));
-            }
+            bindPeople(book);
             if (book.getTime() != null && !book.getTime().isEmpty()) {
                 mTime.setText(Consts.formatTimeDisplay(book.getTime()));
                 mTime.setVisibility(View.VISIBLE);
             } else {
                 mTime.setVisibility(View.GONE);
             }
-            if (book.getSeries() != null && !book.getSeries().isEmpty()) {
-                mSiresle.setText(book.getSeries()); // its book icon is the layout's drawableStart, as for the author
-                mSiresle.setVisibility(View.VISIBLE);
-            } else {
-                mSiresle.setVisibility(View.GONE);
-            }
-
             if (procent) {
                 Integer pct = best(progressCache, book.getUrl());
                 if (pct == null || pct == -1) {
@@ -419,6 +410,31 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
 
 
+        }
+
+        /** The author, the reader and the series, the favourite ones in their colour. */
+        void bindPeople(BookPOJO book) {
+            Context context = itemView.getContext();
+            if (mNames != null) {
+                mNames.setNames(book.getAutor(), book.getArtist());
+            } else {
+                if (book.getAutor() != null && !book.getAutor().isEmpty()) {
+                    mAutor.setText(FavoriteText.of(context, FavoritePeople.AUTHOR, book.getAutor()));
+                    mAutor.setVisibility(View.VISIBLE);
+                } else {
+                    mAutor.setVisibility(View.GONE);
+                }
+                // readers come with trailing spaces (an em space too), which would keep the reader off the row's end
+                mArtist.setText(book.getArtist() == null ? null : FavoriteText.of(context, FavoritePeople.READER,
+                        EDGE_SPACES.matcher(book.getArtist()).replaceAll("")));
+            }
+            if (book.getSeries() != null && !book.getSeries().isEmpty()) {
+                // its book icon is the layout's drawableStart, as for the author
+                mSiresle.setText(FavoriteText.of(context, FavoritePeople.SERIES, book.getSeries()));
+                mSiresle.setVisibility(View.VISIBLE);
+            } else {
+                mSiresle.setVisibility(View.GONE);
+            }
         }
 
         /**
@@ -604,13 +620,17 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     @Override
     public void onBindViewHolder(@NonNull MyHolder myHolder, int i, @NonNull List<Object> payloads) {
         int covers = Collections.frequency(payloads, COVER), notes = Collections.frequency(payloads, NOTE);
-        if (!payloads.isEmpty() && covers + notes == payloads.size()) {
+        int people = Collections.frequency(payloads, PEOPLE);
+        if (!payloads.isEmpty() && covers + notes + people == payloads.size()) {
             // the rest of the row, and the remote's focus on it, stay
             if (covers > 0) {
                 myHolder.bindCover(mModel.get(i));
             }
             if (notes > 0) {
                 myHolder.bindGenre(mModel.get(i));
+            }
+            if (people > 0) {
+                myHolder.bindPeople(mModel.get(i));
             }
         } else {
             super.onBindViewHolder(myHolder, i, payloads);
@@ -1055,6 +1075,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             CustomCover.listen(mCustomCovers);
             BookNotes.listen(mBookNotes);
             ListenedMarks.addListener(recyclerView.getContext(), mMarks);
+            FavoritePeople.get(recyclerView.getContext()).addListener(mFavorites);
             watch(recyclerView);
         }
     }
@@ -1067,6 +1088,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         CustomCover.unlisten(mCustomCovers);
         BookNotes.unlisten(mBookNotes);
         ListenedMarks.removeListener(recyclerView.getContext(), mMarks);
+        FavoritePeople.get(recyclerView.getContext()).removeListener(mFavorites);
         watch(null);
         rows(recyclerView, false);
         if (executor != null && !executor.isShutdown()) {

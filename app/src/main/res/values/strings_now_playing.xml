@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="menu_now_playing">Сейчас играет</string>
+    <string name="player_strip_open">Открыть плеер. %1$s</string>
     <!-- Настройки → Общие: the book listened to last plays on in the background at app start (MainActivity.playLastBook) -->
     <string name="play_last_book">Слушать последнюю книгу</string>
     <string name="play_last_book_desc">При запуске продолжать её в фоне</string>

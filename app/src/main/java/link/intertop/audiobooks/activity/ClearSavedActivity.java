@@ -128,6 +128,7 @@ public class ClearSavedActivity extends MvpAppCompatActivity implements ClearSav
         super.onCreate(savedInstanceState);
         binding = ActivityClearSavedBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        link.intertop.audiobooks.widgets.PlayerStrip.under(this);
         Slidr.attach(this);
         setSupportActionBar(binding.toolbar);
         link.intertop.audiobooks.PaletteBinder.bind(this);

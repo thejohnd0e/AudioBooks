@@ -247,6 +247,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         super.onCreate(savedInstanceState);
         binding = ActivitySearchableBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        link.intertop.audiobooks.widgets.PlayerStrip.under(this);
 
         Intent intent = getIntent();
         mModelId = intent.getIntExtra(Consts.ARG_MODEL, Consts.MODEL_BOOKS);

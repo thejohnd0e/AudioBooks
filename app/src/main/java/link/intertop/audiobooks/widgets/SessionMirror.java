@@ -19,6 +19,7 @@ import androidx.preference.PreferenceManager;
 import link.intertop.audiobooks.Hourglass;
 import link.intertop.audiobooks.pojo.StorageUtil;
 import link.intertop.audiobooks.service.Checkpoint;
+import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.service.MediaPlayerService;
 import link.intertop.audiobooks.service.SessionExtras;
 import java.io.ByteArrayOutputStream;
@@ -75,7 +76,66 @@ final class SessionMirror implements MediaPlayerService.SessionListener,
     private int sleepMinutes;
     private boolean rebuildPosted, changedPosted, restoreStarted;
 
+    /** The one of this process: the provider that makes it lives as long as the app. */
+    @Nullable
+    private static volatile SessionMirror sMirror;
+    /** Told on the main thread after each change of {@link #current}: the app's own {@link PlayerStrip}. */
+    private static final java.util.concurrent.CopyOnWriteArrayList<Runnable> WATCHERS =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static void watch(@NonNull Runnable watcher) {
+        WATCHERS.addIfAbsent(watcher);
+    }
+
+    static void unwatch(@NonNull Runnable watcher) {
+        WATCHERS.remove(watcher);
+    }
+
+    /**
+     * The book being listened to: the one the player holds, or, while it holds one whose page was only looked at, the
+     * one before that. Null before the first book and after the player is closed. Main thread.
+     */
+    @Nullable
+    private static BookPOJO listened;
+    /** What the player showed of {@link #listened}, null until it told. */
+    @Nullable
+    private static NowPlaying listenedAt;
+
+    @Nullable
+    static BookPOJO listened() {
+        follow();
+        return listened;
+    }
+
+    @Nullable
+    static NowPlaying listenedAt() {
+        return listenedAt;
+    }
+
+    private static void follow() {
+        BookPOJO held = MediaPlayerService.isRunning() ? MediaPlayerService.currentBook() : null;
+        if (held == null) {
+            listened = null;
+            listenedAt = null;
+            return;
+        }
+        if (MediaPlayerService.isOnlyOpened()) {
+            return;
+        }
+        String url = held.getUrl();
+        if (listened == null || !java.util.Objects.equals(url, listened.getUrl())) {
+            listenedAt = null; // of the book before
+        }
+        listened = held;
+        SessionMirror mirror = sMirror;
+        NowPlaying now = mirror == null ? null : mirror.current;
+        if (now != null && url != null && url.equals(now.bookUrl)) {
+            listenedAt = now;
+        }
+    }
+
     SessionMirror(@NonNull Context context) {
+        sMirror = this;
         this.context = context.getApplicationContext();
         settings = PreferenceManager.getDefaultSharedPreferences(this.context);
         saved = this.context.getSharedPreferences("external_widgets", Context.MODE_PRIVATE);
@@ -139,6 +199,10 @@ final class SessionMirror implements MediaPlayerService.SessionListener,
         } catch (RuntimeException e) {
             //a fault here must never reach the player's thread
             Log.e(TAG, "rebuild failed", e);
+        }
+        follow();
+        for (Runnable watcher : WATCHERS) {
+            watcher.run();
         }
     }
 

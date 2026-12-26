@@ -52,6 +52,7 @@ public class SourceActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_source);
+        link.intertop.audiobooks.widgets.PlayerStrip.under(this);
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         link.intertop.audiobooks.PaletteBinder.bind(this);
