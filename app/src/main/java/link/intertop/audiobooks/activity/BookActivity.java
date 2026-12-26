@@ -172,6 +172,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** A TV only: the black cover of «Погасить экран». */
     private link.intertop.audiobooks.util.ScreenOff mScreenOff;
     private ImageView mPlayerCover;
+    /** The play button over the cover; null where the cover is not a button (a TV). */
+    private link.intertop.audiobooks.CoverPlayMark mCoverPlay;
+    /** The expanded player's background in the colours of the cover; null where the cover is not a button. */
+    private link.intertop.audiobooks.CoverGlow mCoverGlow;
     /** The notice that the site removed the book, while it is shown ({@link #showLongToast}). */
     private android.app.AlertDialog mRemovedNotice;
     private TextView mRadioAll;
@@ -241,6 +245,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private com.google.android.material.button.MaterialButton mSpeed;
     private RecyclerView mList;
     private TextView mNameCurent;
+    /** The book and its chapter at the top of the expanded player; null in the players that show the book elsewhere. */
+    private View mPlayerHead;
     private String mLastChapterTitle = "";
     private ProgressBar mProgressBar;
     private View mDownloadStatus;
@@ -357,15 +363,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (button == null || left.equals(mSleepLeft)) {
             return;
         }
-        if (left.isEmpty() != mSleepLeft.isEmpty()) {
+        boolean named = button instanceof link.intertop.audiobooks.PlayerAction; // the time in place of its name
+        if (!named && left.isEmpty() != mSleepLeft.isEmpty()) {
             float density = getResources().getDisplayMetrics().density;
             boolean on = !left.isEmpty();
             int side = on ? Math.round(9 * density) : 0;
             button.setPadding(side, 0, side, 0);
-            android.content.res.Configuration screen = getResources().getConfiguration();
-            boolean tight = screen.fontScale > 1.1f && screen.screenWidthDp < 400; // five buttons, one row
-            button.setIcon(on && tight ? null : androidx.appcompat.content.res.AppCompatResources.getDrawable(this,
-                    R.drawable.ic_timer));
             button.setIconSize(Math.round((on ? 16 : 22) * density));
             button.setIconPadding(on ? Math.round(4 * density) : 0);
             android.view.ViewGroup.LayoutParams params = button.getLayoutParams();
@@ -374,16 +377,20 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         mSleepLeft = left;
         showAtWork(button, !left.isEmpty());
-        button.setText(left);
+        button.setText(named && left.isEmpty() ? getString(R.string.player_label_timer) : left);
         button.setContentDescription(left.isEmpty() ? getString(R.string.sleep_timer)
                 : getString(R.string.sleep_timer_button_left, left));
     }
 
-    /** A button of the player's lower row: ringed in the accent while what it opens is at work, else in the usual line. */
+    /** A button of the player's lower row, lit while what it opens is at work; the TV's is ringed in the accent then. */
     private void showAtWork(@NonNull com.google.android.material.button.MaterialButton button, boolean on) {
-        button.setStrokeColor(android.content.res.ColorStateList.valueOf(on ? PaletteBinder.accent(this)
-                : com.google.android.material.color.MaterialColors.getColor(button, R.attr.colorTextMuted)));
-        button.setStrokeWidth(Math.round((on ? 2 : 1) * getResources().getDisplayMetrics().density));
+        if (button instanceof link.intertop.audiobooks.PlayerAction) {
+            ((link.intertop.audiobooks.PlayerAction) button).setAtWork(on);
+        } else {
+            button.setStrokeColor(android.content.res.ColorStateList.valueOf(on ? PaletteBinder.accent(this)
+                    : com.google.android.material.color.MaterialColors.getColor(button, R.attr.colorTextMuted)));
+            button.setStrokeWidth(Math.round((on ? 2 : 1) * getResources().getDisplayMetrics().density));
+        }
         androidx.core.view.ViewCompat.setStateDescription(button, on ? getString(R.string.player_action_at_work) : null);
     }
 
@@ -647,18 +654,30 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mTvPlayerShown = false;
         mPlayerCover = findViewById(R.id.playerCover);
         if (mPlayerCover != null) { // it takes the room the rows leave: a sliver of a cover is not worth showing
-            int smallest = Math.round(64 * getResources().getDisplayMetrics().density);
+            float density = getResources().getDisplayMetrics().density;
+            int smallest = Math.round(link.intertop.audiobooks.CoverPlayMark.LEAST_COVER_DP * density);
             mPlayerCover.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight,
-                    oldBottom) -> ((ImageView) view).setImageAlpha(bottom - top < smallest ? 0 : 255));
+                    oldBottom) -> {
+                ((ImageView) view).setImageAlpha(bottom - top < smallest ? 0 : 255);
+                // one play button at a time: over the cover, or in the row under it when the cover is too low for that
+                int row = mCoverPlay != null && link.intertop.audiobooks.CoverPlayMark.fits(bottom - top, density)
+                        ? View.GONE : View.VISIBLE;
+                if (mPlayBottom != null && mPlayBottom.getVisibility() != row) {
+                    view.post(() -> mPlayBottom.setVisibility(row)); // not while the rows are being laid out
+                }
+            });
         }
         bindPlayerCover();
         TextView playerTitle = findViewById(R.id.playerBookTitle);
-        TextView playerAuthor = findViewById(R.id.playerBookAuthor);
         if (playerTitle != null && mBookPOJO != null) {
             playerTitle.setText(mBookPOJO.getName());
+        }
+        TextView playerAuthor = findViewById(R.id.playerBookAuthor); // the TV's: beside the cover there is room for it
+        if (playerAuthor != null && mBookPOJO != null) {
             playerAuthor.setText(mBookPOJO.getAutor());
             if (android.text.TextUtils.isEmpty(mBookPOJO.getAutor())) playerAuthor.setVisibility(View.GONE);
         }
+        mPlayerHead = findViewById(R.id.playerHead);
         mRadioAll = findViewById(R.id.radioAll);
         mSelectionClose = findViewById(R.id.selectionClose);
         mDelete = findViewById(R.id.delete);
@@ -787,6 +806,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                         @Override
                         public void onSlide(@NonNull View bottomSheet, float slideOffset) {
                             float alpha = 1 - slideOffset * 2;
+                            if (mCoverGlow != null) {
+                                mCoverGlow.setSlide(slideOffset);
+                            }
                             if (mTopButtonsControls != null) {
                                 mTopButtonsControls.animate().alpha(alpha).setDuration(0);
                             }
@@ -811,7 +833,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                                 float alphaCollapse = (float) ((slideOffset - Consts.COLLAPS_BUTTON_VISIBLE)
                                         / Consts.COLLAPS_BUTTON_VISIBLE_STEP);
                                 for (View view : new View[] {mButtonCollapse, mSelectionClose, mRadioAll, mDownland,
-                                        mDelete, mNameCurent}) {
+                                        mDelete, mNameCurent, mPlayerHead}) {
                                     if (view != null) {
                                         view.animate().alpha(alphaCollapse).setDuration(0);
                                     }
@@ -893,7 +915,17 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (chaptersToggle != null) {
             chaptersToggle.setOnClickListener(view -> toggleChapterList());
             if (mPlayerCover != null) {
-                mPlayerCover.setOnClickListener(view -> toggleChapterList());
+                mCoverPlay = new link.intertop.audiobooks.CoverPlayMark(this);
+                mPlayerCover.setForeground(mCoverPlay);
+                mPlayerCover.setContentDescription(getString(R.string.play));
+                mPlayerCover.setOnClickListener(view -> {
+                    if (mPlayerCover.getImageAlpha() > 0) { // squeezed to nothing, it is no button
+                        mCoverPlay.press();
+                        mPresenter.buttomPlayClick(view);
+                    }
+                });
+                new SwitchBookHold().attach(mPlayerCover);
+                bindCoverGlow(chaptersToggle);
             }
         }
         bindChapterList();
@@ -1005,6 +1037,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             com.google.android.material.button.MaterialButton screenOff = findViewById(R.id.player_action_car);
             screenOff.setIconResource(R.drawable.ic_screen_off);
             screenOff.setContentDescription(getString(R.string.screen_off));
+            if (screenOff instanceof link.intertop.audiobooks.PlayerAction) { // a box that does not say it is a TV
+                screenOff.setText(R.string.player_label_screen);
+            }
             screenOff.setOnClickListener(v -> mScreenOff.show());
         }
         findViewById(R.id.player_action_bookmark).setOnClickListener(v -> addBookmarkHere());
@@ -1064,7 +1099,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /**
      * The player's cover, shown above the chapters: the book's cover, the mask the parental control puts on it, or the
      * default cover of a site whose covers are never requested. A book with no cover at all keeps the cover's room
-     * empty: it is the room that holds the buttons at the bottom of the screen.
+     * with nothing but the play button in it: it is the room that holds the buttons at the bottom of the screen.
      */
     private void bindPlayerCover() {
         if (mPlayerCover == null) {
@@ -1080,7 +1115,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         if (empty) {
             mPlayerCover.setImageDrawable(null);
-            mPlayerCover.setVisibility(View.INVISIBLE);
+            mPlayerCover.setVisibility(View.VISIBLE); // the play button is over it
             return;
         }
         mPlayerCover.setVisibility(View.VISIBLE);
@@ -1098,6 +1133,40 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             // through the app's own network, as the book's page: Glide has its own, which gives up where this one gets in
             Picasso.get().load(photo).resize(size, size).centerInside().onlyScaleDown().into(mPlayerCover);
         }
+    }
+
+    /** The fields around the cover take its colours, up to the top of the screen and down to the chapters' row. */
+    private void bindCoverGlow(@NonNull View chaptersToggle) {
+        CoordinatorLayout screen = findViewById(R.id.coordinatorLayout);
+        if (bottomSheetBehavior == null || screen == null
+                || !(mPlayerCover instanceof link.intertop.audiobooks.PlayerCover)) {
+            return;
+        }
+        link.intertop.audiobooks.CoverGlow glow = new link.intertop.audiobooks.CoverGlow(
+                link.intertop.audiobooks.PaletteBinder.background(this));
+        mCoverGlow = glow;
+        mPlayer.setBackground(glow);
+        screen.setStatusBarBackground(glow.statusBar());
+        getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT); // the screen draws there itself
+        ((link.intertop.audiobooks.PlayerCover) mPlayerCover).setOnPicture(glow::setPicture);
+        android.graphics.Rect place = new android.graphics.Rect();
+        mPlayer.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            place.set(0, 0, 0, 0);
+            mPlayer.offsetDescendantRectToMyCoords(chaptersToggle, place);
+            int end = place.top;
+            place.set(0, 0, mPlayerCover.getWidth(), mPlayerCover.getHeight());
+            mPlayer.offsetDescendantRectToMyCoords(mPlayerCover, place);
+            androidx.core.view.WindowInsetsCompat insets =
+                    androidx.core.view.ViewCompat.getRootWindowInsets(mPlayer);
+            int above = insets == null ? 0
+                    : insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top;
+            boolean seen = mPlayerCover.getVisibility() == View.VISIBLE && mPlayerCover.getImageAlpha() > 0;
+            glow.setPlace(above, place.top, seen ? place.bottom : place.top, end);
+            int state = bottomSheetBehavior.getState(); // a restored player opens without sliding
+            if (state == BottomSheetBehavior.STATE_EXPANDED || state == BottomSheetBehavior.STATE_COLLAPSED) {
+                glow.setSlide(state == BottomSheetBehavior.STATE_EXPANDED ? 1 : 0);
+            }
+        });
     }
 
     @Override
@@ -2334,21 +2403,58 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             mLastChapterTitle = name;
         }
         if (!mShowingCount) {
-            String raw = name.isEmpty() ? mLastChapterTitle : name;
-            String chapter = !raw.isEmpty() && android.text.TextUtils.isDigitsOnly(raw)
-                    ? getString(R.string.player_chapter_number, raw) : raw;
-            BookPOJO playing = MediaPlayerService.currentBook();
-            String shown = collapsedPlayerTitle(playing == null ? null : playing.getName(),
-                    MediaPlayerService.currentBookUrl(),
-                    mBookPOJO == null ? null : mBookPOJO.getName(),
-                    mBookPOJO == null ? null : mBookPOJO.getUrl(), chapter);
-            mNameCurent.setText(shown == null ? "" : shown);
+            mNameCurent.setText(whatPlays());
             // the TV player shows the book on its left and marks the playing chapter in the list right below: a
             // chapter title above the list would read as the same line twice, so the row there holds only the count
             if (link.intertop.audiobooks.util.Tv.is(this)) {
                 mNameCurent.setVisibility(View.GONE);
             }
         }
+        bindPlayerHead();
+    }
+
+    /** The chapter in the player, with the name of its book when that is not the book of this screen. */
+    @NonNull
+    private String whatPlays() {
+        BookPOJO playing = MediaPlayerService.currentBook();
+        String shown = collapsedPlayerTitle(playing == null ? null : playing.getName(),
+                MediaPlayerService.currentBookUrl(),
+                mBookPOJO == null ? null : mBookPOJO.getName(),
+                mBookPOJO == null ? null : mBookPOJO.getUrl(), numbered(mLastChapterTitle));
+        return shown == null ? "" : shown;
+    }
+
+    /** A chapter whose name is a number alone says what the number is. */
+    @NonNull
+    private String numbered(@NonNull String chapter) {
+        return !chapter.isEmpty() && android.text.TextUtils.isDigitsOnly(chapter)
+                ? getString(R.string.player_chapter_number, chapter) : chapter;
+    }
+
+    /**
+     * The line under the book's name in the expanded player: its chapter, without the author and the book many sites
+     * write into it; the author when nothing else is left of it, or the book is one file. While another book plays,
+     * that book and its chapter.
+     */
+    private void bindPlayerHead() {
+        TextView line = findViewById(R.id.playerChapter);
+        if (line == null || mBookPOJO == null) {
+            return;
+        }
+        String author = mBookPOJO.getAutor() == null ? "" : mBookPOJO.getAutor().trim();
+        String url = MediaPlayerService.currentBookUrl();
+        String shown;
+        if (url != null && !url.equals(mBookPOJO.getUrl())) {
+            shown = getString(R.string.player_other_book, whatPlays());
+        } else {
+            shown = numbered(link.intertop.audiobooks.util.ChapterLine.of(mLastChapterTitle, mBookPOJO.getName(),
+                    author));
+            if (shown.isEmpty() || !author.isEmpty() && mAudioAdapter != null && mAudioAdapter.getDataCount() == 1) {
+                shown = author;
+            }
+        }
+        line.setText(shown);
+        line.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     /** When another book is in the player, prefix its chapter with that book's name so the row identifies what plays. */
@@ -2381,6 +2487,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         if (mButtonCollapse != null && shown && bottomSheetBehavior != null) {
             mButtonCollapse.setVisibility(selecting ? View.GONE : View.VISIBLE);
+        }
+        if (mPlayerHead != null) {
+            boolean head = shown && !selecting;
+            mPlayerHead.setVisibility(head ? View.VISIBLE : View.GONE);
+            mNameCurent.setVisibility(head ? View.INVISIBLE : View.VISIBLE);
         }
         if (!selecting) {
             if (mShowingCount) {
@@ -2447,6 +2558,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (field != null) {
             field.setVisibility(chapters <= ChapterFilter.SEARCH_FROM ? View.GONE : hidden ? folded : View.VISIBLE);
         }
+        bindPlayerHead(); // a book of one chapter has the author there
         toggle.setEnabled(!selecting);
         toggle.setAlpha(selecting ? 0.4f : 1f);
         ((TextView) toggle.findViewById(R.id.chaptersToggleText)).setText(
@@ -2574,6 +2686,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         mPlayBottom.setImageResource(id);
         mPlayBottom.setContentDescription(label);
+        if (mCoverPlay != null) {
+            mCoverPlay.setPaused(id != R.drawable.ic_pause);
+            mPlayerCover.setContentDescription(label);
+        }
         boolean started = id == R.drawable.ic_pause && !mPlayingShown;
         mPlayingShown = id == R.drawable.ic_pause;
         if (mScreenOff != null) {

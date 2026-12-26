@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- upright alone: on its side a tablet has the player in a narrow column (layout-sw600dp-land) -->
+    <dimen name="player_main_row">88dp</dimen>
+    <dimen name="player_main_btn">76dp</dimen>
+    <dimen name="player_action_width">78dp</dimen>
+    <dimen name="player_action_height">64dp</dimen>
+    <dimen name="player_action_icon">29dp</dimen>
+    <dimen name="player_action_text">14sp</dimen>
+
+    <style name="PlayerMainButton">
+        <item name="android:padding">13dp</item>
+    </style>
+
+    <style name="PlayerMainSeek">
+        <item name="android:padding">8dp</item>
+    </style>
+
+    <style name="PlayerMainPlay">
+        <item name="android:padding">17dp</item>
+    </style>
+</resources>

@@ -72,16 +72,62 @@
                 android:textColor="?attr/colorPrimaryText"
                 android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/name_curent"
+            <!-- one of the two: what plays in the folded player (or how many chapters are chosen), or the book and its
+                 chapter in the expanded one. The heights are in dp: the row's own height does not grow with the font -->
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/text_margin"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:singleLine="true"
-                android:textColor="?attr/colorPrimaryText"
-                tools:text="0001" />
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/name_curent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:textColor="?attr/colorPrimaryText"
+                    tools:text="0001" />
+
+                <LinearLayout
+                    android:id="@+id/playerHead"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/playerBookTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="28dp"
+                        android:ellipsize="end"
+                        android:gravity="center_vertical|start"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="?attr/colorPrimaryText"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="18sp"
+                        app:autoSizeMinTextSize="13sp"
+                        app:autoSizeTextType="uniform" />
+
+                    <TextView
+                        android:id="@+id/playerChapter"
+                        android:layout_width="match_parent"
+                        android:layout_height="20dp"
+                        android:ellipsize="end"
+                        android:gravity="center_vertical|start"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:textColor="?attr/subTextColor"
+                        android:textSize="14sp"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeTextType="uniform" />
+                </LinearLayout>
+            </FrameLayout>
 
 
             <ImageButton
@@ -189,8 +235,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- the book's cover: shown above the chapters in the expanded player -->
-            <ImageView
+            <!-- the book's cover, one big play button (CoverPlayMark): above the chapters in the expanded player -->
+            <link.intertop.audiobooks.PlayerCover
                 android:id="@+id/playerCover"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -200,31 +246,6 @@
                 android:layout_marginBottom="@dimen/player_cover_margin"
                 android:contentDescription="@string/book_cover"
                 android:scaleType="fitCenter" />
-
-            <TextView
-                android:id="@+id/playerBookTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:maxLines="@integer/player_title_lines"
-                android:ellipsize="end"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:textColor="?attr/colorPrimaryText"
-                android:textStyle="bold"
-                android:textSize="18sp" />
-
-            <TextView
-                android:id="@+id/playerBookAuthor"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:textColor="?attr/subTextColor"
-                android:visibility="@integer/player_author_visibility" />
 
             <include layout="@layout/player_chapters_toggle" />
 
@@ -307,85 +328,87 @@
 
                 <LinearLayout
                     android:layout_width="wrap_content"
-                    android:layout_height="68dp"
+                    android:layout_height="@dimen/player_main_row"
                     android:gravity="center"
                     android:orientation="horizontal"
-                    android:paddingStart="@dimen/text_margin"
-                    android:paddingEnd="@dimen/text_margin">
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp">
+
+                    <ImageButton
+                        android:id="@+id/previousBottom"
+                        style="@style/PlayerMainButton"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
+                        android:background="?selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/previous"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_skip_previous" />
 
                     <!-- the long step back and forward: the "seek_step_long" setting shows them (BookActivity) -->
                     <ImageButton
                         android:id="@+id/rewindLong"
-                        android:layout_width="@dimen/player_btn_size"
-                        android:layout_height="@dimen/player_btn_size"
-                        android:layout_marginEnd="8dp"
+                        style="@style/PlayerMainSeek"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
                         android:background="?selectableItemBackgroundBorderless"
                         android:contentDescription="@string/seek_back_generic"
-                        android:scaleType="centerInside"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_rewind_1m"
                         android:visibility="gone" />
 
                     <ImageButton
                         android:id="@+id/rewind"
-                        android:layout_width="@dimen/player_btn_size"
-                        android:layout_height="@dimen/player_btn_size"
+                        style="@style/PlayerMainSeek"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
                         android:background="?selectableItemBackgroundBorderless"
                         android:contentDescription="@string/seek_back_generic"
-                        android:scaleType="centerInside"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_rewind_30" />
 
-                    <ImageButton
-                        android:id="@+id/previousBottom"
-                        android:layout_width="@dimen/player_btn_size"
-                        android:layout_height="@dimen/player_btn_size"
-                        android:layout_marginStart="8dp"
-                        android:background="?selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/previous"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_skip_previous" />
-
+                    <!-- where the cover has no room for the play button (BookActivity): there is one, here or there -->
                     <ImageButton
                         android:id="@+id/playBottom"
-                        android:layout_width="@dimen/player_play_btn_size"
-                        android:layout_height="@dimen/player_play_btn_size"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="12dp"
+                        style="@style/PlayerMainPlay"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
                         android:background="@drawable/bg_player_play_circle"
                         android:backgroundTint="?attr/colorAccentPrimary"
                         android:contentDescription="@string/play"
-                        android:scaleType="centerInside"
                         app:tint="?attr/colorBackgroundMain"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_play" />
 
                     <ImageButton
-                        android:id="@+id/nextBottom"
-                        android:layout_width="@dimen/player_btn_size"
-                        android:layout_height="@dimen/player_btn_size"
-                        android:layout_marginEnd="8dp"
-                        android:background="?selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/next"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_skip_next" />
-
-                    <ImageButton
                         android:id="@+id/forward"
-                        android:layout_width="@dimen/player_btn_size"
-                        android:layout_height="@dimen/player_btn_size"
+                        style="@style/PlayerMainSeek"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
                         android:background="?selectableItemBackgroundBorderless"
                         android:contentDescription="@string/seek_forward_generic"
-                        android:scaleType="centerInside"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_fast_forward_30" />
 
                     <ImageButton
                         android:id="@+id/forwardLong"
-                        android:layout_width="@dimen/player_btn_size"
-                        android:layout_height="@dimen/player_btn_size"
-                        android:layout_marginStart="8dp"
+                        style="@style/PlayerMainSeek"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
                         android:background="?selectableItemBackgroundBorderless"
                         android:contentDescription="@string/seek_forward_generic"
-                        android:scaleType="centerInside"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_fast_forward_1m"
                         android:visibility="gone" />
+
+                    <ImageButton
+                        android:id="@+id/nextBottom"
+                        style="@style/PlayerMainButton"
+                        android:layout_width="@dimen/player_main_btn"
+                        android:layout_height="@dimen/player_main_btn"
+                        android:background="?selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/next"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_skip_next" />
 
                 </LinearLayout>
 

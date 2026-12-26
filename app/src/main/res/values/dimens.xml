@@ -22,6 +22,13 @@
     <dimen name="player_row_height">@dimen/player_row_height_redesign</dimen>
     <dimen name="player_btn_size">44dp</dimen>
     <dimen name="player_play_btn_size">48dp</dimen>
+    <!-- the opened player's own two rows of buttons, larger on a tablet held upright (values-sw520dp-port, values-sw720dp-port) -->
+    <dimen name="player_main_row">68dp</dimen>
+    <dimen name="player_main_btn">60dp</dimen>
+    <dimen name="player_action_width">62dp</dimen>
+    <dimen name="player_action_height">52dp</dimen>
+    <dimen name="player_action_icon">24dp</dimen>
+    <dimen name="player_action_text">12sp</dimen>
     <dimen name="textSizeBookDescription">16sp</dimen>
     <dimen name="book_cover_weight">125dp</dimen>
     <dimen name="titleSizeBookDescription">20sp</dimen>

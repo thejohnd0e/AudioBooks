@@ -197,6 +197,16 @@
 
         <!-- up to seven buttons in 320dp: they share the width; the outer two are the "seek_step_long" setting's -->
         <ImageButton
+            android:id="@+id/previousBottom"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/previous"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_skip_previous" />
+
+        <ImageButton
             android:id="@+id/rewindLong"
             android:layout_width="0dp"
             android:layout_weight="1"
@@ -217,17 +227,6 @@
             android:scaleType="centerInside"
             android:src="@drawable/ic_rewind_30" />
 
-
-        <ImageButton
-            android:id="@+id/previousBottom"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/previous"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_skip_previous" />
-
         <ImageButton
             android:id="@+id/playBottom"
             android:layout_width="0dp"
@@ -237,16 +236,6 @@
             android:contentDescription="@string/play"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_play" />
-
-        <ImageButton
-            android:id="@+id/nextBottom"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/next"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_skip_next" />
 
         <ImageButton
             android:id="@+id/forward"
@@ -269,8 +258,29 @@
             android:src="@drawable/ic_fast_forward_1m"
             android:visibility="gone" />
 
+        <ImageButton
+            android:id="@+id/nextBottom"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/next"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_skip_next" />
+
     </LinearLayout>
 
 
-    <include layout="@layout/player_actions" />
+    <!-- the column is narrow for the five of them: the gaps give way, none is cut off -->
+    <link.intertop.audiobooks.PlayerButtons
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <include
+            layout="@layout/player_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+    </link.intertop.audiobooks.PlayerButtons>
 </LinearLayout>

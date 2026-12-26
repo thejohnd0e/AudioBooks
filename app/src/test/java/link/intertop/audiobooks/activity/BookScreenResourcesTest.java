@@ -53,7 +53,17 @@ public class BookScreenResourcesTest {
                         "@+id/speed".equals(((Element) texts.item(i)).getAttribute("android:id")));
             }
         }
-        Document actions = resource("layout/player_actions.xml");
+        NodeList named = resource("layout/player_actions.xml")
+                .getElementsByTagName("link.intertop.audiobooks.PlayerAction");
+        assertEquals(5, named.getLength()); // speed, timer, equalizer, car mode, bookmark
+        for (int i = 0; i < named.getLength(); i++) {
+            Element btn = (Element) named.item(i);
+            assertTrue("Player action button lacks icon", btn.getAttribute("app:icon").startsWith("@drawable/"));
+            assertTrue(btn.getAttribute("android:contentDescription").startsWith("@string/"));
+            assertTrue("no name under the icon", btn.getAttribute("android:text").startsWith("@string/")
+                    || "@+id/player_action_speed".equals(btn.getAttribute("android:id"))); // the speed itself
+        }
+        Document actions = resource("layout-television/player_actions.xml");
         assertEquals("horizontal", actions.getDocumentElement().getAttribute("android:orientation"));
         NodeList buttons = actions.getElementsByTagName("com.google.android.material.button.MaterialButton");
         assertEquals(5, buttons.getLength()); // speed, timer, equalizer, car mode, bookmark

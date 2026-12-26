@@ -28,6 +28,10 @@ public final class CoverBackdrop {
         Bitmap small = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(small);
         Bitmap own = cover instanceof BitmapDrawable ? ((BitmapDrawable) cover).getBitmap() : null;
+        if (own != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
+                && own.getConfig() == Bitmap.Config.HARDWARE) { // Glide's: cannot be drawn into a picture in memory
+            own = own.copy(Bitmap.Config.ARGB_8888, false);
+        }
         if (own != null) { // not the drawable itself: Picasso's is still fading in
             canvas.drawBitmap(own, null, new Rect(0, 0, WIDTH, HEIGHT), new android.graphics.Paint(
                     android.graphics.Paint.FILTER_BITMAP_FLAG));

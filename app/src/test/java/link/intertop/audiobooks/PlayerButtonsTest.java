@@ -33,6 +33,19 @@ public class PlayerButtonsTest {
     }
 
     @Test
+    public void aWideRowSpreadsItsButtonsUpToALimit() {
+        assertEquals(15, PlayerButtons.spread(120, 4, 60));
+        assertEquals("a tablet's row does not fall apart", 24, PlayerButtons.spread(4000, 4, 60));
+        assertEquals(0, PlayerButtons.spread(-5, 4, 60));
+    }
+
+    @Test
+    public void aLongNameIsWrittenSmaller() {
+        assertEquals(12, PlayerAction.fitting(12, 50, 60), 0);
+        assertEquals(9, PlayerAction.fitting(12, 80, 60), 0.01);
+    }
+
+    @Test
     public void aButtonAsWideAsItsTextAndANarrowOneStay() {
         int[] sizes = {48, -2, 20, 48}; // -2: WRAP_CONTENT
         assertEquals(12, PlayerButtons.squeeze(sizes, 36, 12));

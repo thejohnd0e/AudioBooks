@@ -17,11 +17,13 @@ import java.util.Map;
  * The player's two groups of buttons, one under the other or side by side. Where a row has less width than it asks for
  * (a small screen, the long step's two buttons, the sleep timer's time), it gives up first the room at its edges, then
  * the gaps, then some of the buttons' own width, so none is cut off. Groups that do not fit side by side even so go
- * one under the other.
+ * one under the other. A row with more width than it asks for spreads its buttons, up to a limit.
  */
 public class PlayerButtons extends LinearLayout {
 
-    private static final int LEAST_EDGE_DP = 4, LEAST_GAP_DP = 2, LEAST_BUTTON_DP = 30;
+    private static final int LEAST_EDGE_DP = 4, LEAST_GAP_DP = 2, LEAST_BUTTON_DP = 30, LEAST_NAMED_DP = 44;
+    /** The room a wide row gives each side of a button, in the button's widths. */
+    private static final float MOST_SPREAD = 0.4f;
     /** Over and under the buttons when the rows close up. */
     private static final int CLOSE_DP = 4;
 
@@ -146,7 +148,14 @@ public class PlayerButtons extends LinearLayout {
         int over = total - room;
         over -= squeeze(edges, Math.round(LEAST_EDGE_DP * density), over);
         over -= squeeze(gaps, Math.round(LEAST_GAP_DP * density), over);
-        over -= squeeze(widths, Math.round(LEAST_BUTTON_DP * density), over);
+        boolean named = !buttons.isEmpty() && buttons.get(buttons.size() - 1) instanceof PlayerAction;
+        over -= squeeze(widths, Math.round((named && groups.size() == 1 ? LEAST_NAMED_DP : LEAST_BUTTON_DP) * density),
+                over);
+        for (int i = 0, left = -over; i < buttons.size() && left > 0; i++) {
+            int side = spread(left, buttons.size(), widths[i]);
+            gaps[2 * i] += side;
+            gaps[2 * i + 1] += side;
+        }
         if (over > 0 && groups.size() > 1) {
             return false; // nothing is changed yet
         }
@@ -183,6 +192,11 @@ public class PlayerButtons extends LinearLayout {
             }
         }
         return true;
+    }
+
+    /** What a button this wide gets at each side of the {@code left} room, shared with the others of its row. */
+    static int spread(int left, int buttons, int width) {
+        return Math.max(0, Math.min(left / (2 * buttons), Math.round(MOST_SPREAD * width)));
     }
 
     private Width[] widthsOf(View view) {

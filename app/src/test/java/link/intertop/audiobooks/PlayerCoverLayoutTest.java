@@ -48,7 +48,7 @@ public class PlayerCoverLayoutTest {
         String layout = new String(Files.readAllBytes(Paths.get("src/main/res/layout/player.xml")),
                 StandardCharsets.UTF_8);
         assertTrue(layout.contains("@+id/playerBookTitle"));
-        assertTrue(layout.contains("@+id/playerBookAuthor"));
+        assertTrue(layout.contains("@+id/playerChapter"));
         assertTrue(layout.contains("@layout/player_chapters_toggle"));
     }
 }

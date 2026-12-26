@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="player_main_row">108dp</dimen>
+    <dimen name="player_main_btn">92dp</dimen>
+    <dimen name="player_action_width">94dp</dimen>
+    <dimen name="player_action_height">76dp</dimen>
+    <dimen name="player_action_icon">35dp</dimen>
+    <dimen name="player_action_text">16sp</dimen>
+
+    <style name="PlayerMainButton">
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <style name="PlayerMainSeek">
+        <item name="android:padding">10dp</item>
+    </style>
+
+    <style name="PlayerMainPlay">
+        <item name="android:padding">21dp</item>
+    </style>
+</resources>

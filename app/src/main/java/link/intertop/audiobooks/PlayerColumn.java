@@ -9,15 +9,14 @@ import android.widget.LinearLayout;
 import androidx.annotation.Nullable;
 
 /**
- * The player's rows under its top one: the cover, the names, the chapters, the bar and the buttons. A screen too short
+ * The player's rows under its top one: the cover, the chapters, the bar and the buttons. A screen too short
  * for all of them gives up, one after another, what the player can do without, until the buttons and a couple of
  * chapters fit; then the rows close up, and one chapter is enough. One too short even so scrolls ({@link PlayerScroll}).
  */
 public class PlayerColumn extends LinearLayout {
 
     /** What a short screen does without, the least needed first; of the cover only its margins, it has no own height. */
-    private static final int[] SPARE = {R.id.playerCover, R.id.playerBookAuthor, R.id.playerBookTitle,
-            R.id.bookProgress, R.id.chapterSearch};
+    private static final int[] SPARE = {R.id.playerCover, R.id.bookProgress, R.id.chapterSearch};
     /** The chapters a short screen makes room for, a part of the next one with them: there is more below. */
     private static final float ROWS = 2.3f, LEAST_ROWS = 1;
 

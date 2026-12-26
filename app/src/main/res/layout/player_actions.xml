@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- What the player opens: an icon and its name under it, lit while it is at work (PlayerAction). The TV has its own. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -6,127 +7,54 @@
     android:layout_height="wrap_content"
     android:gravity="center"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="16dp">
+    android:paddingStart="8dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="12dp">
 
-    <com.google.android.material.button.MaterialButton
+    <link.intertop.audiobooks.PlayerAction
         android:id="@+id/player_action_timer"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="48dp"
-        android:layout_height="44dp"
+        style="@style/PlayerAction"
+        android:layout_width="@dimen/player_action_width"
+        android:layout_height="@dimen/player_action_height"
         android:contentDescription="@string/sleep_timer"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="48dp"
-        android:minHeight="44dp"
-        android:letterSpacing="0"
-        android:maxLines="1"
-        android:padding="0dp"
-        android:textAllCaps="false"
-        android:textColor="?attr/colorPrimaryText"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        app:cornerRadius="22dp"
-        app:icon="@drawable/ic_timer"
-        app:iconGravity="textStart"
-        app:iconPadding="0dp"
-        app:iconSize="22dp"
-        app:iconTint="?attr/colorAccentPrimary"
-        app:strokeColor="?attr/colorTextMuted"
-        app:strokeWidth="1dp" />
+        android:text="@string/player_label_timer"
+        app:icon="@drawable/ic_timer" />
 
-    <com.google.android.material.button.MaterialButton
+    <link.intertop.audiobooks.PlayerAction
         android:id="@+id/player_action_equalizer"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="48dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
+        style="@style/PlayerAction"
+        android:layout_width="@dimen/player_action_width"
+        android:layout_height="@dimen/player_action_height"
         android:contentDescription="@string/equalizer"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="48dp"
-        android:minHeight="44dp"
-        android:padding="0dp"
-        app:cornerRadius="22dp"
-        app:icon="@drawable/ic_equalizer"
-        app:iconGravity="textStart"
-        app:iconPadding="0dp"
-        app:iconSize="22dp"
-        app:iconTint="?attr/colorAccentPrimary"
-        app:strokeColor="?attr/colorTextMuted"
-        app:strokeWidth="1dp" />
+        android:text="@string/player_label_sound"
+        app:icon="@drawable/ic_equalizer" />
 
-    <com.google.android.material.button.MaterialButton
+    <link.intertop.audiobooks.PlayerAction
         android:id="@+id/player_action_speed"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
+        style="@style/PlayerAction"
+        android:layout_width="@dimen/player_action_width"
+        android:layout_height="@dimen/player_action_height"
         android:contentDescription="@string/speed"
-        android:ellipsize="end"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:maxLines="1"
-        android:minWidth="64dp"
-        android:minHeight="44dp"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
-        android:textAllCaps="false"
-        android:textColor="?attr/colorPrimaryText"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        app:cornerRadius="22dp"
-        app:icon="@drawable/ic_play_speed"
-        app:iconGravity="textStart"
-        app:iconPadding="6dp"
-        app:iconSize="20dp"
-        app:iconTint="?attr/colorAccentPrimary"
-        app:strokeColor="?attr/colorTextMuted"
-        app:strokeWidth="1dp"
-        tools:text="1,1×" />
+        tools:text="1,1×"
+        app:icon="@drawable/ic_play_speed" />
 
-    <com.google.android.material.button.MaterialButton
+    <link.intertop.audiobooks.PlayerAction
         android:id="@+id/player_action_car"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="48dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
+        style="@style/PlayerAction"
+        android:layout_width="@dimen/player_action_width"
+        android:layout_height="@dimen/player_action_height"
         android:contentDescription="@string/car_mode"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="48dp"
-        android:minHeight="44dp"
-        android:padding="0dp"
-        app:cornerRadius="22dp"
-        app:icon="@drawable/ic_car_mode"
-        app:iconGravity="textStart"
-        app:iconPadding="0dp"
-        app:iconSize="22dp"
-        app:iconTint="?attr/colorAccentPrimary"
-        app:strokeColor="?attr/colorTextMuted"
-        app:strokeWidth="1dp" />
+        android:text="@string/player_label_car"
+        app:icon="@drawable/ic_car_mode" />
 
-    <com.google.android.material.button.MaterialButton
+    <link.intertop.audiobooks.PlayerAction
         android:id="@+id/player_action_bookmark"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="48dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="8dp"
+        style="@style/PlayerAction"
+        android:layout_width="@dimen/player_action_width"
+        android:layout_height="@dimen/player_action_height"
         android:contentDescription="@string/bookmark_add"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="48dp"
-        android:minHeight="44dp"
-        android:padding="0dp"
-        app:cornerRadius="22dp"
-        app:icon="@drawable/ic_bookmark_outline"
-        app:iconGravity="textStart"
-        app:iconPadding="0dp"
-        app:iconSize="22dp"
-        app:iconTint="?attr/colorAccentPrimary"
-        app:strokeColor="?attr/colorTextMuted"
-        app:strokeWidth="1dp" />
+        android:text="@string/bookmark_add"
+        app:icon="@drawable/ic_bookmark_outline" />
 
 </LinearLayout>
