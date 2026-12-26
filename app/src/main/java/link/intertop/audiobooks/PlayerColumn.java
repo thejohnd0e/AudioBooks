@@ -23,6 +23,7 @@ public class PlayerColumn extends LinearLayout {
     private static final float ROWS = 2.3f, LEAST_ROWS = 1;
     /** A cover lower than this, the top row's place included, leaves the row its book's name: it is too small to read. */
     private static final int LEAST_RAISED_DP = 200;
+    private static final int MOST_GAP_DP = 40;
 
     /** The rows' heights and margins as the layout has them: height, top, bottom. */
     private final SparseArray<int[]> mFull = new SparseArray<>();
@@ -72,6 +73,30 @@ public class PlayerColumn extends LinearLayout {
                     && rises(cover.getMeasuredHeight(), mRise, getResources().getDisplayMetrics().density));
         }
         mFitting = false;
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        View cover = findViewById(R.id.playerCover);
+        int gap = cover instanceof PlayerCover && cover.getVisibility() != GONE
+                ? gap(((PlayerCover) cover).roomUnder(), getResources().getDisplayMetrics().density) : 0;
+        if (gap == 0) {
+            return;
+        }
+        for (int i = indexOfChild(cover) + 1; i < getChildCount(); i++) {
+            View row = getChildAt(i);
+            boolean bar = row.getId() == R.id.bookProgress || row.findViewById(R.id.seekBar) != null;
+            row.offsetTopAndBottom(-gap * (row.getId() == R.id.playerButtons ? 1 : bar ? 2 : 3));
+        }
+    }
+
+    /**
+     * What a raised cover leaves {@code under} it goes in equal parts above and under the three groups of rows there:
+     * the chapters, the bar with its times, the buttons. Not all of a lot: rows too far apart are no player any more.
+     */
+    static int gap(int under, float density) {
+        return Math.min(under / 4, Math.round(MOST_GAP_DP * density));
     }
 
     /** Whether a cover this high, in pixels, takes {@code rise} more above it: it must get large enough to be read. */

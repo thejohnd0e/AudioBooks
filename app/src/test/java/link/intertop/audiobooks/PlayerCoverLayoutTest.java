@@ -52,6 +52,16 @@ public class PlayerCoverLayoutTest {
         org.junit.Assert.assertFalse(PlayerColumn.rises(900, 0, 1.5f)); // the row is needed
     }
 
+    /** The raised cover stands at the top of its room, with what is left over under it. */
+    @Test public void aRaisedCoverIsAsHighAsItsPicture() {
+        org.junit.Assert.assertEquals(1000, PlayerCover.height(1000, 1200, 500, 500));
+        org.junit.Assert.assertEquals(1200, PlayerCover.height(1000, 1200, 400, 600)); // a book's page: the whole room
+        org.junit.Assert.assertEquals(1500, PlayerCover.height(1000, 1500, 1600, 900)); // a low one stays in the middle
+        org.junit.Assert.assertEquals(1200, PlayerCover.height(1000, 1200, -1, -1)); // a plain colour has no size
+        org.junit.Assert.assertEquals(50, PlayerColumn.gap(200, 2)); // the rest is shared by the rows under it
+        org.junit.Assert.assertEquals(80, PlayerColumn.gap(900, 2));
+    }
+
     @Test public void playerIncludesBookDetailsAndChapterHeading() throws Exception {
         String layout = new String(Files.readAllBytes(Paths.get("src/main/res/layout/player.xml")),
                 StandardCharsets.UTF_8);
