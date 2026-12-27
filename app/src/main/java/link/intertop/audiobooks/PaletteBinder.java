@@ -6,6 +6,9 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
@@ -134,8 +137,8 @@ public final class PaletteBinder {
         TabLayout tabs = activity.findViewById(R.id.tabs);
         if (tabs != null) {
             tabs.setBackgroundColor(bg);
-            tabs.setSelectedTabIndicatorColor(accent);
-            tabs.setTabTextColors(0x99FFFFFF, accent);
+            int text = MaterialColors.getColor(tabs, R.attr.colorPrimaryText, 0xFFECEDE8);
+            tabs.setTabTextColors(text, text); // small buttons, see tabButton
         }
 
         ImageButton playTop = activity.findViewById(R.id.playTop);
@@ -160,6 +163,36 @@ public final class PaletteBinder {
             paint(decor, background(activity), surface(activity), accent(activity));
             watchLists(decor);
         });
+    }
+
+    /** Makes a tab a small button like the others of the page: outlined, the open one tinted with the accent. */
+    public static void tabButton(@NonNull View tab) {
+        Context context = tab.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+        int accent = accent(context);
+        int tint = (accent & 0x00FFFFFF) | 0x33000000;
+        StateListDrawable look = new StateListDrawable();
+        // under a remote's cursor (TvFocus draws the ring around it)
+        look.addState(new int[] {android.R.attr.state_focused, android.R.attr.state_selected},
+                pill((accent & 0x00FFFFFF) | 0x73000000, accent, dp));
+        look.addState(new int[] {android.R.attr.state_focused}, pill(0x33FFFFFF, 0x99FFFFFF, dp));
+        look.addState(new int[] {android.R.attr.state_selected}, pill(tint, accent, dp));
+        look.addState(new int[] {}, pill(0, MaterialColors.getColor(tab, R.attr.colorTextMuted, 0x99FFFFFF), dp));
+        // the whole height of the toolbar takes the touch, the button is drawn smaller
+        InsetDrawable button = new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(tint), look,
+                pill(0xFFFFFFFF, 0xFFFFFFFF, dp)), (int) (2 * dp), (int) (7 * dp), (int) (2 * dp), (int) (7 * dp));
+        int start = tab.getPaddingStart(), top = tab.getPaddingTop();
+        int end = tab.getPaddingEnd(), bottom = tab.getPaddingBottom();
+        tab.setBackground(button); // takes the insets for the view's paddings
+        tab.setPaddingRelative(start, top, end, bottom);
+    }
+
+    private static GradientDrawable pill(int fill, int stroke, float dp) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(24 * dp);
+        pill.setColor(fill);
+        pill.setStroke(Math.max(1, Math.round(dp)), stroke);
+        return pill;
     }
 
     /** Repaints a list row as it comes into view; a list has no rows when its screen is built. */

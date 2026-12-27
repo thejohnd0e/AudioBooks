@@ -27,13 +27,13 @@
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabs"
+            style="@style/BookTabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/colorPrimary"
             android:focusable="true"
             android:focusableInTouchMode="true"
-            android:nextFocusDown="@id/player"
-            app:tabMode="scrollable" />
+            android:nextFocusDown="@id/player" />
     </com.google.android.material.appbar.AppBarLayout>
 
     <LinearLayout

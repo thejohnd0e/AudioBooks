@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The book screen's toolbar items, its ★ tab and the favourites panel (BookFavorites) the cover's long press opens. -->
+<!-- The book screen's toolbar items and the favourites panel (BookFavorites) the cover's long press opens. -->
 <resources>
     <!-- The overflow title of the speed item; on the toolbar the item shows the value alone. -->
     <string name="book_toolbar_speed">Скорость · %1$s</string>

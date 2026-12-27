@@ -3,6 +3,7 @@ package link.intertop.audiobooks.util;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
@@ -21,6 +22,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.tabs.TabLayout;
 import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
 import java.lang.ref.WeakReference;
@@ -232,9 +234,19 @@ public final class TvFocus {
             top = ((com.google.android.material.button.MaterialButton) view).getInsetTop();
             bottom -= ((com.google.android.material.button.MaterialButton) view).getInsetBottom();
         }
+        int side = 0;
+        if (view instanceof TabLayout.TabView && view.getBackground() != null) {
+            // so is a tab, a small button in a higher row (PaletteBinder#tabButton): the background tells its insets
+            Rect insets = new Rect();
+            view.getBackground().getPadding(insets);
+            side = insets.left;
+            top = insets.top;
+            bottom -= insets.bottom;
+            ring.setCornerRadius((bottom - top) / 2f);
+        }
         // the stroke sits inside the view: a ring on the edge is cut by a parent that clips its children
         int inset = ringInset(density);
-        ring.setBounds(inset, top + inset, view.getWidth() - inset, bottom - inset);
+        ring.setBounds(side + inset, top + inset, view.getWidth() - side - inset, bottom - inset);
         view.getOverlay().add(ring);
         view.setTag(R.id.tv_focus_ring, ring);
         view.addOnLayoutChangeListener(RESIZED);

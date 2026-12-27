@@ -619,7 +619,7 @@
         <item name="android:textColor">?attr/colorPrimaryText</item>
         <item name="android:textSize">@dimen/book_page_button</item>
         <item name="autoSizeTextType">uniform</item>
-        <item name="autoSizeMinTextSize">10sp</item>
+        <item name="autoSizeMinTextSize">10dp</item>
         <item name="autoSizeMaxTextSize">@dimen/book_page_button</item>
         <item name="cornerRadius">24dp</item>
         <item name="iconGravity">@integer/book_page_button_icon</item>
@@ -632,12 +632,12 @@
     <!-- the book's page: the tabs stand in the toolbar, beside the back arrow -->
     <style name="BookTabs" parent="Widget.Design.TabLayout">
         <item name="tabMode">scrollable</item>
-        <item name="tabGravity">start</item>
+        <item name="tabGravity">center</item>
         <item name="tabMinWidth">0dp</item>
-        <item name="tabPaddingStart">11dp</item>
-        <item name="tabPaddingEnd">11dp</item>
-        <item name="tabIndicatorColor">?attr/colorAccentPrimary</item>
-        <item name="tabSelectedTextColor">?attr/colorAccentPrimary</item>
+        <item name="tabPaddingStart">12dp</item>
+        <item name="tabPaddingEnd">12dp</item>
+        <!-- each tab is a small button instead, PaletteBinder#tabButton -->
+        <item name="tabIndicatorHeight">0dp</item>
         <item name="tabTextAppearance">@style/BookTabText</item>
         <item name="android:requiresFadingEdge">horizontal</item>
         <item name="android:fadingEdgeLength">24dp</item>

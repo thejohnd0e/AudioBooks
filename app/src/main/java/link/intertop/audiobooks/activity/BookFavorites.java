@@ -30,7 +30,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * The favourites of the book screen: the shown book itself, its authors and readers as favourite people, and its
  * series as a followed one. One per
- * {@link BookActivity}, so the toolbar, the ★ tab, the header, the labels and the cover's sheet show one state. The
+ * {@link BookActivity}, so the toolbar, the header, the labels and the cover's sheet show one state. The
  * listeners hear every change, also one made to {@link FavoritePeople} elsewhere, on the main thread. The book's
  * state is read and written on one background thread, in order; the people's state is in memory.
  */

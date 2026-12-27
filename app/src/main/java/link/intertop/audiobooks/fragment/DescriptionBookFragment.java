@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
@@ -23,6 +24,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -35,9 +37,12 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.arellomobile.mvp.MvpAppCompatFragment;
@@ -85,6 +90,8 @@ import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.service.Checkpoint;
 import link.intertop.audiobooks.service.MediaPlayerService;
 import link.intertop.audiobooks.smb.SmbUri;
+import link.intertop.audiobooks.util.DeletionPlanner;
+import link.intertop.audiobooks.view.StarSpan;
 import link.intertop.audiobooks.util.AskAi;
 import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.util.BookProgress;
@@ -343,7 +350,13 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mAuthorLabel.setOnClickListener(view -> togglePeople(FavoritePeople.AUTHOR, view));
         }
         mArtistLabel.setOnClickListener(view -> togglePeople(FavoritePeople.READER, view));
-        mSeriesLabel.setOnClickListener(view -> openSeries());
+        mSeriesLabel.setOnClickListener(view -> {
+            if (mTv) { // its star; the name opens the series
+                togglePeople(FavoritePeople.SERIES, view);
+            } else {
+                openSeries();
+            }
+        });
         if (!mTv) {
             mTitle.setOnClickListener(view -> toggleBook());
             // a tap opens the person's books
@@ -353,7 +366,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mArtistStar.setOnClickListener(view -> togglePeople(FavoritePeople.READER, view));
             mSeriesStar.setOnClickListener(view -> togglePeople(FavoritePeople.SERIES, view));
         }
-        // the panel of a TV's ★ tab; a handled long press gives its haptic feedback itself
+        // the favourites panel; a handled long press gives its haptic feedback itself
         mImageView.setOnLongClickListener(view -> {
             BookFavorites favorites = favorites();
             if (favorites == null) {
@@ -380,16 +393,16 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         BookFavorites favorites = favorites();
         bindFavoriteButton(favorites != null && favorites.isBook());
         if (mTv && favorites != null) {
-            bindLabel(mAuthorLabel, favorites, FavoritePeople.AUTHOR, R.drawable.ic_autor);
-            bindLabel(mArtistLabel, favorites, FavoritePeople.READER, R.drawable.ic_artist);
-            bindLabel(mSeriesLabel, favorites, FavoritePeople.SERIES, R.drawable.ic_book); // a followed series
+            bindLabel(mAuthorLabel, favorites, FavoritePeople.AUTHOR);
+            bindLabel(mArtistLabel, favorites, FavoritePeople.READER);
+            bindLabel(mSeriesLabel, favorites, FavoritePeople.SERIES); // a followed series
         }
         if (mHeaderTitle.isEmpty()) {
             return; // as before: no title, no header
         }
         boolean book = favorites != null && favorites.isBook();
         if (!mTv) {
-            mTitle.setText(mHeaderTitle); // «Избранное» under it tells of the book itself
+            bindTitle(favorites == null ? null : book);
             bindStar(mAuthorStar, mHeaderAuthor, FavoritePeople.AUTHOR, favorites);
             bindStar(mArtistStar, mReaders, FavoritePeople.READER, favorites);
             bindStar(mSeriesStar, mSeriesName, FavoritePeople.SERIES, favorites);
@@ -406,6 +419,19 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         appendPart(header, mHeaderTitle, book);
         mTitle.setText(header);
+    }
+
+    /** The title with the book's own star, both pressed as one; {@code favorite} null: not known yet, no star. */
+    private void bindTitle(@Nullable Boolean favorite) {
+        boolean on = Boolean.TRUE.equals(favorite);
+        Drawable star = favorite == null ? null : AppCompatResources.getDrawable(mTitle.getContext(),
+                on ? R.drawable.ic_star_toggle_on : R.drawable.ic_star_toggle_off);
+        mTitle.setText(star == null ? mHeaderTitle : StarSpan.after(mHeaderTitle, star));
+        mTitle.setTextColor(headerColor(on));
+        mTitle.setContentDescription(mHeaderTitle);
+        ViewCompat.setStateDescription(mTitle, on ? getString(R.string.action_in_favorites) : null);
+        ViewCompat.replaceAccessibilityAction(mTitle, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                getString(on ? R.string.remove_favorite : R.string.add_to_favorite), null);
     }
 
     /** The star after {@code shown}, the names the page tells: none where it tells none, though the card knew them. */
@@ -429,10 +455,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     }
 
     /** A favourite: the label in favoriteColor with a star for its icon, so it reads without colour too. */
-    private void bindLabel(TextView label, BookFavorites favorites, int kind, @DrawableRes int icon) {
+    private void bindLabel(TextView label, BookFavorites favorites, int kind) {
         boolean on = favorites.any(kind);
         label.setTextColor(MaterialColors.getColor(label, on ? R.attr.favoriteColor : R.attr.subTextColor));
-        label.setCompoundDrawablesRelativeWithIntrinsicBounds(on ? R.drawable.ic_favorite_label : icon, 0, 0, 0);
+        label.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                on ? R.drawable.ic_favorite_label : R.drawable.ic_favorite_label_off, 0, 0, 0);
         label.setContentDescription(getString(on ? R.string.book_desc_label_on : R.string.book_desc_label_off,
                 label.getText()));
     }
@@ -668,6 +695,26 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTv = link.intertop.audiobooks.util.Tv.is(requireContext());
         if (mTv) {
             FontScale.grow(mAuthorLabel, mArtistLabel, mSeriesLabel); // their fixed width keeps the values in a column
+            int side = Math.round(6 * getResources().getDisplayMetrics().density);
+            for (View label : new View[] {mAuthorLabel, mArtistLabel, mSeriesLabel}) {
+                // room for the remote's ring before the star, which stays in line with the title
+                ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) label.getLayoutParams();
+                params.width += side;
+                params.setMarginStart(-side);
+                label.setLayoutParams(params);
+                label.setPadding(side, label.getPaddingTop(), 0, label.getPaddingBottom());
+                ((ViewGroup) label.getParent()).setClipChildren(false);
+            }
+            // that ring, and the genre's, are a little outside their column
+            for (ViewParent p = mAuthorLabel.getParent(); p instanceof ViewGroup && p != view; p = p.getParent()) {
+                if (((ViewGroup) p).getId() == R.id.scrollView) {
+                    break;
+                }
+                ((ViewGroup) p).setClipChildren(false);
+            }
+            reachStar(mAuthorLabel, view.findViewById(R.id.author));
+            reachStar(mArtistLabel, view.findViewById(R.id.artist));
+            reachStar(mSeriesLabel, mSeries);
         } else {
             mImageView.setClipToOutline(true);
         }
@@ -731,6 +778,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mDownloadText = view.findViewById(R.id.bookDownloadText);
         mDownloadBar = view.findViewById(R.id.bookDownloadBar);
         mDownload.setOnClickListener(v -> ClearSavedActivity.startActivity(requireActivity()));
+        View ownMark = view.findViewById(R.id.ownFilesMark);
+        if (ownMark != null) { // a TV tells it in words only
+            ownMark.setVisibility(DeletionPlanner.isImportedBook(bookUrl()) ? View.VISIBLE : View.GONE);
+            TooltipCompat.setTooltipText(ownMark, getString(R.string.book_page_own));
+        }
         mBtnDownload = view.findViewById(R.id.btnDownloadBook);
         if (mBtnDownload != null) {
             BookPOJO book = book();
@@ -944,14 +996,28 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 params.setMarginStart(-side); // the text stays in line with the title
                 mGenre.setLayoutParams(params);
             }
-            if (mGenre.getParent() instanceof ViewGroup) {
-                ((ViewGroup) mGenre.getParent()).setClipChildren(false); // the ring is a little outside the text
-            }
         }
         if (mRecommendedBooks != null) {
             mRecommendedBooks.setPadding(mRecommendedBooks.getPaddingLeft(), mRecommendedBooks.getPaddingTop(),
                     mRecommendedBooks.getPaddingRight(), Math.round(24 * density));
         }
+    }
+
+    /** A TV: «left» from a name comes to its star, «up» and «down» go along the names and pass the stars by. */
+    private static void reachStar(@NonNull View star, @NonNull View name) {
+        star.setFocusable(false);
+        star.setOnFocusChangeListener((view, focused) -> {
+            if (!focused) {
+                view.setFocusable(false);
+            }
+        });
+        name.setOnKeyListener((view, key, event) -> {
+            if (key != KeyEvent.KEYCODE_DPAD_LEFT || event.getAction() != KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            star.setFocusable(true);
+            return star.requestFocus();
+        });
     }
 
     /** The soft fill of a focused text; a background resets the padding of its view, which the layout set: kept. */
@@ -1036,11 +1102,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             bindCover();
             BookActivity activity = (BookActivity) getActivity();
             if (mTv) {
-                // the cover and the words «Автор», «Чтец», «Серия» are not stops for the remote: the names are
-                mImageView.setFocusable(false);
-                for (TextView label : new TextView[] {mAuthorLabel, mArtistLabel, mSeriesLabel}) {
-                    label.setFocusable(false);
-                }
+                mImageView.setFocusable(false); // not a stop for the remote
             }
 
             if (description.getGenre() != null && !description.getGenre().isEmpty()) {

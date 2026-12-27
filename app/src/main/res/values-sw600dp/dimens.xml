@@ -23,7 +23,7 @@
     <dimen name="book_card_percent">24sp</dimen>
     <dimen name="book_page_cover">240dp</dimen>
     <dimen name="book_page_gap">26dp</dimen>
-    <dimen name="book_tab_text">16sp</dimen>
+    <dimen name="book_tab_text">15sp</dimen>
     <dimen name="book_page_title">29sp</dimen>
     <dimen name="book_page_author">25sp</dimen>
     <dimen name="book_page_reader">18sp</dimen>
@@ -32,8 +32,6 @@
     <dimen name="book_page_reader_star">44dp</dimen>
     <dimen name="book_page_text">18sp</dimen>
     <dimen name="book_page_button">16sp</dimen>
-    <item name="book_page_favorite_weight" format="float" type="dimen">1</item>
-    <item name="book_page_ask_weight" format="float" type="dimen">1</item>
     <dimen name="book_page_heading">21sp</dimen>
     <dimen name="book_related_width">136dp</dimen>
     <dimen name="book_related_height">189dp</dimen>

@@ -335,7 +335,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private Menu mMenu;
     /** A remote's focus was on the toolbar's speed text as {@link #rebuildMenu} ran: its new view takes it back. */
     private boolean mSpeedFocused;
-    /** The book's and its people's favourite state, shared by the toolbar, the ★ tab and the description. */
+    /** The book's and its people's favourite state, shared by the toolbar and the description. */
     private BookFavorites mFavorites;
     private final BookFavorites.Listener mFavoritesListener = this::onBookFavoritesChanged;
 
@@ -759,15 +759,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         tabs = findViewById(R.id.tabs);
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        // a TV's ★ tab is an icon in the colours of the tabs' titles; ОБЗОР before it stays the page shown first
-        tabs.setTabIconTint(tabs.getTabTextColors());
         new TabLayoutMediator(tabs, viewPager, (tab, position) -> {
-            if (sectionsPagerAdapter.kindAt(position) == SectionsPagerAdapter.FAVORITES) {
-                tab.setIcon(favoritesTabIcon());
-                tab.setContentDescription(R.string.menu_favorite);
-            } else {
-                tab.setText(sectionsPagerAdapter.getPageTitle(position));
-            }
+            tab.setText(sectionsPagerAdapter.getPageTitle(position));
+            PaletteBinder.tabButton(tab.view);
         }).attach();
         PaletteBinder.bind(this);
         // the comments tab shows only when there are comments; its list reuses this fetch
@@ -1305,19 +1299,14 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     }
 
-    /** The favourites of this book and its people; the ★ tab, the description and the cover's sheet use it too. */
+    /** The favourites of this book and its people; the description and the cover's sheet use it too. */
     @NonNull
     public BookFavorites favorites() {
         return mFavorites;
     }
 
-    /** The book or one of its people was marked or unmarked: the ★ tab's icon and the toolbar's items follow. */
+    /** The book or one of its people was marked or unmarked: the toolbar's items follow. */
     private void onBookFavoritesChanged() {
-        TabLayout.Tab tab = tabs == null ? null
-                : tabs.getTabAt(sectionsPagerAdapter.positionOfKind(SectionsPagerAdapter.FAVORITES));
-        if (tab != null) {
-            tab.setIcon(favoritesTabIcon());
-        }
         if (mMenu != null && bindFavoriteItems(mMenu)) {
             rebuildMenu(); //an author or reader item came or went: the toolbar is laid out anew
         }
@@ -1329,10 +1318,6 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         MenuItem speed = mMenu == null ? null : mMenu.findItem(R.id.playbackSpeed);
         mSpeedFocused = speed != null && speed.getActionView() != null && speed.getActionView().isFocused();
         invalidateOptionsMenu();
-    }
-
-    private int favoritesTabIcon() {
-        return mFavorites.isBook() ? R.drawable.ic_favorite_remove : R.drawable.ic_favorite_add;
     }
 
     /**
@@ -3267,8 +3252,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 if (currentFocus.getId()==R.id.genre||currentFocus.getId()==R.id.autorConteiner||currentFocus.getId()==R.id.author||
                         currentFocus.getId()==R.id.artistConteiner||currentFocus.getId()==R.id.artist||currentFocus.getId()==R.id.seriesConteiner||
                         currentFocus.getId()==R.id.series||currentFocus.getId()==R.id.showMore||
-                        currentFocus.getId()==R.id.authorLabel||currentFocus.getId()==R.id.artistLabel||
-                        currentFocus.getId()==R.id.seriesLabel||currentFocus.getId()==R.id.btnListenBook||
+                        currentFocus.getId()==R.id.btnListenBook||
                         currentFocus.getId()==R.id.btnDownloadBook||
                         currentFocus.getId()==R.id.bookNote||favoriteIsRightmost) {
                     // the page has nothing to the right of these (the player is its own screen now): the focus stays

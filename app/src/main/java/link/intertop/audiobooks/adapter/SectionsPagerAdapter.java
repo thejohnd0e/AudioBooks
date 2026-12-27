@@ -9,25 +9,22 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.fragment.BookReviewsFragment;
 import link.intertop.audiobooks.fragment.ComentsBookFragment;
 import link.intertop.audiobooks.fragment.DescriptionBookFragment;
-import link.intertop.audiobooks.fragment.FavoritesTabFragment;
 import link.intertop.audiobooks.fragment.OtherArtistFragment;
 import link.intertop.audiobooks.fragment.OtherSourceFragment;
 import link.intertop.audiobooks.fragment.SeriesBookFragment;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.OtherArtistPOJO;
 import link.intertop.audiobooks.reviews.ReviewSettings;
-import link.intertop.audiobooks.util.Tv;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
- * The book screen's tabs, kept by kind (one of the six known tabs) in that fixed order. Each tab has a stable id
+ * The book screen's tabs, kept by kind (one of the known tabs) in that fixed order. Each tab has a stable id
  * derived from its kind, so a tab inserted before an already-created one keeps the created fragment (UI-11); the
  * "other artist" tab's id also carries a version that changes with its data, so a stale fragment is replaced rather
  * than kept. The "other source" tab's list only grows, and its fragment is given the new rows. Titles are for display
- * only: the comments tab's carries the count, and the ★ tab (FAVORITES, a TV's only and always last) has none:
- * BookActivity gives it an icon. On a touch screen the stars stand beside the names on the book's page.
+ * only: the comments tab's carries the count. The favourites have no tab: the stars stand on the book's page.
  */
 public class SectionsPagerAdapter extends FragmentStateAdapter {
 
@@ -37,7 +34,6 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
     public static final int SERIES = 3;
     public static final int OTHER_ARTIST = 4;
     public static final int OTHER_SOURCE = 5;
-    public static final int FAVORITES = 6;
 
     private static final long VERSION_STEP = 100;
 
@@ -87,15 +83,11 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
                 mContext.getResources().getString(R.string.tab_text_book_reviews),
                 mContext.getResources().getString(R.string.tab_text_3),
                 mContext.getResources().getString(R.string.tab_text_4),
-                mContext.getResources().getString(R.string.tab_text_5),
-                ""};
+                mContext.getResources().getString(R.string.tab_text_5)};
         tabItems = new ArrayList<>();
         tabItems.add(DESCRIPTION);
         if (ReviewSettings.isAnyEnabled(PreferenceManager.getDefaultSharedPreferences(activity))) {
             tabItems.add(BOOK_REVIEWS);
-        }
-        if (Tv.is(activity)) {
-            tabItems.add(FAVORITES); // the remote has no stars beside the names
         }
     }
 
@@ -125,8 +117,6 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
     @Override
     public Fragment createFragment(int position) {
         switch (tabItems.get(position)) {
-            case FAVORITES:
-                return new FavoritesTabFragment();
             case COMMENTS:
                 return ComentsBookFragment.newInstance(mBookPOJO.getUrl());
             case BOOK_REVIEWS:
@@ -176,7 +166,7 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
         showTab(COMMENTS);
     }
 
-    /** The position of the tab a known title names, -1 when it is not shown (or the title is empty: the ★ tab). */
+    /** The position of the tab a known title names, -1 when it is not shown. */
     public int positionOf(String title) {
         return title == null || title.isEmpty() ? -1 : positionOfKind(Arrays.asList(knownTabs).indexOf(title));
     }

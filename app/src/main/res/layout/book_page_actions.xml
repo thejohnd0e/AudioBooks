@@ -79,7 +79,7 @@
         app:iconGravity="textStart"
         app:iconTint="?attr/colorBackgroundMain" />
 
-    <LinearLayout
+    <link.intertop.audiobooks.view.ButtonRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
@@ -91,23 +91,11 @@
             style="@style/BookPageButton"
             android:layout_width="0dp"
             android:layout_height="@dimen/book_page_button_height"
-            android:layout_weight="@dimen/book_page_favorite_weight"
+            android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/action_to_favorites"
             app:icon="@drawable/ic_favorite_add" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/askAi"
-            style="@style/BookPageButton"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/book_page_button_height"
-            android:layout_marginStart="8dp"
-            android:layout_weight="@dimen/book_page_ask_weight"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/ask_ai_open"
-            app:icon="@drawable/ic_ask_ai" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDownloadBook"
@@ -120,7 +108,34 @@
             android:maxLines="1"
             android:text="@string/action_download"
             app:icon="@drawable/ic_download" />
-    </LinearLayout>
+
+        <!-- the user's own files: nothing to download, so the button's place tells what the book is -->
+        <ImageView
+            android:id="@+id/ownFilesMark"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/book_page_button_height"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_own_mark"
+            android:contentDescription="@string/book_page_own"
+            android:minWidth="72dp"
+            android:scaleType="center"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_folder"
+            app:tint="?attr/colorAccentPrimary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/askAi"
+            style="@style/BookPageButton"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/book_page_button_height"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/ask_ai_open"
+            app:icon="@drawable/ic_ask_ai" />
+    </link.intertop.audiobooks.view.ButtonRow>
 
     <!-- the questions: they open downwards from the row, as wide as it is (fragment/AskAiList) -->
     <FrameLayout

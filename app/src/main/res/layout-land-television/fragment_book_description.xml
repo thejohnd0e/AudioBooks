@@ -19,16 +19,21 @@
             android:layout_width="@dimen/book_cover_weight"
             android:layout_height="wrap_content"
             android:layout_marginStart="40dp"
-            android:layout_marginEnd="40dp"
+            android:layout_marginEnd="32dp"
             android:adjustViewBounds="true"
             android:contentDescription="@string/book_cover"
             android:scaleType="fitCenter"
             tools:srcCompat="@tools:sample/avatars[2]" />
 
+        <!-- the padding is room for the remote's ring around the texts at its edge -->
         <ScrollView
             android:id="@+id/scrollView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="8dp"
+            android:paddingEnd="0dp"
             android:visibility="invisible"
             tools:background="?attr/backgraundColor">
 
@@ -59,9 +64,9 @@
                     tools:text="Фантастика" />
 
                 <!-- Автор / Чтец / Серия: compact rows, their 7dp gap is the views' top padding (so still
-                     clickable). The Автор and Чтец labels toggle that person as a favourite (amber, with a star,
-                     while one); the names open the site's listing; the series name opens СЕРИЯ and, when cut,
-                     scrolls once now and then -->
+                     clickable). The labels with a star toggle that person or series as a favourite (amber
+                     while one), «left» from a name comes to them; the names open the site's listing; the series name
+                     opens СЕРИЯ and, when cut, scrolls once now and then -->
                 <LinearLayout
                     android:id="@+id/autorConteiner"
                     android:layout_width="wrap_content"
@@ -74,11 +79,13 @@
                         android:layout_width="@dimen/text_width"
                         android:layout_height="wrap_content"
                         android:background="?attr/selectableItemBackground"
-                        android:drawableStart="@drawable/ic_autor"
+                        android:drawableStart="@drawable/ic_favorite_label_off"
                         android:drawablePadding="4dp"
                         android:gravity="center_vertical"
                         android:maxLines="1"
                         android:paddingTop="@dimen/text_margin_book_description"
+                        android:nextFocusLeft="@id/authorLabel"
+                        android:nextFocusRight="@+id/author"
                         android:singleLine="true"
                         android:text="@string/autor"
                         android:textColor="?attr/subTextColor"
@@ -110,11 +117,13 @@
                         android:layout_width="@dimen/text_width"
                         android:layout_height="wrap_content"
                         android:background="?attr/selectableItemBackground"
-                        android:drawableStart="@drawable/ic_artist"
+                        android:drawableStart="@drawable/ic_favorite_label_off"
                         android:drawablePadding="4dp"
                         android:gravity="center_vertical"
                         android:maxLines="1"
                         android:paddingTop="@dimen/text_margin_book_description"
+                        android:nextFocusLeft="@id/artistLabel"
+                        android:nextFocusRight="@+id/artist"
                         android:singleLine="true"
                         android:text="@string/artist"
                         android:textColor="?attr/subTextColor"
@@ -147,11 +156,13 @@
                         android:layout_width="@dimen/text_width"
                         android:layout_height="wrap_content"
                         android:background="?attr/selectableItemBackground"
-                        android:drawableStart="@drawable/ic_book"
+                        android:drawableStart="@drawable/ic_favorite_label_off"
                         android:drawablePadding="4dp"
                         android:gravity="center_vertical"
                         android:maxLines="1"
                         android:paddingTop="@dimen/text_margin_book_description"
+                        android:nextFocusLeft="@id/seriesLabel"
+                        android:nextFocusRight="@+id/series"
                         android:singleLine="true"
                         android:text="@string/series"
                         android:textColor="?attr/subTextColor"

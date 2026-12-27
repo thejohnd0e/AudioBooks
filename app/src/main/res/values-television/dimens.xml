@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- a TV is read from afar: taller pills and rows in the search -->
 <resources>
+    <dimen name="book_tab_text">15sp</dimen>
     <dimen name="search_tile_height">44dp</dimen>
     <dimen name="search_row_height">44dp</dimen>
     <dimen name="player_seek_time">40sp</dimen>
