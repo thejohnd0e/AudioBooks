@@ -443,7 +443,7 @@ public final class PaletteBinder {
     }
 
     /**
-     * Paints a dialog with the palette: its surface ({@link #raisedSurface}; Material's own lightening knows only the
+     * Paints a dialog with the palette: its surface (Material's own lightening knows only the
      * built-in colours), its border and its accent-coloured buttons and labels.
      */
     public static void applyPaletteToDialog(@NonNull android.app.Dialog dialog) {
@@ -456,7 +456,7 @@ public final class PaletteBinder {
             window.getDecorView().post(() -> paintSheet(dialog));
             return;
         }
-        int surface = raisedSurface(surface(context));
+        int surface = surface(context);
         int accent = accent(context);
         float density = context.getResources().getDisplayMetrics().density;
 
@@ -490,10 +490,22 @@ public final class PaletteBinder {
         });
     }
 
-    /** What a window or a bar over the screen stands on: the palette's raised surface with a thin border. */
+    /**
+     * What a window over the dimmed screen stands on: the palette's surface, the colour of the cards, one for all windows;
+     * the border tells it from the cards under it.
+     */
     @NonNull
     public static GradientDrawable card(@NonNull Context context, int cornerDp) {
-        return card(context.getResources().getDisplayMetrics().density, raisedSurface(surface(context)), cornerDp);
+        return card(context.getResources().getDisplayMetrics().density, surface(context), cornerDp);
+    }
+
+    /** What a bar over the screen stands on. Nothing is dimmed under it, so a dark one is lighter than the cards there. */
+    @NonNull
+    public static GradientDrawable bar(@NonNull Context context, int cornerDp) {
+        int surface = surface(context);
+        return card(context.getResources().getDisplayMetrics().density,
+                androidx.core.graphics.ColorUtils.calculateLuminance(surface) < 0.2
+                        ? androidx.core.graphics.ColorUtils.blendARGB(surface, 0xFFFFFFFF, 0.09f) : surface, cornerDp);
     }
 
     @NonNull
@@ -502,22 +514,13 @@ public final class PaletteBinder {
         card.setShape(GradientDrawable.RECTANGLE);
         card.setCornerRadius(cornerDp * density);
         card.setColor(surface);
-        card.setStroke(Math.max(1, Math.round(density)), 0x26FFFFFF);
+        card.setStroke(Math.max(1, Math.round(density)), 0x33FFFFFF);
         return card;
-    }
-
-    /**
-     * The surface of a window over the screen. A dark one is lighter than the cards under it, or the window is lost among
-     * them: the dimming hardly shows on black. A light one stays: the dimming sets it apart.
-     */
-    static int raisedSurface(int surface) {
-        return androidx.core.graphics.ColorUtils.calculateLuminance(surface) < 0.2
-                ? androidx.core.graphics.ColorUtils.blendARGB(surface, 0xFFFFFFFF, 0.09f) : surface;
     }
 
     /** What a block inside a window ({@link #card}) stands on, told from the window as a card is from the screen. */
     public static int blockSurface(@NonNull Context context) {
-        int window = raisedSurface(surface(context));
+        int window = surface(context);
         boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(window) < 0.2;
         return androidx.core.graphics.ColorUtils.blendARGB(window, dark ? 0xFFFFFFFF : 0xFF000000, 0.06f);
     }

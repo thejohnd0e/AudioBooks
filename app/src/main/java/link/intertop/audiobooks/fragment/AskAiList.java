@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -24,6 +25,7 @@ import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import androidx.preference.PreferenceManager;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
@@ -34,7 +36,7 @@ import link.intertop.audiobooks.model.AiQuestions.Question;
 import link.intertop.audiobooks.util.AskAi;
 
 /**
- * «Спросить AI» of a book's page: the button opens downwards into the questions ({@link AiQuestions}), one to add and
+ * «Спросить AI» of a book's page: the questions open downwards from its row ({@link AiQuestions}), one to add and
  * which AI answers; the next tap folds it. A tap on a question asks at once, a long press changes it
  * ({@link AiQuestionDialogFragment#manage}). The AI is picked once, by the first question or by «Сменить», and named
  * beside a question that has one of its own.
@@ -42,12 +44,14 @@ import link.intertop.audiobooks.util.AskAi;
 final class AskAiList {
 
     private static final int OPEN_MS = 200;
+    /** Between the row and the card, dp. */
+    private static final int GAP = 8;
 
     private final DescriptionBookFragment page;
     private final ScrollView scroll;
     private final View card;
-    private final View button;
-    private final View arrow;
+    private final MaterialButton button;
+    private final ColorStateList outline;
     private final LinearLayout list;
     private final Runnable render = this::render;
     private final SharedPreferences.OnSharedPreferenceChangeListener changes = (prefs, key) -> later();
@@ -60,7 +64,7 @@ final class AskAiList {
         scroll = view.findViewById(R.id.scrollView);
         card = view.findViewById(R.id.askAiCard);
         button = view.findViewById(R.id.askAi);
-        arrow = view.findViewById(R.id.askAiArrow);
+        outline = button.getStrokeColor();
         list = view.findViewById(R.id.askAiList);
         card.setClipToOutline(true); // the touched row keeps to the round corners
         button.setOnClickListener(v -> toggle());
@@ -71,8 +75,8 @@ final class AskAiList {
             }
         });
         this.open = open;
-        list.setVisibility(open ? View.VISIBLE : View.GONE);
-        arrow.setRotation(open ? 180 : 0);
+        card.setVisibility(open ? View.VISIBLE : View.GONE);
+        gap(open ? dp(GAP) : 0);
         tell();
     }
 
@@ -99,22 +103,25 @@ final class AskAiList {
     }
 
     private void toggle() {
-        int shown = list.getVisibility() != View.VISIBLE ? 0 : card.getHeight() - ((View) button.getParent()).getHeight();
+        int shown = card.getVisibility() == View.VISIBLE ? card.getHeight() : 0;
         if (moving != null) {
             moving.cancel(); // turned back half way: from where it stands
         }
         open = !open;
         tell();
         render();
-        list.setVisibility(View.VISIBLE);
-        list.measure(View.MeasureSpec.makeMeasureSpec(card.getWidth(), View.MeasureSpec.EXACTLY),
+        card.setVisibility(View.VISIBLE);
+        list.measure(View.MeasureSpec.makeMeasureSpec(width(), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int whole = list.getMeasuredHeight();
-        arrow.animate().rotation(open ? 180 : 0).setDuration(OPEN_MS);
         ValueAnimator move = ValueAnimator.ofInt(shown, open ? whole : 0).setDuration(OPEN_MS);
         moving = move;
         move.setInterpolator(new FastOutSlowInInterpolator());
-        move.addUpdateListener(a -> uncover((int) a.getAnimatedValue() - whole));
+        move.addUpdateListener(a -> {
+            int height = (int) a.getAnimatedValue();
+            gap(Math.min(height, dp(GAP)));
+            uncover(height - whole);
+        });
         move.addListener(new AnimatorListenerAdapter() {
             private boolean cancelled;
 
@@ -130,7 +137,7 @@ final class AskAiList {
                 }
                 moving = null;
                 if (!open) {
-                    list.setVisibility(View.GONE);
+                    card.setVisibility(View.GONE);
                 }
                 uncover(0);
             }
@@ -151,7 +158,23 @@ final class AskAiList {
         }
     }
 
+    /** The space over the card grows with it: the page under the row never jumps. */
+    private void gap(int px) {
+        ViewGroup.MarginLayoutParams place = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+        if (place.topMargin != px) {
+            place.topMargin = px;
+            card.setLayoutParams(place);
+        }
+    }
+
+    /** The row's, which the card takes when it opens. */
+    private int width() {
+        return ((View) button.getParent()).getWidth();
+    }
+
+    /** Which of the row's buttons the open list belongs to: its outline is in the accent colour. */
     private void tell() {
+        button.setStrokeColor(open ? ColorStateList.valueOf(PaletteBinder.accent(button.getContext())) : outline);
         ViewCompat.setStateDescription(button, button.getContext().getString(open ? R.string.ask_ai_opened
                 : R.string.ask_ai_folded));
     }
@@ -162,15 +185,20 @@ final class AskAiList {
             return;
         }
         int margin = dp(12);
-        int top = 0;
-        for (View v = card; v != scroll && v.getParent() instanceof View; v = (View) v.getParent()) {
-            top += v.getTop();
-        }
-        int hidden = top + card.getHeight() + margin - (scroll.getScrollY() + scroll.getHeight());
+        int top = top(button);
+        int hidden = top(card) + card.getHeight() + margin - (scroll.getScrollY() + scroll.getHeight());
         int room = top - margin - scroll.getScrollY();
         if (hidden > 0 && room > 0) {
             scroll.scrollBy(0, Math.min(hidden, room));
         }
+    }
+
+    private int top(@NonNull View view) {
+        int top = 0;
+        for (View v = view; v != scroll && v.getParent() instanceof View; v = (View) v.getParent()) {
+            top += v.getTop();
+        }
+        return top;
     }
 
     private void render() {
@@ -219,7 +247,7 @@ final class AskAiList {
                 .setGravity(Gravity.CENTER);
     }
 
-    /** The rows so far begin at one line, and the widest of them stands in the middle, under the button's name. */
+    /** The rows so far begin at one line, and the widest of them stands in the middle of the card. */
     private void middle() {
         int widest = 0;
         for (int i = 0; i < list.getChildCount(); i++) {
@@ -227,7 +255,7 @@ final class AskAiList {
             row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
             widest = Math.max(widest, row.getMeasuredWidth() - row.getPaddingStart() - row.getPaddingEnd());
         }
-        int width = list.getWidth() > 0 ? list.getWidth() : button.getWidth();
+        int width = list.getWidth() > 0 ? list.getWidth() : width();
         int start = Math.max(dp(20), (width - widest) / 2);
         for (int i = 0; i < list.getChildCount(); i++) {
             View row = list.getChildAt(i);

@@ -218,7 +218,7 @@ public class DialogEqualizerFragment extends DialogFragment {
         cardBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
         cardBg.setCornerRadius(16f * density);
         cardBg.setColor(backgroundColor);
-        cardBg.setStroke(Math.max(1, Math.round(density)), 0x26FFFFFF);
+        cardBg.setStroke(Math.max(1, Math.round(density)), 0x33FFFFFF);
         view.findViewById(R.id.equalizerLayout).setBackground(cardBg);
 
         titleTextView = view.findViewById(R.id.equalizer_fragment_title);

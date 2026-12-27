@@ -65,64 +65,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- the button opens downwards into the questions (fragment/AskAiList) -->
-    <LinearLayout
-        android:id="@+id/askAiCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_ask_ai"
-        android:orientation="vertical">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="52dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/askAi"
-                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:letterSpacing="0"
-                android:maxLines="1"
-                android:text="@string/ask_ai_open"
-                android:textAllCaps="false"
-                android:textColor="?attr/colorPrimaryText"
-                android:textSize="@dimen/book_page_listen"
-                app:backgroundTint="@android:color/transparent"
-                app:cornerRadius="26dp"
-                app:icon="@drawable/ic_ask_ai"
-                app:iconGravity="textStart"
-                app:iconPadding="10dp"
-                app:iconTint="?attr/colorAccentPrimary"
-                app:rippleColor="?android:colorControlHighlight" />
-
-            <ImageView
-                android:id="@+id/askAiArrow"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center_vertical|end"
-                android:layout_marginEnd="16dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_down"
-                app:tint="?attr/colorPrimaryText" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:id="@+id/askAiList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="6dp"
-            android:visibility="gone" />
-    </LinearLayout>
-
     <TextView
         android:id="@+id/recommendedBooksTitle"
         android:layout_width="match_parent"

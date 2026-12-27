@@ -16,6 +16,7 @@
 
     <!-- The presets in one row on a phone: less padding around the text than a choice chip has -->
     <style name="Widget.App.SleepTimer.Preset" parent="Widget.MaterialComponents.Chip.Choice">
+        <item name="android:textSize">@dimen/sleep_timer_small</item>
         <item name="chipStartPadding">4dp</item>
         <item name="chipEndPadding">4dp</item>
         <item name="textStartPadding">4dp</item>
@@ -28,7 +29,9 @@
         <item name="android:layout_height">52dp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/sleep_timer_button</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorBackgroundMain</item>
         <item name="backgroundTint">?attr/colorAccentPrimary</item>
@@ -42,7 +45,12 @@
         <item name="android:layout_height">52dp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">@dimen/sleep_timer_button</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">9sp</item>
+        <item name="autoSizeMaxTextSize">@dimen/sleep_timer_button</item>
         <item name="android:textColor">?attr/colorPrimaryText</item>
         <item name="cornerRadius">26dp</item>
         <item name="iconGravity">textStart</item>
@@ -53,6 +61,12 @@
     <!-- «Через» and «В»: one pill of two halves, its checked half as the theme colours it -->
     <style name="Widget.App.SleepTimer.Mode" parent="Widget.MaterialComponents.Button.OutlinedButton">
         <item name="android:minHeight">44dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">@dimen/sleep_timer_button</item>
+        <item name="android:maxLines">1</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="cornerRadius">22dp</item>

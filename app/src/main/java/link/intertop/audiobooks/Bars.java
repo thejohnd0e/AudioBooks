@@ -34,7 +34,7 @@ public final class Bars {
         Context context = view.getContext();
         float density = context.getResources().getDisplayMetrics().density;
         View card = bar.getView();
-        card.setBackground(PaletteBinder.card(context, CORNER_DP));
+        card.setBackground(PaletteBinder.bar(context, CORNER_DP));
         ViewGroup.LayoutParams params = card.getLayoutParams();
         if (params instanceof ViewGroup.MarginLayoutParams) {
             int margin = Math.round(MARGIN_DP * density);

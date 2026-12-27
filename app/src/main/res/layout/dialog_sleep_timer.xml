@@ -1,0 +1,493 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sleep timer's window (SleepTimerDialogFragment), one for phones, tablets and TV: it opens over the player's
+     button, so the start is at the lower end and what is set once is folded away at the upper one. The controls follow
+     D-pad order top to bottom. A phone on its side gets the two columns side by side. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="10dp"
+    android:theme="@style/ThemeOverlay.App.SleepTimer"
+    tools:viewBindingIgnore="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:text="@string/sleep_timer"
+            android:textColor="?attr/colorPrimaryText"
+            android:textSize="21sp"
+            app:autoSizeMaxTextSize="21sp"
+            app:autoSizeMinTextSize="12sp"
+            app:autoSizeTextType="uniform"
+            tools:ignore="UnusedAttribute" />
+
+        <ImageButton
+            android:id="@+id/timerClose"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/close"
+            app:srcCompat="@drawable/ic_close"
+            app:tint="?attr/subTextColor" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/timerScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="18dp">
+
+            <!-- Setup: the timer is not running -->
+            <LinearLayout
+                android:id="@+id/setup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/signalRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:baselineAligned="false"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:orientation="horizontal"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sleep_timer_signal"
+                            android:textColor="?attr/colorPrimaryText"
+                            android:textSize="@dimen/sleep_timer_text" />
+
+                        <TextView
+                            android:id="@+id/signalState"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/subTextColor"
+                            android:textSize="@dimen/sleep_timer_small"
+                            tools:text="@string/sleep_timer_signal_both" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/signalArrow"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="12dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_chevron_down"
+                        app:tint="?attr/subTextColor" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/signalBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="12dp"
+                    android:visibility="gone">
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/warn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:minHeight="48dp"
+                        android:text="@string/sleep_timer_warn_title"
+                        android:textColor="?attr/colorPrimaryText"
+                        android:textSize="@dimen/sleep_timer_text" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/sleep_timer_warn_summary"
+                        android:textColor="?attr/subTextColor"
+                        android:textSize="@dimen/sleep_timer_small" />
+
+                    <LinearLayout
+                        android:id="@+id/warnSoundRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="56dp"
+                        android:orientation="vertical"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sleep_sound_title"
+                            android:textColor="?attr/colorPrimaryText"
+                            android:textSize="@dimen/sleep_timer_text" />
+
+                        <TextView
+                            android:id="@+id/warnSoundName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="?attr/subTextColor"
+                            android:textSize="@dimen/sleep_timer_small"
+                            tools:text="Сигнал (как раньше)" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/shakeRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/shake"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:minHeight="48dp"
+                            android:text="@string/sleep_timer_shake_title"
+                            android:textColor="?attr/colorPrimaryText"
+                            android:textSize="@dimen/sleep_timer_text" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/sleep_timer_shake_summary"
+                            android:textColor="?attr/subTextColor"
+                            android:textSize="@dimen/sleep_timer_small" />
+
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/columns"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
+                    android:gravity="bottom"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.button.MaterialButtonToggleGroup
+                            android:id="@+id/mode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/modeCountdown"
+                                style="@style/Widget.App.SleepTimer.Mode"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/sleep_timer_mode_countdown" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/modeClock"
+                                style="@style/Widget.App.SleepTimer.Mode"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/sleep_timer_mode_clock" />
+
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                        <LinearLayout
+                            android:id="@+id/countdown"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:gravity="center_horizontal"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_horizontal"
+                                    android:orientation="vertical">
+
+                                    <!-- Up/Down change the value: Left leads back to the mode, Right to the minutes -->
+                                    <NumberPicker
+                                        android:id="@+id/hours"
+                                        android:focusable="true"
+                                        android:background="@drawable/focusable"
+                                        android:layout_width="96dp"
+                                        android:layout_height="@dimen/sleep_timer_picker_height"
+                                        android:contentDescription="@string/sleep_timer_hours_label"
+                                        android:descendantFocusability="blocksDescendants"
+                                        android:nextFocusLeft="@id/modeCountdown"
+                                        android:nextFocusRight="@+id/minutes" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/sleep_timer_hours_label"
+                                        android:textColor="?attr/subTextColor"
+                                        android:textSize="@dimen/sleep_timer_text" />
+
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="32dp"
+                                    android:gravity="center_horizontal"
+                                    android:orientation="vertical">
+
+                                    <NumberPicker
+                                        android:id="@+id/minutes"
+                                        android:focusable="true"
+                                        android:background="@drawable/focusable"
+                                        android:layout_width="96dp"
+                                        android:layout_height="@dimen/sleep_timer_picker_height"
+                                        android:contentDescription="@string/sleep_timer_minutes_label"
+                                        android:descendantFocusability="blocksDescendants"
+                                        android:nextFocusLeft="@id/hours"
+                                        android:nextFocusRight="@+id/preset15" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/sleep_timer_minutes_label"
+                                        android:textColor="?attr/subTextColor"
+                                        android:textSize="@dimen/sleep_timer_text" />
+
+                                </LinearLayout>
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/clock"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/clockTime"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="?attr/selectableItemBackground"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="48dp"
+                                android:paddingStart="24dp"
+                                android:paddingEnd="24dp"
+                                android:textColor="?attr/hrefColor"
+                                android:textSize="48sp"
+                                android:textStyle="bold"
+                                android:tooltipText="@string/sleep_timer_clock_pick"
+                                tools:targetApi="o"
+                                tools:text="23:30" />
+
+                            <TextView
+                                android:id="@+id/clockCaption"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:gravity="center"
+                                android:textColor="?attr/subTextColor"
+                                android:textSize="@dimen/sleep_timer_text"
+                                tools:text="Сработает через 1 ч 20 мин" />
+
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/presets"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="4dp"
+                            app:chipSpacingHorizontal="4dp"
+                            app:selectionRequired="false"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@id/preset15"
+                                style="@style/Widget.App.SleepTimer.Preset"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:tag="15"
+                                android:text="@string/sleep_timer_preset_15" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/preset30"
+                                style="@style/Widget.App.SleepTimer.Preset"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:tag="30"
+                                android:text="@string/sleep_timer_preset_30" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/preset45"
+                                style="@style/Widget.App.SleepTimer.Preset"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:tag="45"
+                                android:text="@string/sleep_timer_preset_45" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/preset60"
+                                style="@style/Widget.App.SleepTimer.Preset"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:tag="60"
+                                android:text="@string/sleep_timer_preset_60" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/preset90"
+                                style="@style/Widget.App.SleepTimer.Preset"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:tag="90"
+                                android:text="@string/sleep_timer_preset_90" />
+
+                        </com.google.android.material.chip.ChipGroup>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/endOfChapter"
+                            style="@style/Widget.App.SleepTimer.Quiet"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/sleep_timer_end_of_chapter" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/start"
+                            style="@style/Widget.App.SleepTimer.Start"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/sleep_timer_start"
+                            app:icon="@drawable/ic_timer" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Running -->
+            <LinearLayout
+                android:id="@+id/running"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/remaining"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/hrefColor"
+                    android:textSize="56sp"
+                    android:textStyle="bold"
+                    tools:text="00:29:41" />
+
+                <TextView
+                    android:id="@+id/endCaption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="18sp"
+                    tools:text="Остановится в 23:41" />
+
+                <TextView
+                    android:id="@+id/pausedCaption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="@string/sleep_timer_paused"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="@dimen/sleep_timer_text"
+                    android:visibility="gone" />
+
+                <!-- the longer sleep is the lower one, under the thumb -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cancel"
+                    style="@style/Widget.App.SleepTimer.Quiet"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/sleep_timer_cancel"
+                    app:icon="@drawable/ic_stop" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/extend"
+                    style="@style/Widget.App.SleepTimer.Quiet"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/sleep_timer_extend" />
+
+                <!-- only while the app may not show notifications: without them the shade has no countdown -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/allowNotice"
+                    style="@style/Widget.App.SleepTimer.Quiet"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/sleep_timer_allow_notice"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/allowNoticeHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/sleep_timer_allow_notice_hint"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="@dimen/sleep_timer_small"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+        </FrameLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

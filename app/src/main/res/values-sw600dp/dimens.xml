@@ -29,6 +29,8 @@
     <dimen name="book_page_small">16sp</dimen>
     <dimen name="book_page_text">18sp</dimen>
     <dimen name="book_page_button">16sp</dimen>
+    <item name="book_page_favorite_weight" format="float" type="dimen">1</item>
+    <item name="book_page_ask_weight" format="float" type="dimen">1</item>
     <dimen name="book_page_heading">21sp</dimen>
     <dimen name="book_related_width">136dp</dimen>
     <dimen name="book_related_height">189dp</dimen>
@@ -44,4 +46,8 @@
     <dimen name="player_strip_line">15sp</dimen>
     <!-- the folded player has room for the step back beside its play button -->
     <bool name="player_folded_back">true</bool>
+    <!-- the sleep timer's window beside the other windows of a tablet -->
+    <dimen name="sleep_timer_text">18sp</dimen>
+    <dimen name="sleep_timer_small">16sp</dimen>
+    <dimen name="sleep_timer_button">17sp</dimen>
 </resources>

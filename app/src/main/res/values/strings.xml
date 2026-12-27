@@ -861,6 +861,7 @@
     <string name="book_note_hint">Например: бросил на пятой главе</string>
     <string name="bookmark_add">Закладка</string>
     <string name="bookmarks_title">Закладки</string>
+    <string name="bookmarks_all">Все закладки</string>
     <string name="bookmark_added">Закладка: %1$s · %2$s</string>
     <string name="bookmark_added_other">«%3$s»: закладка %1$s · %2$s</string>
     <string name="bookmark_note">Заметка</string>

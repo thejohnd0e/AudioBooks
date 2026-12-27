@@ -44,7 +44,8 @@ public interface ActivityPresenter {
 
     void seekChange(int progress);
 
-    void buttonSpeedClick(View view);
+    /** {@code over}: the window grows from {@code view}, the player's button; else it is in the middle of the screen. */
+    void buttonSpeedClick(View view, boolean over);
 
     void setImageDrawable(int id);
 

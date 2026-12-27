@@ -24,6 +24,7 @@ import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.dialogs.OverButtonDialog;
 import link.intertop.audiobooks.dialogs.PaletteDialogBuilder;
 import link.intertop.audiobooks.model.Bookmarks;
 import link.intertop.audiobooks.room.AppDatabase;
@@ -31,13 +32,15 @@ import link.intertop.audiobooks.room.BookmarkDao;
 import io.reactivex.schedulers.Schedulers;
 import link.intertop.audiobooks.room.BookmarkEntity;
 import link.intertop.audiobooks.util.RussianDates;
+import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * "Закладки", a window in the middle of the screen: the marks of one book, the last made first or in book order (a button switches, the choice is
+ * "Закладки", a window in the middle of the screen, or, from the player, over its «Закладка» button (the thumb is
+ * there already), with "add here" at its lower end: the marks of one book, the last made first or in book order (a button switches, the choice is
  * remembered). A tap on a mark goes there, "Заметка" edits its note, the bin
  * removes it (its row then offers it back); "Добавить закладку здесь" marks the place the player is at. Everything is a button:
  * no gesture is the only way to anything.
@@ -46,6 +49,7 @@ public class BookmarksDialogFragment extends DialogFragment {
 
     public static final String TAG = "BookmarksDialogFragment";
     private static final String ARG_URL = "url";
+    private static final String ARG_FROM_PLAYER = "fromPlayer";
     /** True: in book order; false, the default: the last made first. */
     private static final String PREF_BOOK_ORDER = "bookmarks_book_order";
 
@@ -60,10 +64,11 @@ public class BookmarksDialogFragment extends DialogFragment {
     }
 
     @NonNull
-    public static BookmarksDialogFragment newInstance(@NonNull String bookUrl) {
+    public static BookmarksDialogFragment newInstance(@NonNull String bookUrl, boolean fromPlayer) {
         BookmarksDialogFragment window = new BookmarksDialogFragment();
         Bundle args = new Bundle();
         args.putString(ARG_URL, bookUrl);
+        args.putBoolean(ARG_FROM_PLAYER, fromPlayer);
         window.setArguments(args);
         return window;
     }
@@ -74,6 +79,7 @@ public class BookmarksDialogFragment extends DialogFragment {
     private final Map<Integer, BookmarkEntity> mRemoved = new HashMap<>();
     private Adapter mAdapter;
     private View mContent;
+    private boolean mFromPlayer;
     private TextView mEmpty;
     private TextView mSort;
 
@@ -86,6 +92,7 @@ public class BookmarksDialogFragment extends DialogFragment {
         view.findViewById(R.id.bookmarksClose).setOnClickListener(v -> dismiss());
         Bundle args = getArguments();
         mBookUrl = args == null || args.getString(ARG_URL) == null ? "" : args.getString(ARG_URL);
+        mFromPlayer = args != null && args.getBoolean(ARG_FROM_PLAYER);
         mEmpty = view.findViewById(R.id.bookmarksEmpty);
         RecyclerView list = view.findViewById(R.id.bookmarksList);
         mAdapter = new Adapter();
@@ -103,15 +110,35 @@ public class BookmarksDialogFragment extends DialogFragment {
             }
             dismiss();
         });
+        reload();
+        PaletteBinder.watchLists(view); // the rows that scroll in later are painted as well
+        if (mFromPlayer) {
+            return overThePlayer(view);
+        }
         if (lowScreen(getResources().getConfiguration())) {
             // the two buttons share a line, or the list is left with one row
             ((LinearLayout) view.findViewById(R.id.bookmarksTools)).setOrientation(LinearLayout.HORIZONTAL);
         }
-        reload();
-        PaletteBinder.watchLists(view); // the rows that scroll in later are painted as well
         AlertDialog dialog = new PaletteDialogBuilder(requireContext()).setView(view).create();
         dialog.setCanceledOnTouchOutside(true);
         return dialog;
+    }
+
+    /** Over the player's button: "add here" goes to the lower end, next to the thumb. */
+    private Dialog overThePlayer(@NonNull View card) {
+        MaterialButton here = card.findViewById(R.id.bookmarkHere);
+        ((ViewGroup) here.getParent()).removeView(here);
+        here.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START); // as wide as the card, the icon beside the text
+        LinearLayout.LayoutParams last = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        last.setMargins(0, dp(8), dp(16), 0);
+        ((LinearLayout) card).addView(here, last);
+        return new OverButtonDialog(requireContext(), card,
+                () -> getActivity() == null ? null : getActivity().findViewById(R.id.player_action_bookmark));
+    }
+
+    private int dp(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
     /** A phone on its side. */
@@ -122,6 +149,9 @@ public class BookmarksDialogFragment extends DialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (mFromPlayer) {
+            return; // painted and placed by itself
+        }
         PaletteBinder.applyPaletteToDialog(requireDialog()); // before the first frame: on-show comes after it
         Window window = requireDialog().getWindow();
         Configuration screen = getResources().getConfiguration();

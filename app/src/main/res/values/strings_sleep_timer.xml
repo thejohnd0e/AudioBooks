@@ -25,6 +25,14 @@
     <string name="sleep_timer_warn_summary">Громкие сигналы за 30, 20 и 10 секунд до остановки, книга плавно затихает</string>
     <string name="sleep_timer_shake_title">Встряхнуть, чтобы продолжить</string>
     <string name="sleep_timer_shake_summary">Встряхните телефон во время сигнала или в течение минуты после остановки — таймер запустится заново</string>
+    <!-- the row that folds the warning and the shake away, and under it what they are set to -->
+    <string name="sleep_timer_signal">Сигнал перед остановкой</string>
+    <string name="sleep_timer_signal_opened">настройки раскрыты</string>
+    <string name="sleep_timer_signal_folded">настройки свёрнуты</string>
+    <string name="sleep_timer_signal_off">Выключен</string>
+    <string name="sleep_timer_signal_warn">За 30 секунд</string>
+    <string name="sleep_timer_signal_shake">Выключен · встряхивание</string>
+    <string name="sleep_timer_signal_both">За 30 секунд · встряхивание</string>
     <string name="sleep_timer_start">Запустить</string>
     <string name="sleep_timer_stops_at">Остановится в %s</string>
     <string name="sleep_timer_chapter_left">В конце главы · осталось %s</string>

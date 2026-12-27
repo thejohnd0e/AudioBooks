@@ -145,6 +145,46 @@ public class BookmarksDialogFragmentTest {
         }
     }
 
+    /** From the player the window stands right over its «Закладка» button, with "add here" at the lower end. */
+    @Test
+    public void fromThePlayerItStandsOverTheButton() {
+        long now = System.currentTimeMillis();
+        for (int i = 3; i < 30; i++) {
+            dao().insert(Bookmarks.create(URL, i, "Глава " + (i + 1), 60_000L * i, null, now - i * DAY));
+        }
+        BookPOJO book = new BookPOJO();
+        book.setUrl(URL);
+        book.setName("Книга закладок");
+        Intent intent = new Intent(context, BookActivity.class)
+                .putExtra("arg_book", new GsonBuilder().serializeNulls().create().toJson(book));
+        try (ActivityScenario<BookActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> com.google.android.material.bottomsheet.BottomSheetBehavior
+                    .from(activity.findViewById(R.id.player))
+                    .setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED));
+            SystemClock.sleep(1500);
+            scenario.onActivity(activity -> activity.findViewById(R.id.player_action_bookmark).performLongClick());
+            SystemClock.sleep(1000 + holdMs());
+            scenario.onActivity(activity -> {
+                android.graphics.Rect button = onScreen(activity.findViewById(R.id.player_action_bookmark));
+                android.view.View here = window(activity).requireDialog().findViewById(R.id.bookmarkHere);
+                android.graphics.Rect card = onScreen((android.view.View) here.getParent());
+                android.graphics.Rect add = onScreen(here);
+                float density = activity.getResources().getDisplayMetrics().density;
+                assertTrue(card + " over " + button, card.bottom <= button.top
+                        && button.top - card.bottom <= 8 * density);
+                assertTrue(card + " beside " + button, card.left <= button.centerX() && card.right >= button.centerX());
+                assertTrue("the list pushed the button out", add.bottom <= card.bottom && add.height() >= 40 * density);
+                assertTrue("over the top of the screen", card.top >= 0);
+            });
+        }
+    }
+
+    private static android.graphics.Rect onScreen(android.view.View view) {
+        int[] at = new int[2];
+        view.getLocationOnScreen(at);
+        return new android.graphics.Rect(at[0], at[1], at[0] + view.getWidth(), at[1] + view.getHeight());
+    }
+
     private static void press(ActivityScenario<BookActivity> scenario, int position, int button) {
         scenario.onActivity(activity -> row(activity, position).findViewById(button).performClick());
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();

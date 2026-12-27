@@ -67,6 +67,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.media3.common.util.UnstableApi;
@@ -89,6 +91,7 @@ import link.intertop.audiobooks.download.DownloadStatusText;
 import link.intertop.audiobooks.adapter.SectionsPagerAdapter;
 import link.intertop.audiobooks.interface_pacatge.book_content.Activity;
 import link.intertop.audiobooks.fragment.BookmarksDialogFragment;
+import link.intertop.audiobooks.fragment.SleepTimerDialogFragment;
 import link.intertop.audiobooks.fragment.CoverSheet;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.util.ChapterFilter;
@@ -1048,9 +1051,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         new SeekHold(mForward, true);
         bindLongSeek();
         if (mSpeed != null) {
-            mSpeed.setOnClickListener(v -> mPresenter.buttonSpeedClick(v));
+            mSpeed.setOnClickListener(v -> mPresenter.buttonSpeedClick(v, true));
         }
-        findViewById(R.id.player_action_timer).setOnClickListener(v -> performPlayerAction(R.id.sleep_timer));
+        findViewById(R.id.player_action_timer).setOnClickListener(v -> showSleepTimer(!Tv.is(this)));
         findViewById(R.id.player_action_equalizer).setOnClickListener(v -> performPlayerAction(R.id.equalizer));
         findViewById(R.id.player_action_car).setOnClickListener(v -> performPlayerAction(R.id.car_mode));
         if (link.intertop.audiobooks.util.Tv.is(this)) {
@@ -1066,9 +1069,12 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         findViewById(R.id.player_action_bookmark).setOnClickListener(v -> addBookmarkHere());
         findViewById(R.id.player_action_bookmark).setOnLongClickListener(v -> {
-            showBookmarks();
+            showBookmarks(!Tv.is(this)); // a remote has no thumb to spare: on a TV in the middle
             return true;
         });
+        ViewCompat.replaceAccessibilityAction(findViewById(R.id.player_action_bookmark),
+                AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_LONG_CLICK,
+                getString(R.string.bookmarks_all), null);
         setUpChapterSearch();
         if (getIntent().getBooleanExtra(EXTRA_ON_PLAYER, false)) { // the book playing now: its player, not its page
             if (Tv.is(this)) {
@@ -1470,7 +1476,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         if (action instanceof TextView) {
             ((TextView) action).setText(speed);
             action.setContentDescription(getString(R.string.book_toolbar_speed_desc, speed));
-            action.setOnClickListener(v -> mPresenter.buttonSpeedClick(mSpeed));
+            action.setOnClickListener(v -> mPresenter.buttonSpeedClick(mSpeed, false));
         }
     }
 
@@ -1580,7 +1586,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return true;
         } else if (id == R.id.playbackSpeed) {
             //the player's own speed button is the dialog's anchor: a view of this screen's theme, not the toolbar's
-            mPresenter.buttonSpeedClick(mSpeed);
+            mPresenter.buttonSpeedClick(mSpeed, false);
+            return true;
+        } else if (id == R.id.sleep_timer) {
+            showSleepTimer(false);
             return true;
         }
         if (id == android.R.id.home) {
@@ -1656,7 +1665,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
     }
 
-    /** A mark the service stored: said with its place, and "Заметка" to write on it. */
+    /** A mark the service stored: said with its place, and «Все закладки», where it is first and has its «Заметка». */
     private final BroadcastReceiver bookmarkAdded = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -1674,8 +1683,11 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     : getString(R.string.bookmark_added, chapter, time);
             Snackbar bar = Bars.make(snackbarHost(), text, Snackbar.LENGTH_LONG)
                     .setDuration(6000);
-            if (id >= 0) {
+            if (other && id >= 0) {
                 bar.setAction(R.string.bookmark_note, v -> BookmarksDialogFragment.editNote(BookActivity.this, id, null));
+            } else if (!other) {
+                bar.setAction(R.string.bookmarks_all, v -> showBookmarks(!Tv.is(BookActivity.this)
+                        && snackbarHost() == mPlayer));
             }
             showBar(bar);
         }
@@ -1851,13 +1863,27 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         broadcastSend(new Intent(BookPresenter.Broadcast_ADD_BOOKMARK));
     }
 
-    /** The book's bookmarks: from the menu, the book page's button and a long press on the player's. */
+    /** The book's bookmarks: from the menu and the button of a TV's page. */
     public void showBookmarks() {
+        showBookmarks(false);
+    }
+
+    /** {@code fromPlayer}: over the player's «Закладка» button, not in the middle of the screen. */
+    public void showBookmarks(boolean fromPlayer) {
         if (mBookPOJO == null || mBookPOJO.getUrl() == null || isFinishing()
                 || getSupportFragmentManager().findFragmentByTag(BookmarksDialogFragment.TAG) != null) {
             return;
         }
-        BookmarksDialogFragment.newInstance(mBookPOJO.getUrl()).show(getSupportFragmentManager(), BookmarksDialogFragment.TAG);
+        BookmarksDialogFragment.newInstance(mBookPOJO.getUrl(), fromPlayer)
+                .show(getSupportFragmentManager(), BookmarksDialogFragment.TAG);
+    }
+
+    /** {@code fromPlayer}: over the player's «Таймер» button, not in the middle of the screen. */
+    private void showSleepTimer(boolean fromPlayer) {
+        if (!isFinishing() && getSupportFragmentManager().findFragmentByTag(SleepTimerDialogFragment.TAG) == null) {
+            SleepTimerDialogFragment.newInstance(fromPlayer)
+                    .show(getSupportFragmentManager(), SleepTimerDialogFragment.TAG);
+        }
     }
 
     @Override

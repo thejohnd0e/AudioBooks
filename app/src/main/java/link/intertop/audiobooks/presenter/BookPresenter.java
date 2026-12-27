@@ -20,6 +20,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -44,7 +45,6 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.activity.ActivityCookies;
 import link.intertop.audiobooks.activity.CarModeActivity;
-import link.intertop.audiobooks.activity.SleepTimerActivity;
 import link.intertop.audiobooks.adapter.ListFocus;
 import link.intertop.audiobooks.search.BookAvailability;
 import link.intertop.audiobooks.search.Provider;
@@ -165,7 +165,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     private static final long HELD_STEP_MS = 200;
 
     /** The open speed dialog, or null; it belongs to the current screen and goes with it. */
-    private AlertDialog mSpeedDialog;
+    private android.app.Dialog mSpeedDialog;
 
     private boolean mIsOfflineFallback = false;
 
@@ -437,7 +437,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     @Override
     public void onPlayerActionSelected(int itemId) {
-        //the favourite items and the speed are BookActivity's (BookFavorites, buttonSpeedClick)
+        //the favourite items, the speed and the sleep timer are BookActivity's
         if (itemId == R.id.refresh) {
             getViewState().refreshActivity();
         } else if (itemId == R.id.share) {
@@ -448,9 +448,6 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             Intent browserIntent = new Intent(Intent.ACTION_VIEW,
                     Uri.parse(mBookPOJO.getUrl()));
             getViewState().activityStart(browserIntent);
-        } else if (itemId == R.id.sleep_timer) {
-            Intent sleepIntent = new Intent(mContext, SleepTimerActivity.class);
-            getViewState().activityStart(sleepIntent);
         } else if (itemId == R.id.car_mode) {
             //it drives the player, so the player must hold a book (this screen loads its own into it)
             if (MediaPlayerService.currentBook() == null) {
@@ -588,7 +585,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
      * kept at once, so back or a tap outside only close.
      */
     @Override
-    public void buttonSpeedClick(View view) {
+    public void buttonSpeedClick(View view, boolean over) {
         Context context = view.getContext();
         final boolean tv = ListFocus.isTv(context);
         dismissSpeedDialog();
@@ -608,6 +605,16 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 direction -> setPitch(pitchStepped(pitch(), direction, 10 / BookSound.step())),
                 direction -> setPitch(pitchStepped(pitch(), direction, PITCH_STEPS_PER_SEMITONE)));
         bindSkipSilence(content, tv);
+        final Runnable reset = () -> {
+            setSpeed(1f);
+            setPitch(0f);
+            showSpeed.run();
+            showPitch.run();
+        };
+        if (over && !tv) {
+            showSpeedOver(view, content, reset);
+            return;
+        }
 
         AlertDialog.Builder builder = new link.intertop.audiobooks.dialogs.PaletteDialogBuilder(context)
                 .setIcon(R.drawable.ic_speedometer)
@@ -618,17 +625,48 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         if (tv) {
             builder.setPositiveButton(R.string.close, null);
         }
-        mSpeedDialog = builder.show();
+        AlertDialog dialog = builder.show();
+        mSpeedDialog = dialog;
         if (tv) { // not on "Close", where it would start
             content.findViewById(R.id.speedRow).findViewById(R.id.soundUp).requestFocus();
         }
         // set on the button itself: the dialog stays open to show what the reset did
-        mSpeedDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(button -> {
-            setSpeed(1f);
-            setPitch(0f);
-            showSpeed.run();
-            showPitch.run();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(button -> reset.run());
+    }
+
+    /**
+     * The speed window over the player's button, its rows from the thumb up: the speed, the pitch, skip silence with its
+     * level.
+     */
+    private void showSpeedOver(View button, View content, Runnable reset) {
+        Context context = button.getContext();
+        ViewGroup rows = content.findViewById(R.id.speedRows);
+        for (int id : new int[] {R.id.pitchRow, R.id.speedRow}) {
+            View row = rows.findViewById(id);
+            rows.removeView(row);
+            rows.addView(row);
+        }
+        android.widget.LinearLayout card = (android.widget.LinearLayout)
+                LayoutInflater.from(context).inflate(R.layout.dialog_speed_over, null);
+        card.addView(content, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        android.app.Dialog dialog =
+                new link.intertop.audiobooks.dialogs.OverButtonDialog(context, card, () -> button);
+        card.findViewById(R.id.speedClose).setOnClickListener(v -> dialog.dismiss());
+        card.findViewById(R.id.speedReset).setOnClickListener(v -> reset.run());
+        dialog.setOnDismissListener(d -> mSpeedDialog = null);
+        mSpeedDialog = dialog;
+        // on a low screen the rows scroll: the speed, the last of them, is the one in sight
+        content.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top != oldBottom - oldTop) {
+                v.scrollTo(0, rows.getHeight());
+            }
         });
+        android.content.res.Configuration screen = context.getResources().getConfiguration();
+        if (screen.screenWidthDp / screen.fontScale < 260) { // no room for the title beside it: Back or a tap closes
+            card.findViewById(R.id.speedClose).setVisibility(View.GONE);
+        }
+        dialog.show();
     }
 
     /** «Пропуск тишины» in the speed dialog, and its level while it is on; the player hears of both by the settings. */

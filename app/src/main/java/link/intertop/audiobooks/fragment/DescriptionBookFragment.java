@@ -633,6 +633,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mTime = view.findViewById(R.id.time);
         mAuthor = view.findViewById(R.id.author);
         mArtist = view.findViewById(R.id.artist);
+        for (TextView words : new TextView[] {mTitle, mAuthor, mArtist}) {
+            if (words != null) {
+                link.intertop.audiobooks.util.LongWords.hyphenate(words);
+            }
+        }
         mSeries = view.findViewById(R.id.series);
         mAuthorLabel = view.findViewById(R.id.authorLabel);
         mArtistLabel = view.findViewById(R.id.artistLabel);

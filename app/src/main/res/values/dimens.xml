@@ -23,6 +23,9 @@
     <integer name="book_page_button_icon">16</integer>
     <dimen name="book_page_button_gap">0dp</dimen>
     <dimen name="book_page_button_height">54dp</dimen>
+    <!-- against 1 of «Скачать»: by the length of the words, so that all three keep one size of type on a phone -->
+    <item name="book_page_favorite_weight" format="float" type="dimen">1.2</item>
+    <item name="book_page_ask_weight" format="float" type="dimen">1.3</item>
     <dimen name="book_page_heading">18sp</dimen>
     <dimen name="book_related_width">108dp</dimen>
     <dimen name="book_related_height">150dp</dimen>
@@ -81,6 +84,9 @@
     <bool name="player_folded_back">false</bool>
     <!-- the sleep timer's hour and minute wheels: three rows of 48dp, as the selection lines are apart -->
     <dimen name="sleep_timer_picker_height">144dp</dimen>
+    <dimen name="sleep_timer_text">16sp</dimen>
+    <dimen name="sleep_timer_small">14sp</dimen>
+    <dimen name="sleep_timer_button">15sp</dimen>
 
     <!-- the choice of recordings: the reader, and everything small -->
     <dimen name="narration_reader">18sp</dimen>
