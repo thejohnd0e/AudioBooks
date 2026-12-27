@@ -284,7 +284,8 @@ public final class NarrationsDialog {
                 reader = activity.getString(R.string.search_reader_none);
             } else {
                 who.setText(FavoriteText.read(activity, name));
-                reader = activity.getString(FavoriteText.readsWord(name)) + " " + name;
+                reader = activity.getString(FavoriteText.readsWord(name)) + " "
+                        + link.intertop.audiobooks.policy.PersonNames.show(name);
             }
             facts = root.findViewById(R.id.narrationFacts);
             place = root.findViewById(R.id.narrationPlace);

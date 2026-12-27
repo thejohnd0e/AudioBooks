@@ -251,14 +251,16 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.ViewHo
                 binding.textAuthor.setVisibility(View.GONE);
             } else {
                 binding.textAuthor.setVisibility(View.VISIBLE);
-                binding.textAuthor.setText(getStyledLabelAndValue("Автор:", item.getAuthor()));
+                binding.textAuthor.setText(getStyledLabelAndValue("Автор:",
+                        link.intertop.audiobooks.policy.PersonNames.show(item.getAuthor())));
             }
 
             if (item.getReader() == null || item.getReader().isEmpty()) {
                 binding.textPerformer.setVisibility(View.GONE);
             } else {
                 binding.textPerformer.setVisibility(View.VISIBLE);
-                binding.textPerformer.setText(getStyledLabelAndValue("Исполнитель:", item.getReader()));
+                binding.textPerformer.setText(getStyledLabelAndValue("Исполнитель:",
+                        link.intertop.audiobooks.policy.PersonNames.show(item.getReader())));
             }
 
             binding.textChapterName.setVisibility(View.VISIBLE);

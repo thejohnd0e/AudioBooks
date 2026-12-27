@@ -31,6 +31,12 @@ public final class SearchGrouper {
 
     static final double TITLE_DICE = 0.92;
     private static final java.util.regex.Pattern REMARK = java.util.regex.Pattern.compile("\\([^)]*\\)|\\[[^\\]]*]");
+
+    /** «Клюквин Александр (альтернативная озвучка)» is Клюквин. */
+    public static String withoutRemarks(String readers) {
+        return readers == null ? null : REMARK.matcher(readers).replaceAll(" ");
+    }
+
     /** Durations of one recording differ by at most this many minutes, or by {@link #DURATION_SHARE}. */
     static final int DURATION_SLACK = 5;
     static final double DURATION_SHARE = 0.10;
@@ -138,7 +144,7 @@ public final class SearchGrouper {
                 List<String> held = new ArrayList<>();
                 if (card.has(Field.READER)) {
                     SearchRequest own = new SearchRequest(request.text, EnumSet.of(Field.READER));
-                    for (String name : TextNorm.names(REMARK.matcher(book.getArtist()).replaceAll(" "))) {
+                    for (String name : TextNorm.names(withoutRemarks(book.getArtist()))) {
                         if (!held.contains(name)
                                 && SearchMatcher.score(new Card(null, null, null, name), own).covered) {
                             held.add(name);

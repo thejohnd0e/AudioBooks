@@ -932,7 +932,7 @@ public class FavoriteFragment extends MvpAppCompatFragment implements FavoriteVi
 
         TextView authorName = layout.findViewById(R.id.authorName);
         if (book.getAutor() != null) {
-            authorName.setText(book.getAutor());
+            authorName.setText(link.intertop.audiobooks.policy.PersonNames.show(book.getAutor()));
             authorName.setVisibility(View.VISIBLE);
         } else {
             authorName.setVisibility(View.GONE);

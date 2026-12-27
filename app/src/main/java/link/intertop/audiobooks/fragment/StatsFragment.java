@@ -190,7 +190,7 @@ public class StatsFragment extends Fragment {
             String date = e.dateMs > 0 ? df.format(new Date(e.dateMs)) : "";
             StringBuilder sub = new StringBuilder();
             if (!e.author.isEmpty()) {
-                sub.append(e.author);
+                sub.append(link.intertop.audiobooks.policy.PersonNames.show(e.author));
             }
             if (!date.isEmpty()) {
                 if (sub.length() > 0) {

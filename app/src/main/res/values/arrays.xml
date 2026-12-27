@@ -74,6 +74,16 @@
     </string-array>
 
 
+    <!-- PersonNames.PREF -->
+    <string-array name="people_names_titles" translatable="false">
+        <item>Александр Клюквин</item>
+        <item>Клюквин Александр</item>
+    </string-array>
+    <string-array name="people_names_values" translatable="false">
+        <item>name</item>
+        <item>surname</item>
+    </string-array>
+
     <string-array name="books_adapter_layout_titles">
         <item>@string/books_adapter_layout_list_title</item>
         <item>@string/books_adapter_layout_medium_list_title</item>

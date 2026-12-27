@@ -713,7 +713,7 @@ public class BooksPresenter extends MvpPresenter<BooksView> implements
 
         TextView authorName = layout.findViewById(R.id.authorName);
         if (books.get(position).getAutor() != null) {
-            authorName.setText(books.get(position).getAutor());
+            authorName.setText(link.intertop.audiobooks.policy.PersonNames.show(books.get(position).getAutor()));
             authorName.setVisibility(View.VISIBLE);
         } else {
             authorName.setVisibility(View.GONE);

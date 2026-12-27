@@ -11,6 +11,7 @@ import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.policy.Era;
 import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.policy.HideRules;
+import link.intertop.audiobooks.policy.PersonNames;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import java.util.ArrayList;
 import java.util.List;
@@ -81,13 +82,13 @@ public final class HideBook {
         choices.add(new Choice(context.getString(R.string.hide_this_book), context.getString(R.string.hide_done_book),
                 () -> HiddenBooks.add(context, HiddenBooks.BOOKS, HideRules.book(book))));
         for (String author : people(book.getAutor())) {
-            choices.add(new Choice(context.getString(R.string.hide_author, author),
-                    context.getString(R.string.hide_done_author, author),
+            choices.add(new Choice(context.getString(R.string.hide_author, PersonNames.show(author)),
+                    context.getString(R.string.hide_done_author, PersonNames.show(author)),
                     () -> HiddenBooks.add(context, HiddenBooks.AUTHORS, author)));
         }
         for (String reader : people(book.getArtist())) {
-            choices.add(new Choice(context.getString(R.string.hide_reader, reader),
-                    context.getString(R.string.hide_done_reader, reader),
+            choices.add(new Choice(context.getString(R.string.hide_reader, PersonNames.show(reader)),
+                    context.getString(R.string.hide_done_reader, PersonNames.show(reader)),
                     () -> HiddenBooks.add(context, HiddenBooks.READERS, reader)));
         }
         String series = HideRules.series(book.getSeries());

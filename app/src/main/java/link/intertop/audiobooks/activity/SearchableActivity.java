@@ -72,6 +72,7 @@ import link.intertop.audiobooks.search.PersonSearch;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.SearchAction;
 import link.intertop.audiobooks.source.SourceParser;
+import link.intertop.audiobooks.search.SearchGrouper;
 import link.intertop.audiobooks.search.SearchGrouper.Group;
 import link.intertop.audiobooks.search.SearchGrouper.Narration;
 import link.intertop.audiobooks.search.SearchGrouper.Offer;
@@ -377,9 +378,9 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 // with listening progress and download marks, as in the favourites (W23)
                 mAddapterBooks = new BooksListAddapter(true);
                 binding.list.setAdapter(mAddapterBooks);
-                mAdapterAutors = new SearchebleAdapter();
-                mAdapterSeries = new SearchebleAdapter();
-                mAdapterReaders = new SearchebleAdapter();
+                mAdapterAutors = new SearchebleAdapter(true);
+                mAdapterSeries = new SearchebleAdapter(false);
+                mAdapterReaders = new SearchebleAdapter(true);
                 binding.readerList.setLayoutManager(
                         new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
                 binding.readerList.setAdapter(mAdapterReaders);
@@ -1432,9 +1433,11 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         // one name once, however it is spelled: "Симаков Алексей" and "Алексей Симаков" are one reader
         Set<String> people = new java.util.HashSet<>();
         List<String> list = new ArrayList<>();
-        for (String r : candidates) {
-            if (r != null && !r.trim().isEmpty() && people.add(TextNorm.person(r).words.toString())) {
-                list.add(r.trim());
+        for (String field : candidates) { // several readers of one recording are several names
+            for (String r : FavoritePeople.split(SearchGrouper.withoutRemarks(field))) {
+                if (people.add(TextNorm.person(r).words.toString())) {
+                    list.add(r);
+                }
             }
         }
         if (list.size() <= 2) {

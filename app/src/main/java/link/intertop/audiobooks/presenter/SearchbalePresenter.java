@@ -1348,7 +1348,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
 
         TextView authorName = layout.findViewById(R.id.authorName);
         if (bookPOJO.getAutor() != null) {
-            authorName.setText(bookPOJO.getAutor());
+            authorName.setText(link.intertop.audiobooks.policy.PersonNames.show(bookPOJO.getAutor()));
             authorName.setVisibility(View.VISIBLE);
         } else {
             authorName.setVisibility(View.GONE);

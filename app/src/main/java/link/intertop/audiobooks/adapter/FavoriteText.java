@@ -12,6 +12,7 @@ import link.intertop.audiobooks.download.SeriesShelf;
 import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.model.SeriesNumbers;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.policy.PersonNames;
 
 /**
  * Favourite authors, readers and followed series in the lists, in the colour the book's page marks them with: the eye
@@ -25,7 +26,7 @@ public final class FavoriteText {
     private FavoriteText() {
     }
 
-    /** {@code field} (people, or a series) with the followed ones coloured; the field itself when there are none. */
+    /** {@code field} (people, or a series) with the followed ones coloured, people in the listener's order of names. */
     @Nullable
     public static CharSequence of(@NonNull Context context, int kind, @Nullable String field) {
         if (field == null || field.isEmpty()) {
@@ -37,7 +38,7 @@ public final class FavoriteText {
                     : field;
         }
         LikedNames.Liked liked = liked(context, kind);
-        String shown = LikedNames.arrange(field, liked);
+        String shown = LikedNames.arrange(PersonNames.show(field), liked);
         return paint(shown, LikedNames.places(LikedNames.flags(shown, liked), shown), color(context));
     }
 

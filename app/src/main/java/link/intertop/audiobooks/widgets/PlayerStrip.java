@@ -208,7 +208,7 @@ public final class PlayerStrip extends LinearLayout {
             int count) {
         String author = book.getAutor() == null ? "" : book.getAutor().trim();
         if (count < 2 || index < 0) {
-            return author;
+            return link.intertop.audiobooks.policy.PersonNames.show(author);
         }
         String place = context.getString(R.string.selection_count, index + 1, count);
         String own = ChapterLine.of(chapter, book.getName(), author);

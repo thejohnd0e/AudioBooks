@@ -40,7 +40,8 @@ public final class BookSheetPeople {
     private static void show(ImageButton star, String name, boolean on) {
         star.setActivated(on);
         String text = star.getContext().getString(
-                on ? R.string.people_star_remove_name : R.string.people_star_add_name, name);
+                on ? R.string.people_star_remove_name : R.string.people_star_add_name,
+                link.intertop.audiobooks.policy.PersonNames.show(name));
         star.setContentDescription(text);
         TooltipCompat.setTooltipText(star, text);
     }

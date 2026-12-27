@@ -25,6 +25,7 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.dialogs.QrDialog;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.policy.PersonNames;
 import link.intertop.audiobooks.util.DeletionPlanner;
 import link.intertop.audiobooks.util.ShareLink;
 import java.util.ArrayList;
@@ -68,8 +69,8 @@ final class BookLinks {
                     if (item == R.string.book_link_send) {
                         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, message(book.getName(),
-                                        line(a, R.string.book_share_author, book.getAutor()),
-                                        line(a, R.string.book_share_reader, book.getArtist()),
+                                        line(a, R.string.book_share_author, PersonNames.show(book.getAutor())),
+                                        line(a, R.string.book_share_reader, PersonNames.show(book.getArtist())),
                                         a.getString(R.string.book_share_app), link))
                                 .putExtra(Intent.EXTRA_SUBJECT, book.getName());
                         a.startActivity(Intent.createChooser(send, null));

@@ -31,6 +31,10 @@ import link.intertop.audiobooks.search.SourceLibrary;
 import link.intertop.audiobooks.service.MediaPlayerService;
 import link.intertop.audiobooks.util.DeletionPlanner;
 import link.intertop.audiobooks.util.DownloadStorageHelper;
+import link.intertop.audiobooks.policy.PersonNames;
+import link.intertop.audiobooks.search.SearchGrouper;
+import link.intertop.audiobooks.model.FavoritePeople;
+import link.intertop.audiobooks.download.SeriesShelf;
 import io.reactivex.Observable;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
@@ -44,7 +48,6 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.Map;
-import java.util.concurrent.Callable;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -102,6 +105,8 @@ public class FavoritePresenter
 
     /** The source filter's last offer: each value shown, with its site. */
     private final Map<String, Provider> sourceChoices = new HashMap<>();
+    /** What the shown choices of the filter by author, reader, series or genre stand for ({@link #filterKey}). */
+    private final Map<String, String> filterKeys = new HashMap<>();
 
     /** Books being deleted ({@link #removeAll}): a list read meanwhile still has them. */
     private final Set<String> removing = new HashSet<>();
@@ -849,38 +854,32 @@ public class FavoritePresenter
         }
     }
 
+    /** What the shown list has to choose from: a person once however the sites write the name, and all their books. */
     private void loadFilterValues(final int id) {
-        if (shelf != null) { // the shelf's own values, not those of all the favourites
-            java.util.TreeSet<String> own = new java.util.TreeSet<>();
-            for (BookPOJO book : books) {
-                String value = filterText(id, book);
-                if (value != null && !value.trim().isEmpty()) {
-                    own.add(value);
-                }
-            }
-            if (!own.isEmpty()) {
-                getViewState().showFilterValues(id, new ArrayList<>(own));
-            }
+        if (books == null) {
             return;
         }
-        final Callable<ArrayList<String>> query;
-        if (id == R.id.genre_filter) {
-            query = () -> mBooksDBModel.getGenre(table);
-        } else if (id == R.id.autor_filter) {
-            query = () -> mBooksDBModel.getAutors(table);
-        } else if (id == R.id.artist_filter) {
-            query = () -> mBooksDBModel.getArtists(table);
-        } else {
-            query = () -> mBooksDBModel.getSeries(table);
+        filterKeys.clear();
+        Map<String, String> labels = new HashMap<>(); // key -> label
+        for (BookPOJO book : books) {
+            for (String value : filterTexts(id, book)) {
+                String key = filterKey(id, value);
+                if (key != null && !labels.containsKey(key)) {
+                    String label = isPeople(id) ? PersonNames.show(value) : value;
+                    labels.put(key, label);
+                    filterKeys.put(label, key);
+                }
+            }
         }
-        disposables.add(io.reactivex.Single.fromCallable(query)
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(values -> {
-                    if (!values.isEmpty()) {
-                        getViewState().showFilterValues(id, values);
-                    }
-                }, e -> getViewState().showToast(R.string.error_load_data)));
+        ArrayList<String> values = new ArrayList<>(filterKeys.keySet());
+        Map<String, String> order = new HashMap<>();
+        for (String value : values) {
+            order.put(value, isPeople(id) ? PersonNames.sortKey(value) : value);
+        }
+        java.util.Collections.sort(values, (a, b) -> order.get(a).compareTo(order.get(b)));
+        if (!values.isEmpty()) {
+            getViewState().showFilterValues(id, values);
+        }
     }
 
     @Override
@@ -905,23 +904,41 @@ public class FavoritePresenter
         }
         source = null;
         getViewState().setSubTitle(value);
+        String key = filterKeys.get(value);
         ArrayList<BookPOJO> filter = new ArrayList<>();
         for (BookPOJO book : books) {
-            if (value.equals(filterText(filterId, book))) {
-                filter.add(book);
+            for (String text : filterTexts(filterId, book)) {
+                if (key != null && key.equals(filterKey(filterId, text))) {
+                    filter.add(book);
+                    break;
+                }
             }
         }
         flter = filter;
         onSearch(mQuery);
     }
 
-    /** What the filter {@code id} (its menu id) compares of a book. */
+    private static boolean isPeople(int id) {
+        return id == R.id.autor_filter || id == R.id.artist_filter;
+    }
+
+    /** What the filter {@code id} (its menu id) looks at in a book: each of its authors or readers, its series, genre. */
+    @NonNull
+    private static List<String> filterTexts(int id, @NonNull BookPOJO book) {
+        if (isPeople(id)) {
+            return FavoritePeople.split(id == R.id.autor_filter ? book.getAutor()
+                    : SearchGrouper.withoutRemarks(book.getArtist()));
+        }
+        String text = id == R.id.series_filter ? SeriesShelf.nameOf(book.getSeries()) : book.getGenre();
+        return text == null || text.trim().isEmpty() ? java.util.Collections.emptyList()
+                : java.util.Collections.singletonList(text.trim());
+    }
+
+    /** The same for «Клюквин Александр» and «Александр Клюквин», «Ведьмак (1)» and «Ведьмак (2)». */
     @Nullable
-    private static String filterText(int id, @NonNull BookPOJO book) {
-        return id == R.id.genre_filter ? book.getGenre()
-                : id == R.id.autor_filter ? book.getAutor()
-                : id == R.id.artist_filter ? book.getArtist()
-                : id == R.id.series_filter ? book.getSeries() : null;
+    private static String filterKey(int id, @NonNull String value) {
+        return id == R.id.genre_filter ? value : FavoritePeople.key(isPeople(id) ? FavoritePeople.AUTHOR
+                : FavoritePeople.SERIES, value);
     }
 
     private Comparator<BookPOJO> getComparator(@NotNull String sort) {
@@ -942,6 +959,15 @@ public class FavoritePresenter
 
     private interface Field {
         String of(BookPOJO book);
+    }
+
+    /** Orders by the surname of the first person of the field, whichever way round the site writes the names. */
+    private static Comparator<BookPOJO> byPeople(@NonNull Field field) {
+        Map<String, String> keys = new HashMap<>(); // a sort asks for each many times
+        return byField(book -> {
+            String people = field.of(book);
+            return people == null ? null : keys.computeIfAbsent(people, PersonNames::sortKey);
+        });
     }
 
     /** Orders by one text field; books without it go last. */
@@ -968,9 +994,9 @@ public class FavoritePresenter
         } else if (sort == R.id.genre) {
             return byField(BookPOJO::getGenre);
         } else if (sort == R.id.autor) {
-            return byField(BookPOJO::getAutor);
+            return byPeople(BookPOJO::getAutor);
         } else if (sort == R.id.artist) {
-            return byField(BookPOJO::getArtist);
+            return byPeople(BookPOJO::getArtist);
         } else if (sort == R.id.series) {
             return SeriesNumbers.order();
         } else {

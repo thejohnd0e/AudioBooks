@@ -41,16 +41,4 @@ public interface FavoriteDao {
     @Query("UPDATE favorite SET author = :author, artist = :artist WHERE url_book = :url"
             + " AND (IFNULL(author, '') <> :author OR IFNULL(artist, '') <> :artist)")
     int setPeople(String url, String author, String artist);
-
-    @Query("SELECT genre FROM favorite WHERE genre <> '' GROUP BY genre ORDER BY genre ASC")
-    List<String> getGenres();
-
-    @Query("SELECT author FROM favorite WHERE author <> '' GROUP BY author ORDER BY author ASC")
-    List<String> getAuthors();
-
-    @Query("SELECT artist FROM favorite WHERE artist <> '' GROUP BY artist ORDER BY artist ASC")
-    List<String> getArtists();
-
-    @Query("SELECT series FROM favorite WHERE series <> '' GROUP BY series ORDER BY series ASC")
-    List<String> getSeries();
 }

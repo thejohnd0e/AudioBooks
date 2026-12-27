@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.policy.PersonNames;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.TextNorm;
 import java.text.Collator;
@@ -55,6 +56,16 @@ public final class FavoritePeoplePresenter {
          * loads.
          */
         public int fresh;
+
+        boolean isPerson() {
+            return person.kind != FavoritePeople.SERIES;
+        }
+
+        /** The name, a person's in the listener's order of names. */
+        @NonNull
+        public String shown() {
+            return isPerson() ? PersonNames.show(person.name) : person.name;
+        }
 
         Row(FavoritePeople.Person person, int books, List<Provider> sites, Set<String> genres, int order) {
             this.person = person;
@@ -204,7 +215,11 @@ public final class FavoritePeoplePresenter {
         }
         if (mSort == SORT_NAME) {
             Collator collator = Collator.getInstance(new Locale("ru"));
-            out.sort((a, b) -> collator.compare(a.person.name, b.person.name));
+            Map<Row, String> keys = new HashMap<>();
+            for (Row row : out) {
+                keys.put(row, row.isPerson() ? PersonNames.sortKey(row.person.name) : row.person.name);
+            }
+            out.sort((a, b) -> collator.compare(keys.get(a), keys.get(b)));
         } else if (mSort == SORT_BOOKS) {
             out.sort((a, b) -> a.books != b.books ? Integer.compare(b.books, a.books)
                     : Integer.compare(a.order, b.order));

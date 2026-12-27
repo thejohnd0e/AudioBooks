@@ -248,52 +248,6 @@ public class BooksDBModel extends BooksDBAbstract implements BooksDBHelperInterf
         return historyEntity != null ? historyEntity.toPojo() : null;
     }
 
-    @Override
-    public ArrayList<String> getGenre(int table) {
-        List<String> list;
-        if(table == Consts.TABLE_FAVORITE){
-            list = getDatabase().favoriteDao().getGenres();
-        }else if (table == Consts.TABLE_HISTORY){
-            list = getDatabase().historyDao().getGenres();
-        }else if (table == Consts.TABLE_SAVED){
-            list = getDatabase().savedDao().getGenres();
-        }else {
-            throw new IllegalArgumentException("Incorect table id");
-        }
-        return new ArrayList<>(list);
-    }
-
-
-    @Override
-    public ArrayList<String> getAutors(int table) {
-        List<String> list;
-        if(table == Consts.TABLE_FAVORITE){
-            list = getDatabase().favoriteDao().getAuthors();
-        }else if (table == Consts.TABLE_HISTORY){
-            list = getDatabase().historyDao().getAuthors();
-        }else if (table == Consts.TABLE_SAVED){
-            list = getDatabase().savedDao().getAuthors();
-        }else {
-            throw new IllegalArgumentException("Incorect table id");
-        }
-        return new ArrayList<>(list);
-    }
-
-    @Override
-    public ArrayList<String> getArtists(int table) {
-        List<String> list;
-        if(table == Consts.TABLE_FAVORITE){
-            list = getDatabase().favoriteDao().getArtists();
-        }else if (table == Consts.TABLE_HISTORY){
-            list = getDatabase().historyDao().getArtists();
-        }else if (table == Consts.TABLE_SAVED){
-            list = getDatabase().savedDao().getArtists();
-        }else {
-            throw new IllegalArgumentException("Incorect table id");
-        }
-        return new ArrayList<>(list);
-    }
-
     /** The page of every book in {@code table}: what a source card counts by site. */
     public List<String> getUrls(int table) {
         if (table == Consts.TABLE_FAVORITE) {
@@ -306,18 +260,4 @@ public class BooksDBModel extends BooksDBAbstract implements BooksDBHelperInterf
         throw new IllegalArgumentException("Incorect table id");
     }
 
-    @Override
-    public ArrayList<String> getSeries(int table) {
-        List<String> list;
-        if(table == Consts.TABLE_FAVORITE){
-            list = getDatabase().favoriteDao().getSeries();
-        }else if (table == Consts.TABLE_HISTORY){
-            list = getDatabase().historyDao().getSeries();
-        }else if (table == Consts.TABLE_SAVED){
-            list = getDatabase().savedDao().getSeries();
-        }else {
-            throw new IllegalArgumentException("Incorect table id");
-        }
-        return new ArrayList<>(list);
-    }
 }

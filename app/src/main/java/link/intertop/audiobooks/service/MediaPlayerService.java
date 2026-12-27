@@ -122,6 +122,7 @@ import link.intertop.audiobooks.room.BookmarkDao;
 import link.intertop.audiobooks.room.BookmarkEntity;
 import link.intertop.audiobooks.pojo.StorageUtil;
 import link.intertop.audiobooks.policy.BookBoost;
+import link.intertop.audiobooks.policy.PersonNames;
 import link.intertop.audiobooks.policy.BookSound;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
@@ -985,7 +986,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             MediaDescriptionCompat description = new MediaDescriptionCompat.Builder()
                     .setMediaId(BrowseTree.bookId(book.getUrl()))
                     .setTitle(book.getName())
-                    .setSubtitle(book.getAutor())
+                    .setSubtitle(PersonNames.show(book.getAutor()))
                     .build();
             items.add(new MediaItem(description, FLAG_PLAYABLE));
         }
@@ -2503,13 +2504,14 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         if (book != null) {
             if (book.getAutor() != null) {
-                metadata.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, book.getAutor());
-                metadata.putString(MediaMetadataCompat.METADATA_KEY_AUTHOR, book.getAutor());
+                String author = PersonNames.show(book.getAutor());
+                metadata.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, author);
+                metadata.putString(MediaMetadataCompat.METADATA_KEY_AUTHOR, author);
             }
             if (book.getArtist() != null) {
-                //the reader
-                metadata.putString(MediaMetadataCompat.METADATA_KEY_COMPOSER, book.getArtist());
-                metadata.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, book.getArtist());
+                String reader = PersonNames.show(book.getArtist());
+                metadata.putString(MediaMetadataCompat.METADATA_KEY_COMPOSER, reader);
+                metadata.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, reader);
             }
         }
         String artUri = book == null ? null : CustomCover.shared(bookUrl, book.getPhoto());
@@ -2800,7 +2802,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                         playbackAction(ACTION_FORWARD, 5));
         builder.addAction(R.drawable.ic_notification_close, getString(R.string.exit), exitAction());
         if (book != null && book.getAutor() != null) {
-            builder.setSubText(book.getAutor());
+            builder.setSubText(PersonNames.show(book.getAutor()));
         }
         androidx.media.app.NotificationCompat.MediaStyle style =
                 new androidx.media.app.NotificationCompat.MediaStyle().setShowActionsInCompactView(1, 2, 3);

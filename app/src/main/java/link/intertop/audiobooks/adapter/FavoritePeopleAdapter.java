@@ -101,7 +101,7 @@ public class FavoritePeopleAdapter extends RecyclerView.Adapter<FavoritePeopleAd
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Row row = mRows.get(position);
-        holder.name.setText(row.person.name);
+        holder.name.setText(row.shown());
         Context context = holder.itemView.getContext();
         holder.desc.setText(shown(context, row));
         holder.desc.setContentDescription(describe(context, row));

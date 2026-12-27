@@ -526,7 +526,7 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
         final int k = kind;
         final String name = row.person.name;
         Bars.make(binding.getRoot(), getString(k == FavoritePeople.SERIES ? R.string.series_follow_off
-                        : R.string.favorite_people_removed, name), Snackbar.LENGTH_LONG)
+                        : R.string.favorite_people_removed, row.shown()), Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> people.undoRemove(k, name))
                 .show();
     }
@@ -545,7 +545,7 @@ public class FavoritePeopleFragment extends Fragment implements FavoritePeople.L
                 mSheet = null;
             }
         });
-        ((TextView) layout.findViewById(R.id.personName)).setText(row.person.name);
+        ((TextView) layout.findViewById(R.id.personName)).setText(row.shown());
         ((TextView) layout.findViewById(R.id.personDesc)).setText(
                 FavoritePeopleAdapter.describe(requireContext(), row));
         ViewGroup actions = layout.findViewById(R.id.personActions);

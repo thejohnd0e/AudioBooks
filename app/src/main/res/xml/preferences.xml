@@ -33,6 +33,16 @@
             android:key="books_adapter_layout_pref"
             android:title="@string/books_adapter_layout" />
 
+        <!-- PersonNames.PREF: read each time a name is shown -->
+        <ListPreference
+            android:defaultValue="name"
+            android:dialogTitle="@string/people_names"
+            android:entries="@array/people_names_titles"
+            android:entryValues="@array/people_names_values"
+            android:icon="@drawable/ic_autor_bottom_sheet"
+            android:key="people_names"
+            android:title="@string/people_names" />
+
         <!-- FontScale.PREF: the app's text size, a percentage of the system's; applied by every activity -->
         <link.intertop.audiobooks.fragment.SliderPreference
             android:defaultValue="100"

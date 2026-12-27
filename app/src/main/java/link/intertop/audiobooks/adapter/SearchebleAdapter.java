@@ -17,6 +17,8 @@ import java.util.ArrayList;
 public class SearchebleAdapter extends RecyclerView.Adapter<SearchebleAdapter.MyHolder> {
 
     private ArrayList<SearchebleArrayPOJO> mModel;
+    /** Authors or readers, not series. */
+    private final boolean mPeople;
 
     private SearchebleAdapter.OnListItemSelectedInterface mListener;
 
@@ -27,6 +29,10 @@ public class SearchebleAdapter extends RecyclerView.Adapter<SearchebleAdapter.My
 
     /** Shows {@code newModel}; the same plates again (every search update brings them) leave the row as it is. */
     @SuppressLint("NotifyDataSetChanged")
+    public SearchebleAdapter(boolean people) {
+        mPeople = people;
+    }
+
     public void setItem(ArrayList<SearchebleArrayPOJO> newModel) {
         ArrayList<SearchebleArrayPOJO> next = newModel == null ? new ArrayList<>() : new ArrayList<>(newModel);
         if (mModel != null && same(mModel, next)) {
@@ -111,7 +117,8 @@ public class SearchebleAdapter extends RecyclerView.Adapter<SearchebleAdapter.My
         }
 
         void bind(SearchebleArrayPOJO searchebleArrayPOJO) {
-            mTextView.setText(searchebleArrayPOJO.getName());
+            mTextView.setText(mPeople ? link.intertop.audiobooks.policy.PersonNames.show(searchebleArrayPOJO.getName())
+                    : searchebleArrayPOJO.getName());
         }
     }
 }

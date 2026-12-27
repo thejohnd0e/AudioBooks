@@ -1,5 +1,6 @@
 package link.intertop.audiobooks.search;
 
+import link.intertop.audiobooks.policy.PersonNames;
 import link.intertop.audiobooks.search.SearchGrouper.Group;
 import link.intertop.audiobooks.search.SearchGrouper.Narration;
 import link.intertop.audiobooks.search.SearchGrouper.Offer;
@@ -46,11 +47,11 @@ public final class SearchOrder {
                         c = byTitle(a.representative, b.representative);
                         break;
                     case AUTHOR:
-                        c = byName(a.representative.book.getAutor(), b.representative.book.getAutor());
+                        c = byPerson(a.representative.book.getAutor(), b.representative.book.getAutor());
                         c = c != 0 ? c : byTitle(a.representative, b.representative);
                         break;
                     case READER:
-                        c = byName(firstReader(a), firstReader(b));
+                        c = byPerson(firstReader(a), firstReader(b));
                         c = c != 0 ? c : byTitle(a.representative, b.representative);
                         break;
                     case SHORTEST:
@@ -94,11 +95,11 @@ public final class SearchOrder {
                         c = byTitle(a, b);
                         break;
                     case AUTHOR:
-                        c = byName(a.book.getAutor(), b.book.getAutor());
+                        c = byPerson(a.book.getAutor(), b.book.getAutor());
                         c = c != 0 ? c : byTitle(a, b);
                         break;
                     case READER:
-                        c = byName(a.book.getArtist(), b.book.getArtist());
+                        c = byPerson(a.book.getArtist(), b.book.getArtist());
                         c = c != 0 ? c : byTitle(a, b);
                         break;
                     case SHORTEST:
@@ -183,7 +184,12 @@ public final class SearchOrder {
 
     private static int byTitle(Offer a, Offer b) {
         int c = byName(a.book.getName(), b.book.getName());
-        return c != 0 ? c : byName(a.book.getAutor(), b.book.getAutor());
+        return c != 0 ? c : byPerson(a.book.getAutor(), b.book.getAutor());
+    }
+
+    /** By the surname of the first of them, whichever way round the site writes the names. */
+    static int byPerson(String a, String b) {
+        return byName(PersonNames.sortKey(a), PersonNames.sortKey(b));
     }
 
     /** Russian collation of the search form; an empty name goes after every other. */
@@ -210,7 +216,7 @@ public final class SearchOrder {
         String first = null;
         for (Offer o : g.offers) {
             String r = o.book.getArtist();
-            if (!TextNorm.key(r).isEmpty() && (first == null || byName(r, first) < 0)) {
+            if (!TextNorm.key(r).isEmpty() && (first == null || byPerson(r, first) < 0)) {
                 first = r;
             }
         }

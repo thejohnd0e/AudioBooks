@@ -414,7 +414,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         SpannableStringBuilder header = new SpannableStringBuilder();
         if (!mHeaderAuthor.isEmpty()) {
-            appendPart(header, mHeaderAuthor, favorites != null && favorites.any(FavoritePeople.AUTHOR));
+            appendPart(header, link.intertop.audiobooks.policy.PersonNames.show(mHeaderAuthor),
+                    favorites != null && favorites.any(FavoritePeople.AUTHOR));
             header.append(" — ");
         }
         appendPart(header, mHeaderTitle, book);
@@ -445,7 +446,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         boolean on = favorites.any(kind);
         star.setActivated(on);
         String text = getString(on ? R.string.people_star_remove_name : R.string.people_star_add_name,
-                android.text.TextUtils.join(", ", names));
+                kind == FavoritePeople.SERIES ? names.get(0)
+                        : link.intertop.audiobooks.policy.PersonNames.show(android.text.TextUtils.join(", ", names)));
         star.setContentDescription(text);
         TooltipCompat.setTooltipText(star, text);
     }
@@ -481,7 +483,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         } else if (names.size() > 1) {
             PopupMenu popup = new PopupMenu(anchor.getContext(), anchor);
             for (int i = 0; i < names.size(); i++) {
-                popup.getMenu().add(Menu.NONE, i, i, names.get(i)).setCheckable(true)
+                popup.getMenu().add(Menu.NONE, i, i, link.intertop.audiobooks.policy.PersonNames.show(names.get(i)))
+                        .setCheckable(true)
                         .setChecked(favorites.has(kind, names.get(i)));
             }
             popup.setOnMenuItemClickListener(item -> {
@@ -500,7 +503,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 : kind == FavoritePeople.SERIES
                 ? on ? R.string.series_follow_on : R.string.series_follow_off
                 : on ? R.string.book_desc_reader_on : R.string.book_desc_reader_off;
-        undoable(getString(text, name), () -> favorites.undo(kind, name));
+        undoable(getString(text, kind == FavoritePeople.SERIES ? name : link.intertop.audiobooks.policy.PersonNames.show(name)),
+                () -> favorites.undo(kind, name));
     }
 
     private void toggleBook() {
@@ -1233,7 +1237,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private void showPeople(@NonNull String names, @NonNull TextView view, @Nullable TextView label) {
         int shown = names.isEmpty() ? View.GONE : View.VISIBLE;
         if (mTv) { // elsewhere bindFavorites sets it, in its colours
-            view.setText(names);
+            view.setText(link.intertop.audiobooks.policy.PersonNames.show(names));
         }
         view.setVisibility(shown);
         if (label != null) {

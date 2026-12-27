@@ -690,7 +690,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         }
         TextView playerAuthor = findViewById(R.id.playerBookAuthor); // the TV's: beside the cover there is room for it
         if (playerAuthor != null && mBookPOJO != null) {
-            playerAuthor.setText(mBookPOJO.getAutor());
+            playerAuthor.setText(link.intertop.audiobooks.policy.PersonNames.show(mBookPOJO.getAutor()));
             if (android.text.TextUtils.isEmpty(mBookPOJO.getAutor())) playerAuthor.setVisibility(View.GONE);
         }
         mPlayerHead = findViewById(R.id.playerHead);
@@ -1362,7 +1362,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         String name = people.get(0);
         boolean on = mFavorites.toggle(kind, name);
         Snackbar bar = Bars.make(snackbarHost(),
-                getString(on ? R.string.book_fav_added : R.string.book_fav_removed, name), Snackbar.LENGTH_LONG)
+                getString(on ? R.string.book_fav_added : R.string.book_fav_removed,
+                        link.intertop.audiobooks.policy.PersonNames.show(name)), Snackbar.LENGTH_LONG)
                 .setAction(R.string.undo, v -> mFavorites.undo(kind, name));
         showBar(bar);
     }
@@ -2478,7 +2479,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             return;
         }
         String author = mBookPOJO.getAutor() == null ? "" : mBookPOJO.getAutor().trim();
-        String shown = isOtherBookInPlayer() ? getString(R.string.player_other_book, whatPlays()) : author;
+        String shown = isOtherBookInPlayer() ? getString(R.string.player_other_book, whatPlays())
+                : link.intertop.audiobooks.policy.PersonNames.show(author);
         line.setText(shown);
         line.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
         bindChapterRow();

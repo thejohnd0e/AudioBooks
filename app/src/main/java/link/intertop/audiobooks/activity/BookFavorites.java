@@ -309,7 +309,8 @@ public final class BookFavorites implements FavoritePeople.Listener {
                         : kind == FavoritePeople.AUTHOR ? R.drawable.ic_autor_bottom_sheet
                                 : kind == FavoritePeople.READER ? R.drawable.ic_artist_bottom_sheet
                                         : R.drawable.ic_series_bottom_sheet);
-                ((TextView) row.findViewById(R.id.name)).setText(name);
+                ((TextView) row.findViewById(R.id.name)).setText(
+                        kind == FavoritePeople.AUTHOR || kind == FavoritePeople.READER ? link.intertop.audiobooks.policy.PersonNames.show(name) : name);
                 row.setOnClickListener(v -> {
                     if (kind == BOOK) {
                         toggleBook();

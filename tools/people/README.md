@@ -7,7 +7,11 @@
 python tools/people/scrape.py ROW...      # обход (продолжается с места остановки) → raw/<ROW>.jsonl, .log
 python tools/people/scrape.py --lists     # raw/*.jsonl → lists/<ROW>.authors.tsv, .readers.tsv (имя TAB адрес TAB книг)
 python -I tools/people/build_people.py    # lists/*.tsv → people.bin (формат PPL1, описан в начале скрипта)
+PYTHONIOENCODING=utf-8 python tools/people/build_order.py  # people.bin + authors.bin + order.txt → order.bin (где имя, где фамилия)
 ```
+
+`order.bin` читает `policy/PersonNames.java`; правила в скрипте и в этом классе одинаковые, менять их вместе. Ошибся
+порядок у известного человека — дописать строку «Имя|Фамилия» в `order.txt` и собрать заново.
 
 `raw/` (250 МБ) и `lists/` (33 МБ) в git не хранятся; без `lists/` тест `PeopleIndexTest.everyListIsItsTsv`
 пропускается. `scrape.py` запускать без `-I` и с `PYTHONIOENCODING=utf-8 PYTHONUTF8=1`: `requests` и `beautifulsoup4` лежат в

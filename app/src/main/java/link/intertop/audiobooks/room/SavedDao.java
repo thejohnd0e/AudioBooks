@@ -41,16 +41,4 @@ public interface SavedDao {
     @Query("UPDATE saved SET author = :author, artist = :artist WHERE url_book = :url"
             + " AND (IFNULL(author, '') <> :author OR IFNULL(artist, '') <> :artist)")
     int setPeople(String url, String author, String artist);
-
-    @Query("SELECT genre FROM saved WHERE genre <> '' GROUP BY genre ORDER BY genre ASC")
-    List<String> getGenres();
-
-    @Query("SELECT author FROM saved WHERE author <> '' GROUP BY author ORDER BY author ASC")
-    List<String> getAuthors();
-
-    @Query("SELECT artist FROM saved WHERE artist <> '' GROUP BY artist ORDER BY artist ASC")
-    List<String> getArtists();
-
-    @Query("SELECT series FROM saved WHERE series <> '' GROUP BY series ORDER BY series ASC")
-    List<String> getSeries();
 }

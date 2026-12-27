@@ -523,6 +523,7 @@
     <string name="confirm_clear_audio_list">Вы уверены что хотите очистить список аудио файлов</string>
     <string name="history_procent">Отобразить процент прослушанного</string>
     <string name="history_procent_desc">Отображать процент прослушанного в избранном и в истории</string>
+    <string name="people_names">Авторы и чтецы</string>
     <string name="player_book_name">Название книги на обложке в плеере</string>
     <string name="player_book_name_desc">Поверх нижнего края обложки, если на ней самой названия не видно</string>
     <string name="rewind">Перемотка</string>

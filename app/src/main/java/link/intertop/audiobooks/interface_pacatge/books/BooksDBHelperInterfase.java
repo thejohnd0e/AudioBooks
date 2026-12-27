@@ -46,15 +46,4 @@ public interface BooksDBHelperInterfase {
 
     BookPOJO getSomewhere(@NonNull String url);
 
-    ArrayList<String> getGenre(int table);
-
-    ArrayList<String> getAutors(int table);
-
-    ArrayList<String> getArtists(int table);
-
-    ArrayList<String> getSeries(int table);
-
-
-
-
 }
