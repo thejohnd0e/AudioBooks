@@ -198,6 +198,65 @@ public class ReExportTest {
         }
     }
 
+    /**
+     * A download of an earlier version, completed on a full storage: the beginning of its file is not in the store.
+     * The export tells no failure and hands the chapter back to the manager, which begins it from nothing.
+     */
+    @Test
+    public void aDownloadWithAHoleIsDownloadedAgain() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        App app = (App) context.getApplicationContext();
+        String book = "https://akniga.org/with-a-hole-" + System.nanoTime();
+        String url = "https://127.0.0.1:1/with-a-hole/1.mp3"; // refuses the connection: nothing leaves the device
+        AudioListDBModel model = new AudioListDBModel(context);
+        DefaultDownloadIndex index = new DefaultDownloadIndex(app.getDatabaseProvider());
+        Cache cache = DownloadUtil.getDownloadCache();
+        final byte[] data = new byte[4096];
+
+        AudioListPOJO chapter = new AudioListPOJO();
+        chapter.setBookUrl(book);
+        chapter.setBookName("With a hole");
+        chapter.setAudioName("Глава 1");
+        chapter.setAudioUrl(url);
+        model.syncChapters(book, Collections.singletonList(chapter));
+        DownloadIds.Entry entry = DownloadUtil.entriesOf(book, model.getRows(book)).get(0);
+        try {
+            CacheDataSource writer = new CacheDataSource.Factory()
+                    .setCache(cache)
+                    .setUpstreamDataSourceFactory(() -> new ByteArrayDataSource(data))
+                    .createDataSource();
+            new CacheWriter(writer, new DataSpec.Builder().setUri(Uri.parse(url)).setKey(entry.cacheKey)
+                    .setPosition(1000).build(), null, null).cache();
+            DownloadRequest request = new DownloadRequest.Builder(entry.id, Uri.parse(url))
+                    .setCustomCacheKey(entry.cacheKey)
+                    .build();
+            long now = System.currentTimeMillis();
+            index.putDownload(new Download(request, Download.STATE_COMPLETED, now, now, data.length,
+                    Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE));
+
+            final int[] result = {-1, -1};
+            final CountDownLatch done = new CountDownLatch(1);
+            DownloadStorageHelper.exportBooks(context, Collections.singletonList(book), (exported, failed, error) -> {
+                result[0] = exported;
+                result[1] = failed;
+                done.countDown();
+            });
+
+            assertTrue(done.await(30, TimeUnit.SECONDS));
+            assertArrayEquals(new int[]{0, 0}, result);
+            for (int i = 0; i < 100 && cache.getCachedBytes(entry.cacheKey, 0, data.length) > 0; i++) Thread.sleep(100);
+            assertEquals("the pieces around the hole go too", 0, cache.getCachedBytes(entry.cacheKey, 0, data.length));
+            Download again = index.getDownload(entry.id);
+            assertNotNull("asked for again", again);
+            assertNotEquals(Download.STATE_COMPLETED, again.state);
+        } finally {
+            new android.os.Handler(android.os.Looper.getMainLooper())
+                    .post(() -> DownloadUtil.getDownloadManager().removeDownload(entry.id));
+            for (int i = 0; i < 100 && index.getDownload(entry.id) != null; i++) Thread.sleep(100);
+            model.remove(book);
+        }
+    }
+
     private static byte[] read(File file) throws IOException {
         try (RandomAccessFile f = new RandomAccessFile(file, "r")) {
             byte[] bytes = new byte[(int) f.length()];

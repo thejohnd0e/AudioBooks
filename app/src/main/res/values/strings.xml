@@ -523,6 +523,8 @@
     <string name="confirm_clear_audio_list">Вы уверены что хотите очистить список аудио файлов</string>
     <string name="history_procent">Отобразить процент прослушанного</string>
     <string name="history_procent_desc">Отображать процент прослушанного в избранном и в истории</string>
+    <string name="player_book_name">Название книги на обложке в плеере</string>
+    <string name="player_book_name_desc">Поверх нижнего края обложки, если на ней самой названия не видно</string>
     <string name="rewind">Перемотка</string>
     <string name="rewind_desc">Перемотка назад во время долгой паузы</string>
     <string name="source">Источник</string>
@@ -732,8 +734,8 @@
     <string name="ask_ai_similar_question">Посоветуй шесть книг, похожих на «{название}», автор: {автор}. Для каждой укажи автора и название и коротко объясни, чем она похожа. В первую очередь предложи, что послушать, но если книга хорошо подходит для чтения — тоже включи её. Если не уверен, что есть аудиоверсия, не утверждай, что она есть. Без спойлеров.</string>
     <string name="ask_ai_pasted">Вопрос скопирован: вставьте его в чат %1$s</string>
     <string name="ai_choose_title">Какой AI спросить?</string>
-    <string name="ai_choose_installed">Установлено · %1$s</string>
-    <string name="ai_choose_site">Откроется сайт · %1$s</string>
+    <string name="ai_choose_installed">Установлено</string>
+    <string name="ai_choose_site">Откроется сайт</string>
     <string name="ai_choose_vpn">нужен VPN</string>
     <string name="ai_choose_without_vpn">работает без VPN</string>
     <string name="ai_choose_sign_in">Чтобы получить ответ, нужно заранее войти в свою учётную запись в приложении AI или на его сайте. О книгах в вопрос попадают только название и автор, а в ваш собственный — и чтец с серией, если вы их вставили.</string>
@@ -824,6 +826,8 @@
     <string name="home_saved">Загруженные</string>
     <string name="home_new_releases">Новое у ваших авторов, чтецов и серий</string>
     <!-- the series tab: follow the series for its new books (FavoritePeople.SERIES) -->
+    <string name="series_place">Книга %1$s</string>
+    <string name="series_places">Книги %1$s</string>
     <string name="series_follow">Следить за новыми книгами серии</string>
     <string name="series_followed">Вы следите за новыми книгами серии</string>
     <string name="series_follow_on">Новые книги серии «%1$s» появятся на экране «Продолжить»</string>
@@ -1063,7 +1067,7 @@
 
     <!-- Settings groups (xml/preferences.xml) -->
     <string name="settings_appearance">Оформление</string>
-    <string name="settings_appearance_summary">Тема, вид списка, размер шрифта, процент прослушанного</string>
+    <string name="settings_appearance_summary">Тема, вид списка, размер шрифта, процент прослушанного, название на обложке</string>
     <!-- Оформление → Размер шрифта (FontScale) -->
     <string name="font_scale">Размер шрифта</string>
     <string name="font_scale_summary">Относительно размера шрифта в системе; 100 % — как в системе</string>

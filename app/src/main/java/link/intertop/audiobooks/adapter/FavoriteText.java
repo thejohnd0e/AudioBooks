@@ -8,7 +8,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.google.android.material.color.MaterialColors;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.download.SeriesShelf;
 import link.intertop.audiobooks.model.FavoritePeople;
+import link.intertop.audiobooks.model.SeriesNumbers;
+import link.intertop.audiobooks.pojo.BookPOJO;
 
 /**
  * Favourite authors, readers and followed series in the lists, in the colour the book's page marks them with: the eye
@@ -36,6 +39,19 @@ public final class FavoriteText {
         LikedNames.Liked liked = liked(context, kind);
         String shown = LikedNames.arrange(field, liked);
         return paint(shown, LikedNames.places(LikedNames.flags(shown, liked), shown), color(context));
+    }
+
+    /** «Книга 3 · Глубина»: the place, where it is known, first, so that a long name does not push it off the row. */
+    @NonNull
+    static CharSequence series(@NonNull Context context, @NonNull BookPOJO book) {
+        String name = SeriesShelf.nameOf(book.getSeries()), number = SeriesNumbers.of(book);
+        if (name == null) {
+            return book.getSeries() == null ? "" : book.getSeries().trim();
+        }
+        CharSequence painted = of(context, FavoritePeople.SERIES, number == null ? book.getSeries().trim() : name);
+        return number == null ? painted : new android.text.SpannableStringBuilder(context.getString(
+                number.indexOf('–') > 0 ? R.string.series_places : R.string.series_place, number))
+                .append(" · ").append(painted);
     }
 
     /** «Читает Имя»: the word pale and apart, so that it is not taken for a part of the name. */

@@ -60,7 +60,6 @@
     <string name="player_book_played">%1$s / %2$s</string>
     <string name="player_book_percent">Книга %1$d%%</string>
     <string name="player_book_left">−%1$s</string>
-    <string name="player_book_left_speed">−%1$s при %2$s</string>
     <string name="player_book_two">%1$s · %2$s</string>
     <!-- the same in words, for a screen reader -->
     <string name="player_book_progress">Книга: %1$d%% · %2$s · %3$s</string>

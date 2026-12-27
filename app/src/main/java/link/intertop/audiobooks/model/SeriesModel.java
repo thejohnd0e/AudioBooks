@@ -32,7 +32,9 @@ public class SeriesModel implements
     static ArrayList<SeriesPOJO> loadSeries(String bookUrl) throws IOException {
         String url = Url.canonical(bookUrl);
         Provider provider = Provider.require(url);
-        return provider.parser.loadSeries(url);
+        ArrayList<SeriesPOJO> series = provider.parser.loadSeries(url);
+        SeriesNumbers.learn(url, series);
+        return series;
     }
 
 }

@@ -22,6 +22,7 @@ import link.intertop.audiobooks.model.BooksDBModel;
 import link.intertop.audiobooks.model.FavoriteModel;
 import link.intertop.audiobooks.model.HistoryFilter;
 import link.intertop.audiobooks.model.SavedFilter;
+import link.intertop.audiobooks.model.SeriesNumbers;
 import link.intertop.audiobooks.model.Shelves;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.search.GenrePicks;
@@ -120,6 +121,8 @@ public class FavoritePresenter
     private String shelf;
 
     private final CompositeDisposable disposables = new CompositeDisposable();
+
+    private final SeriesNumbers.Listener mSeriesNumbers = this::onSeriesNumbers;
 
 
     public FavoritePresenter(int table) {
@@ -290,6 +293,31 @@ public class FavoritePresenter
         getViewState().showProgres(false);
         getViewState().updateFilter();
         isLoading = false;
+        askSeriesNumbers();
+    }
+
+    /** The downloaded books have to tell their places without a network; the favourites need them for the order only. */
+    private void askSeriesNumbers() {
+        if (mContext != null && books != null && (table == Consts.TABLE_SAVED || isBySeries())) {
+            SeriesNumbers.fill(mContext, books);
+        }
+    }
+
+    private boolean isBySeries() {
+        if (mContext == null || table == Consts.TABLE_HISTORY) {
+            return false;
+        }
+        return sortId != 0 ? sortId == R.id.series : mContext.getString(R.string.sort_value_series).equals(
+                PreferenceManager.getDefaultSharedPreferences(mContext).getString("pref_sort_favorite", null));
+    }
+
+    /** Places in series came in: once all have, the books take them. Not under an undo offer, which knows its row. */
+    private void onSeriesNumbers(boolean all) {
+        if (all && books != null && !isLoading && pendingRemoval == null && isBySeries()) {
+            books.sort(getComparator(R.id.series));
+            reorderFilter();
+            onSearch(mQuery);
+        }
     }
 
     @Override
@@ -300,6 +328,7 @@ public class FavoritePresenter
         mContext = context;
         mBooksDBModel = new BooksDBModel(context);
         mFavoriteModel = new FavoriteModel(context);
+        SeriesNumbers.listen(mSeriesNumbers);
     }
 
 
@@ -312,6 +341,7 @@ public class FavoritePresenter
 
     @Override
     public void onDestroy() {
+        SeriesNumbers.unlisten(mSeriesNumbers);
         commitRemove();
         disposables.dispose();
         if (mBooksDBModel != null) {
@@ -748,6 +778,7 @@ public class FavoritePresenter
         } else {
             if (id == R.id.name || id == R.id.genre || id == R.id.autor || id == R.id.artist || id == R.id.series) {
                 sortId = id; // not the search item, which comes here too
+                askSeriesNumbers();
             }
             books.sort(getComparator(id));
             reorderFilter();
@@ -941,7 +972,7 @@ public class FavoritePresenter
         } else if (sort == R.id.artist) {
             return byField(BookPOJO::getArtist);
         } else if (sort == R.id.series) {
-            return byField(BookPOJO::getSeries);
+            return SeriesNumbers.order();
         } else {
             return (bookPOJO, t1) -> 0;
         }

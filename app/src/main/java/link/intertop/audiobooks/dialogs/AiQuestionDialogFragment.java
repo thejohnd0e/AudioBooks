@@ -242,8 +242,7 @@ public class AiQuestionDialogFragment extends DialogFragment {
         names[0] = getString(R.string.ai_question_app_any);
         int chosen = 0;
         for (int i = 0; i < apps.length; i++) {
-            names[i + 1] = apps[i].label + " · " + getString(apps[i].withoutVpn ? R.string.ai_choose_without_vpn
-                    : R.string.ai_choose_vpn);
+            names[i + 1] = AiChooser.withVpn(requireContext(), apps[i].label, apps[i]);
             chosen = apps[i].id.equals(app) ? i + 1 : chosen;
         }
         new PaletteDialogBuilder(requireContext())

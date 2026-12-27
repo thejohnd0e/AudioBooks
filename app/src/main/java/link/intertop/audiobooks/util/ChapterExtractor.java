@@ -121,7 +121,7 @@ public final class ChapterExtractor {
     // ---------------------------------------------------------------- inputs
 
     private static CacheDataSource cacheOnly(@NonNull Cache cache) {
-        return new CacheDataSource.Factory().setCache(cache).setCacheWriteDataSinkFactory(null).createDataSource();
+        return WholePieces.storeOnly(cache);
     }
 
     /** One file: its own cache key, read from {@code position} on; Mp4 asks to jump within it. */

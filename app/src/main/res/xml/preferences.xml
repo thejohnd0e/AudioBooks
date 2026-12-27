@@ -51,6 +51,14 @@
             android:summary="@string/history_procent_desc"
             android:title="@string/history_procent" />
 
+        <!-- BookActivity.PREF_BOOK_NAME; not on a TV, whose player always names the book -->
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:icon="@drawable/ic_menu_audiobooks"
+            android:key="player_book_name"
+            android:summary="@string/player_book_name_desc"
+            android:title="@string/player_book_name" />
+
     </PreferenceScreen>
 
     <PreferenceScreen

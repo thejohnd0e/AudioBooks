@@ -43,6 +43,7 @@
     <dimen name="search_tile_height">44dp</dimen>
     <dimen name="search_label_width">76dp</dimen>
     <dimen name="player_strip_title">17sp</dimen>
+    <dimen name="player_cover_name">28sp</dimen>
     <dimen name="player_strip_line">15sp</dimen>
     <!-- the folded player has room for the step back beside its play button -->
     <bool name="player_folded_back">true</bool>

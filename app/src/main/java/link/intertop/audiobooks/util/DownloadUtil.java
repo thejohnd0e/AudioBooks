@@ -169,15 +169,18 @@ public class DownloadUtil {
     /**
      * Downloader per request: each download fetches through its own book's context, on the HTTP/1.1 client so that
      * parallel segment requests get a connection each ({@link App#getDownloadHttpClient}). A removed download leaves
-     * the key of its stream to the others ({@link KeyKeepingCache}).
+     * the key of its stream to the others ({@link KeyKeepingCache}); what is written stays only whole
+     * ({@link WholePieces}).
      */
     @NonNull
     public static DownloaderFactory downloaderFactory(@NonNull Context context, @NonNull Cache cache,
                                                       @NonNull Executor executor) {
         final Context app = context.getApplicationContext();
         return request -> new RefusalAwareDownloader(new DefaultDownloaderFactory(
-                new CacheDataSource.Factory().setCache(new KeyKeepingCache(cache)).setUpstreamDataSourceFactory(
-                        upstreamFor(app, bookUrlOf(request), App.getDownloadHttpClient())),
+                new CacheDataSource.Factory().setCache(new KeyKeepingCache(cache))
+                        .setCacheWriteDataSinkFactory(() -> new WholePieces(cache))
+                        .setUpstreamDataSourceFactory(
+                                upstreamFor(app, bookUrlOf(request), App.getDownloadHttpClient())),
                 executor).createDownloader(request));
     }
 
@@ -645,16 +648,13 @@ public class DownloadUtil {
 
     /**
      * Copies exactly the cached resource {@code key} (bytes 0..length) to {@code out} from the cache alone: no
-     * upstream, no cache writes, so a missing span fails instead of reading anything else. Throws unless exactly
-     * {@code length} bytes were copied.
+     * upstream, no cache writes, so a missing span fails ({@link WholePieces.Missing}) instead of reading anything
+     * else. Throws unless exactly {@code length} bytes were copied.
      */
     public static void copyExact(@NonNull Cache cache, @NonNull String key, @NonNull Uri uri, long length,
                                  @NonNull OutputStream out) throws IOException {
         if (length <= 0) throw new IOException("Unknown length of " + key);
-        CacheDataSource source = new CacheDataSource.Factory()
-                .setCache(cache)
-                .setCacheWriteDataSinkFactory(null)
-                .createDataSource();
+        CacheDataSource source = WholePieces.storeOnly(cache);
         DataSpec spec = new DataSpec.Builder().setUri(uri).setKey(key).setPosition(0).setLength(length).build();
         long copied = 0;
         try {

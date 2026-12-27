@@ -63,9 +63,8 @@ public final class AiChooser {
             name.setTextColor(primary);
             name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             TextView note = new TextView(activity);
-            note.setText(activity.getString(installed.contains(app) ? R.string.ai_choose_installed
-                    : R.string.ai_choose_site, activity.getString(app.withoutVpn ? R.string.ai_choose_without_vpn
-                    : R.string.ai_choose_vpn)));
+            note.setText(withVpn(activity, activity.getString(installed.contains(app) ? R.string.ai_choose_installed
+                    : R.string.ai_choose_site), app));
             note.setTextColor(muted);
             note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             row.addView(name);
@@ -86,17 +85,26 @@ public final class AiChooser {
         dialog.show();
     }
 
+    /** {@code text} and whether the app opens without a VPN, where that is known. */
+    @NonNull
+    static String withVpn(@NonNull android.content.Context context, @NonNull String text, @NonNull App app) {
+        return app.vpn == AskAi.Vpn.UNKNOWN ? text : text + " · " + context.getString(
+                app.vpn == AskAi.Vpn.NOT_NEEDED ? R.string.ai_choose_without_vpn : R.string.ai_choose_vpn);
+    }
+
     /** The AI apps on this device (the manifest names them in {@code <queries>}, or they would not be seen). */
     @NonNull
     private static Set<App> installed(@NonNull Activity activity) {
         Set<App> set = EnumSet.noneOf(App.class);
         PackageManager pm = activity.getPackageManager();
         for (App app : App.values()) {
-            try {
-                pm.getPackageInfo(app.pkg, 0);
-                set.add(app);
-            } catch (PackageManager.NameNotFoundException | RuntimeException e) {
-                // not installed
+            for (String pkg : app.packages()) {
+                try {
+                    pm.getPackageInfo(pkg, 0);
+                    set.add(app);
+                } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+                    // not installed
+                }
             }
         }
         return set;

@@ -8,12 +8,14 @@ import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.exoplayer.offline.Downloader;
 
 import link.intertop.audiobooks.smb.SmbFailure;
+import link.intertop.audiobooks.util.StorageFull;
 import java.io.IOException;
 
 /**
  * Ends a download at once when the server refuses the address (403, 404 …): Media3 repeats every {@link IOException}
  * five times over some twelve seconds, and a book whose files are gone held the queue up for minutes. Network
- * failures, server errors and "too many requests" keep the retries.
+ * failures, server errors and "too many requests" keep the retries. A full storage gets {@link #FULL_TRIES}: a chapter
+ * just moved to its folder may free some space, and the user should soon read what is wrong.
  */
 @OptIn(markerClass = UnstableApi.class)
 public final class RefusalAwareDownloader implements Downloader {
@@ -25,7 +27,11 @@ public final class RefusalAwareDownloader implements Downloader {
         }
     }
 
+    /** Times a chapter is begun with no space for it. */
+    static final int FULL_TRIES = 3;
+
     private final Downloader downloader;
+    private int full;
 
     public RefusalAwareDownloader(@NonNull Downloader downloader) {
         this.downloader = downloader;
@@ -36,6 +42,9 @@ public final class RefusalAwareDownloader implements Downloader {
         try {
             downloader.download(progressListener);
         } catch (IOException e) {
+            if (StorageFull.is(e) && ++full >= FULL_TRIES) {
+                throw new Refused(e);
+            }
             for (Throwable t = e; t != null; t = t.getCause()) {
                 if (t instanceof HttpDataSource.InvalidResponseCodeException
                         && isRefusal(((HttpDataSource.InvalidResponseCodeException) t).responseCode)) {

@@ -397,6 +397,7 @@ public class DownloadStorageHelper {
                     bookExported++;
                 } catch (Exception e) {
                     if (isGone(index, download.request.id)) continue; // deleted while it was copied: no failure
+                    if (WholePieces.Missing.in(e) && downloadAnew(app, download)) continue;
                     tally.fail(e);
                     android.util.Log.e("DownloadStorageHelper", "Export failed: " + download.request.id, e);
                 }
@@ -537,6 +538,7 @@ public class DownloadStorageHelper {
                 }
             });
         } catch (Exception e) {
+            if (WholePieces.Missing.in(e) && downloadAnew(context, download)) return done[0];
             // the stream itself: the chapters it did not report fail with it
             int left = at.size() - done[0] - failed[0];
             if (left > 0) {
@@ -577,6 +579,37 @@ public class DownloadStorageHelper {
     /** The manager removed the download {@code id}, or it is being downloaded again. */
     public static void forgetDeleting(@NonNull String id) {
         DELETING.remove(id);
+    }
+
+    /** Downloads fetched anew by {@link #downloadAnew} since the start of the app. */
+    private static final Set<String> ANEW =
+            Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+
+    /**
+     * A download listed as completed with a hole in the store: the storage was full while it was written, and versions
+     * before 9.0.2 kept such pieces ({@link WholePieces}). All of it is removed and downloaded again, as the pieces
+     * around the hole may be spoilt too; the chapter goes to the folder when it is complete. Once in a run of the app:
+     * false when that has not helped, which is a failure to tell.
+     */
+    @androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
+    private static boolean downloadAnew(@NonNull Context app, @NonNull Download download) {
+        final androidx.media3.exoplayer.offline.DownloadRequest request = download.request;
+        if (!ANEW.add(request.id)) return false;
+        android.util.Log.w("DownloadStorageHelper", "Incomplete in the store, downloaded again: " + request.id);
+        markDeleting(request.id); // not read meanwhile; over as soon as the manager has it in hand again
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            androidx.media3.exoplayer.offline.DownloadManager manager = DownloadUtil.getDownloadManager();
+            manager.removeDownload(request.id);
+            manager.addDownload(request); // handled while the removal runs: the manager restarts the download
+            try {
+                // a new process has its manager paused until the service is there
+                androidx.media3.exoplayer.offline.DownloadService.start(app,
+                        link.intertop.audiobooks.service.ExoDownloadService.class);
+            } catch (IllegalStateException background) {
+                android.util.Log.w("DownloadStorageHelper", "Goes on when the app is opened", background);
+            }
+        });
+        return true;
     }
 
     /** True when the download {@code id} is deleted or on its way out, so its bytes may be missing. */

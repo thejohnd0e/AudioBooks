@@ -20,7 +20,7 @@ import java.util.Set;
  * as no other resource is.
  */
 @OptIn(markerClass = UnstableApi.class)
-final class KeyKeepingCache implements Cache {
+class KeyKeepingCache implements Cache {
 
     static final int KEY_BYTES = 16;
 

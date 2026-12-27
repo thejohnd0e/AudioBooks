@@ -71,6 +71,12 @@ public class PlayerCoverLayoutTest {
         org.junit.Assert.assertEquals(60, PlayerColumn.gap(180, 2, 2)); // a book of one chapter has no row of it
     }
 
+    /** The name over the cover (a setting) must not reach the play button in the middle of a low one. */
+    @Test public void aLowCoverHasOneLineOfTheName() {
+        org.junit.Assert.assertEquals(1, CoverName.lines(400, 2));
+        org.junit.Assert.assertEquals(2, CoverName.lines(1000, 2));
+    }
+
     @Test public void playerIncludesBookDetailsAndChapterHeading() throws Exception {
         String layout = new String(Files.readAllBytes(Paths.get("src/main/res/layout/player.xml")),
                 StandardCharsets.UTF_8);

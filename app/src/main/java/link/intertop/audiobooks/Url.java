@@ -209,6 +209,17 @@ public class Url {
         return pathOf(a).equals(pathOf(b));
     }
 
+    /** One text for all the links to a page ({@link #samePage}), a query told apart; an unparsable link is its own. */
+    public static String pageKey(String url) {
+        String host = hostOf(url);
+        if (host.isEmpty()) {
+            return url;
+        }
+        URI uri = parse(url);
+        String query = uri == null ? null : uri.getRawQuery();
+        return HOST_ALIASES.getOrDefault(host, host) + pathOf(url) + (query == null ? "" : "?" + query);
+    }
+
     /** The decoded path of {@code url} without a trailing slash; empty for the root or an unparsable link. */
     private static String pathOf(String url) {
         URI uri = parse(url);

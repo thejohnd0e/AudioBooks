@@ -1,6 +1,8 @@
 package link.intertop.audiobooks;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.ViewGroup;
@@ -22,6 +24,9 @@ public final class PlayerCover extends AppCompatImageView {
     private int mRise;
     /** The room, in pixels, that the raised cover leaves under it. */
     private int mUnder;
+    @Nullable
+    private CoverName mName;
+    private final RectF mPicture = new RectF();
 
     public PlayerCover(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -52,6 +57,36 @@ public final class PlayerCover extends AppCompatImageView {
 
     int roomUnder() {
         return mUnder;
+    }
+
+    /** The name to stand over the raised cover; empty: none. Under a cover not raised the player's top row tells it. */
+    public void setName(@NonNull String name) {
+        if (mName == null) {
+            if (name.isEmpty()) {
+                return;
+            }
+            mName = new CoverName(getResources().getDisplayMetrics().density,
+                    getResources().getDimension(R.dimen.player_cover_name));
+        }
+        if (mName.set(name)) {
+            invalidate();
+        }
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        Drawable picture = getDrawable();
+        if (mName == null || mRise <= 0 || picture == null || getImageAlpha() == 0) {
+            return;
+        }
+        mPicture.set(0, 0, getWidth(), getHeight());
+        if (picture.getIntrinsicWidth() > 0 && picture.getIntrinsicHeight() > 0) {
+            mPicture.set(0, 0, picture.getIntrinsicWidth(), picture.getIntrinsicHeight());
+            getImageMatrix().mapRect(mPicture);
+            mPicture.offset(getPaddingLeft(), getPaddingTop());
+        }
+        mName.draw(canvas, mPicture);
     }
 
     /**

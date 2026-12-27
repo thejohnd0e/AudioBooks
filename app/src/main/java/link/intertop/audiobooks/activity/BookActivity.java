@@ -220,6 +220,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     /** Set once the hint on holding play and the seek buttons was shown; it is shown only once. */
     /** The player's chapter list is folded away (the touch layouts); this device's own, not synced. */
     private static final String PREF_CHAPTERS_HIDDEN = "player_chapters_hidden";
+    /** The setting: the book's name over the player's cover. Off: most covers tell it themselves. */
+    public static final String PREF_BOOK_NAME = "player_book_name";
     private static final String PREF_HINT_SWITCH_BOOK = "hint_switch_book_shown";
     private boolean mSwitchHintShowing;
     @InjectPresenter
@@ -1898,6 +1900,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         ListenedMarks.addListener(this, mListenedMarks);
         CustomCover.listen(mCustomCover);
         bindPlayerCover(); // chosen on another device while away
+        bindBookName(); // the setting may have changed
         BookSound.listen(mBookSound);
         showSpeed(bookSpeed()); // set on another device while away
         BookProgress.addListener(mBookProgressListener);
@@ -2712,6 +2715,14 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         return onCover ? View.GONE : View.VISIBLE;
     }
 
+    /** For a cover that does not tell its book ({@link #PREF_BOOK_NAME}). */
+    private void bindBookName() {
+        if (mPlayerCover instanceof link.intertop.audiobooks.PlayerCover) {
+            boolean shown = pref.getBoolean(PREF_BOOK_NAME, false) && mBookPOJO != null && mBookPOJO.getName() != null;
+            ((link.intertop.audiobooks.PlayerCover) mPlayerCover).setName(shown ? mBookPOJO.getName().trim() : "");
+        }
+    }
+
     /** One play button at a time: over the cover, or in the row under it. */
     private void bindPlayButton() {
         if (mCoverPlay != null) {
@@ -2921,13 +2932,13 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             View row = (View) mTimeStart.getParent();
             int rows = BookTimeRows.of(paint.measureText(bookPlayed(total, total)),
                     paint.measureText(getString(R.string.player_percent, 99)),
-                    paint.measureText(bookLeft(RemainingTime.left(total, 0, speed), speed)),
+                    paint.measureText(bookLeft(RemainingTime.left(total, 0, speed))),
                     row.getWidth() - row.getPaddingStart() - row.getPaddingEnd(), paint.measureText("00"));
             if (rows != BookTimeRows.STACKED) {
                 start = bookPlayed(mTimeNow / 1000, total);
                 middle = rows == BookTimeRows.ONE
                         ? getString(R.string.player_percent, (int) (100L * mTimeNow / mTimeLength)) : "";
-                end = bookLeft(RemainingTime.left(total, mTimeNow / 1000, speed), speed);
+                end = bookLeft(RemainingTime.left(total, mTimeNow / 1000, speed));
             }
         }
         mTimeStart.setText(start);
@@ -3071,7 +3082,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                     : RemainingTime.left(total, 0, speed);
             played = bookPlayed(line.played, total);
             middle = getString(R.string.player_book_percent, line.permille / 10);
-            left = bookLeft(rest, speed);
+            left = bookLeft(rest);
             spoken = bookProgressText(line.permille / 10, line.played, rest, speed);
         }
         View player = (View) mBookProgress.getParent();
@@ -3107,7 +3118,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         TextPaint paint = mBookProgressText.getPaint();
         return BookTimeRows.of(paint.measureText(bookPlayed(total, total)),
                 paint.measureText(getString(R.string.player_book_percent, 99)),
-                paint.measureText(bookLeft(RemainingTime.left(total, 0, speed), speed)), room, paint.measureText("00"));
+                paint.measureText(bookLeft(RemainingTime.left(total, 0, speed))), room, paint.measureText("00"));
     }
 
     private String bookPlayed(long playedSeconds, long totalSeconds) {
@@ -3115,11 +3126,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 Bookmarks.time(totalSeconds * 1000));
     }
 
-    private String bookLeft(long leftSeconds, float speed) {
-        String time = Bookmarks.time(leftSeconds * 1000);
-        return Math.abs(speed - 1f) > 0.005f
-                ? getString(R.string.player_book_left_speed, time, RemainingTime.speed(speed))
-                : getString(R.string.player_book_left, time);
+    /** The time left at the book's speed; the speed itself is on its button under it. */
+    private String bookLeft(long leftSeconds) {
+        return getString(R.string.player_book_left, Bookmarks.time(leftSeconds * 1000));
     }
 
     /** The same in words. */

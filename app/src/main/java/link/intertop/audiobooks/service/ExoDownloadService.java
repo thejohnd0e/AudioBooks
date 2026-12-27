@@ -23,6 +23,7 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.download.DownloadMonitor;
 import link.intertop.audiobooks.model.AudioListDBModel;
 import link.intertop.audiobooks.model.BooksDBModel;
+import link.intertop.audiobooks.model.SeriesNumbers;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.room.BooksAudioEntity;
 import link.intertop.audiobooks.util.DownloadStorageHelper;
@@ -155,6 +156,7 @@ public class ExoDownloadService extends DownloadService {
                     BookPOJO book = DownloadUtil.bookOf(download.request);
                     if (book != null && book.getUrl() != null) {
                         new BooksDBModel(context).addSaved(book);
+                        SeriesNumbers.fill(context, java.util.Collections.singletonList(book)); // while online
                     }
                     notifyChanged(context);
                     String bookUrl = DownloadUtil.bookUrlOf(download.request);

@@ -32,6 +32,7 @@
     <dimen name="book_related_title">14sp</dimen>
     <!-- the bar with the playing book: the folded player and widgets.PlayerStrip -->
     <dimen name="player_strip_title">15sp</dimen>
+    <dimen name="player_cover_name">20sp</dimen>
     <dimen name="player_strip_line">13sp</dimen>
     <!-- the big list's card; larger on a tablet -->
     <dimen name="book_card_height">144dp</dimen>

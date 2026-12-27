@@ -45,6 +45,7 @@ import link.intertop.audiobooks.model.BooksDBModel;
 import link.intertop.audiobooks.model.BookNotes;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.model.ListeningProgress;
+import link.intertop.audiobooks.model.SeriesNumbers;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
@@ -157,6 +158,9 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     private final FavoritePeople.Listener mFavorites =
             kind -> notifyItemRangeChanged(0, getItemCount(), PEOPLE);
 
+    /** The places of books in their series came from the sites: they stand in the names' lines. */
+    private final SeriesNumbers.Listener mNumbers = all -> notifyItemRangeChanged(0, getItemCount(), PEOPLE);
+
     /** A book marked listened or unmarked (its page, «Продолжить», another device): its ring follows. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks =
             (prefs, url) -> refreshProgress(url);
@@ -193,6 +197,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             EmbeddedCover.listen(mCovers);
             CustomCover.listen(mCustomCovers);
             BookNotes.listen(mBookNotes);
+            SeriesNumbers.listen(mNumbers);
             ListenedMarks.addListener(view.getContext(), mMarks);
             FavoritePeople.get(view.getContext()).addListener(mFavorites);
             watch((RecyclerView) view);
@@ -206,6 +211,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             EmbeddedCover.unlisten(mCovers);
             CustomCover.unlisten(mCustomCovers);
             BookNotes.unlisten(mBookNotes);
+            SeriesNumbers.unlisten(mNumbers);
             ListenedMarks.removeListener(view.getContext(), mMarks);
             FavoritePeople.get(view.getContext()).removeListener(mFavorites);
             watch(null);
@@ -442,7 +448,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
             if (book.getSeries() != null && !book.getSeries().isEmpty()) {
                 // its book icon is the layout's drawableStart, as for the author
-                mSiresle.setText(FavoriteText.of(context, FavoritePeople.SERIES, book.getSeries()));
+                mSiresle.setText(FavoriteText.series(context, book));
                 mSiresle.setVisibility(View.VISIBLE);
             } else {
                 mSiresle.setVisibility(View.GONE);
@@ -462,7 +468,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             CharSequence line = said != null ? said : own != null ? BookNotes.line(own) : book.getGenre();
             String series = mSiresle != null || hidden != null || own != null ? null : book.getSeries();
             if (series != null && !series.trim().isEmpty()) {
-                CharSequence name = FavoriteText.of(itemView.getContext(), FavoritePeople.SERIES, series.trim());
+                CharSequence name = FavoriteText.series(itemView.getContext(), book);
                 line = line == null || line.length() == 0 ? name
                         : new android.text.SpannableStringBuilder(name).append(" · ").append(line);
             }
@@ -1093,6 +1099,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             EmbeddedCover.listen(mCovers);
             CustomCover.listen(mCustomCovers);
             BookNotes.listen(mBookNotes);
+            SeriesNumbers.listen(mNumbers);
             ListenedMarks.addListener(recyclerView.getContext(), mMarks);
             FavoritePeople.get(recyclerView.getContext()).addListener(mFavorites);
             watch(recyclerView);
@@ -1106,6 +1113,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         EmbeddedCover.unlisten(mCovers);
         CustomCover.unlisten(mCustomCovers);
         BookNotes.unlisten(mBookNotes);
+        SeriesNumbers.unlisten(mNumbers);
         ListenedMarks.removeListener(recyclerView.getContext(), mMarks);
         FavoritePeople.get(recyclerView.getContext()).removeListener(mFavorites);
         watch(null);

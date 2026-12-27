@@ -480,8 +480,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
 
         if (link.intertop.audiobooks.util.Tv.is(requireContext())) {
-            // no phone sensor, no touch buttons of the player and no AI apps on a TV
-            for (String key : new String[] {"flip_pause", SeekStep.PREF_LONG, "ai_questions"}) {
+            // no phone sensor, no touch buttons of the player and no AI apps on a TV; its player always names the book
+            for (String key : new String[] {"flip_pause", SeekStep.PREF_LONG, "ai_questions",
+                    link.intertop.audiobooks.activity.BookActivity.PREF_BOOK_NAME}) {
                 Preference unneeded = findPreference(key);
                 if (unneeded != null) {
                     unneeded.setVisible(false);
