@@ -971,6 +971,11 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
      * focused or selected one stays in sight.
      */
     private void showChips(SearchUi.State state) {
+        // before the first search there is nothing to choose from; a person's list has none at all
+        if (mAddapterGenre == null) {
+            binding.sourcesScroll.setVisibility(state.empty == SearchUi.Empty.START && state.chips.isEmpty()
+                    ? View.GONE : View.VISIBLE);
+        }
         if (mAllChip == null) {
             mAllChip = newChip();
             mAllChip.setOnClickListener(v -> mPresenter.setFilter(-1));

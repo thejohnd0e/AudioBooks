@@ -329,6 +329,16 @@ public class HomeContinueTest {
         awaitRow("Книга А", true);
     }
 
+    /** A book opened elsewhere, its chapters not on this device: ▶ opens its page, asked to play as it loads. */
+    @Test
+    public void aBookWithoutChaptersPlaysFromItsPage() throws Exception {
+        String url = seed("Книга без глав", false);
+        launch();
+        awaitRow("Книга без глав", true);
+        clickInRow("Книга без глав", R.id.continuePlay);
+        await("the page asked to play", 5_000, () -> link.intertop.audiobooks.model.NextBook.playsOnOpen(url));
+    }
+
     // ---------------------------------------------------------------------------------------------------------
     // TV
 
@@ -358,11 +368,13 @@ public class HomeContinueTest {
 
         focusInRow("Книга без глав", R.id.continueCard);
         key(KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertFocused("Книга без глав", R.id.continuePlay);
+        key(KeyEvent.KEYCODE_DPAD_RIGHT);
         assertFocused("Книга без глав", R.id.continueMore);
     }
 
     @Test
-    public void tvRemoteReachesMenuWithoutPlayAndUndoSurvivesLastRemoval() throws Exception {
+    public void tvRemoteReachesMenuWithoutChaptersAndUndoSurvivesLastRemoval() throws Exception {
         assumeTrue("the remote of a TV", Tv.is(context));
         seed("Книга без глав", false);
         launch();
@@ -585,6 +597,8 @@ public class HomeContinueTest {
 
     private void removeWithRemote(String name) throws InterruptedException {
         focusInRow(name, R.id.continueCard);
+        key(KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertFocused(name, R.id.continuePlay);
         key(KeyEvent.KEYCODE_DPAD_RIGHT);
         assertFocused(name, R.id.continueMore);
         key(KeyEvent.KEYCODE_DPAD_CENTER); //the menu, on its one item

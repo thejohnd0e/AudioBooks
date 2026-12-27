@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- beside the cover: the book, its author, who reads it, the series, the length, the genre and the site. The names open
-     the site's lists, a long press marks a favourite; each line's room above and below is its own, for the finger -->
+     the site's lists, the star after one marks a favourite; each line's room above and below is its own, for the finger -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -21,23 +21,47 @@
         android:textStyle="bold"
         tools:text="Сюзанна, с тобой всё в порядке?" />
 
-    <TextView
-        android:id="@+id/author"
+    <!-- a name's weight only takes the room for the star from a long one -->
+    <LinearLayout
+        android:id="@+id/authorRow"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
-        android:fontFamily="sans-serif-medium"
-        android:includeFontPadding="false"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
-        android:textColor="?attr/hrefColor"
-        android:textSize="@dimen/book_page_author"
-        tools:text="Веагур Алекс" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/author"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:textColor="?attr/hrefColor"
+            android:textSize="@dimen/book_page_author"
+            tools:text="Веагур Алекс" />
+
+        <ImageButton
+            android:id="@+id/authorStar"
+            android:layout_width="@dimen/book_page_author_star"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/people_star_add"
+            android:minHeight="32dp"
+            android:padding="0dp"
+            android:scaleType="center"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_star_toggle"
+            tools:visibility="visible" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/artistConteiner"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
@@ -58,6 +82,7 @@
             android:id="@+id/artist"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:includeFontPadding="false"
             android:paddingTop="4dp"
@@ -65,12 +90,26 @@
             android:textColor="?attr/colorPrimaryText"
             android:textSize="@dimen/book_page_reader"
             tools:text="Булдаков Олег" />
+
+        <ImageButton
+            android:id="@+id/artistStar"
+            android:layout_width="@dimen/book_page_reader_star"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/people_star_add"
+            android:minHeight="32dp"
+            android:padding="0dp"
+            android:scaleType="center"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_star_toggle"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/seriesConteiner"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
@@ -90,6 +129,7 @@
             android:id="@+id/series"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:background="?attr/selectableItemBackground"
             android:ellipsize="end"
             android:includeFontPadding="false"
@@ -100,6 +140,19 @@
             android:textColor="?attr/hrefColor"
             android:textSize="@dimen/book_page_reader"
             tools:text="Гарри Поттер" />
+
+        <ImageButton
+            android:id="@+id/seriesStar"
+            android:layout_width="@dimen/book_page_reader_star"
+            android:layout_height="match_parent"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/people_star_add"
+            android:minHeight="32dp"
+            android:padding="0dp"
+            android:scaleType="center"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_star_toggle"
+            tools:visibility="visible" />
     </LinearLayout>
 
     <TextView

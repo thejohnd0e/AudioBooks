@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -32,6 +33,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.activity.MainActivity;
 import link.intertop.audiobooks.adapter.CoverBinder;
+import link.intertop.audiobooks.adapter.FavoriteText;
 import link.intertop.audiobooks.dialogs.PaletteDialogBuilder;
 import link.intertop.audiobooks.model.BooksDBModel;
 import link.intertop.audiobooks.model.ContinueListening;
@@ -40,6 +42,7 @@ import link.intertop.audiobooks.model.ContinueVisibility;
 import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.model.NewReleases;
+import link.intertop.audiobooks.model.NextBook;
 import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.policy.ParentalControl;
@@ -48,6 +51,7 @@ import link.intertop.audiobooks.room.AppDatabase;
 import link.intertop.audiobooks.room.PersonBookEntity;
 import link.intertop.audiobooks.service.ContinuePlaybackState;
 import link.intertop.audiobooks.service.MediaPlayerService;
+import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.util.RemainingTime;
 import link.intertop.audiobooks.util.Tv;
 import link.intertop.audiobooks.util.TvFocus;
@@ -387,6 +391,14 @@ public class HomeFragment extends Fragment {
         }
     }
 
+    /** The book's chapters are not on this device: its page reads them and starts the book where it stopped. */
+    private void playOnPage(@NonNull BookPOJO book) {
+        if (book.getUrl() != null) {
+            NextBook.playOnOpen(book.getUrl());
+        }
+        open(book);
+    }
+
     /** Pauses this book only: if another one plays by the time the command lands, it goes on. */
     private void pause(@NonNull BookPOJO book) {
         String url = book.getUrl();
@@ -716,6 +728,7 @@ public class HomeFragment extends Fragment {
         final class Holder extends RecyclerView.ViewHolder {
             private final ImageView cover = itemView.findViewById(R.id.continueCover);
             private final TextView title = itemView.findViewById(R.id.continueTitle);
+            private final TextView author = itemView.findViewById(R.id.continueAuthor);
             private final TextView meta = itemView.findViewById(R.id.continueMeta);
             private final ProgressBar progress = itemView.findViewById(R.id.continueProgress);
             private final View card = itemView.findViewById(R.id.continueCard);
@@ -728,33 +741,42 @@ public class HomeFragment extends Fragment {
 
             void bind(@NonNull ContinueListening.Item item) {
                 BookPOJO book = item.book;
-                title.setText(book.getName());
-                String chapter = !item.chapter.isEmpty() && android.text.TextUtils.isDigitsOnly(item.chapter)
-                        ? getString(R.string.player_chapter_number, item.chapter) : item.chapter;
-                meta.setText(item.leftSeconds >= 0
-                        ? getString(R.string.home_left, chapter, RemainingTime.format(item.leftSeconds)) : chapter);
+                title.setText(BookHeader.title(book.getAutor(), book.getName()));
+                CharSequence authors = FavoriteText.of(requireContext(), FavoritePeople.AUTHOR, book.getAutor());
+                author.setText(authors);
+                author.setVisibility(TextUtils.isEmpty(authors) ? View.GONE : View.VISIBLE);
+                String chapter = ContinueListening.place(book, item.chapter);
+                if (!chapter.isEmpty() && TextUtils.isDigitsOnly(chapter)) {
+                    chapter = getString(R.string.player_chapter_number, chapter);
+                }
+                // what is left first: a long name of the chapter is cut, the time never is
+                String left = item.leftSeconds < 0 ? "" : RemainingTime.format(item.leftSeconds);
+                String line = left.isEmpty() ? chapter : chapter.isEmpty() ? getString(R.string.home_left, left)
+                        : getString(R.string.home_left_chapter, left, chapter);
+                meta.setText(line);
+                meta.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
                 progress.setVisibility(item.percent >= 0 ? View.VISIBLE : View.GONE);
                 progress.setProgress(Math.max(0, item.percent));
                 CoverBinder.bind(cover, book);
                 card.setOnClickListener(v -> open(book));
-                boolean canPlay = item.canResume();
-                play.setVisibility(canPlay ? View.VISIBLE : View.GONE);
                 bindPlay(book);
                 //the decision is taken at the press, from what the player shows then
                 play.setOnClickListener(v -> {
                     if (mPlayback.showsPauseFor(book.getUrl())) {
                         pause(book);
-                    } else {
+                    } else if (item.canResume()) {
                         resume(book);
+                    } else {
+                        playOnPage(book);
                     }
                 });
                 more.setContentDescription(getString(R.string.continue_actions, book.getName()));
                 more.setOnClickListener(v -> showActions(v, book));
-                //the remote, within a row: card → ▶/⏸ (when there is one) → ⋮ and back
-                card.setNextFocusRightId(canPlay ? R.id.continuePlay : R.id.continueMore);
+                //the remote, within a row: card → ▶/⏸ → ⋮ and back
+                card.setNextFocusRightId(R.id.continuePlay);
                 play.setNextFocusLeftId(R.id.continueCard);
                 play.setNextFocusRightId(R.id.continueMore);
-                more.setNextFocusLeftId(canPlay ? R.id.continuePlay : R.id.continueCard);
+                more.setNextFocusLeftId(R.id.continuePlay);
                 more.setNextFocusRightId(R.id.continueMore);
             }
 
@@ -786,7 +808,7 @@ public class HomeFragment extends Fragment {
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             BookPOJO book = mBooks.get(position);
-            holder.title.setText(book.getName());
+            holder.title.setText(BookHeader.title(book.getAutor(), book.getName()));
             CoverBinder.bind(holder.cover, book);
             holder.itemView.setOnClickListener(v -> open(book));
         }

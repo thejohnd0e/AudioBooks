@@ -841,7 +841,8 @@
     <string name="check_releases_desc">Раз в сутки по Wi-Fi смотреть новые книги избранных авторов, чтецов и серий и показывать их на экране «Продолжить»</string>
     <string name="home_empty">Здесь появятся книги, которые вы слушаете. Начните с каталога.</string>
     <string name="home_open_catalog">Открыть каталог</string>
-    <string name="home_left">%1$s · осталось %2$s</string>
+    <string name="home_left">Осталось %1$s</string>
+    <string name="home_left_chapter">Осталось %1$s · %2$s</string>
     <string name="home_resuming">Продолжаем: %1$s</string>
     <string name="home_play_book">Продолжить «%1$s»</string>
     <string name="home_pause_book">Пауза «%1$s»</string>
@@ -1051,7 +1052,7 @@
     </plurals>
     <string name="download_chapter_queued">В очереди на скачивание</string>
     <string name="download_chapter_progress">Скачивается</string>
-    <string name="listened_label">прослушано</string>
+    <string name="listened_label">Прослушано</string>
     <string name="offline_description">Офлайн: описание недоступно</string>
     <string-array name="download_byte_units">
         <item>Б</item>

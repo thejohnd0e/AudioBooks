@@ -4,8 +4,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import link.intertop.audiobooks.pojo.AudioListPOJO;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.util.RemainingTime;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The rules of the "Продолжить" screen, apart from the database: which books are to be continued, and how much of one
@@ -43,6 +46,24 @@ public final class ContinueListening {
         public boolean canResume() {
             return percent >= 0;
         }
+    }
+
+    /**
+     * The chapter as the row names it under the book's title and author: without them at its start ("Владимир Сорокин.
+     * «Метель». Часть 1" is "Часть 1"), empty when nothing else is left (a book of one file named as the book).
+     */
+    @NonNull
+    public static String place(@NonNull BookPOJO book, @NonNull String chapter) {
+        String name = BookHeader.title(book.getAutor(), chapter);
+        String title = BookHeader.title(book.getAutor(), book.getName()).replaceFirst("[!?.…]+$", "");
+        if (title.isEmpty()) {
+            return name;
+        }
+        Matcher named = Pattern.compile("^[«\"“„]*" + Pattern.quote(BookHeader.fold(title)) + "[!?.…]*"
+                + "(?:[»\"”“]*[-–—:.,\\s]*$" // nothing after it
+                + "|[»\"”“]*\\s*[-–—:.,»\"”“][-–—:.,\\s]*" // or a part after a mark
+                + "|\\s+(?=\\d|глав|част))").matcher(BookHeader.fold(name));
+        return named.find() ? name.substring(named.end()) : name;
     }
 
     /**

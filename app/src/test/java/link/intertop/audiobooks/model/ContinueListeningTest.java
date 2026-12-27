@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import link.intertop.audiobooks.pojo.AudioListPOJO;
+import link.intertop.audiobooks.pojo.BookPOJO;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
@@ -20,6 +21,34 @@ public class ContinueListeningTest {
             list.add(chapter);
         }
         return list;
+    }
+
+    private static String place(String title, String author, String chapter) {
+        BookPOJO book = new BookPOJO();
+        book.setName(title);
+        book.setAutor(author);
+        return ContinueListening.place(book, chapter);
+    }
+
+    /** The row names the book and its author above: the chapter's line does not repeat them. */
+    @Test
+    public void theChapterIsNamedWithoutTheBookAndItsAuthor() {
+        assertEquals("Часть 1", place("Метель", "Сорокин Владимир", "Владимир Сорокин. «Метель». Часть 1"));
+        assertEquals("Часть 1", place("Метель", "", "«Метель» Часть 1"));
+        assertEquals("", place("Кинжалы", "Эйкман Роберт", "Роберт ЭЙКМАН - Кинжалы"));
+        assertEquals("", place("Эйкман Роберт - Кинжалы", "Роберт Эйкман", "Кинжалы."));
+        assertEquals("", place("Ночная смена", null, "Ночная смена"));
+        assertEquals("", place("Мёртвые идут!", "Роберт Эйкман", "Роберт ЭИ\u0306КМАН - Мертвые идут"));
+        assertEquals("03", place("Метель", "Сорокин", "Метель 03"));
+    }
+
+    @Test
+    public void aNameOfItsOwnIsKept() {
+        assertEquals("Глава 01", place("Метель", "Сорокин", "Глава 01"));
+        assertEquals("Ночь первая", place("Ночь", "Автор", "Ночь первая"));
+        assertEquals("Оноре", place("Оно", "Кинг Стивен", "Оноре"));
+        assertEquals("Глава «Метель»", place("Метель", "Сорокин", "Глава «Метель»"));
+        assertEquals("Глава 1", place(null, null, "Глава 1"));
     }
 
     @Test

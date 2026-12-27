@@ -759,7 +759,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         tabs = findViewById(R.id.tabs);
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        // the ★ tab is an icon in the colours of the tabs' titles; ОБЗОР before it stays the page shown first
+        // a TV's ★ tab is an icon in the colours of the tabs' titles; ОБЗОР before it stays the page shown first
         tabs.setTabIconTint(tabs.getTabTextColors());
         new TabLayoutMediator(tabs, viewPager, (tab, position) -> {
             if (sectionsPagerAdapter.kindAt(position) == SectionsPagerAdapter.FAVORITES) {
@@ -1151,15 +1151,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         String photo = CustomCover.of(mBookPOJO);
         String bookUrl = mBookPOJO == null ? null : mBookPOJO.getUrl();
         boolean empty = photo == null || photo.trim().isEmpty();
-        if (DefaultCover.replaces(photo) || empty && DefaultCover.replaces(bookUrl)) {
+        if (empty || DefaultCover.replaces(photo)) {
             mPlayerCover.setVisibility(View.VISIBLE);
             mCoverTells = false;
             mPlayerCover.setImageDrawable(DefaultCover.drawable(this, bookUrl));
-            return;
-        }
-        if (empty) {
-            mPlayerCover.setImageDrawable(null);
-            mPlayerCover.setVisibility(View.VISIBLE); // the play button is over it
             return;
         }
         mPlayerCover.setVisibility(View.VISIBLE);

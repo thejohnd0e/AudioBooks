@@ -1,6 +1,5 @@
 package link.intertop.audiobooks.fragment;
 
-import link.intertop.audiobooks.Bars;
 import static android.content.Context.CLIPBOARD_SERVICE;
 
 import android.content.BroadcastReceiver;
@@ -24,6 +23,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -36,6 +36,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -83,6 +84,7 @@ import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.service.Checkpoint;
 import link.intertop.audiobooks.service.MediaPlayerService;
+import link.intertop.audiobooks.smb.SmbUri;
 import link.intertop.audiobooks.util.AskAi;
 import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.util.BookProgress;
@@ -91,7 +93,6 @@ import link.intertop.audiobooks.util.RemainingTime;
 import link.intertop.audiobooks.util.SeriesPeek;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
 import com.squareup.picasso.Picasso;
 import java.util.ArrayList;
@@ -132,12 +133,16 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mImageView.setImageBitmap(cover);
         }
     };
-    @Nullable
-    private TextView mReting;
     private TextView mGenre;
     private TextView mTime;
     private TextView mAuthor;
     private TextView mArtist;
+    /** After the names, none on a TV: filled while the person (one of several) is a favourite. */
+    @Nullable
+    private ImageButton mAuthorStar;
+    @Nullable
+    private ImageButton mArtistStar;
+    private ImageButton mSeriesStar;
     private TextView mSeries;
     /** The Автор (a TV's page only) and Чтец labels toggle that person as a favourite; the Серия one opens the series. */
     @Nullable
@@ -170,12 +175,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private ScrollView mScrollView;
     private ProgressBar mProgressBar;
     /** What the site's listeners think of the book: on a TV's page only. */
-    @Nullable
-    private TextView mFavorite;
-    @Nullable
-    private TextView mLike;
-    @Nullable
-    private TextView mDisLike;
     /** The card around the description, on a TV the line over it: gone without a text. */
     private View mDescLine;
     @Nullable
@@ -319,7 +318,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         return null;
     }
 
-    /** The book's site under the duration, opening the site's card; a phone's page says so of the listener's own files. */
+    /** The book's site under the duration, opening the site's card; a phone's page says where the listener's own files are. */
     private void bindSource() {
         Provider provider = Provider.ofUrl(bookUrl());
         boolean own = provider == null && !mTv;
@@ -329,7 +328,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             mSource.setContentDescription(getString(R.string.sources_book_site, provider.title));
             mSource.setOnClickListener(view -> SourceActivity.start(requireContext(), provider));
         } else if (own) {
-            mSource.setText(R.string.book_page_own);
+            mSource.setText(SmbUri.isBook(bookUrl()) ? R.string.book_page_network : R.string.book_page_own);
         }
     }
 
@@ -350,8 +349,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             // a tap opens the person's books
             mAuthor.setOnLongClickListener(view -> togglePeople(FavoritePeople.AUTHOR, view));
             mArtist.setOnLongClickListener(view -> togglePeople(FavoritePeople.READER, view));
+            mAuthorStar.setOnClickListener(view -> togglePeople(FavoritePeople.AUTHOR, view));
+            mArtistStar.setOnClickListener(view -> togglePeople(FavoritePeople.READER, view));
+            mSeriesStar.setOnClickListener(view -> togglePeople(FavoritePeople.SERIES, view));
         }
-        // the same panel as the ★ tab; a handled long press gives its haptic feedback itself
+        // the panel of a TV's ★ tab; a handled long press gives its haptic feedback itself
         mImageView.setOnLongClickListener(view -> {
             BookFavorites favorites = favorites();
             if (favorites == null) {
@@ -387,8 +389,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         boolean book = favorites != null && favorites.isBook();
         if (!mTv) {
-            mTitle.setText(mHeaderTitle);
-            mTitle.setTextColor(headerColor(book));
+            mTitle.setText(mHeaderTitle); // «Избранное» under it tells of the book itself
+            bindStar(mAuthorStar, mHeaderAuthor, FavoritePeople.AUTHOR, favorites);
+            bindStar(mArtistStar, mReaders, FavoritePeople.READER, favorites);
+            bindStar(mSeriesStar, mSeriesName, FavoritePeople.SERIES, favorites);
             mAuthor.setText(FavoriteText.of(requireContext(), FavoritePeople.AUTHOR, mHeaderAuthor));
             mArtist.setText(FavoriteText.of(requireContext(), FavoritePeople.READER, mReaders));
             mArtistLabel.setText(FavoriteText.readsWord(mReaders));
@@ -402,6 +406,22 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         appendPart(header, mHeaderTitle, book);
         mTitle.setText(header);
+    }
+
+    /** The star after {@code shown}, the names the page tells: none where it tells none, though the card knew them. */
+    private void bindStar(ImageButton star, String shown, int kind, @Nullable BookFavorites favorites) {
+        List<String> names = favorites == null || shown.isEmpty() ? java.util.Collections.emptyList()
+                : favorites.people(kind);
+        star.setVisibility(names.isEmpty() ? View.GONE : View.VISIBLE);
+        if (names.isEmpty()) {
+            return;
+        }
+        boolean on = favorites.any(kind);
+        star.setActivated(on);
+        String text = getString(on ? R.string.people_star_remove_name : R.string.people_star_add_name,
+                android.text.TextUtils.join(", ", names));
+        star.setContentDescription(text);
+        TooltipCompat.setTooltipText(star, text);
     }
 
     private int headerColor(boolean favorite) {
@@ -450,6 +470,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         boolean on = favorites.toggle(kind, name);
         int text = kind == FavoritePeople.AUTHOR
                 ? on ? R.string.book_desc_author_on : R.string.book_desc_author_off
+                : kind == FavoritePeople.SERIES
+                ? on ? R.string.series_follow_on : R.string.series_follow_off
                 : on ? R.string.book_desc_reader_on : R.string.book_desc_reader_off;
         undoable(getString(text, name), () -> favorites.undo(kind, name));
     }
@@ -465,9 +487,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
     /** Every toggle here can be taken back; the views follow BookFavorites' change events. */
     private void undoable(String text, Runnable undo) {
-        View root = getView();
-        if (root != null) {
-            Bars.make(root, text, Snackbar.LENGTH_LONG).setAction(R.string.undo, view -> undo.run()).show();
+        if (getActivity() instanceof BookActivity) {
+            ((BookActivity) getActivity()).showUndoable(text, undo); // over the player's strip, not under it
         }
     }
 
@@ -628,11 +649,13 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         EmbeddedCover.listen(mEmbeddedCover);
         CustomCover.listen(mCustomCover);
         BookNotes.listen(mNotes);
-        mReting = view.findViewById(R.id.reting);
         mGenre = view.findViewById(R.id.genre);
         mTime = view.findViewById(R.id.time);
         mAuthor = view.findViewById(R.id.author);
         mArtist = view.findViewById(R.id.artist);
+        mAuthorStar = view.findViewById(R.id.authorStar);
+        mArtistStar = view.findViewById(R.id.artistStar);
+        mSeriesStar = view.findViewById(R.id.seriesStar);
         for (TextView words : new TextView[] {mTitle, mAuthor, mArtist}) {
             if (words != null) {
                 link.intertop.audiobooks.util.LongWords.hyphenate(words);
@@ -670,9 +693,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                     Math.round(48 * density), mScrollView.getPaddingBottom());
         }
         mProgressBar = view.findViewById(R.id.progressBar);
-        mFavorite = view.findViewById(R.id.favorite);
-        mLike = view.findViewById(R.id.like);
-        mDisLike = view.findViewById(R.id.disLike);
         mDescLine = view.findViewById(R.id.descLine);
         mOtherBookLine = view.findViewById(R.id.otherBookLine);
 
@@ -852,11 +872,13 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mDefaultCoverShown = false;
         mTitle = null;
         mImageView = null;
-        mReting = null;
         mGenre = null;
         mTime = null;
         mAuthor = null;
         mArtist = null;
+        mAuthorStar = null;
+        mArtistStar = null;
+        mSeriesStar = null;
         mSeries = null;
         mAuthorLabel = null;
         mArtistLabel = null;
@@ -876,9 +898,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mRecommendedBooksTitle = null;
         mScrollView = null;
         mProgressBar = null;
-        mFavorite = null;
-        mLike = null;
-        mDisLike = null;
         mDescLine = null;
         mOtherBookLine = null;
         mBtnListen = null;
@@ -956,14 +975,14 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mDefaultCoverShown = poster != null && DefaultCover.replaces(poster);
         Picasso.get().cancelRequest(mImageView);
         if (poster == null || poster.trim().isEmpty()) {
-            Picasso.get().load(android.R.drawable.ic_menu_gallery).into(mImageView);
+            mImageView.setImageDrawable(DefaultCover.drawable(mImageView.getContext(), bookUrl()));
         } else if (mDefaultCoverShown) {
             mImageView.setImageDrawable(DefaultCover.drawable(mImageView.getContext(), coverKey(poster)));
         } else {
             (poster.startsWith("/") || poster.contains(":\\") ? Picasso.get().load(new java.io.File(poster))
                     : Picasso.get().load(poster))
                     .placeholder(android.R.drawable.ic_menu_gallery)
-                    .error(android.R.drawable.ic_menu_gallery)
+                    .error(DefaultCover.gradient(mImageView.getContext(), coverKey(poster)))
                     .into(mImageView);
         }
         BookActivity activity = (BookActivity) getActivity();
@@ -1114,7 +1133,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             }
             mDescLine.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
             if (mTv) {
-                showSiteOpinions(description);
             }
 
             if (description.getGenreUrl() != null && !description.getGenreUrl().isEmpty()) {
@@ -1159,24 +1177,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         if (label != null) {
             label.setVisibility(shown);
         }
-    }
-
-    /** A TV's page: the rating, the favourites and the likes the site counts. */
-    private void showSiteOpinions(@NonNull DescriptionPOJO description) {
-        if (mReting == null || mFavorite == null || mLike == null || mDisLike == null) {
-            return;
-        }
-        String rating = description.getReiting();
-        boolean rated = rating != null && !rating.equals("0") && !rating.isEmpty();
-        mReting.setText(rating);
-        mReting.setVisibility(rated ? View.VISIBLE : View.GONE);
-        mFavorite.setText(description.getFavorite());
-        mFavorite.setVisibility("0".equals(description.getFavorite()) ? View.GONE : View.VISIBLE);
-        mLike.setText(String.valueOf(description.getLike()));
-        mDisLike.setText(String.valueOf(description.getDisLike()));
-        boolean liked = !"0".equals(description.getDisLike()) || !"0".equals(description.getLike());
-        mDisLike.setVisibility(liked ? View.VISIBLE : View.GONE);
-        mLike.setVisibility(liked ? View.VISIBLE : View.GONE);
     }
 
     /**

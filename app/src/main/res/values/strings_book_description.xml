@@ -72,4 +72,5 @@
     <!-- beside the time behind: the percent -->
     <string name="book_page_played">%1$s · %2$d%%</string>
     <string name="book_page_own">Из ваших файлов</string>
+    <string name="book_page_network">Сетевая папка</string>
 </resources>

@@ -60,16 +60,14 @@ public class BooksOtherAdapter extends RecyclerView.Adapter<BooksOtherAdapter.Vi
         Drawable mask = ParentalControl.coverMask(viewHolder.mImageView.getContext(), book);
         if (mask != null) {
             viewHolder.mImageView.setImageDrawable(mask);
-        } else if (DefaultCover.replaces(photo)) {
+        } else if (photo == null || photo.isEmpty() || DefaultCover.replaces(photo)) {
             viewHolder.mImageView.setImageDrawable(
                     DefaultCover.drawable(viewHolder.mImageView.getContext(), book.getUrl()));
-        } else if (photo != null && !photo.isEmpty()) {
+        } else {
             Picasso.get().load(photo)
                     .placeholder(android.R.drawable.ic_menu_gallery)
-                    .error(android.R.drawable.ic_menu_gallery)
+                    .error(DefaultCover.gradient(viewHolder.mImageView.getContext(), book.getUrl()))
                     .into(viewHolder.mImageView);
-        } else {
-            viewHolder.mImageView.setImageResource(android.R.drawable.ic_menu_gallery);
         }
         String author = book.getAutor() == null ? "" : book.getAutor().trim();
         if (viewHolder.mAuthor == null) {

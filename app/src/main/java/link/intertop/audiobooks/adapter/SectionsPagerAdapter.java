@@ -16,6 +16,7 @@ import link.intertop.audiobooks.fragment.SeriesBookFragment;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.OtherArtistPOJO;
 import link.intertop.audiobooks.reviews.ReviewSettings;
+import link.intertop.audiobooks.util.Tv;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,8 +25,9 @@ import java.util.Arrays;
  * The book screen's tabs, kept by kind (one of the six known tabs) in that fixed order. Each tab has a stable id
  * derived from its kind, so a tab inserted before an already-created one keeps the created fragment (UI-11); the
  * "other artist" tab's id also carries a version that changes with its data, so a stale fragment is replaced rather
- * than kept. The "other source" tab's list only grows, and its fragment is given the new rows. Titles are for display only: the comments tab's carries the count, and the ★ tab
- * (FAVORITES, always shown and always last) has none: BookActivity gives it an icon.
+ * than kept. The "other source" tab's list only grows, and its fragment is given the new rows. Titles are for display
+ * only: the comments tab's carries the count, and the ★ tab (FAVORITES, a TV's only and always last) has none:
+ * BookActivity gives it an icon. On a touch screen the stars stand beside the names on the book's page.
  */
 public class SectionsPagerAdapter extends FragmentStateAdapter {
 
@@ -92,7 +94,9 @@ public class SectionsPagerAdapter extends FragmentStateAdapter {
         if (ReviewSettings.isAnyEnabled(PreferenceManager.getDefaultSharedPreferences(activity))) {
             tabItems.add(BOOK_REVIEWS);
         }
-        tabItems.add(FAVORITES);
+        if (Tv.is(activity)) {
+            tabItems.add(FAVORITES); // the remote has no stars beside the names
+        }
     }
 
     private long idOf(int kind) {

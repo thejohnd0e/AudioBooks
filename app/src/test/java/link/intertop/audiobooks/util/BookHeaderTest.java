@@ -10,6 +10,7 @@ public class BookHeaderTest {
     public void aLeadingAuthorAndItsSeparatorAreDropped() {
         assertEquals("Гарри Поттер", BookHeader.title("Роулинг Джоан", "Роулинг Джоан - Гарри Поттер"));
         assertEquals("Оно", BookHeader.title("Кинг Стивен", "кинг стивен — Оно"));
+        assertEquals("Ёлка и свадьба", BookHeader.title("Федор Достоевский", "Фёдор Достоевский. Ёлка и свадьба"));
         assertEquals("Оно", BookHeader.title(" Кинг Стивен ", "Кинг Стивен. Оно"));
     }
 
@@ -28,6 +29,8 @@ public class BookHeaderTest {
     public void theAuthorIsDroppedWhicheverNameComesFirst() {
         assertEquals("Византия [Комиссаров Алексей]",
                 BookHeader.title("Джонатан Харрис", "Харрис Джонатан - Византия [Комиссаров Алексей]"));
+        assertEquals("Метель", BookHeader.title("Сорокин Владимир", "Владимир Сорокин. Метель"));
+        assertEquals("Семь дел", BookHeader.title("Артур Б. Рив", "Рив Артур Б. Семь дел"));
         assertEquals("Харрис и Джонатан", BookHeader.title("Джонатан Харрис", "Харрис и Джонатан"));
         assertEquals("Харрис Джонатан", BookHeader.title("Джонатан Харрис", "Харрис Джонатан"));
     }

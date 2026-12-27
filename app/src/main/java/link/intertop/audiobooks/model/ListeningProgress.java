@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * How much of a book was listened to: the ring on its card (BooksListAddapter) and the history's status
+ * How much of a book was listened to: its card (BooksListAddapter) and the history's status
  * (HistoryFilter) come from this one calculation.
  */
 public final class ListeningProgress {
@@ -24,7 +24,7 @@ public final class ListeningProgress {
     /**
      * The percent listened: the chapters before {@code lastChapter} plus {@code seconds} into it, out of all of them.
      * A chapter of unknown length (0: the site gives none and the player has not played it yet) counts as long as
-     * the known ones on average, and the chapter being listened to as at least {@code seconds}. -1 (no ring) when
+     * the known ones on average, and the chapter being listened to as at least {@code seconds}. -1 (nothing shown) when
      * there are no chapters or {@code lastChapter} is not among them (renamed or reloaded chapters); 0 when nothing
      * was listened to yet or no chapter's length is known; 100 when under {@link #END_SLACK_SECONDS} are left.
      */

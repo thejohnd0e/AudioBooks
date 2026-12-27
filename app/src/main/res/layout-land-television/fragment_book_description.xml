@@ -58,38 +58,6 @@
                     android:textSize="@dimen/textSizeBookDescription"
                     tools:text="Фантастика" />
 
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/like"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/text_margin_book_description"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        android:drawableStart="@drawable/ic_like"
-                        tools:text="10" />
-
-                    <TextView
-                        android:id="@+id/disLike"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        android:drawableStart="@drawable/ic_dislike"
-                        tools:text="10" />
-
-                </LinearLayout>
-
                 <!-- Автор / Чтец / Серия: compact rows, their 7dp gap is the views' top padding (so still
                      clickable). The Автор and Чтец labels toggle that person as a favourite (amber, with a star,
                      while one); the names open the site's listing; the series name opens СЕРИЯ and, when cut,
@@ -287,40 +255,6 @@
                         android:textSize="@dimen/subTextSize"
                         tools:text="осталось 50 мин. при 1,1×" />
                 </link.intertop.audiobooks.view.SplitRow>
-
-                <!-- the site's favourites counter (a heart: a star is MY favourite) and the rating, on one row -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/favorite"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/text_margin_book_description"
-                        android:layout_marginEnd="@dimen/book_meta_gap"
-                        android:drawableStart="@drawable/ic_site_favorites"
-                        android:drawablePadding="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="213" />
-
-                    <TextView
-                        android:id="@+id/reting"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/text_margin_book_description"
-                        android:drawableStart="@drawable/ic_reting"
-                        android:drawablePadding="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="4 972" />
-                </LinearLayout>
 
                 <!-- the site of the book, opening its card (SourceActivity); hidden for an unknown host. A TV takes this
                      layout: by itself «down» would pass the wide button below for the one whose middle is nearer -->

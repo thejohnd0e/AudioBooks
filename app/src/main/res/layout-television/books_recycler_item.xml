@@ -3,7 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="@dimen/recycler_item_height"
-    xmlns:custom="http://schemas.android.com/apk/res-auto"
     android:background="?attr/backgroundItem"
     android:orientation="horizontal"
     tools:viewBindingIgnore="true">
@@ -26,34 +25,19 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/book_cover"
                 tools:srcCompat="@tools:sample/avatars[2]" />
-
-            <com.github.lzyzsd.circleprogress.DonutProgress
-                android:id="@+id/donutProgress"
-                style="?android:attr/progressBarStyle"
-                android:layout_width="@dimen/recycler_item_image_width"
-                android:layout_height="@dimen/recycler_item_image_width"
-                android:layout_centerInParent="true"
-                android:visibility="gone"
-                custom:donut_finished_color="@color/colorAcentPopupWindow"
-                custom:donut_max="100"
-                custom:donut_progress="14"
-                custom:donut_show_text="true"
-                custom:donut_text="85%"
-                custom:donut_text_color="@color/colorAcentPopupWindow"
-                custom:donut_unfinished_color="@android:color/transparent" />
         </RelativeLayout>
 
-        <LinearLayout
+        <!-- the card of a started book shows how far it is listened to behind its text (adapter.ProgressFill) -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/recycler_item_textmargin"
-            android:orientation="horizontal">
+            android:layout_height="match_parent">
 
             <LinearLayout
+                android:id="@+id/textColumn"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                tools:ignore="UselessParent">
+                android:layout_marginStart="@dimen/recycler_item_textmargin"
+                android:orientation="vertical">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -115,35 +99,10 @@
                         android:textColor="?attr/hrefColor"
                         tools:ignore="NestedWeights"
                         tools:text="ЭЗОТЕРИКА" />
-
-                    <TextView
-                        android:id="@+id/reting"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:drawableStart="@drawable/ic_rating_2"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/subTextSize"
-                        tools:text="+7" />
-
-                    <TextView
-                        android:id="@+id/coments"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:drawableStart="@drawable/ic_coments"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/subTextSize"
-                        tools:text="5" />
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/footer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
@@ -216,6 +175,24 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
+
+            <TextView
+                android:id="@+id/listenedPercent"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="4dp"
+                android:drawablePadding="4dp"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/colorPrimaryText"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="33%"
+                tools:visibility="visible" />
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>

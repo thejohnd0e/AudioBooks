@@ -13,30 +13,6 @@
         android:background="@android:color/transparent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnRecommendAi"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="0dp"
-        android:layout_height="44dp"
-        android:layout_marginStart="12dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="4dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="@string/recommend_ai_button"
-        android:textColor="?attr/colorPrimaryText"
-        android:textSize="13sp"
-        android:visibility="gone"
-        app:cornerRadius="22dp"
-        app:icon="@drawable/ic_ask_ai"
-        app:iconGravity="textStart"
-        app:iconTint="?attr/colorAccentPrimary"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/view"
-        app:strokeColor="?attr/colorTextMuted" />
-
     <!-- the user's shelves (FavoriteFragment#showShelves); gone until there is one -->
     <HorizontalScrollView
         android:id="@+id/shelvesScroll"
@@ -49,7 +25,7 @@
         android:paddingBottom="2dp"
         android:scrollbars="none"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@+id/btnRecommendAi">
+        app:layout_constraintTop_toBottomOf="@+id/view">
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/shelves"
@@ -59,6 +35,33 @@
             app:singleLine="true" />
     </HorizontalScrollView>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRecommendAi"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="4dp"
+        android:ellipsize="end"
+        android:letterSpacing="0"
+        android:maxLines="2"
+        android:minHeight="44dp"
+        android:text="@string/recommend_ai_button"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorPrimaryText"
+        android:textSize="15sp"
+        android:visibility="gone"
+        app:cornerRadius="22dp"
+        app:icon="@drawable/ic_ask_ai"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorAccentPrimary"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/shelvesScroll"
+        app:strokeColor="?attr/colorTextMuted" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/list"
         android:name="link.intertop.audiobooks.books.booksFragment"
@@ -66,7 +69,7 @@
         android:layout_height="0dp"
         app:layoutManager="LinearLayoutManager"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/shelvesScroll"
+        app:layout_constraintTop_toBottomOf="@+id/btnRecommendAi"
         app:layout_goneMarginTop="0dp"
         tools:context=".fragment.BooksFragment" />
 

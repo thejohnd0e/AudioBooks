@@ -51,8 +51,8 @@ import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
 import link.intertop.audiobooks.policy.EmbeddedCover;
 import link.intertop.audiobooks.search.Provider;
+import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.util.DownloadUtil;
-import com.github.lzyzsd.circleprogress.DonutProgress;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -94,6 +94,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     private java.util.Map<String, java.util.List<String>> mAliases = java.util.Collections.emptyMap();
     /** The list is one site's, which its screen names once: the cards do not. */
     private boolean mOneSite;
+    /** From this font scale on, a card's last line has no room for all it tells. */
+    private static final float LARGE_TEXT = 1.2f;
     private static final Object STATUS_CHANGED = new Object();
     /** A row's cover was read from its audio: only the picture is set again. */
     private static final Object COVER = new Object();
@@ -161,11 +163,11 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     /** The places of books in their series came from the sites: they stand in the names' lines. */
     private final SeriesNumbers.Listener mNumbers = all -> notifyItemRangeChanged(0, getItemCount(), PEOPLE);
 
-    /** A book marked listened or unmarked (its page, «Продолжить», another device): its ring follows. */
+    /** A book marked listened or unmarked (its page, «Продолжить», another device): its card follows. */
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener mMarks =
             (prefs, url) -> refreshProgress(url);
 
-    /** Reads again the ring of the book {@code url} if this list shows it. */
+    /** Reads again the progress of the book {@code url} if this list shows it. */
     private void refreshProgress(@Nullable String url) {
         if (!procent || url == null || !progressCache.containsKey(url) || executor.isShutdown()) {
             return;
@@ -226,14 +228,12 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
         private final TextView mAutor;
 
-        private final TextView mComents;
-
-        private final DonutProgress mDonutProgress;
-
-        /** The percent with its "listened" label inside the ring; null where the ring draws the percent (TV). */
-        private final View mListened;
-
+        /** The percent in the card's corner; its size and its room below as the layout has them, and the text's. */
         private final TextView mListenedPercent;
+        private final float mPercentSize;
+        private final int mPercentRoom;
+        private final int mTextRoom;
+        private final ProgressFill mFill;
 
         private final TextView mGenre;
 
@@ -242,8 +242,6 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         private final ImageView mIsDownload;
 
         private final SharedPreferences mPreferences;
-
-        private final TextView mReting;
 
         /** Null where the series stands before the genre, in its line. */
         @Nullable
@@ -269,8 +267,6 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             mImageView = itemView.findViewById(R.id.imageView);
             mTitle = itemView.findViewById(R.id.title);
             mGenre = itemView.findViewById(R.id.genre);
-            mReting = itemView.findViewById(R.id.reting);
-            mComents = itemView.findViewById(R.id.coments);
             mSiresle = itemView.findViewById(R.id.series);
             mTime = itemView.findViewById(R.id.time);
             mAutor = itemView.findViewById(R.id.autor);
@@ -279,11 +275,14 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             mSource = itemView.findViewById(R.id.source);
             if (mSiresle == null) {
                 fitIcon(mTime);
-                fitIcon(mComents);
             }
-            mDonutProgress = itemView.findViewById(R.id.donutProgress);
-            mListened = itemView.findViewById(R.id.listened);
             mListenedPercent = itemView.findViewById(R.id.listenedPercent);
+            mFill = new ProgressFill(itemView.getContext());
+            // large as it is, it grows with the text only so far
+            mPercentSize = mListenedPercent.getTextSize() * Math.min(1f,
+                    LARGE_TEXT / itemView.getResources().getConfiguration().fontScale);
+            mPercentRoom = ((ViewGroup.MarginLayoutParams) mListenedPercent.getLayoutParams()).bottomMargin;
+            mTextRoom = itemView.findViewById(R.id.textColumn).getPaddingBottom();
             mPreferences = mArtist.getContext().getSharedPreferences(PARENTAL_CONTROL_PREFERENCES,
                     MODE_PRIVATE);
             // a tap while the list is being rebound has no position: ignore it rather than index with -1
@@ -349,33 +348,10 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             String site = label != null ? label : provider == null || mOneSite ? null : provider.title;
             mSource.setText(site);
             mSource.setVisibility(site == null ? View.GONE : View.VISIBLE);
-            View noSource = itemView.findViewById(R.id.noSource);
-            if (noSource != null) {
-                noSource.setVisibility(site == null ? View.VISIBLE : View.GONE);
-            }
 
 
-            String titleStr = book.getName();
-            if (titleStr != null) {
-                mTitle.setText(titleStr.trim().replace("\n", " "));
-            } else {
-                mTitle.setText("");
-            }
-
-            String retingStr = book.getReting();
-            if (retingStr != null && !retingStr.equals("0")) {
-                mReting.setText(retingStr);
-                mReting.setVisibility(View.VISIBLE);
-            } else {
-                mReting.setVisibility(View.GONE);
-            }
-
-            if (book.getComents() != 0) {
-                mComents.setText(String.valueOf(book.getComents()));
-                mComents.setVisibility(View.VISIBLE);
-            } else {
-                mComents.setVisibility(View.GONE);
-            }
+            // the author has a line of its own
+            mTitle.setText(BookHeader.title(book.getAutor(), book.getName().replace("\n", " ")));
 
             bindPeople(book);
             if (mSiresle != null) {
@@ -387,19 +363,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             } else {
                 mTime.setVisibility(View.GONE);
             }
-            if (procent) {
-                Integer pct = best(progressCache, book.getUrl());
-                if (pct == null || pct <= 0) { // opened, not listened to: nothing to tell
-                    setVisible(false);
-                } else {
-                    mDonutProgress.setProgress(pct);
-                    mDonutProgress.setText(pct + "%");
-                    if (mListenedPercent != null) mListenedPercent.setText(pct + "%");
-                    setVisible(true);
-                }
-            } else {
-                setVisible(false);
-            }
+            Integer pct = procent ? best(progressCache, book.getUrl()) : null;
+            showProgress(pct == null ? 0 : Math.max(0, pct)); // opened, not listened to: nothing to tell
 
             boolean isImported = book != null
                     && link.intertop.audiobooks.util.DeletionPlanner.isImportedBook(book.getUrl());
@@ -494,11 +459,11 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             String wanted = null;
             String photo = CustomCover.of(book);
             Drawable mask = link.intertop.audiobooks.policy.ParentalControl.coverMask(mImageView.getContext(), book);
+            Drawable gradient = DefaultCover.gradient(mImageView.getContext(), book.getUrl());
             if (mask != null) {
                 Glide.with(mImageView).load(mask).into(mImageView);
             } else if (DefaultCover.replaces(photo)
                     || (photo == null || photo.isEmpty()) && DefaultCover.replaces(book.getUrl())) {
-                Drawable gradient = DefaultCover.gradient(mImageView.getContext(), book.getUrl());
                 Bitmap read = EmbeddedCover.memory(book.getUrl());
                 File saved = read == null ? EmbeddedCover.saved(mImageView.getContext(), book.getUrl()) : null;
                 RequestManager glide = Glide.with(mImageView);
@@ -507,17 +472,15 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 if (read == null && saved == null) {
                     wanted = book.getUrl();
                 }
-            } else if (photo != null && !photo.isEmpty()) {
-                if (photo.startsWith("content://")) {
-                    Glide.with(mImageView).load(android.net.Uri.parse(photo)).into(mImageView);
-                } else if (photo.startsWith("/") || photo.contains(":\\")) {
-                    Glide.with(mImageView).load(new java.io.File(photo)).into(mImageView);
-                } else {
-                    Glide.with(mImageView).load(link.intertop.audiobooks.net.Covers.glide(photo)).into(mImageView);
-                }
+            } else if (photo == null || photo.isEmpty()) {
+                Glide.with(mImageView).load(gradient).into(mImageView); // a load of the row's former book ends too
+            } else if (photo.startsWith("content://")) {
+                Glide.with(mImageView).load(android.net.Uri.parse(photo)).error(gradient).into(mImageView);
+            } else if (photo.startsWith("/") || photo.contains(":\\")) {
+                Glide.with(mImageView).load(new java.io.File(photo)).error(gradient).into(mImageView);
             } else {
-                mImageView.setImageDrawable(
-                        ContextCompat.getDrawable(mImageView.getContext(), android.R.drawable.ic_menu_gallery));
+                Glide.with(mImageView).load(link.intertop.audiobooks.net.Covers.glide(photo)).error(gradient)
+                        .into(mImageView);
             }
             mCoverOf = wanted;
             ask(); // rebound in the list (a payload, a status): asks again, or no more
@@ -552,20 +515,67 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
         }
 
-        private void setVisible(boolean b) {
-            if (mListened != null) mListened.setVisibility(b ? View.VISIBLE : View.GONE);
-            if (b) {
-                mImageView.setColorFilter(
-                        ContextCompat.getColor(mImageView.getContext(), R.color.imageTint));
-                mDonutProgress.setVisibility(View.VISIBLE);
-            } else {
-                mDonutProgress.setVisibility(View.GONE);
-                mImageView.setColorFilter(ContextCompat.getColor(mImageView.getContext(),
-                        android.R.color.transparent));
+        /** How far the book is listened to; 0: nothing is shown. */
+        private void showProgress(int percent) {
+            Context context = itemView.getContext();
+            boolean shown = percent > 0;
+            boolean over = percent >= 100;
+            View text = itemView.findViewById(R.id.textColumn);
+            LinearLayout footer = itemView.findViewById(R.id.footer);
+            // a TV's last lines: «Прослушано» is as low as one of them, the percent takes the corner of both
+            View last = footer.getOrientation() == LinearLayout.VERTICAL ? footer.getChildAt(footer.getChildCount() - 1)
+                    : null;
+            mFill.setPercent(percent);
+            ((View) text.getParent()).setBackground(shown && !over ? mFill : null);
+            text.setPadding(text.getPaddingLeft(), text.getPaddingTop(), text.getPaddingRight(),
+                    shown && !over ? lineRoom(itemView, mTextRoom) : mTextRoom);
+            mListenedPercent.setVisibility(shown ? View.VISIBLE : View.GONE);
+            footer.setPaddingRelative(0, footer.getPaddingTop(), 0, 0);
+            if (last != null) {
+                last.setPaddingRelative(last.getPaddingStart(), 0, 0, 0);
             }
+            if (!shown) {
+                return;
+            }
+            int accent = link.intertop.audiobooks.PaletteBinder.accent(context);
+            mListenedPercent.setText(over ? context.getString(R.string.listened_label) : percent + "%");
+            mListenedPercent.setContentDescription(over ? null
+                    : context.getString(R.string.search_place_percent, percent));
+            mListenedPercent.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
+                    over ? mPercentSize * 0.64f : mPercentSize);
+            mListenedPercent.setTextColor(over ? accent : com.google.android.material.color.MaterialColors.getColor(
+                    itemView, R.attr.colorPrimaryText));
+            Drawable tick = over ? ContextCompat.getDrawable(context, R.drawable.ic_check) : null;
+            if (tick != null) {
+                tick = tick.mutate();
+                tick.setTint(accent);
+                int size = Math.round(mListenedPercent.getTextSize() * 1.3f);
+                tick.setBounds(0, 0, size, size);
+            }
+            mListenedPercent.setCompoundDrawablesRelative(tick, null, null, null);
+            ((ViewGroup.MarginLayoutParams) mListenedPercent.getLayoutParams()).bottomMargin =
+                    over ? Math.max(mTextRoom, mPercentRoom / 2) : mPercentRoom;
+            mListenedPercent.requestLayout();
+            // «Прослушано» is wide: it takes the site's place too, and in large text the length's
+            boolean large = context.getResources().getConfiguration().fontScale > LARGE_TEXT;
+            if (mSource.getParent() == footer && (over || large)) {
+                mSource.setVisibility(View.GONE);
+                if (over && large) {
+                    mTime.setVisibility(View.GONE);
+                }
+            }
+            mListenedPercent.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            View beside = over && last != null ? last : footer;
+            beside.setPaddingRelative(beside.getPaddingStart(), beside.getPaddingTop(),
+                    mListenedPercent.getMeasuredWidth() + 2 * mListenedPercent.getCompoundDrawablePadding(), 0);
         }
     }
 
+    /** What the text of a started book's card leaves below it for the progress line; {@code usual}: of another's. */
+    private static int lineRoom(View row, int usual) {
+        float density = row.getResources().getDisplayMetrics().density;
+        return Math.round(Math.max(usual + 3 * density, 7 * density));
+    }
 
     public interface OnListItemLongSelectedInterface {
 
@@ -725,13 +735,10 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         } else if (medium) {
             medium(view);
         } else {
-            // the row's fixed height holds larger text: the row and its cover grow with the font scale, and so does the
-            // cover's column, or it would squeeze the ring's width
+            // the row's fixed height holds larger text: the row, its cover and the cover's column grow with the font scale
             View cover = view.findViewById(R.id.imageView);
-            FontScale.grow(view, (View) cover.getParent(), cover, view.findViewById(R.id.donutProgress));
-            if (!ListFocus.isTv()) {
-                fitText(view);
-            }
+            FontScale.grow(view, (View) cover.getParent(), cover);
+            fitText(view);
         }
         if (!ListFocus.isTv()) {
             view.setClipToOutline(true); // the cover has the card's corners
@@ -745,8 +752,12 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
      * Cyrillic, the wide space and the dot between names from others, whose lines are taller than the empty line's.
      */
     private static void fitText(View row) {
-        View text = (View) row.findViewById(R.id.gap).getParent();
-        int[] lines = {R.id.title, R.id.autor, R.id.artist, R.id.genre, R.id.time, R.id.source, R.id.reting};
+        View text = row.findViewById(R.id.textColumn);
+        List<Integer> lines = new ArrayList<>(java.util.Arrays.asList(
+                R.id.title, R.id.autor, R.id.artist, R.id.genre, R.id.time, R.id.source));
+        if (row.findViewById(R.id.series) != null) {
+            lines.add(R.id.series);
+        }
         for (int id : lines) {
             ((TextView) row.findViewById(id)).setText(id == R.id.title ? "Ёрgу\nЁрgу"
                     : id == R.id.artist || id == R.id.genre ? "Ёрgу" + FavoriteText.APART + "·" : "Ёрgу");
@@ -756,7 +767,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             ((TextView) row.findViewById(id)).setText(null);
         }
         ViewGroup.LayoutParams params = row.getLayoutParams();
-        params.height = Math.max(params.height, text.getMeasuredHeight());
+        params.height = Math.max(params.height, text.getMeasuredHeight()
+                - text.getPaddingBottom() + lineRoom(row, text.getPaddingBottom()));
     }
 
     /**
@@ -765,29 +777,26 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
      */
     private static void medium(View row) {
         View content = row.findViewById(R.id.contentConteiner);
-        View text = (View) row.findViewById(R.id.gap).getParent();
-        for (View box : new View[]{row, content, text}) {
+        View text = row.findViewById(R.id.textColumn);
+        for (View box : new View[]{row, content, (View) text.getParent(), text}) {
             box.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
         }
-        int height = text.getPaddingTop() + text.getPaddingBottom() + lineHeight(row.findViewById(R.id.title))
+        int height = text.getPaddingTop() + lineRoom(row, text.getPaddingBottom()) + lineHeight(row.findViewById(R.id.title))
                 + lineHeight(row.findViewById(R.id.autor)) + 2 * lineHeight(row.findViewById(R.id.genre))
                 + lineHeight(row.findViewById(R.id.time)) + Math.round(22 * row.getResources().getDisplayMetrics().density);
         text.setMinimumHeight(height);
         int width = height * row.getResources().getDimensionPixelSize(R.dimen.book_card_cover)
                 / row.getResources().getDimensionPixelSize(R.dimen.book_card_height);
         View cover = row.findViewById(R.id.imageView);
-        View ring = row.findViewById(R.id.donutProgress);
         ((View) cover.getParent()).getLayoutParams().width = width;
         cover.getLayoutParams().width = width;
-        ring.getLayoutParams().width = width;
-        ring.getLayoutParams().height = width;
     }
 
     /**
      * The medium list on a TV: the big list's row as tall as its text or its cover, whichever is taller. The cover, in the big
      * one's proportions, is as tall as six lines of the text (a one-line title, the genre, series, author and reader
-     * in the genre's size, and the duration) and in the row's middle. The free space is above the last line
-     * (duration and source), which so keeps to the bottom as on the other cards, not above the series.
+     * in the genre's size, and the duration) and in the row's middle. The free space is above the last lines
+     * (author and reader), which so keep to the bottom as on the other cards, not above the series.
      */
     private static void mediumTv(View row) {
         row.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -802,12 +811,10 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         // as the text's, and the row takes the text's height when that is the taller
         ViewGroup.LayoutParams coverColumn = ((View) cover.getParent()).getLayoutParams();
         coverColumn.height = ViewGroup.LayoutParams.MATCH_PARENT;
-        if (coverColumn.width > 0) { // room for a cover that larger text made wider, or the ring is squeezed
+        if (coverColumn.width > 0) { // room for a cover that larger text made wider
             coverColumn.width = Math.max(coverColumn.width, width);
         }
-        ViewGroup.LayoutParams ring = row.findViewById(R.id.donutProgress).getLayoutParams();
-        ring.width = width;
-        ring.height = width;
+        row.findViewById(R.id.textColumn).setMinimumHeight(height + lineRoom(row, 0));
         View gap = row.findViewById(R.id.gap);
         ViewGroup column = (ViewGroup) gap.getParent();
         column.removeView(gap);
@@ -1028,8 +1035,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 && java.util.Objects.equals(a.getTime(), b.getTime())
                 && java.util.Objects.equals(a.getGenre(), b.getGenre())
                 && java.util.Objects.equals(a.getPhoto(), b.getPhoto())
-                && java.util.Objects.equals(a.getSeries(), b.getSeries())
-                && java.util.Objects.equals(a.getReting(), b.getReting()) && a.getComents() == b.getComents();
+                && java.util.Objects.equals(a.getSeries(), b.getSeries());
     }
 
     @OptIn(markerClass = UnstableApi.class)
