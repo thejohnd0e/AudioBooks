@@ -347,4 +347,49 @@ public class PersonSearchTest {
                 Arrays.asList("listing " + KING_AKNIGA + " 1", "listing " + KING_AKNIGA + " 2"), listed.asked);
         assertEquals(Provider.AKNIGA.requestSeconds(), kept.timeoutSeconds());
     }
+
+    /**
+     * After a text search that found the reader every site that brought a book of his is asked again: by the page its
+     * cards link, by its people search, or by the very words that found him; the others as without that search.
+     */
+    @Test
+    public void aPersonFoundByASearchIsAskedOnEverySiteThatFoundThem() throws IOException {
+        List<SearchGrouper.Offer> found = Arrays.asList(
+                offer(Provider.BAZA_KNIG, "/b1", "Клюквин Александр", Provider.BAZA_KNIG.server + "/reader/1/"),
+                offer(Provider.STAROE_RADIO, "/b2", "Мария Иванова, Александр Клюквин", null),
+                offer(Provider.POLEKNIG, "/b3", "Александр Клюквин", Provider.POLEKNIG.server + "/r/1/"),
+                offer(Provider.POLEKNIG, "/b4", "Александр Клюквин", Provider.POLEKNIG.server + "/r/2/"),
+                offer(Provider.BIBLUS, "/b5", "Мария Клюквина", Provider.BIBLUS.server + "/r/3/"));
+        PersonSearch.Trail trail = PersonSearch.trail("Александр Клюквин", true, "клюквин", found);
+        assertEquals("namesakes' pages are not guessed", Collections.singletonMap(Provider.BAZA_KNIG,
+                Provider.BAZA_KNIG.server + "/reader/1/"), trail.pages);
+        assertEquals(java.util.EnumSet.of(Provider.BAZA_KNIG, Provider.STAROE_RADIO, Provider.POLEKNIG), trail.sites);
+
+        List<Provider> sites = Arrays.asList(Provider.IZIBUK, Provider.BAZA_KNIG, Provider.STAROE_RADIO,
+                Provider.POLEKNIG, Provider.BIBLUS);
+        Net net = new Net();
+        List<PersonSearch.Source> plan = PersonSearch.plan("Александр Клюквин", true,
+                Collections.<Provider, String>emptyMap(), sites, net, null, trail);
+        Map<Provider, Mode> modes = modes(plan);
+        assertEquals(Mode.RESOLVE, modes.get(Provider.IZIBUK));
+        assertEquals(Mode.LISTING, modes.get(Provider.BAZA_KNIG));
+        assertEquals(Mode.SEARCH, modes.get(Provider.STAROE_RADIO));
+        assertEquals(Mode.SEARCH, modes.get(Provider.POLEKNIG));
+        assertNull("a site that found nothing of his and has no readers", modes.get(Provider.BIBLUS));
+
+        net.books = ProviderPage.of(Arrays.asList(
+                book("https://staroeradio.ru/a", null, null, "Александр Клюквин", null),
+                book("https://staroeradio.ru/b", null, null, "Мария Клюквина", null)), false);
+        for (PersonSearch.Source s : plan) {
+            if (s.provider == Provider.STAROE_RADIO) {
+                assertEquals(1, s.page("Александр Клюквин", 1).items.size());
+                assertFalse(s.caseRetry());
+            }
+        }
+        assertEquals("the words that found him, not his name", Arrays.asList("books клюквин 1"), net.asked);
+    }
+
+    private static SearchGrouper.Offer offer(Provider site, String path, String reader, String urlReader) {
+        return new SearchGrouper.Offer(book(site.server + path, "Автор", null, reader, urlReader), site, 0, 0);
+    }
 }

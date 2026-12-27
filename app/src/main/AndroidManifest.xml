@@ -200,6 +200,16 @@
                 android:name="android.app.searchable"
                 android:resource="@xml/searchable" />
         </activity>
+        <!-- a person's books over the search that found them; the search field stays the search screen's -->
+        <activity
+            android:name=".activity.PersonActivity"
+            android:configChanges="locale|uiMode"
+            android:exported="false"
+            android:theme="@style/AppTheme.SwipeOnClose">
+            <meta-data
+                android:name="android.app.default_searchable"
+                android:value="link.intertop.audiobooks.activity.SearchableActivity" />
+        </activity>
         <activity
             android:name=".activity.LoadBook"
             android:configChanges="locale|uiMode"

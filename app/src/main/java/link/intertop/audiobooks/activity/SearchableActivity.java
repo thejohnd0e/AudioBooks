@@ -68,6 +68,7 @@ import link.intertop.audiobooks.policy.HiddenBooks;
 import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.presenter.SearchbalePresenter;
 import link.intertop.audiobooks.search.Genre;
+import link.intertop.audiobooks.search.PersonSearch;
 import link.intertop.audiobooks.search.Provider;
 import link.intertop.audiobooks.search.SearchAction;
 import link.intertop.audiobooks.source.SourceParser;
@@ -129,6 +130,10 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
     public static final String EXTRA_PERSON_KIND = "person_kind";
     /** {@link #personIntent}: the person's name as shown. */
     public static final String EXTRA_PERSON_NAME = "person_name";
+    /** {@link #withTrail}: the words, the person's pages and the sites of the search that found the person. */
+    private static final String EXTRA_PERSON_QUERY = "person_query";
+    private static final String EXTRA_PERSON_PAGES = "person_pages";
+    private static final String EXTRA_PERSON_SITES = "person_sites";
     /** {@link #elsewhereIntent}: the book's URL, name, author and reader. */
     private static final String EXTRA_ELSEWHERE = "elsewhere";
     /** Show the match score (0-100) on the cards: off by default, it is a ranking key, not a probability (§6.2). */
@@ -156,6 +161,24 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
     private SearchebleAdapter mAdapterAutors;
 
     private SearchebleAdapter mAdapterSeries;
+
+    private SearchebleAdapter mAdapterReaders;
+
+    /** A person's books over these results; what was chosen there, a listing or a new query, comes back here. */
+    private final androidx.activity.result.ActivityResultLauncher<Intent> mPersonLauncher = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() != Activity.RESULT_OK || data == null) {
+                    return;
+                }
+                String typed = data.getStringExtra(SearchManager.QUERY);
+                if (typed != null) {
+                    searchTyped(typed);
+                } else {
+                    setResult(Activity.RESULT_OK, data);
+                    finish();
+                }
+            });
 
     /** The last state drawn, for the menus and the chips' actions. */
     private SearchUi.State mState;
@@ -188,6 +211,52 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 .putExtra(Consts.ARG_MODEL, Consts.MODEL_BOOKS)
                 .putExtra(EXTRA_PERSON_KIND, kind)
                 .putExtra(EXTRA_PERSON_NAME, name);
+    }
+
+    /** The same after a text search that found the person ({@link PersonSearch.Trail}): asked on all those sites. */
+    static Intent withTrail(Intent person, PersonSearch.Trail trail) {
+        Bundle pages = new Bundle();
+        for (java.util.Map.Entry<Provider, String> e : trail.pages.entrySet()) {
+            pages.putString(e.getKey().name(), e.getValue());
+        }
+        ArrayList<String> sites = new ArrayList<>();
+        for (Provider p : trail.sites) {
+            sites.add(p.name());
+        }
+        return person.putExtra(EXTRA_PERSON_QUERY, trail.query)
+                .putExtra(EXTRA_PERSON_PAGES, pages)
+                .putStringArrayListExtra(EXTRA_PERSON_SITES, sites);
+    }
+
+    private static PersonSearch.Trail trailOf(Intent intent) {
+        ArrayList<String> names = intent.getStringArrayListExtra(EXTRA_PERSON_SITES);
+        Bundle links = intent.getBundleExtra(EXTRA_PERSON_PAGES);
+        if (names == null || links == null) {
+            return PersonSearch.Trail.NONE;
+        }
+        Set<Provider> sites = java.util.EnumSet.noneOf(Provider.class);
+        java.util.Map<Provider, String> pages = new java.util.EnumMap<>(Provider.class);
+        for (Provider p : Provider.values()) {
+            if (names.contains(p.name())) {
+                sites.add(p);
+            }
+            String page = links.getString(p.name());
+            if (page != null) {
+                pages.put(p, page);
+            }
+        }
+        return new PersonSearch.Trail(intent.getStringExtra(EXTRA_PERSON_QUERY), pages, sites);
+    }
+
+    /** The books of a person found by this search, on every site; Back returns to these results. */
+    private void openPerson(int kind, String name) {
+        mPersonLauncher.launch(PersonActivity.intent(this, kind, name, mPresenter.trail(kind, name)));
+    }
+
+    /** A query typed over a person's books: the search under them takes it. */
+    protected void searchTyped(@NonNull String query) {
+        onNewIntent(new Intent(this, SearchableActivity.class).setAction(Intent.ACTION_SEARCH)
+                .putExtra(SearchManager.QUERY, query));
     }
 
     /**
@@ -310,6 +379,10 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 binding.list.setAdapter(mAddapterBooks);
                 mAdapterAutors = new SearchebleAdapter();
                 mAdapterSeries = new SearchebleAdapter();
+                mAdapterReaders = new SearchebleAdapter();
+                binding.readerList.setLayoutManager(
+                        new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+                binding.readerList.setAdapter(mAdapterReaders);
                 binding.authorList.setLayoutManager(
                         new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
                 binding.seriesList.setLayoutManager(
@@ -404,7 +477,16 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             mAdapterAutors.setListener((view, position) -> {
                 SearchebleArrayPOJO item = mAdapterAutors.getItem(position);
                 if (item != null) {
-                    mPresenter.onAutorsListItemClick(item);
+                    openPerson(FavoritePeople.AUTHOR, item.getName());
+                }
+            });
+        }
+
+        if (mAdapterReaders != null) {
+            mAdapterReaders.setListener((view, position) -> {
+                SearchebleArrayPOJO item = mAdapterReaders.getItem(position);
+                if (item != null) {
+                    openPerson(FavoritePeople.READER, item.getName());
                 }
             });
         }
@@ -475,6 +557,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         mAddapterGenre = null;
         mAdapterAutors = null;
         mAdapterSeries = null;
+        mAdapterReaders = null;
         super.onDestroy();
     }
 
@@ -666,7 +749,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             binding.searchView.setQuery(person, false);
             binding.searchView.clearFocus(); // the books come at once: the keyboard would only cover them
             setPersonKind(personKindOf(intent));
-            mPresenter.searchPerson(personKindOf(intent), person);
+            mPresenter.searchPerson(personKindOf(intent), person, trailOf(intent));
         } else if (binding != null && mModelId == Consts.MODEL_BOOKS && elsewhereOf(intent) != null) {
             BookPOJO book = elsewhereOf(intent);
             binding.searchView.setQuery(SearchbalePresenter.titleToFind(book), false);
@@ -1554,6 +1637,14 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 binding.authorList.setVisibility(View.VISIBLE);
                 binding.autors.setText(searcheblPOJO.getAutorsCount());
                 mAdapterAutors.setItem(searcheblPOJO.getAutorsList());
+            }
+
+            boolean readers = !searcheblPOJO.getReadersList().isEmpty();
+            binding.readers.setVisibility(readers ? View.VISIBLE : View.GONE);
+            binding.readerList.setVisibility(readers ? View.VISIBLE : View.GONE);
+            if (readers) {
+                binding.readers.setText(searcheblPOJO.getReadersCount());
+                mAdapterReaders.setItem(searcheblPOJO.getReadersList());
             }
 
             if (searcheblPOJO.getSeriesList().isEmpty()) {

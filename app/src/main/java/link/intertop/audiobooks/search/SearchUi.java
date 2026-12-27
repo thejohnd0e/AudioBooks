@@ -339,7 +339,7 @@ public final class SearchUi {
         return new State(Collections.unmodifiableList(chips), allRows.size(), pass, answered, in.sources.size(),
                 Collections.unmodifiableList(failed), SearchGrouper.sites(shown), Collections.unmodifiableList(rows), hidden,
                 byRules, unknownRows, empty(in, rows, pass, tab, hidden + byRules, !waiting.isEmpty()), tab, more, in,
-                SearchPlates.of(in.offers, in.request, in.people, in.tab), Collections.unmodifiableList(waiting),
+                SearchPlates.of(in.offers, in.request, in.people, in.tab, in.personKind), Collections.unmodifiableList(waiting),
                 next == Long.MAX_VALUE ? 0 : next);
     }
 

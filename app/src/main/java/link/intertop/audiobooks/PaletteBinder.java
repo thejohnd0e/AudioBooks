@@ -362,6 +362,9 @@ public final class PaletteBinder {
                 sc.setThumbTintList(onOff(accent, 0xFFBDBDBD));
                 sc.setTrackTintList(onOff(accent, 0x66888888));
             }
+        } else if (view instanceof com.google.android.material.progressindicator.LinearProgressIndicator) {
+            // Material's own bar takes no tint
+            ((com.google.android.material.progressindicator.LinearProgressIndicator) view).setIndicatorColor(accent);
         } else if (view instanceof ProgressBar) {
             ProgressBar pb = (ProgressBar) view;
             pb.setProgressTintList(accentList);

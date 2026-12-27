@@ -1,20 +1,22 @@
 package link.intertop.audiobooks.search;
 
 import link.intertop.audiobooks.Url;
+import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.pojo.SearcheblPOJO;
 import link.intertop.audiobooks.pojo.SearchebleArrayPOJO;
 import link.intertop.audiobooks.search.SearchGrouper.Offer;
 import link.intertop.audiobooks.search.SearchRequest.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The author and series plates above the results: the sites' own lists (Книга в ухе's authors and series, ABMP3's
- * authors) and the authors and series of the found cards that hold the whole query by themselves, so that every
- * site's results bring plates, whichever sites are on. One plate per person however spelled ("Кинг Стивен" is
+ * The author, reader and series plates above the results: the sites' own lists (Книга в ухе's, ABMP3's authors) and the
+ * authors, readers and series of the found cards that hold the whole query by themselves, so that every site's
+ * results bring plates, whichever sites are on. A person's plate opens their books on every site. One plate per person however spelled ("Кинг Стивен" is
  * "Стивен Кинг") and per series; the sites' own plate wins, its link lists the most. Under a site's tab only that
  * site's plates. The most found cards first, the sites' own order next.
  */
@@ -36,18 +38,14 @@ final class SearchPlates {
     private SearchPlates() {
     }
 
-    static SearcheblPOJO of(List<Offer> offers, SearchRequest request, SearcheblPOJO server, Provider tab) {
+    /** {@code person}: the kind of the person whose books these are, who needs no plate of their own; -1 in a search. */
+    static SearcheblPOJO of(List<Offer> offers, SearchRequest request, SearcheblPOJO server, Provider tab, int person) {
         Map<String, Plate> authors = new LinkedHashMap<>();
+        Map<String, Plate> readers = new LinkedHashMap<>();
         Map<String, Plate> series = new LinkedHashMap<>();
         if (server != null) {
-            for (SearchebleArrayPOJO p : server.getAutorsList()) {
-                if (tab == null || Url.isHost(p.getUrl(), tab.server)) {
-                    String key = key(TextNorm.person(p.getName()));
-                    if (!key.isEmpty() && !authors.containsKey(key)) {
-                        authors.put(key, new Plate(p, true));
-                    }
-                }
-            }
+            people(authors, server.getAutorsList(), request, tab);
+            people(readers, server.getReadersList(), request, tab);
             for (SearchebleArrayPOJO p : server.getSeriesList()) {
                 if (tab == null || Url.isHost(p.getUrl(), tab.server)) {
                     String key = TextNorm.key(p.getName());
@@ -65,14 +63,74 @@ final class SearchPlates {
             if (o.card.authors.size() == 1 && o.holds(Field.AUTHOR, request)) {
                 count(authors, key(o.card.authors.get(0)), o.book.getAutor(), o.book.getUrlAutor(), null);
             }
+            for (String name : o.readers(request)) { // opened by name: any of several readers has a plate
+                String key = key(TextNorm.person(name));
+                Plate plate = readers.get(key);
+                if (plate == null) {
+                    plate = new Plate(SearchebleArrayPOJO.person(name), false);
+                    readers.put(key, plate);
+                }
+                plate.cards++;
+            }
             if (o.holds(Field.SERIES, request)) {
                 count(series, TextNorm.key(o.book.getSeries()), o.book.getSeries(), o.book.getUrlSeries(),
                         o.card.authors);
             }
         }
         SearcheblPOJO out = new SearcheblPOJO();
-        out.setAutorsList(sorted(authors));
+        if (person != FavoritePeople.AUTHOR) {
+            out.setAutorsList(sorted(merged(authors)));
+        }
+        if (person != FavoritePeople.READER) {
+            out.setReadersList(sorted(merged(readers)));
+        }
         out.setSeriesList(sorted(series));
+        return out;
+    }
+
+    /**
+     * The people a site itself lists for the query, one plate per person; only those whose name holds the whole query:
+     * for "Александр Клюквин" Книга в ухе lists every Александр.
+     */
+    private static void people(Map<String, Plate> plates, List<SearchebleArrayPOJO> listed, SearchRequest request,
+            Provider tab) {
+        SearchRequest own = new SearchRequest(request.text, EnumSet.of(Field.AUTHOR));
+        for (SearchebleArrayPOJO p : listed) {
+            if ((tab == null || Url.isHost(p.getUrl(), tab.server))
+                    && SearchMatcher.score(new SearchMatcher.Card(null, p.getName(), null, null), own).covered) {
+                String key = key(TextNorm.person(p.getName()));
+                if (!key.isEmpty() && !plates.containsKey(key)) {
+                    plates.put(key, new Plate(p, true));
+                }
+            }
+        }
+    }
+
+    /**
+     * "А. Клюквин" is the one "Александр Клюквин" of the same plates: his cards count there. With two such people
+     * (Александр and Алексей) nobody can tell whose he is, and he keeps a plate.
+     */
+    private static Map<String, Plate> merged(Map<String, Plate> plates) {
+        Map<String, Plate> out = new LinkedHashMap<>(plates);
+        for (Map.Entry<String, Plate> e : plates.entrySet()) {
+            TextNorm.Person shorter = e.getValue().item == null ? null : TextNorm.person(e.getValue().item.getName());
+            if (shorter == null || shorter.initials.isEmpty()) {
+                continue;
+            }
+            Plate whole = null;
+            int found = 0;
+            for (Plate p : plates.values()) {
+                TextNorm.Person full = p.item == null ? null : TextNorm.person(p.item.getName());
+                if (full != null && full.words.size() > shorter.words.size() && PersonSearch.matches(shorter, full)) {
+                    whole = p;
+                    found++;
+                }
+            }
+            if (found == 1) {
+                whole.cards += e.getValue().cards;
+                out.remove(e.getKey());
+            }
+        }
         return out;
     }
 

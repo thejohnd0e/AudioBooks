@@ -111,6 +111,7 @@ Lists, the search, the new releases and the window with a book's sites leave out
 - `search/BookAvailability` keeps the answers in `books_known.bin`, so the second visit needs no requests.
 - `search/NarrationChoice` picks the site a recording opens from in `dialogs/NarrationsDialog`: the one where the book was started, then the one it was downloaded from (`model/BookPlace`), else the first in the listener's order that answers. Each site keeps its own place in a book.
 - `search/SearchMatcher` compares each word of the request with a card: exact, another form of the word (`policy/WordForms`), a typo, the other alphabet. Once anything related is found, `SearchUi` drops the unrelated cards that some sites add to their answers.
+- `search/SearchPlates` makes the names above the results (authors, readers, series) from the cards of every site. A person opens `activity/PersonActivity`: their books on every site that found them (`PersonSearch.Trail`), over the search, so Back returns to it.
 
 ### Notes on books
 

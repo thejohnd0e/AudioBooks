@@ -6,7 +6,9 @@ import io.reactivex.Single;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +54,56 @@ public final class PersonSearch {
         void found(Provider p, String url);
     }
 
+    /**
+     * What a text search that found the person already knows of them: the sites whose book search brought their cards,
+     * with the words that did ({@link #query}), and their page on a site where a card links it. Their books are then
+     * asked for on all those sites, so that nothing the search showed is missing.
+     */
+    public static final class Trail {
+        public static final Trail NONE = new Trail("", Collections.<Provider, String>emptyMap(),
+                Collections.<Provider>emptySet());
+
+        public final String query;
+        public final Map<Provider, String> pages;
+        public final Set<Provider> sites;
+
+        public Trail(String query, Map<Provider, String> pages, Set<Provider> sites) {
+            this.query = query == null ? "" : query;
+            this.pages = pages;
+            this.sites = sites;
+        }
+    }
+
+    /** The {@link Trail} of the person {@code name} in the cards a search for {@code query} found. */
+    public static Trail trail(String name, boolean reader, String query, Iterable<SearchGrouper.Offer> offers) {
+        TextNorm.Person want = TextNorm.person(name);
+        Map<Provider, Map<String, Integer>> linked = new EnumMap<>(Provider.class);
+        Set<Provider> sites = EnumSet.noneOf(Provider.class);
+        for (SearchGrouper.Offer o : offers) {
+            if (o.source == null || !holds(o.book, want, reader)) {
+                continue;
+            }
+            sites.add(o.source);
+            String page = teaches(o.book, want, reader);
+            if (page != null && Provider.ofUrl(page) == o.source) {
+                Map<String, Integer> counts = linked.get(o.source);
+                if (counts == null) {
+                    counts = new LinkedHashMap<>();
+                    linked.put(o.source, counts);
+                }
+                Integer n = counts.get(page);
+                counts.put(page, n == null ? 1 : n + 1);
+            }
+        }
+        Map<Provider, String> pages = new EnumMap<>(Provider.class);
+        for (Map.Entry<Provider, Map<String, Integer>> site : linked.entrySet()) {
+            if (site.getValue().size() == 1) { // two pages of one name are namesakes: the site is searched instead
+                pages.put(site.getKey(), site.getValue().keySet().iterator().next());
+            }
+        }
+        return new Trail(query, pages, sites);
+    }
+
     private PersonSearch() {
     }
 
@@ -60,6 +112,11 @@ public final class PersonSearch {
      * book search; null when it cannot tell the person's books (a reader on a site without a reader search).
      */
     public static Mode mode(Provider p, boolean reader, String url, String name) {
+        return mode(p, reader, url, name, false);
+    }
+
+    /** {@code finds}: its book search has just found the person ({@link Trail#sites}). */
+    private static Mode mode(Provider p, boolean reader, String url, String name, boolean finds) {
         if (url != null) {
             return Mode.LISTING;
         }
@@ -67,7 +124,7 @@ public final class PersonSearch {
         if (SearchUrls.url(p, people, name, 1) != null) {
             return Mode.RESOLVE;
         }
-        return searches(p, reader) ? Mode.SEARCH : null;
+        return finds || searches(p, reader) ? Mode.SEARCH : null;
     }
 
     /** The site's book search can find the person's books: any author, a reader only on {@link #READER_SEARCH}. */
@@ -78,13 +135,20 @@ public final class PersonSearch {
     /** One source per site of {@code sites} that can be asked, in their order; {@code urls}: the known pages by site. */
     public static List<Source> plan(String name, boolean reader, Map<Provider, String> urls, List<Provider> sites,
             Net net, Found found) {
+        return plan(name, reader, urls, sites, net, found, Trail.NONE);
+    }
+
+    /** As above, after a text search that found the person; a page of {@code urls} goes before the trail's. */
+    public static List<Source> plan(String name, boolean reader, Map<Provider, String> urls, List<Provider> sites,
+            Net net, Found found, Trail trail) {
         List<Source> out = new ArrayList<>();
         for (Provider p : sites) {
-            String url = urls.get(p);
-            Mode mode = mode(p, reader, url, name);
+            String url = urls.get(p) != null ? urls.get(p) : trail.pages.get(p);
+            boolean finds = trail.sites.contains(p);
+            Mode mode = mode(p, reader, url, name, finds);
             if (mode != null) {
-                Mode fallback = url == null ? mode : mode(p, reader, null, name);
-                out.add(new Source(p, mode, fallback, reader, name, url, net, found));
+                Mode fallback = url == null ? mode : mode(p, reader, null, name, finds);
+                out.add(new Source(p, mode, fallback, reader, name, url, net, found, finds ? trail.query : null));
             }
         }
         return out;
@@ -201,6 +265,8 @@ public final class PersonSearch {
         private final TextNorm.Person want;
         private final Net net;
         private final Found found;
+        /** The words this site's book search has just found the person by; null: not known, the name is asked. */
+        private final String words;
         /** The person's page on the site: known, or found by the people search; null until then. */
         private volatile String url;
         /** The page was saved and has not listed anything yet: an empty page 1 drops it for the fallback, once. */
@@ -211,7 +277,7 @@ public final class PersonSearch {
         private volatile int skip;
 
         Source(Provider provider, Mode mode, Mode fallback, boolean reader, String person, String url, Net net,
-                Found found) {
+                Found found, String words) {
             this.provider = provider;
             this.mode = mode;
             this.fallback = fallback;
@@ -222,6 +288,11 @@ public final class PersonSearch {
             this.check = url != null;
             this.net = net;
             this.found = found;
+            this.words = words;
+        }
+
+        private boolean searches() {
+            return words != null || PersonSearch.searches(provider, reader);
         }
 
         @Override
@@ -265,19 +336,20 @@ public final class PersonSearch {
                 }
                 unresolved = true;
             }
-            if (!searches(provider, reader)) {
+            if (!searches()) {
                 return ProviderPage.empty();
             }
             // the query is the person's name, or its other letter case on the case retry of a search
+            String asked = words != null ? words : query;
             if (page == 1) {
                 skip = 0;
             }
-            ProviderPage<BookPOJO> kept = keep(net.books(provider, query, page + skip), want, reader);
+            ProviderPage<BookPOJO> kept = keep(net.books(provider, asked, page + skip), want, reader);
             // a page with none of the person's cards is no answer: the next ones, a few (the UI pages only a find)
             for (int more = 0; more < MORE && kept.status == ProviderPage.Status.OK && kept.items.isEmpty()
                     && kept.hasMore; more++) {
                 skip++;
-                kept = keep(net.books(provider, query, page + skip), want, reader);
+                kept = keep(net.books(provider, asked, page + skip), want, reader);
             }
             return kept;
         }
@@ -290,7 +362,7 @@ public final class PersonSearch {
         /** A listing is the same in any letter case: only the book search asks again in the other one. */
         @Override
         public boolean caseRetry() {
-            return mode == Mode.SEARCH;
+            return mode == Mode.SEARCH && words == null;
         }
 
         /**
@@ -308,7 +380,7 @@ public final class PersonSearch {
             if (fallback == Mode.RESOLVE && !unresolved) {
                 n++;
             }
-            return (n + (searches(provider, reader) ? 1 + MORE : 1)) * one;
+            return (n + (searches() ? 1 + MORE : 1)) * one;
         }
     }
 }

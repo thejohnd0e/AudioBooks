@@ -309,6 +309,64 @@ public class SearchUiTest {
         assertEquals(Arrays.asList("Кингсбридж"), names(SearchUi.reduce(in).plates.getSeriesList()));
     }
 
+    /**
+     * "клюквин" is a reader: his plate comes from every site's cards, also one that names several readers and one
+     * without a link; the people of the card who do not hold the query have none.
+     */
+    @Test
+    public void readerPlatesComeFromEverySitesResults() {
+        in.request = SearchRequest.anywhere("клюквин");
+        in.offers = Arrays.asList(
+                read(Provider.AKNIGA, "Ревизор", "Николай Гоголь", "Клюквин Александр"),
+                read(Provider.IZIBUK, "Номер один", "Бен Элтон", "Александр Клюквин"),
+                read(Provider.BIBLUS, "Смерть на Ниле", "Агата Кристи",
+                        "Мария Иванова, Александр Клюквин, Клюквин Александр \u2003 (альтернативная озвучка)"),
+                read(Provider.IZIBUK, "Марья Моревна", "Клюквин Александр", "Роман Клюквин"));
+
+        SearcheblPOJO all = SearchUi.reduce(in).plates;
+        assertEquals(Arrays.asList("Клюквин Александр", "Роман Клюквин"), names(all.getReadersList()));
+        assertEquals("2 чтеца", all.getReadersCount());
+
+        in.tab = Provider.BIBLUS;
+        assertEquals(Arrays.asList("Александр Клюквин"), names(SearchUi.reduce(in).plates.getReadersList()));
+
+        in.tab = null;
+        in.request = SearchRequest.anywhere("Александр Клюквин");
+        in.personKind = link.intertop.audiobooks.model.FavoritePeople.READER;
+        assertTrue("no plate of the person whose books these are", SearchUi.reduce(in).plates.getReadersList().isEmpty());
+    }
+
+    /** The site lists every Александр for the two words, and one card writes the reader's first name as a letter. */
+    @Test
+    public void onlyThePeopleOfTheWholeQueryHavePlatesAndAnInitialJoinsItsName() {
+        SearcheblPOJO server = new SearcheblPOJO();
+        server.setAutorsList(new ArrayList<>(Arrays.asList(
+                new SearchebleArrayPOJO("Александр Бек", "https://knigavuhe.org/author/bek/?page="),
+                new SearchebleArrayPOJO("Александр Клюквин", "https://knigavuhe.org/author/k/?page="))));
+        in.people = server;
+        in.request = SearchRequest.anywhere("александр клюквин");
+        in.offers = Arrays.asList(read(Provider.AKNIGA, "Ревизор", "Николай Гоголь", "Клюквин Александр"));
+        assertEquals(Arrays.asList("Александр Клюквин"), names(SearchUi.reduce(in).plates.getAutorsList()));
+
+        in.request = SearchRequest.anywhere("клюквин");
+        in.offers = Arrays.asList(read(Provider.AKNIGA, "Нос", "Николай Гоголь", "А.Клюквин"),
+                read(Provider.IZIBUK, "Ревизор", "Николай Гоголь", "Клюквин Александр"),
+                read(Provider.IZIBUK, "Вий", "Николай Гоголь", "Роман Клюквин"));
+        assertEquals("his two cards go first", Arrays.asList("Клюквин Александр", "Роман Клюквин"),
+                names(SearchUi.reduce(in).plates.getReadersList()));
+
+        in.offers = Arrays.asList(read(Provider.AKNIGA, "Нос", "Николай Гоголь", "А.Клюквин"),
+                read(Provider.IZIBUK, "Ревизор", "Николай Гоголь", "Клюквин Александр"),
+                read(Provider.IZIBUK, "Вий", "Николай Гоголь", "Алексей Клюквин"));
+        assertEquals("Александр or Алексей: not guessed", 3, SearchUi.reduce(in).plates.getReadersList().size());
+    }
+
+    private static Offer read(Provider site, String title, String author, String reader) {
+        Offer o = person(site, title, author, null, null, null);
+        o.book.setArtist(reader);
+        return new Offer(o.book, site, 0, 0);
+    }
+
     /** A site's collection ("Подборка") of the same name as a book is a row of its own. */
     @Test
     public void aCollectionNeverGroupsWithABook() {

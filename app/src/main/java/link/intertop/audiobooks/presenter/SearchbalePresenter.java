@@ -156,6 +156,8 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
     // the books of one person (FavoritePeople.AUTHOR or READER); -1 in a text search
     private int mPersonKind = -1;
     private String mPersonName;
+    /** What the text search that led here knew of the person. */
+    private PersonSearch.Trail mPersonTrail = PersonSearch.Trail.NONE;
     /** The person's source of each planned site: whether a site's cards are its listing's, what it knows. */
     private final Map<Provider, PersonSearch.Source> mPersonSources = new EnumMap<>(Provider.class);
     /** Sites whose page of the person is known or was learnt in this search: a card teaches only the others. */
@@ -558,11 +560,17 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
      * search stay as saved; nothing of this search is saved.
      */
     public void searchPerson(int kind, @NonNull String name) {
+        searchPerson(kind, name, PersonSearch.Trail.NONE);
+    }
+
+    /** As above, after a text search that found the person. */
+    public void searchPerson(int kind, @NonNull String name, @NonNull PersonSearch.Trail trail) {
         if (mModelId != Consts.MODEL_BOOKS) {
             return;
         }
         mPersonKind = kind;
         mPersonName = name;
+        mPersonTrail = trail;
         query = name;
         mSort = SearchOrder.Sort.NEWEST;
         mGenres = EnumSet.noneOf(Genre.class); // a saved genre filter would hide the person's other books
@@ -641,7 +649,7 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
             FavoritePeople.get(mContext).learnUrl(kind, name, url);
         });
         List<PersonSearch.Source> planned = PersonSearch.plan(name, kind == FavoritePeople.READER, urls, enabled(),
-                mPersonNet, found);
+                mPersonNet, found, mPersonTrail);
         List<Provider> sources = new ArrayList<>();
         for (PersonSearch.Source s : planned) {
             sources.add(s.provider);
@@ -1283,9 +1291,10 @@ public class SearchbalePresenter extends MvpPresenter<SearchableView> implements
         return finished && failedSources == 0 && nothingFound;
     }
 
-    @Override
-    public void onAutorsListItemClick(SearchebleArrayPOJO item) {
-        getViewState().returnResult(item.getUrl(), item.getName(), Consts.MODEL_BOOKS, "searchebleBooks");
+    /** What this search knows of the person {@code name} it found: their books are asked for on all those sites. */
+    @NonNull
+    public PersonSearch.Trail trail(int kind, @NonNull String name) {
+        return PersonSearch.trail(name, kind == FavoritePeople.READER, mRequest.text, mOffers);
     }
 
     @Override

@@ -203,14 +203,25 @@ public final class TextNorm {
     /** The people of an author or reader field ("А, Б и В", "А / Б", "и др." dropped); empty for null. */
     public static List<Person> persons(String field) {
         List<Person> out = new ArrayList<>();
+        for (String name : names(field)) {
+            Person p = person(name);
+            if (!out.contains(p)) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** The names of an author or reader field, one by one, as the site writes them; empty for null. */
+    public static List<String> names(String field) {
+        List<String> out = new ArrayList<>();
         if (field == null) {
             return out;
         }
         String s = AND_OTHERS.matcher(field.trim()).replaceAll("");
         for (String part : PEOPLE_BREAKS.split(" " + s + " ")) {
-            Person p = person(part);
-            if (!p.isEmpty() && !out.contains(p)) {
-                out.add(p);
+            if (!person(part).isEmpty()) {
+                out.add(part.trim());
             }
         }
         return out;

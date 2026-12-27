@@ -23,8 +23,6 @@ public interface SearchablePresenter {
 
     void onBookItemLongClick(View view, BookPOJO book, LayoutInflater layoutInflater);
 
-    void onAutorsListItemClick(SearchebleArrayPOJO item);
-
     void onSeriesListItemClick(SearchebleArrayPOJO item);
 
 }

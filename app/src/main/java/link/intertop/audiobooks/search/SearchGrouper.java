@@ -30,6 +30,7 @@ import java.util.TreeSet;
 public final class SearchGrouper {
 
     static final double TITLE_DICE = 0.92;
+    private static final java.util.regex.Pattern REMARK = java.util.regex.Pattern.compile("\\([^)]*\\)|\\[[^\\]]*]");
     /** Durations of one recording differ by at most this many minutes, or by {@link #DURATION_SHARE}. */
     static final int DURATION_SLACK = 5;
     static final double DURATION_SHARE = 0.10;
@@ -64,6 +65,9 @@ public final class SearchGrouper {
         private boolean authorHolds;
         private boolean seriesHolds;
         private SearchRequest heldFor;
+        /** The readers who alone hold the whole query ({@link #readers}). */
+        private List<String> readers = Collections.emptyList();
+        private SearchRequest readersFor;
         private byte[] grades;
         private SearchRequest gradedFor;
 
@@ -122,6 +126,29 @@ public final class SearchGrouper {
                 heldFor = request;
             }
             return field == Field.AUTHOR ? authorHolds : field == Field.SERIES && seriesHolds;
+        }
+
+        /**
+         * The card's readers whose own name holds every significant word of {@code request}, as the site writes them:
+         * of "Александр Клюквин, Мария Иванова" only the first for "клюквин". A remark in brackets is no part of a
+         * name ("Клюквин Александр (альтернативная озвучка)"). Cached per request.
+         */
+        List<String> readers(SearchRequest request) {
+            if (!request.equals(readersFor)) {
+                List<String> held = new ArrayList<>();
+                if (card.has(Field.READER)) {
+                    SearchRequest own = new SearchRequest(request.text, EnumSet.of(Field.READER));
+                    for (String name : TextNorm.names(REMARK.matcher(book.getArtist()).replaceAll(" "))) {
+                        if (!held.contains(name)
+                                && SearchMatcher.score(new Card(null, null, null, name), own).covered) {
+                            held.add(name);
+                        }
+                    }
+                }
+                readers = held;
+                readersFor = request;
+            }
+            return readers;
         }
 
         /** The card's author has the word {@code word} itself (normalized), not a prefix or a near one. */

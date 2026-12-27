@@ -172,6 +172,33 @@
                     android:paddingStart="14dp">
 
                     <TextView
+                        android:id="@+id/readers"
+                        style="@style/Widget.App.SearchLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="@dimen/search_space"
+                        android:layout_marginBottom="@dimen/search_space"
+                        android:visibility="gone"
+                        tools:text="Чтецы" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/readerList"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/search_space"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:paddingEnd="@dimen/margin_small"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp">
+
+                    <TextView
                         android:id="@+id/series"
                         style="@style/Widget.App.SearchLabel"
                         android:layout_width="wrap_content"

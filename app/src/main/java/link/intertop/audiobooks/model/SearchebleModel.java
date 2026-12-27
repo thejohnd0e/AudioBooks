@@ -69,9 +69,23 @@ public class SearchebleModel implements SearchableModel {
         }
     }
 
+    /** How a block's "show all" page is fetched; a test answers from memory. */
+    interface Pages {
+        Document get(String url) throws IOException;
+    }
+
+    /** The licensed catalog mixed into the site's own search: books for sale, nothing of theirs can be listened to. */
+    private static boolean isPaid(String href) {
+        return href.startsWith("/paid/");
+    }
+
     public SearcheblPOJO getSearcheblPOJO(@NonNull String url) throws IOException {
+        return blocks(SiteHttp.get(url), SiteHttp::get);
+    }
+
+    /** The authors, readers and series Книга в ухе lists above its results, without its paid ones. */
+    static SearcheblPOJO blocks(Document doc, Pages pages) throws IOException {
         SearcheblPOJO searcheblPOJO = new SearcheblPOJO();
-        Document doc = SiteHttp.get(url);
         Element root = doc.getElementById("search_blocks");
         if (root == null) {
             return searcheblPOJO;
@@ -84,19 +98,19 @@ public class SearchebleModel implements SearchableModel {
             String title = titleElement.text();
             ArrayList<SearchebleArrayPOJO> list = new ArrayList<>();
             Element allResults = block.selectFirst(".search_block_all_results_link");
-            if (allResults == null) {
+            if (allResults == null || isPaid(allResults.attr("href"))) {
                 for (Element item : block.getElementsByClass("search_block_item")) {
                     Element a = item.selectFirst("a");
-                    if (a != null) {
+                    if (a != null && !isPaid(a.attr("href"))) {
                         add(list, item.text(), Url.SERVER + a.attr("href") + "?page=");
                     }
                 }
             } else {
-                Document searchDoc = SiteHttp.get(Url.SERVER + allResults.attr("href"));
+                Document searchDoc = pages.get(Url.SERVER + allResults.attr("href"));
                 Elements items = searchDoc.select(".common_list .common_list_item");
                 for (Element item : items) {
                     Element a = item.selectFirst(".author_item_name");
-                    if (a == null) {
+                    if (a == null || isPaid(a.attr("href"))) {
                         continue;
                     }
                     String name = a.text();
@@ -109,6 +123,8 @@ public class SearchebleModel implements SearchableModel {
             }
             if (title.contains("автор")) {
                 searcheblPOJO.setAutorsList(list);
+            } else if (title.contains("исполнител")) {
+                searcheblPOJO.setReadersList(list);
             } else if (title.contains("цикл")) {
                 searcheblPOJO.setSeriesList(list);
             }

@@ -36,12 +36,13 @@ public class SearchebleAdapter extends RecyclerView.Adapter<SearchebleAdapter.My
         notifyDataSetChanged();
     }
 
-    private static boolean same(ArrayList<SearchebleArrayPOJO> a, ArrayList<SearchebleArrayPOJO> b) {
+    /** A person found by name alone has no link ({@link SearchebleArrayPOJO#person}). */
+    static boolean same(ArrayList<SearchebleArrayPOJO> a, ArrayList<SearchebleArrayPOJO> b) {
         if (a.size() != b.size()) {
             return false;
         }
         for (int i = 0; i < a.size(); i++) {
-            if (!a.get(i).getName().equals(b.get(i).getName()) || !a.get(i).getUrl().equals(b.get(i).getUrl())) {
+            if (!a.get(i).getName().equals(b.get(i).getName()) || !java.util.Objects.equals(a.get(i).getUrl(), b.get(i).getUrl())) {
                 return false;
             }
         }

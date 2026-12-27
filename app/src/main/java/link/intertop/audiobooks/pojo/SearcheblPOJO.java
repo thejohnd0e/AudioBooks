@@ -7,10 +7,13 @@ public class SearcheblPOJO {
 
     private ArrayList<SearchebleArrayPOJO> autorsList;
 
+    private ArrayList<SearchebleArrayPOJO> readersList;
+
     private ArrayList<SearchebleArrayPOJO> seriesList;
 
     public SearcheblPOJO() {
         autorsList = new ArrayList<>();
+        readersList = new ArrayList<>();
         seriesList = new ArrayList<>();
     }
 
@@ -18,6 +21,8 @@ public class SearcheblPOJO {
         SearcheblPOJO c = new SearcheblPOJO();
         c.autorsList.addAll(a.autorsList);
         c.autorsList.addAll(b.autorsList);
+        c.readersList.addAll(a.readersList);
+        c.readersList.addAll(b.readersList);
         c.seriesList.addAll(a.seriesList);
         c.seriesList.addAll(b.seriesList);
         return c;
@@ -34,6 +39,18 @@ public class SearcheblPOJO {
 
     public void setAutorsList(@NonNull ArrayList<SearchebleArrayPOJO> autorsList) {
         this.autorsList = autorsList;
+    }
+
+    public ArrayList<SearchebleArrayPOJO> getReadersList() {
+        return readersList;
+    }
+
+    public void setReadersList(@NonNull ArrayList<SearchebleArrayPOJO> readersList) {
+        this.readersList = readersList;
+    }
+
+    public String getReadersCount() {
+        return getCount(readersList.size(), "Чтец", "чтеца", "чтецов");
     }
 
     public ArrayList<SearchebleArrayPOJO> getSeriesList() {
