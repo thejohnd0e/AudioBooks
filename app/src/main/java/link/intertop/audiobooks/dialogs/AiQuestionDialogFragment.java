@@ -55,8 +55,7 @@ public class AiQuestionDialogFragment extends DialogFragment {
         }
         int[][] examples = {{R.string.ai_question_blank, 0},
                 {R.string.ai_question_order_name, R.string.ai_question_order_text},
-                {R.string.ai_question_people_name, R.string.ai_question_people_text},
-                {R.string.ai_question_author_name, R.string.ai_question_author_text}};
+                {R.string.ai_question_people_name, R.string.ai_question_people_text}};
         CharSequence[] names = new CharSequence[examples.length];
         for (int i = 0; i < names.length; i++) {
             names[i] = activity.getString(examples[i][0]);

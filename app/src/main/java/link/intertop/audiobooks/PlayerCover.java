@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,6 +22,9 @@ public final class PlayerCover extends AppCompatImageView {
     @Nullable
     private OnPicture mOnPicture; // null in the parent's constructor, which may already set a picture
 
+    private static final int LEAST_EDGE_DP = 36, MOST_EDGE_DP = 72;
+
+    private final int[] mAt = new int[2];
     private int mRise;
     /** The room, in pixels, that the raised cover leaves under it. */
     private int mUnder;
@@ -53,6 +57,27 @@ public final class PlayerCover extends AppCompatImageView {
         }
         mUnder = 0;
         super.layout(left, top - mRise, right, bottom);
+    }
+
+    /**
+     * The cover is one play button from edge to edge, and the hand that holds the phone lies on the edges: a touch that
+     * begins there is not the cover's. A swipe from there still folds the player.
+     */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            getLocationInWindow(mAt);
+            if (byTheEdge(mAt[0] + event.getX(), getRootView().getWidth(), getResources().getDisplayMetrics().density)) {
+                return false;
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    /** Whether {@code x} in a window {@code width} wide is where a hand holds the device: a tenth of it on each side. */
+    static boolean byTheEdge(float x, int width, float density) {
+        float edge = Math.max(LEAST_EDGE_DP * density, Math.min(MOST_EDGE_DP * density, width / 10f));
+        return x < edge || x > width - edge;
     }
 
     int roomUnder() {

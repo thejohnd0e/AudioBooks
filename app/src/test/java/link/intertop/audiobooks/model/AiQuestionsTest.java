@@ -88,6 +88,16 @@ public class AiQuestionsTest {
         assertTrue(AiQuestions.moved(entries, defaults, "gone", 1).isEmpty());
     }
 
+    /** The third question came later than some users' own: it stands before them, and an old order stays. */
+    @Test
+    public void theQuestionAboutTheAuthorIsTheThird() {
+        defaults.put(AiQuestions.AUTHOR_LIFE, new String[] {"Об авторе", "Расскажи о {автор}"});
+        entries.put("x", "1700000000000||Свой|Текст");
+        assertEquals("about similar author x", ids());
+        entries.put(AiQuestions.SIMILAR, "1700000000001|||");
+        assertEquals("about author x similar", ids());
+    }
+
     /** Two devices may give one number to two questions: they still trade places. */
     @Test
     public void equalNumbersMoveToo() {

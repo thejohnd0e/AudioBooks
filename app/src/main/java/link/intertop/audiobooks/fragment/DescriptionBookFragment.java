@@ -184,6 +184,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     /** What the site's listeners think of the book: on a TV's page only. */
     /** The card around the description, on a TV the line over it: gone without a text. */
     private View mDescLine;
+    /** «Об авторе»; null on a TV. */
+    @Nullable
+    private AuthorBlock mAuthorBlock;
     @Nullable
     private View mOtherBookLine;
     @Nullable
@@ -745,6 +748,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         mProgressBar = view.findViewById(R.id.progressBar);
         mDescLine = view.findViewById(R.id.descLine);
+        ViewGroup authorBlock = view.findViewById(R.id.authorBlock);
+        mAuthorBlock = authorBlock == null ? null : new AuthorBlock(authorBlock);
         mOtherBookLine = view.findViewById(R.id.otherBookLine);
 
         mBtnListen = view.findViewById(R.id.btnListenBook);
@@ -830,6 +835,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         DownloadMonitor.get().addListener(this);
         ListenedMarks.addListener(requireContext(), mMarks);
         bindDownloadButton();
+        if (mAuthorBlock != null) {
+            mAuthorBlock.refresh();
+        }
         if (mAskAi != null) {
             mAskAi.start();
         }
@@ -955,6 +963,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mScrollView = null;
         mProgressBar = null;
         mDescLine = null;
+        if (mAuthorBlock != null) {
+            mAuthorBlock.close();
+            mAuthorBlock = null;
+        }
         mOtherBookLine = null;
         mBtnListen = null;
         mBtnFavorite = null;
@@ -1198,6 +1210,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 mCopyDesc.setOnClickListener(view1 -> copy("description", text));
             }
             mDescLine.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
+            if (mAuthorBlock != null) {
+                mAuthorBlock.show(known(description.getAutor(), book().getAutor()),
+                        known(description.getTitle(), book().getName()), description.getAutorUrl());
+            }
             if (mTv) {
             }
 

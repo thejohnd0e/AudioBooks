@@ -15,3 +15,16 @@ Kept by hand, one name a line; rebuild after a change:
 
 - `russian.txt`: authors who write in Russian under a foreign-looking name and are not in Wikidata.
 - `namesakes.txt`: names of the past that on the sites belong to a writer of our days; a `!` marks the opposite.
+
+## Their articles in Wikipedia
+
+`build_articles.py` makes `app/src/main/assets/people/articles.bin`: which article of the Russian Wikipedia the card
+«Об авторе» on a book's page opens. It goes by the same tables, so run it after `build_authors.py`.
+
+```bash
+python tools/authors/build_articles.py --fetch   # the people's pictures, Wikidata (CC0)
+python tools/authors/build_articles.py --pages   # the pages' numbers, a dump of Wikipedia (62 MB, kept in raw/)
+python tools/authors/build_articles.py           # builds the file
+```
+
+After a rebuild run `AuthorArticlesTest`. The app itself asks Wikipedia for the article and the photo when a book is opened.

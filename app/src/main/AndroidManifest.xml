@@ -143,6 +143,13 @@
             android:label="@string/narrator_card"
             android:theme="@style/AppTheme.SwipeOnClose" />
 
+        <activity
+            android:name=".activity.AuthorActivity"
+            android:configChanges="locale|uiMode"
+            android:exported="false"
+            android:label="@string/author_about"
+            android:theme="@style/AppTheme.SwipeOnClose" />
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

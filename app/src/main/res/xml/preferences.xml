@@ -69,6 +69,14 @@
             android:summary="@string/player_book_name_desc"
             android:title="@string/player_book_name" />
 
+        <!-- AuthorBlock.PREF; not on a TV, whose page of a book has no such block -->
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:icon="@drawable/ic_autor_bottom_sheet"
+            android:key="author_block"
+            android:summary="@string/author_block_desc"
+            android:title="@string/author_block" />
+
     </PreferenceScreen>
 
     <PreferenceScreen

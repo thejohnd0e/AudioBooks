@@ -18,8 +18,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The questions to an AI on the book's page, under «Спросить AI»: the app's two ({@link #ABOUT}, {@link #SIMILAR}), which
- * the user may change but not delete, and up to {@link #MAX_OWN} of the user's own. A question may name its AI app, and is
+ * The questions to an AI on the book's page, under «Спросить AI»: the app's three ({@link #ABOUT}, {@link #SIMILAR},
+ * {@link #AUTHOR_LIFE}), which the user may change but not delete, and up to {@link #MAX_OWN} of the user's own. A question may name its AI app, and is
  * then asked there; otherwise by the one picked for them all ({@link link.intertop.audiobooks.util.AskAi}).
  *
  * <p>Kept as flat entries, which the sync merges one by one: id → "order|app|name|text". The app is blank when it is
@@ -30,6 +30,7 @@ public final class AiQuestions {
 
     public static final String ABOUT = "about";
     public static final String SIMILAR = "similar";
+    public static final String AUTHOR_LIFE = "author";
     public static final int MAX_NAME = 40;
     public static final int MAX_TEXT = 1500;
     public static final int MAX_OWN = 10;
@@ -248,7 +249,8 @@ public final class AiQuestions {
                 readable = false;
             }
             if (own != null && !readable) {
-                out.add(new Question(id, own[0], own[1], "", true, false, id.equals(ABOUT) ? 1 : 2));
+                out.add(new Question(id, own[0], own[1], "", true, false,
+                        id.equals(ABOUT) ? 1 : id.equals(SIMILAR) ? 2 : 3));
                 continue;
             }
             if (!readable) {
@@ -351,6 +353,8 @@ public final class AiQuestions {
         out.put(ABOUT, new String[] {context.getString(R.string.ask_ai), context.getString(R.string.ask_ai_question)});
         out.put(SIMILAR, new String[] {context.getString(R.string.ask_ai_similar),
                 context.getString(R.string.ask_ai_similar_question)});
+        out.put(AUTHOR_LIFE, new String[] {context.getString(R.string.ask_ai_author),
+                context.getString(R.string.ask_ai_author_question)});
         return out;
     }
 

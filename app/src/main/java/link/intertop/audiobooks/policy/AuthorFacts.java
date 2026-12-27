@@ -112,14 +112,27 @@ public final class AuthorFacts {
 
     // ---------------------------------------------------------------- the facts
 
-    @Nullable
-    Person person(@Nullable String name) {
+    /** Where the author is in the table, or -1. */
+    private int at(@Nullable String name) {
         String whole = fullKey(name); // two namesakes may differ by the patronymic
         int at = whole == null ? -1 : find(mAuthorsAt, mAuthors, hash(whole));
         if (at < 0) {
             String key = key(name);
             at = key == null ? -1 : find(mAuthorsAt, mAuthors, hash(key));
         }
+        return at;
+    }
+
+    /** The hash the author is known by, or null: {@link AuthorArticles} goes by the same one, so by the same person. */
+    @Nullable
+    Integer hashOf(@Nullable String name) {
+        int at = at(name);
+        return at < 0 ? null : mData.getInt(mAuthorsAt + 4 * at);
+    }
+
+    @Nullable
+    Person person(@Nullable String name) {
+        int at = at(name);
         if (at < 0) {
             return null;
         }

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An author on the book's page (fragment.AuthorBlock): the portrait, the years, the country, what the article begins
+     with. One of several authors: the name in place of the heading, and no text. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/authorBlockRow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="12dp"
+    tools:viewBindingIgnore="true">
+
+    <include layout="@layout/author_portrait" />
+
+    <LinearLayout
+        android:id="@+id/authorBlockTexts"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="13dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/authorBlockName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/author_about"
+            android:textColor="?attr/colorPrimaryText"
+            android:textSize="@dimen/book_page_text" />
+
+        <TextView
+            android:id="@+id/authorBlockFacts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="?attr/subTextColor"
+            android:textSize="14sp"
+            tools:text="1860–1904 · Россия" />
+
+        <TextView
+            android:id="@+id/authorBlockText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="3"
+            android:textColor="?attr/colorPrimaryText"
+            android:textSize="@dimen/book_page_text"
+            tools:text="Антон Павлович Чехов — русский писатель, прозаик, драматург, публицист, врач." />
+
+        <TextView
+            android:id="@+id/authorBlockRead"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/author_read"
+            android:textColor="?attr/hrefColor"
+            android:textSize="@dimen/book_page_text" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/authorBlockMore"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center_vertical"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_source_chevron"
+        app:tint="?attr/subTextColor" />
+</LinearLayout>
