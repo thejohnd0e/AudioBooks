@@ -70,7 +70,7 @@ public class WikiArticleTest {
     }
 
     private static String credit(String json) {
-        return Wikipedia.credit(JsonParser.parseString(json).getAsJsonObject());
+        return Wikipedia.credit(JsonParser.parseString(json).getAsJsonObject(), false);
     }
 
     @Test
@@ -80,7 +80,10 @@ public class WikiArticleTest {
         assertEquals("общественное достояние", credit("{\"LicenseShortName\":{\"value\":\"Public domain\"}}"));
         assertNull("not free", credit("{\"LicenseShortName\":{\"value\":\"Fair use\"},\"NonFree\":{\"value\":\"true\"}}"));
         assertNull("no licence told", credit("{\"Artist\":{\"value\":\"Кто-то\"}}"));
-        assertNull(Wikipedia.credit(null));
+        assertNull(Wikipedia.credit(null, false));
+        assertEquals("the one the article shows", "добросовестное использование", Wikipedia.credit(JsonParser.parseString(
+                "{\"LicenseShortName\":{\"value\":\"Добросовестное использование\"},\"NonFree\":{\"value\":\"true\"},"
+                        + "\"Artist\":{\"value\":\"неизвестен\"}}").getAsJsonObject(), true));
     }
 
     @Test

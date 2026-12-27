@@ -72,6 +72,32 @@ public class AuthorArticlesTest {
     }
 
     @Test
+    public void aBetterKnownNamesakeIsNotTheAuthor() {
+        assertTrue("not the general, and the writer has no article", of("Леонов Николай").isEmpty());
+        assertEquals("not the film director", "1850–1894", of("Роберт Стивенсон").get(0).years());
+        assertEquals("not the actor", "1891–1977", of("Александр Волков").get(0).years());
+        for (String name : new String[] {"Андрей Васильев", "Ольга Романовская", "Маша Малиновская", "Анна Шварц",
+                "Павел Семенов", "Николай Берг"}) {
+            assertTrue(name, of(name).isEmpty());
+        }
+        for (String name : new String[] {"Павел Корнев", "Эрих Фромм", "Ошо", "Татьяна Устинова", "Александр Куприн",
+                "Лев Толстой", "Николай Некрасов", "Уильям Гибсон", "Юрий Поляков", "Майк Гелприн"}) {
+            assertEquals(name, 1, of(name).size());
+        }
+    }
+
+    @Test
+    public void aPageWithoutAFreePhotoHasThePictureOfCommons() {
+        Author aickman = of("Эйкман Роберт").get(0);
+        assertFalse(aickman.photo);
+        assertEquals("Robert Aickman.png", aickman.picture);
+        assertFalse(aickman.fair);
+        for (String name : new String[] {"Аркадий Стругацкий", "Сергей Довлатов", "Джеймс Хедли Чейз"}) {
+            assertTrue("only the one of the article: " + name, of(name).get(0).fair);
+        }
+    }
+
+    @Test
     public void noArticleNoBlock() {
         for (String name : new String[] {"Веагур Алекс", "", null, "Неизвестен", "Сборник", "Разные авторы",
                 "Чехов", "Народное творчество"}) {

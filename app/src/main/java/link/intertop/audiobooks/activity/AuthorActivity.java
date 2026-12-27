@@ -168,7 +168,7 @@ public class AuthorActivity extends AppCompatActivity {
         mSectionBar.setVisibility(View.GONE);
         findViewById(R.id.authorError).setVisibility(View.GONE);
         findViewById(R.id.authorProgress).setVisibility(View.VISIBLE);
-        mLoad = Single.fromCallable(() -> Wikipedia.load(app, author))
+        mLoad = Single.fromCallable(() -> Wikipedia.load(app, author, Portrait.shown(app)))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(article -> {
@@ -430,7 +430,7 @@ public class AuthorActivity extends AppCompatActivity {
             TextView facts = head.findViewById(R.id.authorFacts);
             facts.setText(years.isEmpty() || country.isEmpty() ? years + country : years + "\n" + country);
             facts.setVisibility(facts.length() == 0 ? View.GONE : View.VISIBLE);
-            Portrait.bind(head.findViewById(R.id.portrait), shown, article);
+            Portrait.bind(head.findViewById(R.id.portrait), article);
         }
 
         private GradientDrawable card(boolean top, boolean bottom) {

@@ -4,15 +4,14 @@ import android.content.Context;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
+import androidx.preference.PreferenceManager;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -26,8 +25,11 @@ import link.intertop.audiobooks.net.WikiArticle;
 
 import java.io.File;
 
-/** Fills layout/author_portrait: the author's photo, the face kept in it, or the initials. */
+/** Fills layout/author_portrait: the author's photo, the face kept in it; without one there is nothing to show. */
 public final class Portrait {
+
+    /** The setting "Фото автора": the block and the card with photos, shown unless switched off. */
+    public static final String PREF = "author_photo";
 
     /** Of the part of a tall photo that does not fit, as much is cut above: the head is near the top. */
     private static final float ABOVE = 0.18f;
@@ -35,30 +37,29 @@ public final class Portrait {
     private Portrait() {
     }
 
-    /** {@code name} as it is shown; the photo is the article's. */
-    public static void bind(@NonNull View portrait, @NonNull String name, @NonNull WikiArticle article) {
+    /** Whether the user wants photos. */
+    public static boolean shown(@NonNull Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF, true);
+    }
+
+    /** The photo of the article; gone without one. */
+    public static void bind(@NonNull View portrait, @NonNull WikiArticle article) {
         File photo = article.photo;
+        portrait.setVisibility(photo == null ? View.GONE : View.VISIBLE);
+        ImageView image = portrait.findViewById(R.id.portraitPhoto);
+        if (photo == null) {
+            Glide.with(image).clear(image);
+            return;
+        }
         Context context = portrait.getContext();
         float dp = context.getResources().getDisplayMetrics().density;
         ViewGroup.LayoutParams size = portrait.getLayoutParams();
         GradientDrawable back = new GradientDrawable();
         back.setCornerRadius((size.height > 130 * dp ? 14 : 10) * dp);
-        int accent = PaletteBinder.accent(context);
-        back.setColor(ColorUtils.blendARGB(PaletteBinder.surface(context), accent, 0.16f));
+        back.setColor(ColorUtils.blendARGB(PaletteBinder.surface(context), PaletteBinder.accent(context), 0.16f));
         portrait.setBackground(back);
         portrait.setClipToOutline(true);
 
-        TextView letters = portrait.findViewById(R.id.portraitInitials);
-        letters.setText(initials(name));
-        letters.setTextColor(accent);
-        letters.setTextSize(TypedValue.COMPLEX_UNIT_PX, size.width * 0.36f);
-
-        ImageView image = portrait.findViewById(R.id.portraitPhoto);
-        image.setVisibility(photo == null ? View.GONE : View.VISIBLE);
-        if (photo == null) {
-            Glide.with(image).clear(image);
-            return;
-        }
         Glide.with(image).load(photo).signature(new ObjectKey(article.photoTime)).fitCenter()
                 .override(size.width * 2, size.height * 2).diskCacheStrategy(DiskCacheStrategy.NONE)
                 .into(new CustomViewTarget<ImageView, Drawable>(image) {
@@ -69,7 +70,7 @@ public final class Portrait {
 
                     @Override
                     public void onLoadFailed(@Nullable Drawable error) {
-                        view.setVisibility(View.GONE); // the initials are under it
+                        portrait.setVisibility(View.GONE);
                     }
 
                     @Override
@@ -88,14 +89,5 @@ public final class Portrait {
                         view.setImageDrawable(picture);
                     }
                 });
-    }
-
-    /** "Антон Чехов" → "АЧ" */
-    @NonNull
-    static String initials(@NonNull String name) {
-        String[] words = name.trim().split("[\\s.]+");
-        String first = words[0], last = words[words.length - 1];
-        return (first.isEmpty() ? "" : first.substring(0, 1))
-                + (words.length < 2 || last.isEmpty() ? "" : last.substring(0, 1));
     }
 }

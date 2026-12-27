@@ -4,6 +4,8 @@
     <string name="author_about">Об авторе</string>
     <string name="author_block">Об авторе на странице книги</string>
     <string name="author_block_desc">Под описанием книги: кто автор и статья о нём из Википедии</string>
+    <string name="author_photo">Фото автора</string>
+    <string name="author_photo_desc">На странице книги и в статье. Если выключить, останется только текст</string>
     <string name="author_about_many">Об авторах</string>
     <string name="author_wikipedia">Википедия</string>
     <string name="author_read">Читать статью</string>
@@ -17,6 +19,6 @@
     <!-- the licence asks to name the source and to link to it -->
     <string name="author_source">Текст: статья в Википедии, CC BY-SA 4.0.</string>
     <string name="author_source_link">статья в Википедии</string>
-    <string name="author_source_photo">Фото: Викисклад, %1$s.</string>
-    <string name="author_source_photo_link">Викисклад</string>
+    <string name="author_source_photo">Фото: %1$s.</string>
+    <string name="author_source_photo_link">Фото</string>
 </resources>

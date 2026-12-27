@@ -70,7 +70,7 @@ public final class AuthorBlock {
         Context app = mBlock.getContext().getApplicationContext();
         String authors = mAuthors, title = mTitle, url = mUrl;
         String asked = authors == null || !PreferenceManager.getDefaultSharedPreferences(app).getBoolean(PREF, true)
-                ? null : authors + "\n" + title;
+                ? null : authors + "\n" + title + "\n" + Portrait.shown(app);
         if (Objects.equals(asked, mAsked)) {
             return;
         }
@@ -96,9 +96,10 @@ public final class AuthorBlock {
 
     private static List<Pair<Author, WikiArticle>> read(Context app, String authors, String title) {
         List<Pair<Author, WikiArticle>> out = new ArrayList<>();
+        boolean photos = Portrait.shown(app);
         for (Author author : AuthorArticles.of(app, authors, title)) {
             try {
-                out.add(Pair.create(author, Wikipedia.load(app, author)));
+                out.add(Pair.create(author, Wikipedia.load(app, author, photos)));
             } catch (IOException e) {
                 Log.w("AuthorBlock", "no article " + author.page, e);
             }
@@ -112,9 +113,11 @@ public final class AuthorBlock {
         Context context = mBlock.getContext();
         LayoutInflater inflater = LayoutInflater.from(context);
         boolean many = read.size() > 1;
+        boolean photos = true; // of all of them or of none: the names stand one under another
         ArrayList<Author> authors = new ArrayList<>();
         for (Pair<Author, WikiArticle> each : read) {
             authors.add(each.first);
+            photos &= each.second.photo != null;
         }
         if (many) {
             TextView heading = (TextView) inflater.inflate(R.layout.author_block_heading, mBlock, false);
@@ -139,7 +142,11 @@ public final class AuthorBlock {
             } else {
                 ((TextView) row.findViewById(R.id.authorBlockText)).setText(article.teaser());
             }
-            Portrait.bind(portrait, name, article);
+            if (photos) {
+                Portrait.bind(portrait, article);
+            } else {
+                portrait.setVisibility(View.GONE);
+            }
             String facts = facts(author, context, " · ");
             TextView factsView = row.findViewById(R.id.authorBlockFacts);
             factsView.setText(facts);

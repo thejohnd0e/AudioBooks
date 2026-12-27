@@ -1,28 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The author's photo, or the initials of one without a free photo (widgets.Portrait) -->
+<!-- The author's photo; gone when there is none or the user wants none (widgets.Portrait) -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/portrait"
     android:layout_width="@dimen/author_block_portrait_w"
     android:layout_height="@dimen/author_block_portrait_h"
+    android:layout_marginEnd="13dp"
     android:importantForAccessibility="noHideDescendants"
     tools:viewBindingIgnore="true">
-
-    <!-- in the picture's own size: it does not grow with the letters of the app -->
-    <TextView
-        android:id="@+id/portraitInitials"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fontFamily="sans-serif-medium"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        tools:text="АЧ" />
 
     <ImageView
         android:id="@+id/portraitPhoto"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:visibility="gone"
         tools:ignore="ContentDescription" />
 </FrameLayout>

@@ -22,9 +22,10 @@ Kept by hand, one name a line; rebuild after a change:
 «Об авторе» on a book's page opens. It goes by the same tables, so run it after `build_authors.py`.
 
 ```bash
-python tools/authors/build_articles.py --fetch   # the people's pictures, Wikidata (CC0)
+python tools/authors/build_articles.py --fetch   # the people's pictures and descriptions, Wikidata (CC0)
 python tools/authors/build_articles.py --pages   # the pages' numbers, a dump of Wikipedia (62 MB, kept in raw/)
 python tools/authors/build_articles.py           # builds the file
 ```
 
-After a rebuild run `AuthorArticlesTest`. The app itself asks Wikipedia for the article and the photo when a book is opened.
+`articles.txt` is kept by hand: whose the name is when a better known namesake would get it, and who is asked for a known
+book. New people in it need `--pages` again. After a rebuild run `AuthorArticlesTest`. The app itself asks Wikipedia for the article and the photo when a book is opened.

@@ -1,7 +1,8 @@
 """Builds app/src/main/assets/people/articles.bin: which article of the Russian Wikipedia is about an author
 (policy/AuthorArticles.java; the card «Об авторе»).
 
-    python tools/authors/build_articles.py --fetch   # the people's pictures, Wikidata (CC0) -> raw/photos.tsv
+    python tools/authors/build_articles.py --fetch   # the people's pictures and what they are, Wikidata (CC0)
+                                                     # -> raw/photos.tsv, raw/descriptions.tsv
     python tools/authors/build_articles.py --pages   # the numbers of the pages, the dump of ru.wikipedia.org -> raw/pages.tsv
                                                      # (62 MB, kept in raw/; delete it to take a newer one)
     python tools/authors/build_articles.py           # raw/ + build_authors.build() -> articles.bin
@@ -9,14 +10,19 @@
 Who an author's name belongs to is decided by build_authors.py, so the article, the years and the country are always of one
 person. A name two equals share has no article here. One hardly anybody has heard of, with a common surname and no book
 Wikidata knows, has none either: on the sites it is as likely a namesake's, and a stranger's life is worse than nothing.
-AuthorFacts.UNSURE still asks for a known book in the app.
+AuthorFacts.UNSURE still asks for a known book in the app; so does BOOK here: the person isn't a writer by Wikidata's short
+description (a singer, a general: the sites' author is as likely a namesake), or another writer of that name is known nearly
+as well. articles.txt corrects both ways.
 
 The page's number outlives its renaming, and one request brings the article by it. The free image
 Wikipedia shows for the page may be a signature, a grave or somebody else, so it counts as the person's photo only when
-Wikidata calls it that or its name tells of the person.
+Wikidata calls it that or its name tells of the person. A page without one (often it shows a photo that isn't free) gets the
+picture Wikidata has, by its name: those are kept on Wikimedia Commons, where everything is free. Without that one either it
+is the photo the article itself shows, though Wikipedia has it only as fair use (the owner's decision of 28.12.2026).
 
-Format ART1, big-endian: "ART1", int n; n x int hashes of the names' keys (AuthorFacts.hash), ascending as unsigned;
-n x int the page's number, with the top bit when its free image is the person's photo.
+Format ART2, big-endian: "ART2", int n; n x int hashes of the names' keys (AuthorFacts.hash), ascending as unsigned;
+n x int the page's number, with the top bit (PHOTO) when its free image is the person's photo and the next one (BOOK) when
+the article is only for a book known as theirs, and the third (ANY) when its photo is the one that isn't free; int m; m x (int page, short length, the picture's name in UTF-8).
 """
 import difflib
 import gzip
@@ -37,9 +43,14 @@ OUT = os.path.join(authors.ASSETS, 'articles.bin')
 PAGES = os.path.join(authors.RAW, 'pages.tsv')
 DUMP = 'https://dumps.wikimedia.org/ruwiki/latest/ruwiki-latest-page_props.sql.gz'
 AGENT = {'User-Agent': 'authors-table-builder/1.0'}
-PHOTO = 1 << 31
+PHOTO, BOOK, ANY = 1 << 31, 1 << 30, 1 << 29
 WORDS = re.compile(r'автограф|подпись|signature|autograph|могил|grave|tomb|надгроб|памятник|monument|memorial|plaque|доска|'
-                   r'coat|герб|\.svg$|stamp|марка|cemet|cementi|friedhof|кладбищ|cover|обложк|титул|title', re.I)
+                   r'бюст|bust|statue|coat|герб(?!ерт)|\.svg$|stamp|марка|Kozhevnikova2|cemet|cementi|friedhof|кладбищ|cover|обложк|титул|title', re.I)
+
+
+WRITER = re.compile(r'писател|поэт|прозаик|фантаст|драматург|романист|беллетрист|сказочни|новеллист|литератор|сценарист|автор|'
+                    r'эссеист|публицист|журналист|мемуарист|философ|историк|филолог|переводчик|богослов|психолог|writer|'
+                    r'novelist|poet|author|playwright|journalist|historian|philosopher|essayist|screenwriter', re.I)
 
 
 def trust():
@@ -50,7 +61,12 @@ def trust():
 
 def fetch():
     people = f'{{ SELECT DISTINCT ?p WHERE {{ VALUES ?o {{ {authors.JOBS} }} ?p wdt:P106 ?o }} }}'
+    keys, _, sites = chosen()
+    named_so = {p for people_of_name in rivals(keys, sites).values() for p, _ in people_of_name}
+    ours = ' '.join(sorted(named_so | {keys[k] for k in map(authors.person_key, sites) if k in keys}))
     queries = {
+        'descriptions': f'PREFIX schema: <http://schema.org/> SELECT ?p ?d WHERE {{ VALUES ?p {{ {ours} }} '
+                        f'?p schema:description ?d . FILTER(LANG(?d) = "ru" || LANG(?d) = "en") }}',
         'photos': f'SELECT ?p ?i WHERE {{ {people} ?p wdt:P18 ?i }}'}
     for name, query in queries.items():
         request = urllib.request.Request('https://qlever.dev/api/wikidata', (authors.PREFIX + query).encode(), {
@@ -91,7 +107,7 @@ def chosen():
 
 
 def pages():
-    """Which page is of which item of Wikidata, and its free image: from the dump, as the API gives ten answers a minute."""
+    """Which page is of which item of Wikidata, its free image and the other one: from the dump, as the API gives ten answers a minute."""
     dump = os.path.join(authors.RAW, 'page_props.sql.gz')
     if not os.path.exists(dump):
         with urllib.request.urlopen(urllib.request.Request(DUMP, headers=AGENT), timeout=60, context=trust()) as answer, \
@@ -100,8 +116,8 @@ def pages():
         os.replace(dump + '.part', dump)
     keys, _, _ = chosen()
     wanted = {p.strip('<>').rsplit('/', 1)[1] for p in keys.values()}
-    item, image, lists = {}, {}, set()
-    row = re.compile(rb"\((\d+),'(wikibase_item|page_image_free|disambiguation)','((?:[^'\\]|\\.)*)'")
+    item, image, other, lists = {}, {}, {}, set()
+    row = re.compile(rb"\((\d+),'(wikibase_item|page_image_free|page_image|disambiguation)','((?:[^'\\]|\\.)*)'")
     with gzip.open(dump, 'rb') as f:
         for line in f:
             if not line.startswith((b'INSERT', b'(')):
@@ -112,18 +128,55 @@ def pages():
                         item[value.decode()] = int(number)
                 elif name == b'disambiguation':
                     lists.add(int(number))
+                elif name == b'page_image':
+                    other[int(number)] = value
                 else:
                     image[int(number)] = value
     with open(PAGES, 'w', encoding='utf-8', newline='\n') as f:
         for q, number in sorted(item.items()):
             if number not in lists:
-                shown = re.sub(rb'\\(.)', rb'\1', image.get(number, b'')).decode('utf-8', 'replace').replace('_', ' ')
+                shown = '\t'.join(re.sub(rb'\\(.)', rb'\1', x.get(number, b'')).decode('utf-8', 'replace').replace('_', ' ')
+                                  for x in (image, other))
                 f.write(f'{q}\t{number}\t{shown}\n')
     print(len(wanted), 'people,', len(item), 'pages,', sum(1 for n in item.values() if n in image), 'with a free image')
 
 
 LATIN = dict(zip('абвгдежзийклмнопрстуфхцчшщъыьэюя',
                  'a b v g d e zh z i i k l m n o p r s t u f h c ch sh sh - i - e u a'.replace('-', '').split(' ')))
+
+
+def rivals(keys, sites):
+    """{key of a name on the sites: [(another person whose main name it is, in how many Wikipedias)]}."""
+    wanted = {authors.person_key(n) for n in sites} & keys.keys()
+    links = {row[0]: int(row[1]) for row in authors.rows('people')}
+    out = {}
+    for p, name in authors.rows('labels'):
+        key = authors.person_key(re.sub(r'\([^)]*\)', ' ', authors.text(name)))
+        if key in wanted and p != keys[key]:
+            out.setdefault(key, []).append((p, links.get(p, 0)))
+    return out
+
+
+def by_a_known_book(keys, sites):
+    """The names whose article is shown only for a book Wikidata knows as the person's."""
+    links = {row[0]: int(row[1]) for row in authors.rows('people')}
+    written = {row[1] for row in authors.rows('works') if len(row) > 1}
+    about = {}
+    for p, text in authors.rows('descriptions'):
+        about[p] = about.get(p, '') + ' ' + text
+    with open(os.path.join(authors.HERE, 'articles.txt'), encoding='utf-8') as f:
+        hand = {authors.person_key(line[1:]): line[0] for line in f if line[0] in '?+'}
+    sure = {k for k, mark in hand.items() if mark == '+'} | authors.corrected().keys()
+    others = rivals(keys, sites)
+    out = {k for k, mark in hand.items() if mark == '?'}
+    for key in {authors.person_key(n) for n in sites} & keys.keys() - sure:
+        p, known = keys[key], links.get(keys[key], 0)
+        writer = p not in about or bool(WRITER.search(about[p]))
+        if not writer and not (known >= 40 and p in written) and known < 100:
+            out.add(key)
+        elif any(n * 3 > known if writer else True for q, n in others.get(key, ()) if WRITER.search(about.get(q, ''))):
+            out.add(key)
+    return out
 
 
 def words(text):
@@ -144,14 +197,15 @@ def build():
     page = {}
     with open(PAGES, encoding='utf-8') as f:
         for line in f:
-            item, number, image = line.rstrip('\n').split('\t')
-            page[item] = int(number), image
+            item, number, image, unfree = line.rstrip('\n').split('\t')
+            page[item] = int(number), image, unfree
     photos = {}
     for p, image in authors.rows('photos'):
         photos.setdefault(p, set()).add(last(image))
-    out, clash, other, photo = {}, 0, [], 0
+    out, clash, other, photo, pictures, fair = {}, 0, [], 0, {}, 0
+    asks = by_a_known_book(keys, sites)
     for key, p in keys.items():
-        number, image = page.get(p.strip('<>').rsplit('/', 1)[1], (0, ''))
+        number, image, unfree = page.get(p.strip('<>').rsplit('/', 1)[1], (0, '', ''))
         if not number:
             continue
         own = photos.get(p, ())
@@ -159,16 +213,24 @@ def build():
         if image and not good:
             other.append((key, image, sorted(own)[:1]))
         photo += good
-        h = authors.hash32(key)
-        clash += out.get(h, number | good << 31) != number | good << 31
-        out[h] = number | good << 31
+        theirs = min((i for i in own if not WORDS.search(i)), default='')
+        if theirs and not good:
+            pictures[number] = theirs
+        seen = not good and not theirs and bool(unfree) and not WORDS.search(unfree)
+        fair += seen
+        h, value = authors.hash32(key), number | good * PHOTO | (key in asks) * BOOK | seen * ANY
+        clash += out.get(h, value) != value
+        out[h] = value
     items = sorted(out.items())
-    data = b'ART1' + struct.pack('>i', len(items)) + struct.pack(f'>{len(items)}I', *(h for h, _ in items)) \
-        + struct.pack(f'>{len(items)}I', *(v for _, v in items))
+    data = b'ART2' + struct.pack('>i', len(items)) + struct.pack(f'>{len(items)}I', *(h for h, _ in items)) \
+        + struct.pack(f'>{len(items)}I', *(v for _, v in items)) + struct.pack('>i', len(pictures))
+    for number, name in sorted(pictures.items()):
+        data += struct.pack('>iH', number, len(name.encode())) + name.encode()
     with open(OUT, 'wb') as f:
         f.write(data)
     covered = {n: k for n, k in sites.items() if authors.hash32(authors.person_key(n) or '') in out}
-    print(f'{len(items)} names with an article, {photo} with a photo, {len(other)} with another image, {clash} clashes, '
+    print(f'{len(items)} names with an article, {photo} with a photo, {len(pictures)} pages with a picture of Wikidata, {fair} with one that is not free, {clash} clashes, '
+          f'{len(asks & keys.keys())} by a known book only, '
           f'{len(doubtful)} left out as doubtful; {len(data)} bytes, {len(zlib.compress(data, 9))} in the APK')
     print(f'authors of the sites: {len(covered)} of {len(sites)}; by their books '
           f'{sum(covered.values()) * 100 // sum(sites.values())} %')

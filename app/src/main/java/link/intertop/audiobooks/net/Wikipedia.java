@@ -23,6 +23,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import link.intertop.audiobooks.App;
 import link.intertop.audiobooks.BuildConfig;
@@ -56,6 +57,10 @@ public final class Wikipedia {
     /** The route that brought the last answer: TRUE the app's proxy, FALSE the device's own; null before the first. */
     private static volatile Boolean viaProxy;
 
+    /** What stands for the photographer of a picture when nobody knows whose it is. */
+    private static final Pattern NOBODY = Pattern.compile("неизв|не\\s*указан|unknown|^\\P{L}*$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
     /** What is kept of an article. */
     @VisibleForTesting
     static final class Copy {
@@ -63,8 +68,10 @@ public final class Wikipedia {
         String text;
         /** Whose the photo is; null without one. */
         String credit;
-        /** Its page on Wikimedia Commons. */
+        /** The page of the picture itself. */
         String photoPage;
+        /** {@link #wanted} of that time, once it was answered: a photo wanted since makes the copy old. */
+        String asked;
     }
 
     private Wikipedia() {
@@ -76,16 +83,26 @@ public final class Wikipedia {
         return "https://" + HOST + "/?curid=" + page;
     }
 
-    /** The article about {@code author}, from the device or read now. */
+    /** Which photo to ask for: the page's free one, the one it shows, a picture by its name; null for none. */
+    @Nullable
+    private static String wanted(AuthorArticles.Author author, boolean photos) {
+        return !photos ? null : author.photo ? "free" : author.picture != null ? "File:" + author.picture
+                : author.fair ? "any" : null;
+    }
+
+    /** The article about {@code author}, from the device or read now; {@code photos}: with the author's photo. */
     @NonNull
-    public static WikiArticle load(@NonNull Context context, @NonNull AuthorArticles.Author author) throws IOException {
+    public static WikiArticle load(@NonNull Context context, @NonNull AuthorArticles.Author author, boolean photos)
+            throws IOException {
         File dir = new File(context.getCacheDir(), "authors");
         File kept = new File(dir, author.page + ".json");
         File photo = new File(dir, author.page + ".jpg");
         Copy copy = read(kept);
-        if (copy == null || System.currentTimeMillis() - kept.lastModified() > FRESH_MS) {
+        String wanted = wanted(author, photos);
+        if (copy == null || System.currentTimeMillis() - kept.lastModified() > FRESH_MS
+                || wanted != null && !wanted.equals(copy.asked)) {
             try {
-                copy = fetch(author, photo);
+                copy = fetch(author, wanted, photo);
                 write(kept, new Gson().toJson(copy).getBytes(StandardCharsets.UTF_8));
                 prune(dir);
             } catch (IOException e) {
@@ -99,7 +116,7 @@ public final class Wikipedia {
         if (article.isEmpty()) {
             throw new IOException("no text in " + author.page);
         }
-        if (copy.credit != null && photo.exists()) {
+        if (photos && copy.credit != null && photo.exists()) {
             article.photo = photo;
             article.photoTime = photo.lastModified();
             article.photoCredit = copy.credit;
@@ -108,13 +125,15 @@ public final class Wikipedia {
         return article;
     }
 
-    private static Copy fetch(AuthorArticles.Author author, File photo) throws IOException {
+    private static Copy fetch(AuthorArticles.Author author, @Nullable String wanted, File photo)
+            throws IOException {
+        boolean ofPage = "free".equals(wanted) || "any".equals(wanted);
         HttpUrl.Builder url = api().addQueryParameter("redirects", "1")
-                .addQueryParameter("prop", author.photo ? "extracts|pageimages" : "extracts")
+                .addQueryParameter("prop", ofPage ? "extracts|pageimages" : "extracts")
                 .addQueryParameter("explaintext", "1").addQueryParameter("exsectionformat", "wiki")
                 .addQueryParameter("pageids", String.valueOf(author.page));
-        if (author.photo) {
-            url.addQueryParameter("piprop", "name").addQueryParameter("pilicense", "free");
+        if (ofPage) {
+            url.addQueryParameter("piprop", "name").addQueryParameter("pilicense", wanted);
         }
         JsonObject page = page(new String(get(url.build()), StandardCharsets.UTF_8));
         Copy copy = new Copy();
@@ -123,10 +142,13 @@ public final class Wikipedia {
         if (copy.title == null || copy.text == null) {
             throw new IOException("no article " + author.page);
         }
-        String image = text(page, "pageimage");
-        if (image != null) {
+        String image = ofPage ? text(page, "pageimage") : wanted == null ? null : author.picture;
+        if (image == null) {
+            copy.asked = wanted;
+        } else {
             try { // the text stands without it
-                photo(copy, image, photo);
+                photo(copy, image, author.fair, photo);
+                copy.asked = wanted;
             } catch (IOException e) {
                 Log.w(TAG, "the photo of " + author.page, e);
             }
@@ -135,14 +157,14 @@ public final class Wikipedia {
     }
 
     /** Keeps the photo in {@code file}, if whose it is can be told: otherwise it can't be shown. */
-    private static void photo(Copy copy, String image, File file) throws IOException {
+    private static void photo(Copy copy, String image, boolean fair, File file) throws IOException {
         HttpUrl url = api().addQueryParameter("prop", "imageinfo").addQueryParameter("iiprop", "url|extmetadata")
                 .addQueryParameter("iiurlwidth", String.valueOf(PHOTO_WIDTH))
                 .addQueryParameter("iiextmetadatafilter", "Artist|LicenseShortName|NonFree")
                 .addQueryParameter("titles", "File:" + image).build();
         JsonArray infos = page(new String(get(url), StandardCharsets.UTF_8)).getAsJsonArray("imageinfo");
         JsonObject info = infos == null || infos.isEmpty() ? null : infos.get(0).getAsJsonObject();
-        String credit = info == null ? null : credit(info.getAsJsonObject("extmetadata"));
+        String credit = info == null ? null : credit(info.getAsJsonObject("extmetadata"), fair);
         String thumb = info == null ? null : text(info, "thumburl");
         HttpUrl from = thumb == null ? null : HttpUrl.parse(thumb);
         if (credit != null && from != null) {
@@ -152,19 +174,23 @@ public final class Wikipedia {
         }
     }
 
-    /** "Сергей Бережной, CC BY-SA 2.5"; null for a picture that isn't free. */
+    /** "Сергей Бережной, CC BY-SA 2.5"; null for a picture that isn't free, unless it is known to be ({@code fair}). */
     @VisibleForTesting
     @Nullable
-    static String credit(@Nullable JsonObject metadata) {
+    static String credit(@Nullable JsonObject metadata, boolean fair) {
         String license = value(metadata, "LicenseShortName");
-        if (license == null || value(metadata, "NonFree") != null) {
+        boolean free = value(metadata, "NonFree") == null;
+        if (license == null && !fair || !free && !fair) {
             return null;
+        }
+        if (license == null || !free) {
+            license = "добросовестное использование";
         }
         if (license.equalsIgnoreCase("Public domain")) {
             license = "общественное достояние";
         }
         String artist = value(metadata, "Artist");
-        return artist == null || artist.length() > 80 ? license : artist + ", " + license;
+        return artist == null || artist.length() > 80 || NOBODY.matcher(artist).find() ? license : artist + ", " + license;
     }
 
     @Nullable

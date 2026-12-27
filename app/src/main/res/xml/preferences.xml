@@ -77,6 +77,14 @@
             android:summary="@string/author_block_desc"
             android:title="@string/author_block" />
 
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:dependency="author_block"
+            android:icon="@drawable/ic_autor_bottom_sheet"
+            android:key="author_photo"
+            android:summary="@string/author_photo_desc"
+            android:title="@string/author_photo" />
+
     </PreferenceScreen>
 
     <PreferenceScreen

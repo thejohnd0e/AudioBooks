@@ -47,7 +47,8 @@ final class SyncedSettings {
             BookSound.PREF_ONE,
             "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF,
             RadioService.PREF_SHOWN, link.intertop.audiobooks.activity.BookActivity.PREF_BOOK_NAME,
-            link.intertop.audiobooks.fragment.AuthorBlock.PREF));
+            link.intertop.audiobooks.fragment.AuthorBlock.PREF,
+            link.intertop.audiobooks.widgets.Portrait.PREF));
     /** Default preferences holding a whole number. */
     private static final List<String> NUMBERS = Arrays.asList(SkipSilenceProcessor.PREF_LEVEL, BookSound.PREF_ONE_VALUE);
     static {

@@ -12,8 +12,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.model.FavoritePeople;
@@ -26,8 +29,12 @@ import link.intertop.audiobooks.model.FavoritePeople;
 public final class AuthorArticles {
 
     private static final String ASSET = "people/articles.bin";
-    private static final int MAGIC = 0x41525431; // ART1
+    private static final int MAGIC = 0x41525432; // ART2
     private static final int PHOTO = 1 << 31;
+    /** The article is shown only for a book known as the person's: a namesake writes too, or the person is no writer. */
+    private static final int BOOK = 1 << 30;
+    /** The author's photo is the one the page shows, though it isn't free. */
+    private static final int ANY = 1 << 29;
     /** A book of more authors than that is a collection: nobody's life is told by it. */
     private static final int MOST = 4;
 
@@ -39,13 +46,21 @@ public final class AuthorArticles {
         public final int page;
         /** The free picture of the page is the author's photo, not a signature or a grave. */
         public final boolean photo;
+        /** The page has only a photo that isn't free: it is shown as the article shows it. */
+        public final boolean fair;
+        /** The name of the author's picture on Wikimedia Commons when the page has no free one of its own. */
+        @Nullable
+        public final String picture;
         private final int born, died;
         private final long countries;
 
-        Author(String name, int page, boolean photo, @NonNull AuthorFacts.Person person) {
+        Author(String name, int page, boolean photo, boolean fair, @Nullable String picture,
+               @NonNull AuthorFacts.Person person) {
             this.name = name;
             this.page = page;
             this.photo = photo;
+            this.fair = fair;
+            this.picture = picture;
             born = person.born;
             died = person.died;
             countries = person.countries;
@@ -79,13 +94,23 @@ public final class AuthorArticles {
 
     private final ByteBuffer mData;
     private final int mCount;
+    /** The pictures' names by the numbers of the pages. */
+    private final Map<Integer, String> mPictures = new HashMap<>();
 
     private AuthorArticles(@NonNull ByteBuffer data) {
         if (data.getInt(0) != MAGIC) {
-            throw new IllegalArgumentException("not an ART1 table");
+            throw new IllegalArgumentException("not an ART2 table");
         }
         mData = data;
         mCount = data.getInt(4);
+        ByteBuffer rest = data.duplicate();
+        rest.position(8 + 8 * mCount);
+        for (int left = rest.getInt(); left > 0; left--) {
+            int page = rest.getInt();
+            byte[] name = new byte[rest.getShort()];
+            rest.get(name);
+            mPictures.put(page, new String(name, StandardCharsets.UTF_8));
+        }
     }
 
     @VisibleForTesting
@@ -132,8 +157,11 @@ public final class AuthorArticles {
                 continue;
             }
             AuthorFacts.Person person = facts.person(name);
-            if (person != null && (!person.unsure || facts.year(name, title) != 0)) {
-                out.add(new Author(name, found & ~PHOTO, (found & PHOTO) != 0, person));
+            boolean ask = person != null && (person.unsure || (found & BOOK) != 0);
+            if (person != null && (!ask || facts.year(name, title) != 0)) {
+                int page = found & ~(PHOTO | BOOK | ANY);
+                out.add(new Author(name, page, (found & PHOTO) != 0, (found & ANY) != 0,
+                        mPictures.get(page), person));
             }
         }
         return out;
@@ -174,7 +202,7 @@ public final class AuthorArticles {
         return names;
     }
 
-    /** The page's number with {@link #PHOTO}, or 0. */
+    /** The page's number with {@link #PHOTO}, {@link #BOOK} and {@link #ANY}, or 0. */
     private int find(int hash) {
         int lo = 0;
         int hi = mCount - 1;

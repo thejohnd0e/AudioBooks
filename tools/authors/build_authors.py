@@ -11,7 +11,8 @@ Who gets in: a writer of Wikidata with a Russian name and a known year of birth 
 lists of the sites' authors, or who has a page in MIN_LINKS Wikipedias or more. A name that two people share is the far
 better known one's; when neither is, it gets the years and the countries that both have. A Russian of the past hardly
 anybody has heard of, with a common surname, is UNSURE: the sites have a namesake of our days as a rule; so are those of
-namesakes.txt. russian.txt adds the authors Wikidata lacks and whose names mislead.
+namesakes.txt. russian.txt adds the authors Wikidata lacks and whose names mislead; articles.txt says who is meant when it is
+not the better known one.
 
 Format AUT2, big-endian, so that a binary search needs no parsing:
   "AUT2", int authors, int books, int sets;
@@ -300,6 +301,13 @@ def listed(name, mark=''):
     return {person_key(line.lstrip('!')) for line in lines if line.startswith('!') == bool(mark)}
 
 
+def corrected():
+    """{name's key: person} of articles.txt: whom the tables take for a better known namesake."""
+    with open(os.path.join(HERE, 'articles.txt'), encoding='utf-8') as f:
+        pairs = [line.split('=') for line in f if '=' in line and line[0] not in '#?+']
+    return {person_key(name): f'<{ENTITY}{item.strip()}>' for name, item in pairs}
+
+
 def build():
     states = collections.defaultdict(set)
     for p, state in rows('states'):
@@ -374,6 +382,8 @@ def build():
         if key in wanted and key not in facts:
             best = max(ps, key=lambda p: (undated[p][0], p))
             facts[key] = (best, 0, 0, undated[best][1])
+    for key, p in corrected().items():
+        facts[key] = (p,) + people[p][1:]
     for key in listed('russian.txt'):
         facts.setdefault(key, ('', 0, 0, BIT['RU']))
     written = collections.Counter(row[1] for row in rows('works') if len(row) > 1)
