@@ -19,6 +19,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import link.intertop.audiobooks.PaletteBinder;
@@ -74,7 +75,7 @@ public final class PlayerStrip extends LinearLayout {
         LayoutInflater.from(context).inflate(R.layout.view_player_strip, this, true);
         setId(R.id.playerStrip);
         setOrientation(VERTICAL);
-        setBackgroundColor(PaletteBinder.background(context));
+        setBackgroundColor(background(context));
         cover = findViewById(R.id.stripCover);
         title = findViewById(R.id.stripTitle);
         chapter = findViewById(R.id.stripChapter);
@@ -87,6 +88,11 @@ public final class PlayerStrip extends LinearLayout {
         play.setOnClickListener(v -> playOrPause());
         setOnClickListener(v -> open());
         setVisibility(GONE);
+    }
+
+    /** Between the screen and its cards: the bar is told from the list that runs under it. */
+    public static int background(@NonNull Context context) {
+        return ColorUtils.blendARGB(PaletteBinder.background(context), PaletteBinder.surface(context), 0.6f);
     }
 
     /** Puts the strip under the whole of {@code screen}, after its setContentView. */
@@ -169,18 +175,45 @@ public final class PlayerStrip extends LinearLayout {
         }
     }
 
-    /** «Выбор оружия · 4 из 16»; of a book of one file, which has no chapters to tell of, its author. */
     @NonNull
     private String line(@Nullable NowPlaying now, @NonNull BookPOJO book) {
+        return line(getContext(), book, now == null ? null : now.chapter, now == null ? -1 : now.chapterIndex,
+                now == null ? 0 : now.chapterCount);
+    }
+
+    /** The line of {@code book} while it is the one listened to: the folded player says it on another book's page. */
+    @NonNull
+    public static String line(@NonNull Context context, @NonNull BookPOJO book) {
+        NowPlaying now = at(book);
+        return line(context, book, now == null ? null : now.chapter, now == null ? -1 : now.chapterIndex,
+                now == null ? 0 : now.chapterCount);
+    }
+
+    /** How much of {@code book} is behind, 0..100; -1 when it is not the one listened to. */
+    public static int percent(@NonNull BookPOJO book) {
+        NowPlaying now = at(book);
+        return now == null ? -1 : now.bookPercent(SystemClock.elapsedRealtime());
+    }
+
+    @Nullable
+    private static NowPlaying at(@NonNull BookPOJO book) {
+        BookPOJO listened = SessionMirror.listened();
+        return listened == null || book.getUrl() == null || !book.getUrl().equals(listened.getUrl()) ? null
+                : SessionMirror.listenedAt();
+    }
+
+    /** «Выбор оружия · 4 из 16»; of a book of one file, which has no chapters to tell of, its author. */
+    @NonNull
+    public static String line(@NonNull Context context, @NonNull BookPOJO book, @Nullable String chapter, int index,
+            int count) {
         String author = book.getAutor() == null ? "" : book.getAutor().trim();
-        if (now == null || now.chapterCount < 2) {
+        if (count < 2 || index < 0) {
             return author;
         }
-        String place = getContext().getString(R.string.selection_count, now.chapterIndex + 1, now.chapterCount);
-        String own = ChapterLine.of(now.chapter, book.getName(), author);
+        String place = context.getString(R.string.selection_count, index + 1, count);
+        String own = ChapterLine.of(chapter, book.getName(), author);
         if (own.isEmpty() || own.matches("\\d+")) {
-            own = getContext().getString(R.string.player_chapter_number,
-                    own.isEmpty() ? String.valueOf(now.chapterIndex + 1) : own);
+            own = context.getString(R.string.player_chapter_number, own.isEmpty() ? String.valueOf(index + 1) : own);
         }
         return own + " · " + place;
     }

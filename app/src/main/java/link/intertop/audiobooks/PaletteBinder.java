@@ -199,7 +199,8 @@ public final class PaletteBinder {
         });
     }
 
-    private static void watchLists(@NonNull View view) {
+    /** Paints the rows of the lists in {@code view} as they come: those that scroll in later too. */
+    public static void watchLists(@NonNull View view) {
         if (view instanceof RecyclerView) {
             RecyclerView list = (RecyclerView) view;
             list.removeOnChildAttachStateChangeListener(PREF_ATTACH_LISTENER);
@@ -227,7 +228,7 @@ public final class PaletteBinder {
         }
 
         View genre = view.findViewById(R.id.genre);
-        if (genre != null && AppThemes.PALETTE_CUSTOM.equals(AppThemes.currentPalette(context))) {
+        if (genre != null && link.intertop.audiobooks.util.Tv.is(context) && AppThemes.PALETTE_CUSTOM.equals(AppThemes.currentPalette(context))) {
             GradientDrawable chip = new GradientDrawable();
             chip.setShape(GradientDrawable.RECTANGLE);
             chip.setCornerRadius(14 * context.getResources().getDisplayMetrics().density);
@@ -512,6 +513,18 @@ public final class PaletteBinder {
     static int raisedSurface(int surface) {
         return androidx.core.graphics.ColorUtils.calculateLuminance(surface) < 0.2
                 ? androidx.core.graphics.ColorUtils.blendARGB(surface, 0xFFFFFFFF, 0.09f) : surface;
+    }
+
+    /** What a block inside a window ({@link #card}) stands on, told from the window as a card is from the screen. */
+    public static int blockSurface(@NonNull Context context) {
+        int window = raisedSurface(surface(context));
+        boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(window) < 0.2;
+        return androidx.core.graphics.ColorUtils.blendARGB(window, dark ? 0xFFFFFFFF : 0xFF000000, 0.06f);
+    }
+
+    /** Black or white, whichever is read better on {@code fill}. */
+    public static int on(int fill) {
+        return androidx.core.graphics.ColorUtils.calculateLuminance(fill) > 0.18 ? 0xFF000000 : 0xFFFFFFFF;
     }
 
     private static void styleAlertDialogWidgets(@NonNull android.app.Dialog dialog, int accent) {

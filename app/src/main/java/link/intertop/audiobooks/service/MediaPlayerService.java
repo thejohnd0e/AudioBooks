@@ -465,6 +465,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private boolean untouched;
     /** The number of the Play waiting for the {@link PlayGate}; 0 while none waits. */
     private int heldPlay;
+    /** The book it is about. */
+    @Nullable
+    private String heldUrl;
     private int holds;
     /** A held Play goes on: it must not wait again. */
     private boolean passGate;
@@ -1032,8 +1035,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         } else if (action != null) {
             handleIncomingAction(action);
         }
-        if (!hasBook() && !restoring) {
-            //nothing to play and nothing on its way: never stay foreground on a placeholder
+        if (!hasBook() && !restoring && heldPlay == 0) {
+            //nothing to play and nothing on its way (a Play waiting for the sync is): never stay foreground on a
+            //placeholder
             stop();
         }
         return START_NOT_STICKY;
@@ -1143,6 +1147,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         //also before the book or the player exists: a pending restore or resolution reads this when it lands
         resumeOnSkip = false;
         resetFlip(); //a pause ends the face-down countdown and resume, even with the player already paused
+        boolean nothingLeft = heldPlay != 0 && !hasBook() && !restoring;
         heldPlay = 0; //a Play still waiting for the sync never starts
         wantPlaying = false;
         cancelContinueReveal();
@@ -1155,6 +1160,9 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         checkpointNow(false);
         publishState();
+        if (nothingLeft) {
+            stop(); //the player was started for that Play only
+        }
     }
 
     /**
@@ -1163,7 +1171,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
      */
     @VisibleForTesting
     void pauseBook(@NonNull String url) {
-        String target = restoring ? restoringBookUrl : bookUrl;
+        String target = heldPlay != 0 ? heldUrl : restoring ? restoringBookUrl : bookUrl;
         if (url.equals(target)) {
             pause();
         }
@@ -2184,6 +2192,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         final int token = ++holds;
         heldPlay = token;
+        heldUrl = url;
         boolean held = gate.hold(url, () -> handler.post(() -> {
             if (heldPlay != token || player == null) {
                 return;

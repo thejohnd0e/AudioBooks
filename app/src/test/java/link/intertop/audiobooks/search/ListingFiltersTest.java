@@ -61,6 +61,8 @@ public class ListingFiltersTest {
         // BookPOJO.setTime stores Consts.formatTimeDisplay's text: the filter reads that, not the raw site text
         assertEquals(960, ListingFilters.durationMinutes(book("16:00:57").getTime()));
         assertEquals(402, ListingFilters.durationMinutes(book("6 часов 42 минуты").getTime()));
+        assertEquals("51 мин.", book("51 минуту").getTime());
+        assertEquals("1 ч. 21 мин.", book("1 час 21 минута").getTime());
     }
 
     @Test

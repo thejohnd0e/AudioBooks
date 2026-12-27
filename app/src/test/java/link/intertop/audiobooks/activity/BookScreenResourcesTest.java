@@ -75,19 +75,16 @@ public class BookScreenResourcesTest {
         }
     }
 
-    @Test public void preferencesKeepOnlyToolbarTitleWithoutDeadIconToggles() throws Exception {
+    @Test public void theBooksToolbarHasNoSettings() throws Exception {
         NodeList screens = resource("xml/preferences.xml").getElementsByTagName("PreferenceScreen");
         for (int i = 0; i < screens.getLength(); i++) {
             assertFalse("book_toolbar".equals(((Element) screens.item(i)).getAttribute("android:key")));
         }
         NodeList checks = resource("xml/preferences.xml").getElementsByTagName("CheckBoxPreference");
-        boolean hasTitle = false;
         for (int i = 0; i < checks.getLength(); i++) {
             String key = ((Element) checks.item(i)).getAttribute("android:key");
-            if ("toolbar_title".equals(key)) hasTitle = true;
-            else assertFalse(key, key.startsWith("toolbar_"));
+            assertFalse(key, key.startsWith("toolbar_"));
         }
-        assertTrue(hasTitle);
     }
 
     @Test public void collapsedPlayerTitleIdentifiesActiveBook() {
@@ -100,18 +97,29 @@ public class BookScreenResourcesTest {
 
     @Test public void descriptionLayoutsIncludeActionButtons() throws Exception {
         for (String layout : new String[] {
-                "layout/fragment_book_description.xml",
-                "layout-land/fragment_book_description.xml",
-                "layout-television/fragment_book_description.xml",
-                "layout/item_ask_ai_button.xml"}) {
+                "layout/book_page_actions.xml",
+                "layout-land-television/fragment_book_description.xml"}) {
             NodeList buttons = resource(layout).getElementsByTagName("com.google.android.material.button.MaterialButton");
-            // listen, favourites, bookmarks, download; the AI ones are made of the item (dialogs/AiQuestionButtons)
-            assertEquals(layout, layout.endsWith("item_ask_ai_button.xml") ? 1 : 4, buttons.getLength());
+            assertEquals(layout, 4, buttons.getLength()); // listen, favourites, bookmarks, download
             for (int i = 0; i < buttons.getLength(); i++) {
                 Element button = (Element) buttons.item(i);
                 assertEquals(layout, "1", button.getAttribute("android:maxLines"));
                 assertEquals(layout, "end", button.getAttribute("android:ellipsize"));
             }
+        }
+    }
+
+    /** Upright and on its side the page is made of the same parts; a TV has a page of its own. */
+    @Test public void bothTouchPagesHoldTheSameParts() throws Exception {
+        for (String layout : new String[] {"layout/fragment_book_description.xml",
+                "layout-land/fragment_book_description.xml"}) {
+            NodeList parts = resource(layout).getElementsByTagName("include");
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (int i = 0; i < parts.getLength(); i++) {
+                names.add(((Element) parts.item(i)).getAttribute("layout"));
+            }
+            assertEquals(layout, new java.util.HashSet<>(java.util.Arrays.asList("@layout/book_page_info",
+                    "@layout/book_page_actions", "@layout/book_page_rest")), names);
         }
     }
 

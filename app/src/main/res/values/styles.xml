@@ -392,34 +392,27 @@
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
         <item name="android:minHeight">@dimen/search_tile_height</item>
-        <item name="android:paddingStart">@dimen/search_space</item>
-        <item name="android:paddingEnd">@dimen/search_space</item>
-        <item name="android:paddingTop">2dp</item>
-        <item name="android:paddingBottom">3dp</item>
+        <item name="android:paddingStart">@dimen/search_tile_padding</item>
+        <item name="android:paddingEnd">@dimen/search_tile_padding</item>
         <item name="android:gravity">center</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
         <item name="android:textSize">@dimen/search_text_size</item>
         <item name="android:textColor">?attr/colorPrimaryText</item>
         <item name="android:foreground">@drawable/source_tile_foreground</item>
     </style>
 
-    <!-- An author or series plate under the source tiles (simple_row): a tile's twin with a neutral fill. Its
-         row (layout/simple_row.xml) draws the ripple and the D-pad focus outline, as on a tile. -->
+    <!-- An author or series under the sites (simple_row): the same pill. Its row (layout/simple_row.xml) draws the
+         ripple and the D-pad focus outline, SearchebleAdapter its fill. -->
     <style name="Widget.App.SearchPlate" parent="android:Widget.TextView">
         <item name="android:minHeight">@dimen/search_tile_height</item>
-        <item name="android:maxWidth">150dp</item>
-        <item name="android:paddingStart">@dimen/search_space</item>
-        <item name="android:paddingEnd">@dimen/search_space</item>
-        <item name="android:paddingTop">2dp</item>
-        <item name="android:paddingBottom">3dp</item>
+        <item name="android:maxWidth">280dp</item>
+        <item name="android:paddingStart">@dimen/search_tile_padding</item>
+        <item name="android:paddingEnd">@dimen/search_tile_padding</item>
         <item name="android:gravity">center</item>
-        <item name="android:maxLines">2</item>
+        <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:includeFontPadding">false</item>
         <item name="android:textSize">@dimen/search_text_size</item>
         <item name="android:textColor">?attr/colorPrimaryText</item>
-        <item name="android:background">?attr/backgroundItem</item>
     </style>
 
     <!-- The "34 authors" / "2 series" label at the start of its plate row, centred on the plates' height. -->
@@ -590,7 +583,70 @@
         <item name="android:ellipsize">end</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:maxLines">1</item>
-        <item name="android:textColor">?attr/subTextColor</item>
-        <item name="android:textSize">@dimen/subTextSize</item>
+        <item name="android:textColor">@color/player_book_time</item>
+        <item name="android:textSize">@dimen/player_book_time</item>
+    </style>
+
+    <!-- under the player's bar -->
+    <style name="PlayerTime">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?attr/colorPrimaryText</item>
+        <item name="android:textSize">@dimen/player_time</item>
+    </style>
+
+    <style name="PlayerSeekBar" parent="Widget.AppCompat.SeekBar">
+        <item name="android:maxHeight">5dp</item>
+        <item name="android:minHeight">5dp</item>
+        <item name="android:paddingStart">@dimen/text_margin</item>
+        <item name="android:paddingEnd">@dimen/text_margin</item>
+        <item name="android:progressDrawable">@drawable/player_seek_track</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:thumb">@drawable/player_seek_thumb</item>
+        <item name="android:thumbOffset">9dp</item>
+    </style>
+
+    <!-- «Избранное», «Закладки», «Скачать» on the book's page: three in a row, the text shrinks to fit -->
+    <style name="BookPageButton" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/colorPrimaryText</item>
+        <item name="android:textSize">@dimen/book_page_button</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">10sp</item>
+        <item name="autoSizeMaxTextSize">@dimen/book_page_button</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="iconGravity">@integer/book_page_button_icon</item>
+        <item name="iconPadding">@dimen/book_page_button_gap</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconTint">?attr/colorAccentPrimary</item>
+        <item name="strokeColor">?attr/colorTextMuted</item>
+    </style>
+
+    <!-- the book's page: the tabs stand in the toolbar, beside the back arrow -->
+    <style name="BookTabs" parent="Widget.Design.TabLayout">
+        <item name="tabMode">scrollable</item>
+        <item name="tabGravity">start</item>
+        <item name="tabMinWidth">0dp</item>
+        <item name="tabPaddingStart">11dp</item>
+        <item name="tabPaddingEnd">11dp</item>
+        <item name="tabIndicatorColor">?attr/colorAccentPrimary</item>
+        <item name="tabSelectedTextColor">?attr/colorAccentPrimary</item>
+        <item name="tabTextAppearance">@style/BookTabText</item>
+        <item name="android:requiresFadingEdge">horizontal</item>
+        <item name="android:fadingEdgeLength">24dp</item>
+    </style>
+
+    <style name="BookTabText" parent="TextAppearance.Design.Tab">
+        <item name="textAllCaps">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textSize">@dimen/book_tab_text</item>
     </style>
 </resources>

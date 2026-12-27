@@ -7,7 +7,9 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.fragment.SourceTexts;
 import link.intertop.audiobooks.pojo.SearchebleArrayPOJO;
 import java.util.ArrayList;
 
@@ -97,6 +99,8 @@ public class SearchebleAdapter extends RecyclerView.Adapter<SearchebleAdapter.My
             super(itemView);
 
             mTextView = itemView.findViewById(R.id.textView);
+            mTextView.setBackground(SourceTexts.rounded(PaletteBinder.surface(itemView.getContext()),
+                    itemView.getResources().getDimension(R.dimen.search_tile_height) / 2));
             itemView.setOnClickListener(view -> {
                 int position = getBindingAdapterPosition();
                 if (mListener != null && position != RecyclerView.NO_POSITION) {

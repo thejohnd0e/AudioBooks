@@ -326,19 +326,19 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             requireActivity().setTitle(titleId);
         }
         ActionBar toolbar = ((AppCompatActivity) requireActivity()).getSupportActionBar();
+        // the site is named here once instead of on every card; a TV's cards name it themselves
+        Provider listed = modelID == Consts.MODEL_BOOKS && !isTelevision ? Provider.ofUrl(mUrl) : null;
         if (toolbar != null) {
-            if (!subTitleString.isEmpty()) {
-                toolbar.setSubtitle(subTitleString);
-            } else if (subTitleId != 0) {
-                toolbar.setSubtitle(subTitleId);
-            } else {
-                toolbar.setSubtitle("");
-            }
+            String line = !subTitleString.isEmpty() ? subTitleString : subTitleId != 0 ? getString(subTitleId) : "";
+            toolbar.setSubtitle(listed == null ? line : line.isEmpty() ? listed.title : line + " · " + listed.title);
         }
 
         switch (modelID) {
             case Consts.MODEL_BOOKS:
                 mAddapterBooks = new BooksListAddapter();
+                if (listed != null && toolbar != null) {
+                    mAddapterBooks.setOneSite();
+                }
                 binding.list.setAdapter(mAddapterBooks);
                 break;
             case Consts.MODEL_GENRE:

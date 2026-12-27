@@ -16,6 +16,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.activity.BookActivity;
 import link.intertop.audiobooks.model.Bookmarks;
@@ -30,7 +31,7 @@ import org.junit.runner.RunWith;
 
 /** The marks' list opens with the last made first; the button puts it in book order, and the choice is kept. */
 @RunWith(AndroidJUnit4.class)
-public class BookmarksSheetTest {
+public class BookmarksDialogFragmentTest {
 
     private static final String URL = "https://example.com/bookmarks-sheet-test/book";
     private static final String PREF = "bookmarks_book_order";
@@ -69,16 +70,92 @@ public class BookmarksSheetTest {
             assertRows(scenario, "Фрагмент 07", "Фрагмент 05", "Фрагмент 06");
             scenario.onActivity(activity -> {
                 String meta = ((TextView) row(activity, 0).findViewById(R.id.bookmarkMeta)).getText().toString();
-                assertTrue(meta, meta.startsWith("Место в главе 0:14 · создана\u00A0"));
+                assertTrue(meta, meta.matches("Место в главе 0:14( · |\n)создана .+"));
             });
             SystemClock.sleep(holdMs());
             onView(withId(R.id.bookmarksSort)).perform(click());
             assertRows(scenario, "Фрагмент 05", "Фрагмент 06", "Фрагмент 07");
             SystemClock.sleep(holdMs());
-            scenario.onActivity(activity -> sheet(activity).dismissNow());
+            scenario.onActivity(activity -> window(activity).dismissNow());
             open(scenario);
             assertRows(scenario, "Фрагмент 05", "Фрагмент 06", "Фрагмент 07");
         }
+    }
+
+    /** A removed mark keeps its row, which offers it back; the others keep their places. */
+    @Test
+    public void aRemovedMarkIsOfferedBackInItsRow() {
+        BookPOJO book = new BookPOJO();
+        book.setUrl(URL);
+        book.setName("Книга закладок");
+        Intent intent = new Intent(context, BookActivity.class)
+                .putExtra("arg_book", new GsonBuilder().serializeNulls().create().toJson(book));
+        try (ActivityScenario<BookActivity> scenario = ActivityScenario.launch(intent)) {
+            open(scenario);
+            assertRows(scenario, "Фрагмент 07", "Фрагмент 05", "Фрагмент 06");
+            press(scenario, 1, R.id.bookmarkDelete);
+            assertMarks(2);
+            assertRows(scenario, "Фрагмент 07", "Фрагмент 05", "Фрагмент 06");
+            onView(withId(R.id.bookmarksSort)).perform(click());
+            assertRows(scenario, "Фрагмент 05", "Фрагмент 06", "Фрагмент 07");
+            SystemClock.sleep(holdMs());
+            press(scenario, 0, R.id.bookmarkEdit); // «Отменить»
+            assertMarks(3);
+            press(scenario, 2, R.id.bookmarkDelete);
+            assertMarks(2);
+            scenario.onActivity(activity -> window(activity).dismissNow());
+            open(scenario);
+            assertRows(scenario, "Фрагмент 05", "Фрагмент 06");
+        }
+    }
+
+    /** A list longer than the screen scrolls inside the window, and the rows that come are in the palette's colour. */
+    @Test
+    public void aLongListScrollsInsideTheWindow() {
+        long now = System.currentTimeMillis();
+        for (int i = 3; i < 40; i++) {
+            dao().insert(Bookmarks.create(URL, i, "Глава " + (i + 1), 60_000L * i, i % 5 == 0 ? "Вернуться сюда" : null,
+                    now - i * DAY));
+        }
+        BookPOJO book = new BookPOJO();
+        book.setUrl(URL);
+        book.setName("Книга закладок");
+        Intent intent = new Intent(context, BookActivity.class)
+                .putExtra("arg_book", new GsonBuilder().serializeNulls().create().toJson(book));
+        try (ActivityScenario<BookActivity> scenario = ActivityScenario.launch(intent)) {
+            open(scenario);
+            SystemClock.sleep(holdMs());
+            scenario.onActivity(activity -> {
+                RecyclerView list = window(activity).requireDialog().findViewById(R.id.bookmarksList);
+                assertTrue("the window is taller than the screen",
+                        window(activity).requireDialog().getWindow().getDecorView().getHeight()
+                                <= activity.getWindow().getDecorView().getHeight());
+                assertTrue("nothing to scroll", list.canScrollVertically(1));
+                list.scrollToPosition(39);
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity -> {
+                android.view.View last = row(activity, 39);
+                RecyclerView list = window(activity).requireDialog().findViewById(R.id.bookmarksList);
+                assertTrue("the last row is cut off", last.getBottom() <= list.getHeight());
+                assertEquals(PaletteBinder.accent(activity),
+                        ((TextView) last.findViewById(R.id.bookmarkEdit)).getCurrentTextColor());
+            });
+            SystemClock.sleep(holdMs());
+        }
+    }
+
+    private static void press(ActivityScenario<BookActivity> scenario, int position, int button) {
+        scenario.onActivity(activity -> row(activity, position).findViewById(button).performClick());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    /** The database is written off the main thread. */
+    private void assertMarks(int count) {
+        for (int i = 0; i < 50 && dao().count(URL) != count; i++) {
+            SystemClock.sleep(50);
+        }
+        assertEquals(count, dao().count(URL));
     }
 
     /** {@code -e hold 5000} keeps each state on the screen, for a look or a screenshot. */
@@ -94,12 +171,12 @@ public class BookmarksSheetTest {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 
-    private static BookmarksSheet sheet(BookActivity activity) {
-        return (BookmarksSheet) activity.getSupportFragmentManager().findFragmentByTag(BookmarksSheet.TAG);
+    private static BookmarksDialogFragment window(BookActivity activity) {
+        return (BookmarksDialogFragment) activity.getSupportFragmentManager().findFragmentByTag(BookmarksDialogFragment.TAG);
     }
 
     private static android.view.View row(BookActivity activity, int position) {
-        RecyclerView list = sheet(activity).requireView().findViewById(R.id.bookmarksList);
+        RecyclerView list = window(activity).requireDialog().findViewById(R.id.bookmarksList);
         return list.findViewHolderForAdapterPosition(position).itemView;
     }
 

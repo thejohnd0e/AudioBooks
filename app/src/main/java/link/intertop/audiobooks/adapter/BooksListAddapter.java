@@ -28,7 +28,6 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.exoplayer.offline.Download;
 import androidx.media3.exoplayer.offline.DownloadIndex;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,13 +38,13 @@ import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.FontScale;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
+import link.intertop.audiobooks.download.BookDownloads;
 import link.intertop.audiobooks.model.AudioDBModel;
 import link.intertop.audiobooks.model.AudioListDBModel;
 import link.intertop.audiobooks.model.BooksDBModel;
 import link.intertop.audiobooks.model.BookNotes;
 import link.intertop.audiobooks.model.ListenedMarks;
 import link.intertop.audiobooks.model.ListeningProgress;
-import link.intertop.audiobooks.pojo.AudioListPOJO;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
@@ -92,6 +91,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     private java.util.Map<String, String> mShownReasons = java.util.Collections.emptyMap();
     /** A row that stands for several books (a group in the search): their URLs, whose best marks it shows. */
     private java.util.Map<String, java.util.List<String>> mAliases = java.util.Collections.emptyMap();
+    /** The list is one site's, which its screen names once: the cards do not. */
+    private boolean mOneSite;
     private static final Object STATUS_CHANGED = new Object();
     /** A row's cover was read from its audio: only the picture is set again. */
     private static final Object COVER = new Object();
@@ -219,9 +220,6 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
         private final TextView mAutor;
 
-        /** The list's author | reader line, which fits the names itself; null in the big list's layout. */
-        private final FairRow mNames;
-
         private final TextView mComents;
 
         private final DonutProgress mDonutProgress;
@@ -241,6 +239,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
         private final TextView mReting;
 
+        /** Null where the series stands before the genre, in its line. */
+        @Nullable
         private final TextView mSiresle;
 
         private final TextView mSource;
@@ -269,9 +269,12 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             mTime = itemView.findViewById(R.id.time);
             mAutor = itemView.findViewById(R.id.autor);
             mArtist = itemView.findViewById(R.id.artist);
-            mNames = itemView.findViewById(R.id.names);
             LinearLayout linearLayout = itemView.findViewById(R.id.contentConteiner);
             mSource = itemView.findViewById(R.id.source);
+            if (mSiresle == null) {
+                fitIcon(mTime);
+                fitIcon(mComents);
+            }
             mDonutProgress = itemView.findViewById(R.id.donutProgress);
             mListened = itemView.findViewById(R.id.listened);
             mListenedPercent = itemView.findViewById(R.id.listenedPercent);
@@ -337,14 +340,12 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
             String label = mSourceLabels.get(book.getUrl());
             Provider provider = Provider.ofUrl(book.getUrl());
-            if (label != null) {
-                mSource.setText(label);
-                mSource.setVisibility(View.VISIBLE);
-            } else if (provider != null) {
-                mSource.setText(provider.title);
-                mSource.setVisibility(View.VISIBLE);
-            } else {
-                mSource.setVisibility(View.GONE);
+            String site = label != null ? label : provider == null || mOneSite ? null : provider.title;
+            mSource.setText(site);
+            mSource.setVisibility(site == null ? View.GONE : View.VISIBLE);
+            View noSource = itemView.findViewById(R.id.noSource);
+            if (noSource != null) {
+                noSource.setVisibility(site == null ? View.VISIBLE : View.GONE);
             }
 
 
@@ -355,7 +356,6 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                 mTitle.setText("");
             }
 
-            bindGenre(book);
             String retingStr = book.getReting();
             if (retingStr != null && !retingStr.equals("0")) {
                 mReting.setText(retingStr);
@@ -372,6 +372,9 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
 
             bindPeople(book);
+            if (mSiresle != null) {
+                bindGenre(book);
+            }
             if (book.getTime() != null && !book.getTime().isEmpty()) {
                 mTime.setText(Consts.formatTimeDisplay(book.getTime()));
                 mTime.setVisibility(View.VISIBLE);
@@ -380,7 +383,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
             if (procent) {
                 Integer pct = best(progressCache, book.getUrl());
-                if (pct == null || pct == -1) {
+                if (pct == null || pct <= 0) { // opened, not listened to: nothing to tell
                     setVisible(false);
                 } else {
                     mDonutProgress.setProgress(pct);
@@ -412,21 +415,30 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
         }
 
+        /** The icon before a line of small text is no taller than it. */
+        private void fitIcon(TextView text) {
+            Drawable icon = text.getCompoundDrawablesRelative()[0];
+            if (icon != null) {
+                int size = Math.round(text.getTextSize() * 1.1f);
+                icon.setBounds(0, 0, size, size);
+                text.setCompoundDrawablesRelative(icon, null, null, null);
+            }
+        }
+
         /** The author, the reader and the series, the favourite ones in their colour. */
         void bindPeople(BookPOJO book) {
             Context context = itemView.getContext();
-            if (mNames != null) {
-                mNames.setNames(book.getAutor(), book.getArtist());
-            } else {
-                if (book.getAutor() != null && !book.getAutor().isEmpty()) {
-                    mAutor.setText(FavoriteText.of(context, FavoritePeople.AUTHOR, book.getAutor()));
-                    mAutor.setVisibility(View.VISIBLE);
-                } else {
-                    mAutor.setVisibility(View.GONE);
-                }
-                // readers come with trailing spaces (an em space too), which would keep the reader off the row's end
-                mArtist.setText(book.getArtist() == null ? null : FavoriteText.of(context, FavoritePeople.READER,
-                        EDGE_SPACES.matcher(book.getArtist()).replaceAll("")));
+            CharSequence authors = FavoriteText.of(context, FavoritePeople.AUTHOR, book.getAutor());
+            mAutor.setText(authors);
+            mAutor.setVisibility(authors == null || authors.length() == 0 ? View.GONE : View.VISIBLE);
+            // readers come with trailing spaces (an em space too), which would keep the reader off the row's end
+            String readers = book.getArtist() == null ? "" : EDGE_SPACES.matcher(book.getArtist()).replaceAll("");
+            mArtist.setText(mSiresle == null ? FavoriteText.read(context, readers)
+                    : FavoriteText.of(context, FavoritePeople.READER, readers));
+            if (mSiresle == null) {
+                mArtist.setVisibility(readers.isEmpty() ? View.GONE : View.VISIBLE);
+                bindGenre(book);
+                return;
             }
             if (book.getSeries() != null && !book.getSeries().isEmpty()) {
                 // its book icon is the layout's drawableStart, as for the author
@@ -439,14 +451,21 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
 
         /**
          * The line of the genre: why a hidden book is hidden, what the search says of the row, the listener's own note
-         * with its icon, else the genre.
+         * with its icon, else the genre. Where the series has no line of its own it stands first, but for the reason and
+         * the note, which need the room.
          */
         void bindGenre(BookPOJO book) {
             String hidden = mHiddenReasons.get(book.getUrl());
             itemView.findViewById(R.id.contentConteiner).setAlpha(hidden == null ? 1f : 0.55f);
             String said = hidden != null ? hidden : mNotes.get(book.getUrl());
             String own = said == null ? BookNotes.of(book.getUrl()) : null;
-            String line = said != null ? said : own != null ? BookNotes.line(own) : book.getGenre();
+            CharSequence line = said != null ? said : own != null ? BookNotes.line(own) : book.getGenre();
+            String series = mSiresle != null || hidden != null || own != null ? null : book.getSeries();
+            if (series != null && !series.trim().isEmpty()) {
+                CharSequence name = FavoriteText.of(itemView.getContext(), FavoritePeople.SERIES, series.trim());
+                line = line == null || line.length() == 0 ? name
+                        : new android.text.SpannableStringBuilder(name).append(" · ").append(line);
+            }
             Drawable icon = own == null ? null : ContextCompat.getDrawable(mGenre.getContext(), R.drawable.ic_note);
             if (icon != null) {
                 icon = icon.mutate();
@@ -457,7 +476,7 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
             }
             mGenre.setCompoundDrawablesRelative(icon, null, null, null);
             mGenre.setText(line);
-            mGenre.setVisibility(line == null || line.isEmpty() ? View.GONE : View.VISIBLE);
+            mGenre.setVisibility(line == null || line.length() == 0 ? View.GONE : View.VISIBLE);
         }
 
         /**
@@ -695,24 +714,76 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
         boolean big = medium || listType.equals(context.getString(R.string.books_adapter_layout_big_list_value));
         View view = LayoutInflater.from(context).inflate(
                 big ? R.layout.books_recycler_item_big : R.layout.books_recycler_item, viewGroup, false);
-        if (medium) {
+        if (medium && ListFocus.isTv()) {
+            mediumTv(view);
+        } else if (medium) {
             medium(view);
         } else {
             // the row's fixed height holds larger text: the row and its cover grow with the font scale, and so does the
             // cover's column, or it would squeeze the ring's width
             View cover = view.findViewById(R.id.imageView);
             FontScale.grow(view, (View) cover.getParent(), cover, view.findViewById(R.id.donutProgress));
+            if (!ListFocus.isTv()) {
+                fitText(view);
+            }
+        }
+        if (!ListFocus.isTv()) {
+            view.setClipToOutline(true); // the cover has the card's corners
         }
         return new MyHolder(view);
     }
 
     /**
-     * The medium list: the big list's row as tall as its text or its cover, whichever is taller. The cover, in the big
+     * The card is no lower than its text with a two-line title: the lines of a device's own font may be taller than
+     * Roboto's, and the last one (the length, the site) had no room left. Measured with letters: a font may take its
+     * Cyrillic, the wide space and the dot between names from others, whose lines are taller than the empty line's.
+     */
+    private static void fitText(View row) {
+        View text = (View) row.findViewById(R.id.gap).getParent();
+        int[] lines = {R.id.title, R.id.autor, R.id.artist, R.id.genre, R.id.time, R.id.source, R.id.reting};
+        for (int id : lines) {
+            ((TextView) row.findViewById(id)).setText(id == R.id.title ? "Ёрgу\nЁрgу"
+                    : id == R.id.artist || id == R.id.genre ? "Ёрgу" + FavoriteText.APART + "·" : "Ёрgу");
+        }
+        text.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        for (int id : lines) {
+            ((TextView) row.findViewById(id)).setText(null);
+        }
+        ViewGroup.LayoutParams params = row.getLayoutParams();
+        params.height = Math.max(params.height, text.getMeasuredHeight());
+    }
+
+    /**
+     * The medium list: the big list's row, as tall as its text needs. The cover fills the row's height and is as wide as
+     * the big one's proportions make it beside a one-line title.
+     */
+    private static void medium(View row) {
+        View content = row.findViewById(R.id.contentConteiner);
+        View text = (View) row.findViewById(R.id.gap).getParent();
+        for (View box : new View[]{row, content, text}) {
+            box.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        }
+        int height = text.getPaddingTop() + text.getPaddingBottom() + lineHeight(row.findViewById(R.id.title))
+                + lineHeight(row.findViewById(R.id.autor)) + 2 * lineHeight(row.findViewById(R.id.genre))
+                + lineHeight(row.findViewById(R.id.time)) + Math.round(22 * row.getResources().getDisplayMetrics().density);
+        text.setMinimumHeight(height);
+        int width = height * row.getResources().getDimensionPixelSize(R.dimen.book_card_cover)
+                / row.getResources().getDimensionPixelSize(R.dimen.book_card_height);
+        View cover = row.findViewById(R.id.imageView);
+        View ring = row.findViewById(R.id.donutProgress);
+        ((View) cover.getParent()).getLayoutParams().width = width;
+        cover.getLayoutParams().width = width;
+        ring.getLayoutParams().width = width;
+        ring.getLayoutParams().height = width;
+    }
+
+    /**
+     * The medium list on a TV: the big list's row as tall as its text or its cover, whichever is taller. The cover, in the big
      * one's proportions, is as tall as six lines of the text (a one-line title, the genre, series, author and reader
      * in the genre's size, and the duration) and in the row's middle. The free space is above the last line
      * (duration and source), which so keeps to the bottom as on the other cards, not above the series.
      */
-    private static void medium(View row) {
+    private static void mediumTv(View row) {
         row.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
         int height = 5 * lineHeight(row.findViewById(R.id.genre)) + lineHeight(row.findViewById(R.id.time));
         int width = height * row.getResources().getDimensionPixelSize(R.dimen.recycler_item_image_width_big)
@@ -741,6 +812,11 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
     private static int lineHeight(View text) {
         text.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         return text.getMeasuredHeight();
+    }
+
+    /** The list is one site's and its screen says whose: told before the first books. */
+    public void setOneSite() {
+        mOneSite = true;
     }
 
     /** For the books {@link #setItem} or {@link #submit} is about to show. */
@@ -980,65 +1056,8 @@ public class BooksListAddapter extends RecyclerView.Adapter<BooksListAddapter.My
                     int progress = procent ? ListeningProgress.of(audioListModel, audioModel, url, marked) : -1;
                     progressCache.put(url, progress);
 
-                    int dl = 0;
-                    if (saved) {
-                        if (link.intertop.audiobooks.util.DeletionPlanner.isImportedBook(url)) {
-                            dl = 2;
-                        } else if (audioListModel != null) {
-                            ArrayList<AudioListPOJO> list = audioListModel.get(url);
-                            if (list != null && !list.isEmpty()) {
-                                int count = 0;
-                                // A chapter counts as downloaded when its row's app-written copy or imported local file
-                                // still exists, or when its Media3 download (resolved by chapter identity) is complete.
-                                java.util.Set<String> withCopy = new java.util.HashSet<>();
-                                for (link.intertop.audiobooks.room.BooksAudioEntity row : audioListModel.getRows(url)) {
-                                    if (link.intertop.audiobooks.util.DownloadStorageHelper.localCopyOf(ctx, row) != null) {
-                                        withCopy.add(row.urlAudio);
-                                    }
-                                }
-                                java.util.Map<String, Download> downloads = java.util.Collections.emptyMap();
-                                if (downloadIndex != null) {
-                                    java.util.List<String> urls = new java.util.ArrayList<>();
-                                    for (AudioListPOJO pojo : list) {
-                                        if (pojo != null && pojo.getAudioUrl() != null) urls.add(pojo.getAudioUrl());
-                                    }
-                                    try {
-                                        downloads = DownloadUtil.downloadsByChapterUrl(ctx, downloadIndex, url, urls);
-                                    } catch (Exception ignored) {}
-                                }
-                                for (AudioListPOJO pojo : list) {
-                                    if (pojo == null) continue;
-                                    String aUrl = pojo.getAudioUrl();
-                                    boolean isTrackDownloaded = withCopy.contains(aUrl);
-                                    if (!isTrackDownloaded && aUrl != null && aUrl.startsWith("/")) {
-                                        isTrackDownloaded = new java.io.File(aUrl).exists();
-                                    }
-                                    if (!isTrackDownloaded) {
-                                        Download d = downloads.get(aUrl);
-                                        isTrackDownloaded = d != null && d.state == Download.STATE_COMPLETED;
-                                    }
-                                    if (isTrackDownloaded) {
-                                        count++;
-                                    }
-                                }
-
-                                if (count >= list.size() && count > 0) {
-                                    dl = 2;
-                                } else if (count > 0) {
-                                    dl = 1;
-                                } else {
-                                    dl = 0;
-                                }
-                            } else {
-                                dl = 0;
-                            }
-                        } else {
-                            dl = 0;
-                        }
-                    } else {
-                        dl = 0;
-                    }
-                    downloadCache.put(url, dl);
+                    downloadCache.put(url, saved ? BookDownloads.of(ctx, audioListModel, downloadIndex, url)
+                            : BookDownloads.NONE);
                 }
             } catch (Exception e) {
                 android.util.Log.e("ADAPT", "prefetch error", e);

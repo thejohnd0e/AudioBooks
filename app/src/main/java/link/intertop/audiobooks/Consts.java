@@ -275,9 +275,9 @@ public class Consts {
     private static final Pattern HOURS = Pattern.compile(
             "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:часов|часа|час|ч)" + NOT_BEFORE_WORD + "\\.?");
     private static final Pattern MINUTES = Pattern.compile(
-            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:минуты|минут|минута|мин)" + NOT_BEFORE_WORD + "\\.?");
+            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:минуты|минуту|минута|минут|мин)" + NOT_BEFORE_WORD + "\\.?");
     private static final Pattern SECONDS = Pattern.compile(
-            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:секунды|секунд|секунда|сек)" + NOT_BEFORE_WORD + "\\.?");
+            "(?i)" + NOT_AFTER_WORD + "(\\d+)\\s*(?:секунды|секунду|секунда|секунд|сек)" + NOT_BEFORE_WORD + "\\.?");
     private static final Pattern BARE_HOURS = Pattern.compile("(\\d+)\\s*ч(?!\\.)");
     private static final Pattern BARE_MINUTES = Pattern.compile("(\\d+)\\s*мин(?!\\.)");
     private static final Pattern SPACES = Pattern.compile("\\s+");
@@ -317,9 +317,10 @@ public class Consts {
         result = result.replace("часов", "ч.")
                        .replace("часа", "ч.")
                        .replace("час", "ч.")
-                       .replace("минут", "мин.")
                        .replace("минуты", "мин.")
-                       .replace("минута", "мин.");
+                       .replace("минуту", "мин.")
+                       .replace("минута", "мин.")
+                       .replace("минут", "мин.");
 
         result = BARE_HOURS.matcher(result).replaceAll("$1 ч.");
         result = BARE_MINUTES.matcher(result).replaceAll("$1 мин.");

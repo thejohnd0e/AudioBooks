@@ -36,7 +36,7 @@ public class AiQuestionDialogFragment extends DialogFragment {
     private static final String TAG = "AiQuestionDialog";
     private static final String ARG_ID = "id", ARG_NAME = "name", ARG_TEXT = "text", ARG_APP = "app";
 
-    /** The id of the AI app chosen; blank: picked each time. */
+    /** The id of the AI app chosen; blank: the one picked for them all. */
     private String app = "";
     private EditText name;
     private EditText text;

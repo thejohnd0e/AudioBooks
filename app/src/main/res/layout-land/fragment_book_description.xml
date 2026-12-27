@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- the book's page on a phone or a tablet on its side: the buttons stand beside the cover -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -7,511 +8,59 @@
     tools:context=".activity.BookActivity"
     tools:viewBindingIgnore="true">
 
-    <LinearLayout
-        android:id="@+id/parent"
+    <ScrollView
+        android:id="@+id/scrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="@dimen/text_margin_book_description"
-        android:orientation="horizontal">
+        android:clipToPadding="false"
+        android:paddingTop="14dp"
+        android:paddingBottom="20dp"
+        android:visibility="invisible">
 
-        <ImageView
-            android:id="@+id/imageView"
-            android:layout_width="@dimen/book_cover_weight"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="40dp"
-            android:layout_marginEnd="40dp"
-            android:adjustViewBounds="true"
-            android:contentDescription="@string/book_cover"
-            android:scaleType="fitCenter"
-            tools:srcCompat="@tools:sample/avatars[2]" />
-
-        <ScrollView
-            android:id="@+id/scrollView"
+        <LinearLayout
+            android:id="@+id/parent"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="invisible"
-            tools:background="?attr/backgraundColor">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/text_margin_book_description"
-                android:orientation="vertical">
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                tools:ignore="UseCompoundDrawables">
 
-                <!-- "Автор — Название": the author toggles the author, the title the book; a long press copies it -->
-                <TextView
-                    android:id="@+id/title"
-                    android:layout_width="match_parent"
+                <ImageView
+                    android:id="@+id/imageView"
+                    android:layout_width="@dimen/book_page_cover"
                     android:layout_height="wrap_content"
-                    android:textColor="?attr/colorPrimaryText"
-                    android:textSize="@dimen/titleSizeBookDescription"
-                    tools:text="Роулинг Джоан — Гарри Поттер и Орден Феникса" />
-
-
-                <TextView
-                    android:id="@+id/genre"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textColor="?attr/hrefColor"
-                    android:textSize="@dimen/textSizeBookDescription"
-                    tools:text="Фантастика" />
-
+                    android:adjustViewBounds="true"
+                    android:background="@drawable/bg_book_card"
+                    android:contentDescription="@string/book_cover"
+                    android:scaleType="fitCenter"
+                    tools:srcCompat="@tools:sample/avatars[2]" />
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:orientation="horizontal">
+                    android:layout_marginStart="@dimen/book_page_gap"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/like"
-                        android:layout_width="wrap_content"
+                    <include layout="@layout/book_page_info" />
+
+                    <include
+                        layout="@layout/book_page_actions"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/text_margin_book_description"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        android:drawableStart="@drawable/ic_like"
-                        tools:text="10" />
-
-                    <TextView
-                        android:id="@+id/disLike"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        android:drawableStart="@drawable/ic_dislike"
-                        tools:text="10" />
-
+                        android:layout_marginTop="12dp" />
                 </LinearLayout>
-
-                <!-- Автор / Чтец / Серия: compact rows, their 7dp gap is the views' top padding (so still
-                     clickable). The Автор and Чтец labels toggle that person as a favourite (amber, with a star,
-                     while one); the names open the site's listing; the series name opens СЕРИЯ and, when cut,
-                     scrolls once now and then -->
-                <LinearLayout
-                    android:id="@+id/autorConteiner"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/authorLabel"
-                        android:layout_width="@dimen/text_width"
-                        android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:drawableStart="@drawable/ic_autor"
-                        android:drawablePadding="4dp"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingTop="@dimen/text_margin_book_description"
-                        android:singleLine="true"
-                        android:text="@string/autor"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription" />
-
-                    <TextView
-                        android:id="@+id/author"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/recycler_item_textmargin"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingTop="@dimen/text_margin_book_description"
-                        android:singleLine="true"
-                        android:textColor="?attr/hrefColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="Роулинг Джоан" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/artistConteiner"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/artistLabel"
-                        android:layout_width="@dimen/text_width"
-                        android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:drawableStart="@drawable/ic_artist"
-                        android:drawablePadding="4dp"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingTop="@dimen/text_margin_book_description"
-                        android:singleLine="true"
-                        android:text="@string/artist"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription" />
-
-                    <TextView
-                        android:id="@+id/artist"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/recycler_item_textmargin"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingTop="@dimen/text_margin_book_description"
-                        android:singleLine="true"
-                        android:textColor="?attr/hrefColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="Клюквин Александр" />
-                </LinearLayout>
-
-
-                <LinearLayout
-                    android:id="@+id/seriesConteiner"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/seriesLabel"
-                        android:layout_width="@dimen/text_width"
-                        android:layout_height="wrap_content"
-                        android:background="?attr/selectableItemBackground"
-                        android:drawableStart="@drawable/ic_book"
-                        android:drawablePadding="4dp"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingTop="@dimen/text_margin_book_description"
-                        android:singleLine="true"
-                        android:text="@string/series"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription" />
-
-                    <TextView
-                        android:id="@+id/series"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/recycler_item_textmargin"
-                        android:ellipsize="end"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:paddingTop="@dimen/text_margin_book_description"
-                        android:singleLine="true"
-                        android:textColor="?attr/hrefColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="Гарри Поттер" />
-                </LinearLayout>
-
-                <!-- the book's length; once started, what is left at the current speed -->
-                <TextView
-                    android:id="@+id/time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:drawableStart="@drawable/ic_clock"
-                    android:drawablePadding="4dp"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textColor="?attr/subTextColor"
-                    android:textSize="@dimen/textSizeBookDescription"
-                    tools:text="9 ч. 37 мин." />
-
-                <!-- under a started book's time: how much is behind, with the chapter or a listened book's length beside it -->
-                <LinearLayout
-                    android:id="@+id/timeProgressRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/book_time_bar_inset"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginTop="3dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <com.google.android.material.progressindicator.LinearProgressIndicator
-                        android:id="@+id/timeProgress"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:importantForAccessibility="no"
-                        android:max="1000"
-                        app:indicatorColor="?attr/subTextColor"
-                        app:trackCornerRadius="2dp"
-                        app:trackThickness="@dimen/book_time_bar_height"
-                        tools:progress="430" />
-
-                    <TextView
-                        android:id="@+id/timeNote"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/subTextSize"
-                        android:visibility="gone"
-                        tools:text="гл. 3 из 12"
-                        tools:visibility="visible" />
-                </LinearLayout>
-
-                <!-- under the line of a started book: the book's own time behind (at 1×) at the start, what is left at the
-                     current speed at the end; the second goes under the first when both do not fit -->
-                <link.intertop.audiobooks.view.SplitRow
-                    android:id="@+id/timeSplit"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/book_time_bar_inset"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginTop="2dp"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <TextView
-                        android:id="@+id/timePlayed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/subTextSize"
-                        tools:text="прослушано 5 ч. 10 мин." />
-
-                    <TextView
-                        android:id="@+id/timeLeft"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/subTextSize"
-                        tools:text="осталось 50 мин. при 1,1×" />
-                </link.intertop.audiobooks.view.SplitRow>
-
-                <!-- the site's favourites counter (a heart: a star is MY favourite) and the rating, on one row -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/favorite"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/text_margin_book_description"
-                        android:layout_marginEnd="@dimen/book_meta_gap"
-                        android:drawableStart="@drawable/ic_site_favorites"
-                        android:drawablePadding="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="213" />
-
-                    <TextView
-                        android:id="@+id/reting"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/text_margin_book_description"
-                        android:drawableStart="@drawable/ic_reting"
-                        android:drawablePadding="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        tools:text="4 972" />
-                </LinearLayout>
-
-                <!-- the site of the book, opening its card (SourceActivity); hidden for an unknown host. A TV takes this
-                     layout: by itself «down» would pass the wide button below for the one whose middle is nearer -->
-                <TextView
-                    android:id="@+id/bookSource"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:background="?attr/selectableItemBackground"
-                    android:drawableStart="@drawable/ic_source_layers"
-                    android:drawablePadding="4dp"
-                    android:maxLines="1"
-                    android:nextFocusDown="@id/btnListenBook"
-                    android:singleLine="true"
-                    android:textColor="?attr/hrefColor"
-                    android:textSize="@dimen/textSizeBookDescription"
-                    android:visibility="gone"
-                    tools:text="Книга в ухе" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnListenBook"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="12dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/action_listen"
-                    android:textColor="?attr/colorBackgroundMain"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="?attr/colorAccentPrimary"
-                    app:cornerRadius="24dp"
-                    app:icon="@drawable/ic_play"
-                    app:iconGravity="textStart"
-                    app:iconTint="?attr/colorBackgroundMain" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnFavoriteBook"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/action_to_favorites"
-                        android:textColor="?attr/colorPrimaryText"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:textSize="12sp"
-                        app:cornerRadius="22dp"
-                        app:icon="@drawable/ic_favorite_add"
-                        app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconTint="?attr/colorAccentPrimary"
-                        app:strokeColor="?attr/colorTextMuted" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnBookmarksBook"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/bookmarks_title"
-                        android:textColor="?attr/colorPrimaryText"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:textSize="12sp"
-                        app:cornerRadius="22dp"
-                        app:icon="@drawable/ic_bookmark_outline"
-                        app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconTint="?attr/colorAccentPrimary"
-                        app:strokeColor="?attr/colorTextMuted" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnDownloadBook"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="44dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/action_download"
-                        android:textColor="?attr/colorPrimaryText"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
-                        android:textSize="12sp"
-                        app:cornerRadius="22dp"
-                        app:icon="@drawable/ic_download"
-                        app:iconGravity="textStart"
-                        app:iconPadding="4dp"
-                        app:iconTint="?attr/colorAccentPrimary"
-                        app:strokeColor="?attr/colorTextMuted" />
-                </LinearLayout>
-
-                <include layout="@layout/view_book_download" />
-
-                <include layout="@layout/view_book_note" />
-
-                <View
-                    android:id="@+id/descLine"
-                    android:layout_width="match_parent"
-                    android:layout_height="1px"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:background="?attr/subTextColor" />
-
-                <TextView
-                    android:id="@+id/desc"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:ellipsize="end"
-                    android:textColor="?attr/subTextColor"
-                    android:textSize="@dimen/textSizeBookDescription"
-                    tools:text="Гарри Поттер с нетерпением ждет окончания каникул и начала пятого учебного года в Хогвартсе. Юный волшебник как никогда страдает от одиночества, а насмешки и придирки Дурслей стали совсем невыносимы. К тому же он уверен, что Волан-де-Морт возродился и скоро начнет действовать. Вас снова ждут опасные и захватывающие приключения, жестокая борьба, верные друзья и волшебный мир Гарри Поттера." />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <!-- beside "show less" only: copies the description -->
-                    <TextView
-                        android:id="@+id/copyDesc"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:text="@string/copy"
-                        android:textColor="?attr/hrefColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/showMore"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:text="@string/show_more"
-                        android:textAlignment="center"
-                        android:textColor="?attr/hrefColor"
-                        android:textSize="@dimen/textSizeBookDescription" />
-                </LinearLayout>
-
-                <!-- a button for each question (dialogs/AiQuestionButtons) -->
-                <LinearLayout
-                    android:id="@+id/askAiRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="vertical" />
-
-                <View
-                    android:id="@+id/otherBookLine"
-                    android:layout_width="match_parent"
-                    android:layout_height="1px"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:background="?attr/subTextColor" />
-
-                <TextView
-                    android:id="@+id/recommendedBooksTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/text_margin_book_description"
-                    android:text="@string/other_recomended_books"
-                    android:textColor="?attr/colorPrimaryText"
-                    android:textSize="@dimen/textSizeBookDescription"
-                    android:visibility="gone" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/recommendedBooks"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:visibility="gone" />
-
             </LinearLayout>
-        </ScrollView>
-    </LinearLayout>
+
+            <include layout="@layout/book_page_rest" />
+        </LinearLayout>
+    </ScrollView>
 
     <ProgressBar
         android:id="@+id/progressBar"
@@ -519,6 +68,4 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center" />
-
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</FrameLayout>

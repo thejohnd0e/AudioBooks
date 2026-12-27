@@ -10,12 +10,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.provider.SearchRecentSuggestions;
@@ -23,10 +17,8 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.format.DateUtils;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -40,6 +32,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
@@ -76,6 +69,7 @@ import link.intertop.audiobooks.policy.ParentalControl;
 import link.intertop.audiobooks.presenter.SearchbalePresenter;
 import link.intertop.audiobooks.search.Genre;
 import link.intertop.audiobooks.search.Provider;
+import link.intertop.audiobooks.search.SearchAction;
 import link.intertop.audiobooks.source.SourceParser;
 import link.intertop.audiobooks.search.SearchGrouper.Group;
 import link.intertop.audiobooks.search.SearchGrouper.Narration;
@@ -111,11 +105,13 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
 
     /** The submitted query, kept for a screen recreated after its process died (the presenter is new then). */
     private static final String STATE_QUERY = "query";
-    /** Fill of a source tile in its state's colour, faint enough for the text in every theme (22 %). */
-    private static final int FILL_ALPHA = 56;
-    /** A source tile's second line while it searches, and after a timeout, stop or error. */
+    /** «Подробнее» was opened. */
+    private static final String STATE_DETAILS = "details";
+    /** How many of the recent queries are offered. */
+    private static final int RECENT = 12;
+    /** In place of a site's count while it searches, and after a timeout, stop or error. */
     private static final String RUNNING_MARK = "\u2026", FAILED_MARK = "\u2013";
-    /** A source tile's second line while it searches long ("долго отвечает"): an hourglass. */
+    /** In place of a site's count while it searches long ("долго отвечает"): an hourglass. */
     private static final String SLOW_MARK = "\u23F3";
     private static final SearchRequest.Field[] SCOPE_FIELDS = {SearchRequest.Field.TITLE, SearchRequest.Field.AUTHOR,
             SearchRequest.Field.READER, SearchRequest.Field.SERIES};
@@ -168,6 +164,14 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
     private final Map<Provider, TextView> mChips = new HashMap<>();
 
     private TextView mAllChip;
+
+    /** The details under the summary are open. */
+    private boolean mDetails;
+
+    /** The field was emptied over a search shown: the recent queries lie over its results. */
+    private boolean mRecentOver;
+
+    private androidx.activity.OnBackPressedCallback mBackToResults;
 
     private Menu mMenu;
 
@@ -265,6 +269,10 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         SearchManager searchManager = (SearchManager) getSystemService(Context.SEARCH_SERVICE);
         if (searchManager != null) {
             binding.searchView.setSearchableInfo(searchManager.getSearchableInfo(getComponentName()));
+        }
+        mDetails = savedInstanceState != null && savedInstanceState.getBoolean(STATE_DETAILS);
+        if (mModelId == Consts.MODEL_BOOKS) {
+            offerRecent();
         }
 
         Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);
@@ -432,6 +440,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             query = binding.searchView.getQuery().toString();
         }
         outState.putString(STATE_QUERY, query);
+        outState.putBoolean(STATE_DETAILS, mDetails);
     }
 
     private int getCount() {
@@ -672,17 +681,97 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 return;
             }
             if (query != null) {
-                SearchRecentSuggestions suggestions = new SearchRecentSuggestions(this,
-                        MySuggestionProvider.AUTHORITY, MySuggestionProvider.MODE);
-                suggestions.saveRecentQuery(query, null);
-                binding.searchView.setQuery(query, false);
-                // a query from outside (voice, another screen) is already submitted: the keyboard would only cover
-                // the results; clearFocus also cancels the pending show of the expanded search view
-                binding.searchView.clearFocus();
-                mPresenter.setQuery(query);
-                mPresenter.loadBoks();
+                submit(query);
             }
         }
+    }
+
+    /** Searches {@code query} and remembers it. */
+    private void submit(@NonNull String query) {
+        SearchRecentSuggestions suggestions = new SearchRecentSuggestions(this,
+                MySuggestionProvider.AUTHORITY, MySuggestionProvider.MODE);
+        suggestions.saveRecentQuery(query, null);
+        binding.searchView.setQuery(query, false);
+        // a query from outside (voice, another screen) is already submitted: the keyboard would only cover
+        // the results; clearFocus also cancels the pending show of the expanded search view
+        binding.searchView.clearFocus();
+        mPresenter.setQuery(query);
+        mPresenter.loadBoks();
+    }
+
+    /** The recent queries: under the empty field before the first search, and over a search whose field is emptied. */
+    private void offerRecent() {
+        // the field's own drop-down of them would open over the list of the same: it waits for a letter
+        android.widget.AutoCompleteTextView field = binding.searchView.findViewById(
+                androidx.appcompat.R.id.search_src_text);
+        if (field != null) {
+            field.setThreshold(1);
+        }
+        mBackToResults = new androidx.activity.OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mState != null) {
+                    binding.searchView.setQuery(mState.input.request.text, false);
+                }
+                binding.searchView.clearFocus();
+                showRecent(false);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mBackToResults);
+        binding.searchView.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                return false; // the search intent
+            }
+
+            @Override
+            public boolean onQueryTextChange(String text) {
+                showRecent(text.isEmpty());
+                return false;
+            }
+        });
+    }
+
+    /** {@code over}: the field was emptied. */
+    private void showRecent(boolean over) {
+        boolean start = mState != null && mState.empty == SearchUi.Empty.START;
+        boolean wanted = start || over && mState != null;
+        if (wanted && binding.recent.getVisibility() != View.VISIBLE) {
+            List<String> queries = recentQueries();
+            LinearLayout list = binding.recentList;
+            list.removeViews(1, list.getChildCount() - 1); // but the heading
+            for (String query : queries) {
+                TextView row = (TextView) getLayoutInflater().inflate(R.layout.search_recent_row, list, false);
+                row.setText(query);
+                row.setOnClickListener(v -> submit(query));
+                list.addView(row);
+            }
+            wanted = !queries.isEmpty();
+            binding.recent.scrollTo(0, 0);
+        }
+        mRecentOver = wanted && !start;
+        mBackToResults.setEnabled(mRecentOver);
+        binding.recent.setVisibility(wanted ? View.VISIBLE : View.GONE);
+        binding.results.setVisibility(wanted ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    /** What was searched last, the latest first. */
+    @NonNull
+    private List<String> recentQueries() {
+        List<String> queries = new ArrayList<>();
+        android.net.Uri uri = android.net.Uri.parse("content://" + MySuggestionProvider.AUTHORITY + "/suggestions");
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                SearchRecentSuggestions.QUERIES_PROJECTION_1LINE, null, null, "date DESC")) {
+            while (c != null && queries.size() < RECENT && c.moveToNext()) {
+                String query = c.getString(SearchRecentSuggestions.QUERIES_PROJECTION_QUERY_INDEX);
+                if (query != null && !query.trim().isEmpty()) {
+                    queries.add(query.trim());
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "recent queries", e); // the field alone is enough
+        }
+        return queries;
     }
 
     @Override
@@ -743,6 +832,9 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         }
         boolean first = mState == null;
         boolean otherView = !first && otherView(mState.input, state.input);
+        if (!first && mState.input.generation != state.input.generation) {
+            mDetails = false; // of the search before
+        }
         mState = state;
         if (state.input.searched || state.input.personKind >= 0) {
             setPersonKind(state.input.personKind); // a typed query left the person's books, or a new person came
@@ -753,6 +845,7 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         showRows(state);
         showSeriesAndAutors(state.plates);
         updateMenu();
+        showRecent(mRecentOver && binding.searchView.getQuery().length() == 0);
         if (otherView) {
             binding.list.scrollToPosition(0); // another tab, scope, order or search: its top, not the old offset
         }
@@ -865,12 +958,12 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
                 count = c.count + (c.hasMore ? "+" : "");
                 description = c.hasMore ? getString(R.string.search_chip_found_more, name, c.count)
                         : getString(R.string.search_chip_found, name, c.count);
-                color = ContextCompat.getColor(this, R.color.source_up);
+                color = attrColor(R.attr.subTextColor);
                 break;
             case EMPTY:
                 count = "0";
                 description = getString(R.string.search_chip_empty, name);
-                color = Color.TRANSPARENT;
+                color = attrColor(R.attr.subTextColor);
                 break;
             case RUNNING:
                 count = c.slow ? SLOW_MARK : RUNNING_MARK;
@@ -899,53 +992,30 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         boolean finished = state.pass == SearchUi.Pass.DONE || state.pass == SearchUi.Pass.PARTIAL;
         String count = state.allCount > 0 || finished ? String.valueOf(state.allCount)
                 : state.pass == SearchUi.Pass.FAILED ? FAILED_MARK : RUNNING_MARK;
-        int color;
-        switch (state.pass) {
-            case RUNNING:
-                color = attrColor(R.attr.subTextColor);
-                break;
-            case DONE:
-                color = ContextCompat.getColor(this, R.color.source_up);
-                break;
-            case PARTIAL:
-                color = ContextCompat.getColor(this, R.color.source_partial);
-                break;
-            case FAILED:
-                color = ContextCompat.getColor(this, R.color.source_down);
-                break;
-            default:
-                color = Color.TRANSPARENT;
-                break;
-        }
+        int color = state.pass == SearchUi.Pass.FAILED ? ContextCompat.getColor(this, R.color.source_down)
+                : attrColor(R.attr.subTextColor);
         String description = name + (state.allCount > 0 ? " " + state.allCount : "");
         paint(mAllChip, name, count, description, color, state.tab == null, false);
     }
 
     /**
-     * A flat square tile, name over a smaller count. State: the fill colour (running grey, found green, timeout
-     * amber, error red, empty none and dimmed); selection: a 2dp underline in the link colour and bold text.
+     * A pill: the name and, paler, what the site found; while it searches and when it did not answer a mark in the
+     * count's place, in {@code color}. The selected one is filled with the accent.
      */
     private void paint(TextView chip, String name, String count, String description, int color, boolean selected,
             boolean dim) {
-        SpannableString text = new SpannableString(name + "\n" + count);
-        text.setSpan(new RelativeSizeSpan(0.8f), name.length() + 1, text.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        chip.setText(text);
+        int accent = link.intertop.audiobooks.PaletteBinder.accent(this);
+        int text = selected ? link.intertop.audiobooks.PaletteBinder.on(accent) : attrColor(R.attr.colorPrimaryText);
+        SpannableString line = new SpannableString(name + "\u2002" + count);
+        line.setSpan(new ForegroundColorSpan(selected ? ColorUtils.setAlphaComponent(text, 0xB8) : color),
+                name.length() + 1, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        chip.setText(line);
+        chip.setTextColor(text);
         chip.setContentDescription(description);
         chip.setSelected(selected);
-        Drawable fill = new ColorDrawable(Color.alpha(color) == 0 ? Color.TRANSPARENT
-                : ColorUtils.setAlphaComponent(color, FILL_ALPHA));
-        if (selected) {
-            LayerDrawable layers = new LayerDrawable(
-                    new Drawable[]{fill, new ColorDrawable(attrColor(R.attr.hrefColor))});
-            layers.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
-            layers.setLayerHeight(1, Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2,
-                    getResources().getDisplayMetrics())));
-            fill = layers;
-        }
-        chip.setBackground(fill);
-        chip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
-        chip.setAlpha(dim ? 0.6f : 1f);
+        chip.setBackground(SourceTexts.rounded(selected ? accent : link.intertop.audiobooks.PaletteBinder.surface(this),
+                getResources().getDimension(R.dimen.search_tile_height) / 2));
+        chip.setAlpha(dim && !selected ? 0.6f : 1f);
     }
 
     private String statusName(SearchUi.ChipKind kind) {
@@ -982,22 +1052,13 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         }
     }
 
-    /** One line: from when, the scope, how far, what failed; and the one action that helps now. */
+    /** One line: how much was found and what the listener keeps out of sight; and the one action that helps now. */
     private void showSummary(SearchUi.State state) {
         List<String> parts = new ArrayList<>();
         if (state.input.personKind >= 0) {
             // the field shows the name: this says whose books these are
             parts.add(getString(state.input.personKind == FavoritePeople.READER ? R.string.person_search_reader
                     : R.string.person_search_author));
-        }
-        if (state.input.restoredAt > 0) {
-            parts.add(getString(R.string.search_summary_restored, when(state.input.restoredAt)));
-        }
-        if (!state.input.request.isAnywhere()) {
-            parts.add(getString(R.string.search_summary_scope, scopeNames(state.input.request.scope)));
-        }
-        if (!state.input.genres.isEmpty()) {
-            parts.add(getString(R.string.search_summary_genres, genreNames(state.input.genres)));
         }
         int shown = state.rows.size();
         switch (state.pass) {
@@ -1007,8 +1068,11 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             case DONE:
             case PARTIAL:
                 if (shown > 0 || state.hiddenByRules == 0) { // else the count of the hidden ones says it all
-                    parts.add(RussianResources.of(this).getQuantityString(R.plurals.search_found_books, shown, shown) + " "
-                            + RussianResources.of(this).getQuantityString(R.plurals.search_on_sites, state.sites, state.sites));
+                    Resources res = RussianResources.of(this);
+                    parts.add(res.getQuantityString(R.plurals.search_found_books, shown, shown));
+                    if (state.tab == null && state.sites > 0) {
+                        parts.add(res.getQuantityString(R.plurals.search_sites, state.sites, state.sites));
+                    }
                 }
                 break;
             case FAILED:
@@ -1017,48 +1081,94 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             default:
                 break;
         }
-        // before the sites that did not answer: their names may take the rest of the two lines
         String hidden = state.hiddenByRules == 0 ? ""
                 : getString(R.string.search_summary_hidden_books, state.hiddenByRules);
         if (!hidden.isEmpty()) {
             parts.add(hidden);
         }
-        if (!state.waiting.isEmpty() && state.pass != SearchUi.Pass.RUNNING) {
-            // the pass no longer waits for them: their cards join when they come
-            parts.add(getString(R.string.search_summary_waiting, names(state.waiting)));
+        // the listener's own filter explains a short list: it stays in sight
+        if (!state.input.request.isAnywhere()) {
+            parts.add(getString(R.string.search_summary_scope, scopeNames(state.input.request.scope)));
         }
-        if (!state.failed.isEmpty() && state.pass != SearchUi.Pass.FAILED) {
-            parts.add(getString(R.string.search_summary_failed, names(state.failed)));
-        }
-        if (state.hiddenByScope > 0) {
-            parts.add(getString(R.string.search_summary_hidden, state.hiddenByScope));
-        }
-        if (state.unknown > 0) {
-            parts.add(getString(R.string.search_summary_unknown, state.unknown));
+        if (!state.input.genres.isEmpty()) {
+            parts.add(getString(R.string.search_summary_genres, genreNames(state.input.genres)));
         }
         showSummary(join(parts, " · "), hidden);
 
-        String action = null;
-        if (state.pass == SearchUi.Pass.RUNNING) {
-            action = getString(R.string.search_action_stop);
-        } else if (state.empty == SearchUi.Empty.TAB_FAILED && state.tab != null) {
-            action = getString(R.string.search_action_retry_one, state.tab.source.title);
-        } else if (onlyRulesHide(state)) {
-            action = getString(R.string.search_action_show_hidden);
-        } else if (state.empty == SearchUi.Empty.SCOPE_HID_ALL) {
-            action = getString(R.string.search_action_everywhere);
-        } else if (!state.failed.isEmpty()) {
-            action = getString(R.string.search_action_retry, state.failed.size());
-        } else if (state.input.restoredAt > 0) {
-            action = getString(R.string.search_action_refresh);
-        } else if (state.hasMore && state.tab == null && state.pass == SearchUi.Pass.DONE) {
-            action = getString(R.string.search_action_more);
-        } else if (state.hiddenByRules > 0) {
-            action = getString(R.string.search_action_show_hidden);
+        SearchAction action = SearchAction.of(state);
+        binding.action.setText(actionText(state, action));
+        binding.action.setVisibility(action == SearchAction.NONE ? View.GONE : View.VISIBLE);
+        binding.summaryRow.setVisibility(parts.isEmpty() && action == SearchAction.NONE ? View.GONE : View.VISIBLE);
+        showDetails(state, action == SearchAction.DETAILS && mDetails);
+    }
+
+    @Nullable
+    private String actionText(SearchUi.State state, SearchAction action) {
+        switch (action) {
+            case STOP:
+                return getString(R.string.search_action_stop);
+            case RETRY_SITE:
+                return getString(R.string.search_action_retry_one, state.tab.source.title);
+            case SHOW_HIDDEN:
+                return getString(R.string.search_action_show_hidden);
+            case EVERYWHERE:
+                return getString(R.string.search_action_everywhere);
+            case RETRY:
+                return getString(R.string.search_action_retry, state.failed.size());
+            case MORE:
+                return getString(R.string.search_action_more);
+            case DETAILS:
+                return getString(mDetails ? R.string.collapse : R.string.search_action_details);
+            default:
+                return null;
         }
-        binding.action.setText(action);
-        binding.action.setVisibility(action == null ? View.GONE : View.VISIBLE);
-        binding.summaryRow.setVisibility(parts.isEmpty() && action == null ? View.GONE : View.VISIBLE);
+    }
+
+    /** From when the results are, who did not answer, what the filter keeps out: under the summary, when asked for. */
+    private void showDetails(SearchUi.State state, boolean open) {
+        LinearLayout box = binding.details;
+        box.removeAllViews();
+        box.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (!open) {
+            return;
+        }
+        box.setBackground(SourceTexts.rounded(link.intertop.audiobooks.PaletteBinder.surface(this), dp(14)));
+        if (state.input.restoredAt > 0) {
+            detail(getString(R.string.search_details_restored, when(state.input.restoredAt)),
+                    R.string.search_action_refresh, () -> mPresenter.loadBoks(true));
+        }
+        if (!state.failed.isEmpty()) {
+            detail(getString(R.string.search_details_failed, names(state.failed, Integer.MAX_VALUE)),
+                    R.string.retry, () -> mPresenter.retryFailed());
+        }
+        if (!state.waiting.isEmpty()) {
+            // the pass no longer waits for them: their cards join when they come
+            detail(getString(R.string.search_details_waiting, names(state.waiting, Integer.MAX_VALUE)), 0, null);
+        }
+        if (state.hiddenByScope > 0) {
+            detail(getString(R.string.search_details_hidden, state.hiddenByScope), 0, null);
+        }
+        if (state.unknown > 0) {
+            detail(getString(R.string.search_details_unknown, state.unknown), 0, null);
+        }
+        if (SearchAction.hasMore(state)) {
+            detail(getString(R.string.search_details_more), R.string.search_action_more, () -> mPresenter.loadNext());
+        }
+    }
+
+    /** One line of the details, with what can be done about it at its end. */
+    private void detail(@NonNull String text, int action, @Nullable Runnable tapped) {
+        View row = getLayoutInflater().inflate(R.layout.search_detail, binding.details, false);
+        ((TextView) row.findViewById(R.id.detailText)).setText(text);
+        TextView link = row.findViewById(R.id.detailAction);
+        if (tapped == null) {
+            link.setVisibility(View.GONE);
+        } else {
+            link.setText(action);
+            link.setTextColor(attrColor(R.attr.hrefColor));
+            link.setOnClickListener(v -> tapped.run());
+        }
+        binding.details.addView(row);
     }
 
     /** {@code text} with its part {@code hidden} as a link that shows the hidden books: the button may have other work. */
@@ -1079,34 +1189,38 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         binding.summary.setClickable(from >= 0);
     }
 
-    /** Nothing is listed, and only because the listener does not want to see what was found. */
-    private static boolean onlyRulesHide(SearchUi.State state) {
-        return state.empty == SearchUi.Empty.SCOPE_HID_ALL && state.hiddenByRules > 0 && state.hiddenByScope == 0;
-    }
-
     private void onAction() {
         SearchUi.State state = mState;
         if (state == null) {
             mPresenter.retryFailed(); // the authors / readers screen: its one action
             return;
         }
-        if (state.pass == SearchUi.Pass.RUNNING) {
-            mPresenter.stop();
-        } else if (state.empty == SearchUi.Empty.TAB_FAILED && state.tab != null) {
-            mPresenter.retrySource(state.tab.source);
-        } else if (onlyRulesHide(state)) {
-            mPresenter.revealHidden();
-        } else if (state.empty == SearchUi.Empty.SCOPE_HID_ALL) {
-            mPresenter.setGenres(EnumSet.noneOf(Genre.class));
-            mPresenter.setScope(EnumSet.noneOf(SearchRequest.Field.class));
-        } else if (!state.failed.isEmpty()) {
-            mPresenter.retryFailed();
-        } else if (state.input.restoredAt > 0) {
-            mPresenter.loadBoks(true);
-        } else if (state.hasMore && state.tab == null && state.pass == SearchUi.Pass.DONE) {
-            mPresenter.loadNext();
-        } else {
-            mPresenter.revealHidden();
+        switch (SearchAction.of(state)) {
+            case STOP:
+                mPresenter.stop();
+                break;
+            case RETRY_SITE:
+                mPresenter.retrySource(state.tab.source);
+                break;
+            case SHOW_HIDDEN:
+                mPresenter.revealHidden();
+                break;
+            case EVERYWHERE:
+                mPresenter.setGenres(EnumSet.noneOf(Genre.class));
+                mPresenter.setScope(EnumSet.noneOf(SearchRequest.Field.class));
+                break;
+            case RETRY:
+                mPresenter.retryFailed();
+                break;
+            case MORE:
+                mPresenter.loadNext();
+                break;
+            case DETAILS:
+                mDetails = !mDetails;
+                showSummary(state);
+                break;
+            default:
+                break;
         }
     }
 
@@ -1252,13 +1366,13 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
             case NOTHING:
                 return getString(R.string.search_empty_nothing, query);
             case NOTHING_SOME_FAILED:
-                return getString(R.string.search_empty_nothing_failed, names(state.failed));
+                return getString(R.string.search_empty_nothing_failed, names(state.failed, 2));
             case WAITING:
-                return getString(R.string.search_empty_waiting, names(state.waiting));
+                return getString(R.string.search_empty_waiting, names(state.waiting, 2));
             case ALL_FAILED:
                 return getString(R.string.search_empty_all_failed);
             case SCOPE_HID_ALL:
-                return getString(onlyRulesHide(state) ? R.string.search_empty_hidden : R.string.search_empty_scope);
+                return getString(SearchAction.onlyRulesHide(state) ? R.string.search_empty_hidden : R.string.search_empty_scope);
             case TAB_SEARCHING:
                 return getString(R.string.search_empty_tab_searching, tab);
             case TAB_NOTHING:
@@ -1280,21 +1394,21 @@ public class SearchableActivity extends MvpAppCompatActivity implements Searchab
         return join(names, ", ");
     }
 
-    /** Up to two site names, else "Библус, Голосом +2". */
-    private static String names(List<Provider> sources) {
+    /** Up to {@code most} site names, else "Библус, Голосом +2". */
+    private static String names(List<Provider> sources, int most) {
         List<String> names = new ArrayList<>();
         for (Provider p : sources) {
             names.add(p.title);
         }
-        if (names.size() <= 2) {
+        if (names.size() <= most) {
             return join(names, ", ");
         }
-        return join(names.subList(0, 2), ", ") + " +" + (names.size() - 2);
+        return join(names.subList(0, most), ", ") + " +" + (names.size() - most);
     }
 
     private String when(long at) {
         String time = RussianDates.time(at);
-        return DateUtils.isToday(at) ? time : RussianDates.date(at) + " " + time;
+        return DateUtils.isToday(at) ? time : RussianDates.date(at) + ", " + time;
     }
 
     private static String join(List<String> parts, String sep) {

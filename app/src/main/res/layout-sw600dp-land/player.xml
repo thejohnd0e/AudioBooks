@@ -112,6 +112,7 @@
 
         <SeekBar
             android:id="@+id/seekBar"
+            style="@style/PlayerSeekBar"
             android:layout_width="0dp"
             android:layout_height="@dimen/player_seek_touch"
             android:layout_weight="1" />
@@ -133,7 +134,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="@dimen/text_margin"
-        android:paddingTop="2dp"
+        android:paddingTop="@dimen/player_book_gap"
         android:paddingEnd="@dimen/text_margin"
         android:visibility="gone"
         tools:visibility="visible">
@@ -142,10 +143,9 @@
             android:id="@+id/bookProgressBar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="3dp"
+            android:layout_height="4dp"
             android:max="1000"
-            android:progressBackgroundTint="?attr/colorTextMuted"
-            android:progressTint="?attr/colorAccentPrimary"
+            android:progressDrawable="@drawable/player_book_track"
             tools:progress="200" />
 
         <include layout="@layout/view_book_progress_text" />

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- how far the book is listened to, the play button and what is done with the book; the download and the note, if any -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/bookActions"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    tools:viewBindingIgnore="true">
+
+    <!-- a started or a listened book only -->
+    <LinearLayout
+        android:id="@+id/timeProgressRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="14dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/timeProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:max="1000"
+            app:indicatorColor="?attr/colorAccentPrimary"
+            app:trackColor="#33FFFFFF"
+            app:trackCornerRadius="3dp"
+            app:trackThickness="5dp"
+            tools:progress="430" />
+
+        <!-- the book's own time behind (at 1×) at the start, what is left at the current speed at the end; the second
+             goes under the first when both do not fit -->
+        <link.intertop.audiobooks.view.SplitRow
+            android:id="@+id/timeSplit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp">
+
+            <TextView
+                android:id="@+id/timePlayed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="?attr/subTextColor"
+                android:textSize="@dimen/book_page_small"
+                tools:text="Прослушано 4 ч. 3 мин. · 23%" />
+
+            <TextView
+                android:id="@+id/timeLeft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="?attr/subTextColor"
+                android:textSize="@dimen/book_page_small"
+                tools:text="Осталось 13 ч. 9 мин." />
+        </link.intertop.audiobooks.view.SplitRow>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnListenBook"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:letterSpacing="0"
+        android:maxLines="1"
+        android:text="@string/action_listen"
+        android:textAllCaps="false"
+        android:textColor="?attr/colorBackgroundMain"
+        android:textSize="@dimen/book_page_listen"
+        app:backgroundTint="?attr/colorAccentPrimary"
+        app:cornerRadius="27dp"
+        app:icon="@drawable/ic_play"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorBackgroundMain" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnFavoriteBook"
+            style="@style/BookPageButton"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/book_page_button_height"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/action_to_favorites"
+            app:icon="@drawable/ic_favorite_add" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBookmarksBook"
+            style="@style/BookPageButton"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/book_page_button_height"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/bookmarks_title"
+            app:icon="@drawable/ic_bookmark_outline" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDownloadBook"
+            style="@style/BookPageButton"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/book_page_button_height"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/action_download"
+            app:icon="@drawable/ic_download" />
+    </LinearLayout>
+
+    <include layout="@layout/view_book_download" />
+
+    <include layout="@layout/view_book_note" />
+</LinearLayout>

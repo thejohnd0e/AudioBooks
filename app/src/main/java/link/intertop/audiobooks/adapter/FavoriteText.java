@@ -16,6 +16,9 @@ import link.intertop.audiobooks.model.FavoritePeople;
  */
 public final class FavoriteText {
 
+    /** Wider than a space, and no place to break the line. */
+    static final String APART = "\u00A0\u2002";
+
     private FavoriteText() {
     }
 
@@ -33,6 +36,26 @@ public final class FavoriteText {
         LikedNames.Liked liked = liked(context, kind);
         String shown = LikedNames.arrange(field, liked);
         return paint(shown, LikedNames.places(LikedNames.flags(shown, liked), shown), color(context));
+    }
+
+    /** «Читает Имя»: the word pale and apart, so that it is not taken for a part of the name. */
+    @NonNull
+    public static CharSequence read(@NonNull Context context, @Nullable String field) {
+        CharSequence names = of(context, FavoritePeople.READER, field);
+        if (names == null || names.length() == 0) {
+            return "";
+        }
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(
+                context.getString(readsWord(names.toString())));
+        line.setSpan(new ForegroundColorSpan(MaterialColors.getColor(context, R.attr.subTextColor, 0xFF7F8A83)), 0,
+                line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return line.append(APART).append(names);
+    }
+
+    /** «Читает», of several readers «Читают». */
+    @androidx.annotation.StringRes
+    public static int readsWord(@NonNull String readers) {
+        return LikedNames.several(readers) ? R.string.read : R.string.reads;
     }
 
     @NonNull

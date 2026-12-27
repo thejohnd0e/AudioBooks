@@ -42,7 +42,8 @@ public final class ExpandableText {
         text.setText(content == null ? "" : content);
         toggle.setText(expanded ? R.string.show_less : R.string.show_more);
         if (companion != null) {
-            toggle.setTextAlignment(expanded ? View.TEXT_ALIGNMENT_VIEW_END : View.TEXT_ALIGNMENT_CENTER);
+            toggle.setTextAlignment(expanded ? View.TEXT_ALIGNMENT_VIEW_END
+                    : canCollapse ? View.TEXT_ALIGNMENT_VIEW_START : View.TEXT_ALIGNMENT_CENTER);
         }
         showToggle(toggle, companion, expanded, expanded && canCollapse);
         text.setOnClickListener(v -> tapToggle(toggle)); // a tap on the text toggles it too, as the toggle does

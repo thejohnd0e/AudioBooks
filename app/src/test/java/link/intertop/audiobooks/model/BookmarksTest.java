@@ -104,6 +104,17 @@ public class BookmarksTest {
     }
 
     @Test
+    public void bookOrderIsChapterThenPlaceThenTheOrderTheyWereMadeIn() {
+        BookmarkEntity later = Bookmarks.create("u", 2, "B", 0, null, 10L);
+        BookmarkEntity deep = Bookmarks.create("u", 1, "A", 900, null, 20L);
+        BookmarkEntity again = Bookmarks.create("u", 1, "A", 100, "x", 40L);
+        BookmarkEntity first = Bookmarks.create("u", 1, "A", 100, null, 30L);
+        List<BookmarkEntity> all = Arrays.asList(later, deep, again, first);
+        Bookmarks.sortBookOrder(all);
+        assertEquals(Arrays.asList(first, again, deep, later), all);
+    }
+
+    @Test
     public void timeIsMinutesThenHours() {
         assertEquals("0:00", Bookmarks.time(0));
         assertEquals("7:05", Bookmarks.time(425_900));

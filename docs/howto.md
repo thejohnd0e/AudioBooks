@@ -109,6 +109,7 @@ Lists, the search, the new releases and the window with a book's sites leave out
 - A site's parser says it with an exception while it reads the chapters: `BookRemovedException`, `BookFragmentException` (a trial; `Players.isTrial` knows LitRes files) or `BookRestrictedException` (closed for the listener's country, remembered for 30 minutes only). A new site needs these three, see `LitresTrialTest`.
 - `search/PlayableCheck` opens the books of a list's page before it is shown: up to 4 at a time per site and 3 seconds in all. Answers that come later are remembered, and `late()` tells an open search to drop those rows. A site that refuses is left alone for 10 minutes.
 - `search/BookAvailability` keeps the answers in `books_known.bin`, so the second visit needs no requests.
+- `search/NarrationChoice` picks the site a recording opens from in `dialogs/NarrationsDialog`: the one where the book was started, then the one it was downloaded from (`model/BookPlace`), else the first in the listener's order that answers. Each site keeps its own place in a book.
 - `search/SearchMatcher` compares each word of the request with a card: exact, another form of the word (`policy/WordForms`), a typo, the other alphabet. Once anything related is found, `SearchUi` drops the unrelated cards that some sites add to their answers.
 
 ### Notes on books

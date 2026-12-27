@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- a tablet held upright: the player has the whole screen -->
+<resources>
+    <dimen name="player_time">17sp</dimen>
+    <dimen name="player_book_time">16sp</dimen>
+    <dimen name="chapter_row">18sp</dimen>
+    <dimen name="chapter_row_height">56dp</dimen>
+    <dimen name="chapter_title">18sp</dimen>
+    <dimen name="chapter_time">16sp</dimen>
+</resources>

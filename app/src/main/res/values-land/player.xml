@@ -3,6 +3,10 @@
 <resources>
     <integer name="player_buttons_orientation">0</integer>
     <dimen name="player_cover_margin">0dp</dimen>
+    <!-- the times beside the bar -->
+    <bool name="player_times_beside">true</bool>
+    <dimen name="player_times_up">-34dp</dimen>
+    <dimen name="player_seek_side">72dp</dimen>
     <!-- the actions' padding is larger below: so their middle is that of the row beside them -->
     <dimen name="player_actions_under">-4dp</dimen>
 </resources>

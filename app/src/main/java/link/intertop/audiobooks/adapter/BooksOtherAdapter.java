@@ -15,10 +15,13 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.activity.LoadBook;
+import link.intertop.audiobooks.model.FavoritePeople;
 import link.intertop.audiobooks.pojo.BookPOJO;
+import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
 import link.intertop.audiobooks.policy.ParentalControl;
@@ -68,7 +71,14 @@ public class BooksOtherAdapter extends RecyclerView.Adapter<BooksOtherAdapter.Vi
         } else {
             viewHolder.mImageView.setImageResource(android.R.drawable.ic_menu_gallery);
         }
-        viewHolder.mTitle.setText(book.getName());
+        String author = book.getAutor() == null ? "" : book.getAutor().trim();
+        if (viewHolder.mAuthor == null) {
+            viewHolder.mTitle.setText(book.getName());
+            return;
+        }
+        viewHolder.mTitle.setText(BookHeader.title(author, book.getName()));
+        viewHolder.mAuthor.setText(FavoriteText.of(viewHolder.mAuthor.getContext(), FavoritePeople.AUTHOR, author));
+        viewHolder.mAuthor.setVisibility(author.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override
@@ -95,10 +105,18 @@ public class BooksOtherAdapter extends RecyclerView.Adapter<BooksOtherAdapter.Vi
 
         private final TextView mTitle;
 
+        /** Null in a TV's row. */
+        @Nullable
+        private final TextView mAuthor;
+
         ViewHolder(@NonNull View itemView) {
             super(itemView);
             mImageView = itemView.findViewById(R.id.imageView);
             mTitle = itemView.findViewById(R.id.text);
+            mAuthor = itemView.findViewById(R.id.relatedAuthor);
+            if (mAuthor != null) {
+                mImageView.setClipToOutline(true);
+            }
             View.OnClickListener click = view -> open(view.getContext(), getBindingAdapterPosition());
             View.OnKeyListener key = (view, keyCode, event) -> {
                 if (event.getAction() == KeyEvent.ACTION_DOWN && (keyCode == KEYCODE_DPAD_CENTER

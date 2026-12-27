@@ -68,4 +68,9 @@
     <string name="player_book_progress_start">Книга: %1$d%% · %2$s</string>
     <string name="player_book_done">Книга прослушана</string>
     <string name="player_book_chapter">Книга: %1$s</string>
+    <!-- the play button of a book left inside a chapter -->
+    <string name="book_page_resume_at">Продолжить с %1$s</string>
+    <!-- beside the time behind: the percent -->
+    <string name="book_page_played">%1$s · %2$d%%</string>
+    <string name="book_page_own">Из ваших файлов</string>
 </resources>

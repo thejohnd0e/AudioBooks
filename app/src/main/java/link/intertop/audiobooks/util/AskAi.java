@@ -16,9 +16,9 @@ import link.intertop.audiobooks.dialogs.PaletteDialogBuilder;
 import java.net.URLEncoder;
 
 /**
- * The AI buttons of a book's page ({@link link.intertop.audiobooks.model.AiQuestions}) and «Что ещё послушать»: hand a
- * question to the AI app of the question, or else to the one the user picks from the list shown on every tap
- * ({@link link.intertop.audiobooks.dialogs.AiChooser}); the last pick stands first. Nothing is sent by the app itself and no
+ * «Спросить AI» of a book's page ({@link link.intertop.audiobooks.model.AiQuestions}) and «Что ещё послушать»: hand a
+ * question to the AI app of the question, or else to the one picked once for them all («Что ещё послушать» asks on every
+ * tap, {@link link.intertop.audiobooks.dialogs.AiChooser}). Nothing is sent by the app itself and no
  * key is needed: the question goes through the system's share,
  * straight to that app; without the app installed, its site opens with the question in the address, or, on a site
  * that does not read it there (Gemini, DeepSeek) or for a long one, with the question copied for pasting. The pure parts
@@ -87,6 +87,12 @@ public final class AskAi {
     @NonNull
     public static App selected(@NonNull SharedPreferences prefs) {
         return App.parse(prefs.getString(PREF, null));
+    }
+
+    /** The AI picked before, which every question without one of its own goes to; null before any pick. */
+    @Nullable
+    public static App remembered(@NonNull SharedPreferences prefs) {
+        return App.of(prefs.getString(PREF, null));
     }
 
     /** Remembers the pick: it stands first in the list next time. */

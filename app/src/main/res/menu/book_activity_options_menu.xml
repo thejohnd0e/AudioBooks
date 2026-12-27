@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Which items are toolbar icons is chosen in the settings ("Панель книги"): BookActivity sets showAsAction. -->
+<!-- The book's actions, all in the ⋮ menu: the tabs take the toolbar. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <group android:id="@+id/menugroup1">
@@ -126,7 +126,7 @@
         <item
             android:id="@+id/settings"
             android:icon="@drawable/ic_menu_settings"
-            android:title="@string/book_toolbar_settings"
+            android:title="@string/menu_settings"
             app:iconTint="?attr/colorItemMenu"
             app:showAsAction="never" />
 

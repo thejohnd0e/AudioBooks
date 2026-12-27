@@ -12,30 +12,23 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginTop="@dimen/text_margin_book_description"
-        android:descendantFocusability="afterDescendants"
         android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/imageView"
-            android:nextFocusRight="@id/btnListenBook"
             android:layout_width="@dimen/book_cover_weight"
             android:layout_height="wrap_content"
-            android:layout_marginStart="48dp"
-            android:layout_marginEnd="32dp"
+            android:layout_marginStart="40dp"
+            android:layout_marginEnd="40dp"
             android:adjustViewBounds="true"
             android:contentDescription="@string/book_cover"
-            android:focusable="false"
             android:scaleType="fitCenter"
             tools:srcCompat="@tools:sample/avatars[2]" />
 
-        <androidx.core.widget.NestedScrollView
+        <ScrollView
             android:id="@+id/scrollView"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:focusable="false"
-            android:paddingEnd="48dp"
             android:visibility="invisible"
             tools:background="?attr/backgraundColor">
 
@@ -45,21 +38,20 @@
                 android:layout_marginStart="@dimen/text_margin_book_description"
                 android:orientation="vertical">
 
+                <!-- "Автор — Название": the author toggles the author, the title the book; a long press copies it -->
                 <TextView
                     android:id="@+id/title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="?attr/colorPrimaryText"
                     android:textSize="@dimen/titleSizeBookDescription"
-                    tools:text="Роулинг Джоан - Гарри Поттер и Орден Феникса" />
+                    tools:text="Роулинг Джоан — Гарри Поттер и Орден Феникса" />
 
 
                 <TextView
                     android:id="@+id/genre"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true"
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="?attr/hrefColor"
@@ -82,7 +74,7 @@
                         android:singleLine="true"
                         android:textColor="?attr/subTextColor"
                         android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_like"
+                        android:drawableStart="@drawable/ic_like"
                         tools:text="10" />
 
                     <TextView
@@ -93,18 +85,19 @@
                         android:singleLine="true"
                         android:textColor="?attr/subTextColor"
                         android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_dislike"
+                        android:drawableStart="@drawable/ic_dislike"
                         tools:text="10" />
 
                 </LinearLayout>
 
-                <!-- Автор / Чтец / Серия: the Автор and Чтец labels toggle that person as a favourite (amber, with a
-                     star, while one); the names open the site's listing; the series name opens СЕРИЯ -->
+                <!-- Автор / Чтец / Серия: compact rows, their 7dp gap is the views' top padding (so still
+                     clickable). The Автор and Чтец labels toggle that person as a favourite (amber, with a star,
+                     while one); the names open the site's listing; the series name opens СЕРИЯ and, when cut,
+                     scrolls once now and then -->
                 <LinearLayout
                     android:id="@+id/autorConteiner"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:focusable="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -112,26 +105,25 @@
                         android:id="@+id/authorLabel"
                         android:layout_width="@dimen/text_width"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:drawableStart="@drawable/ic_autor"
                         android:drawablePadding="4dp"
-                        android:focusable="false"
                         android:gravity="center_vertical"
                         android:maxLines="1"
-                        android:minHeight="@dimen/book_label_row_height"
+                        android:paddingTop="@dimen/text_margin_book_description"
                         android:singleLine="true"
                         android:text="@string/autor"
                         android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_autor" />
+                        android:textSize="@dimen/textSizeBookDescription" />
 
                     <TextView
                         android:id="@+id/author"
-                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/recycler_item_textmargin"
                         android:gravity="center_vertical"
                         android:maxLines="1"
-                        android:minHeight="@dimen/book_label_row_height"
+                        android:paddingTop="@dimen/text_margin_book_description"
                         android:singleLine="true"
                         android:textColor="?attr/hrefColor"
                         android:textSize="@dimen/textSizeBookDescription"
@@ -142,7 +134,6 @@
                     android:id="@+id/artistConteiner"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:focusable="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -150,26 +141,25 @@
                         android:id="@+id/artistLabel"
                         android:layout_width="@dimen/text_width"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:drawableStart="@drawable/ic_artist"
                         android:drawablePadding="4dp"
-                        android:focusable="false"
                         android:gravity="center_vertical"
                         android:maxLines="1"
-                        android:minHeight="@dimen/book_label_row_height"
+                        android:paddingTop="@dimen/text_margin_book_description"
                         android:singleLine="true"
                         android:text="@string/artist"
                         android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_artist" />
+                        android:textSize="@dimen/textSizeBookDescription" />
 
                     <TextView
                         android:id="@+id/artist"
-                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/recycler_item_textmargin"
                         android:gravity="center_vertical"
                         android:maxLines="1"
-                        android:minHeight="@dimen/book_label_row_height"
+                        android:paddingTop="@dimen/text_margin_book_description"
                         android:singleLine="true"
                         android:textColor="?attr/hrefColor"
                         android:textSize="@dimen/textSizeBookDescription"
@@ -181,7 +171,6 @@
                     android:id="@+id/seriesConteiner"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:focusable="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -189,27 +178,26 @@
                         android:id="@+id/seriesLabel"
                         android:layout_width="@dimen/text_width"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:drawableStart="@drawable/ic_book"
                         android:drawablePadding="4dp"
-                        android:focusable="false"
                         android:gravity="center_vertical"
                         android:maxLines="1"
-                        android:minHeight="@dimen/book_label_row_height"
+                        android:paddingTop="@dimen/text_margin_book_description"
                         android:singleLine="true"
                         android:text="@string/series"
                         android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_book" />
+                        android:textSize="@dimen/textSizeBookDescription" />
 
                     <TextView
                         android:id="@+id/series"
-                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/recycler_item_textmargin"
                         android:ellipsize="end"
                         android:gravity="center_vertical"
                         android:maxLines="1"
-                        android:minHeight="@dimen/book_label_row_height"
+                        android:paddingTop="@dimen/text_margin_book_description"
                         android:singleLine="true"
                         android:textColor="?attr/hrefColor"
                         android:textSize="@dimen/textSizeBookDescription"
@@ -222,12 +210,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/text_margin_book_description"
+                    android:drawableStart="@drawable/ic_clock"
                     android:drawablePadding="4dp"
                     android:maxLines="1"
                     android:singleLine="true"
                     android:textColor="?attr/subTextColor"
                     android:textSize="@dimen/textSizeBookDescription"
-                    app:drawableStartCompat="@drawable/ic_clock"
                     tools:text="9 ч. 37 мин." />
 
                 <!-- under a started book's time: how much is behind, with the chapter or a listened book's length beside it -->
@@ -236,6 +224,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/book_time_bar_inset"
+                    android:layout_marginEnd="16dp"
                     android:layout_marginTop="3dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -247,7 +236,6 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:focusable="false"
                         android:importantForAccessibility="no"
                         android:max="1000"
                         app:indicatorColor="?attr/subTextColor"
@@ -276,6 +264,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/book_time_bar_inset"
+                    android:layout_marginEnd="16dp"
                     android:layout_marginTop="2dp"
                     android:visibility="gone"
                     tools:visibility="visible">
@@ -311,12 +300,12 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/text_margin_book_description"
                         android:layout_marginEnd="@dimen/book_meta_gap"
+                        android:drawableStart="@drawable/ic_site_favorites"
                         android:drawablePadding="4dp"
                         android:maxLines="1"
                         android:singleLine="true"
                         android:textColor="?attr/subTextColor"
                         android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_site_favorites"
                         tools:text="213" />
 
                     <TextView
@@ -324,14 +313,32 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/text_margin_book_description"
+                        android:drawableStart="@drawable/ic_reting"
                         android:drawablePadding="4dp"
                         android:maxLines="1"
                         android:singleLine="true"
                         android:textColor="?attr/subTextColor"
                         android:textSize="@dimen/textSizeBookDescription"
-                        app:drawableStartCompat="@drawable/ic_reting"
                         tools:text="4 972" />
                 </LinearLayout>
+
+                <!-- the site of the book, opening its card (SourceActivity); hidden for an unknown host. A TV takes this
+                     layout: by itself «down» would pass the wide button below for the one whose middle is nearer -->
+                <TextView
+                    android:id="@+id/bookSource"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/text_margin_book_description"
+                    android:background="?attr/selectableItemBackground"
+                    android:drawableStart="@drawable/ic_source_layers"
+                    android:drawablePadding="4dp"
+                    android:maxLines="1"
+                    android:nextFocusDown="@id/btnListenBook"
+                    android:singleLine="true"
+                    android:textColor="?attr/hrefColor"
+                    android:textSize="@dimen/textSizeBookDescription"
+                    android:visibility="gone"
+                    tools:text="Книга в ухе" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnListenBook"
@@ -339,7 +346,6 @@
                     android:layout_height="48dp"
                     android:layout_marginTop="12dp"
                     android:ellipsize="end"
-                    android:focusable="true"
                     android:maxLines="1"
                     android:text="@string/action_listen"
                     android:textColor="?attr/colorBackgroundMain"
@@ -359,13 +365,11 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFavoriteBook"
-                        android:nextFocusRight="@id/btnBookmarksBook"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:focusable="true"
                         android:maxLines="1"
                         android:text="@string/action_to_favorites"
                         android:textColor="?attr/colorPrimaryText"
@@ -381,8 +385,6 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnBookmarksBook"
-                        android:nextFocusLeft="@id/btnFavoriteBook"
-                        android:focusable="true"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
@@ -410,7 +412,6 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:focusable="true"
                         android:maxLines="1"
                         android:text="@string/action_download"
                         android:textColor="?attr/colorPrimaryText"
@@ -444,21 +445,37 @@
                     android:ellipsize="end"
                     android:textColor="?attr/subTextColor"
                     android:textSize="@dimen/textSizeBookDescription"
-                    android:focusable="true"
                     tools:text="Гарри Поттер с нетерпением ждет окончания каникул и начала пятого учебного года в Хогвартсе. Юный волшебник как никогда страдает от одиночества, а насмешки и придирки Дурслей стали совсем невыносимы. К тому же он уверен, что Волан-де-Морт возродился и скоро начнет действовать. Вас снова ждут опасные и захватывающие приключения, жестокая борьба, верные друзья и волшебный мир Гарри Поттера." />
 
-                <TextView
-                    android:id="@+id/showMore"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:text="@string/show_more"
-                    android:textAlignment="center"
-                    android:textColor="?attr/hrefColor"
-                    android:textSize="@dimen/textSizeBookDescription" />
+                    android:orientation="horizontal">
+
+                    <!-- beside "show less" only: copies the description -->
+                    <TextView
+                        android:id="@+id/copyDesc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@string/copy"
+                        android:textColor="?attr/hrefColor"
+                        android:textSize="@dimen/textSizeBookDescription"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/showMore"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@string/show_more"
+                        android:textAlignment="center"
+                        android:textColor="?attr/hrefColor"
+                        android:textSize="@dimen/textSizeBookDescription" />
+                </LinearLayout>
 
                 <View
                     android:id="@+id/otherBookLine"
@@ -485,7 +502,7 @@
                     android:visibility="gone" />
 
             </LinearLayout>
-        </androidx.core.widget.NestedScrollView>
+        </ScrollView>
     </LinearLayout>
 
     <ProgressBar

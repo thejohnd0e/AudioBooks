@@ -36,8 +36,6 @@ public class MainPresenter extends MvpPresenter<MainView> implements
         link.intertop.audiobooks.interface_pacatge.main.MainPresenter {
 
     private static final String TAG = "MainPresenter";
-    /** The settings link's url for Оформление → Панель книги (the book screen's "Настройки панели…"). */
-    private static final String BOOK_TOOLBAR = "book_toolbar";
 
     private final Context mContext;
 
@@ -191,14 +189,7 @@ public class MainPresenter extends MvpPresenter<MainView> implements
                 getViewState().showFragment(fragment, "artist");
                 break;
             case Consts.FRAGMENT_SETTINGS:
-                if (BOOK_TOOLBAR.equals(url)) {
-                    // Settings → Оформление, each on the back stack, so Back walks up
-                    getViewState().showFragment(new SettingsFragment(), "settings");
-                    getViewState().showFragment(SettingsFragment.withRoot("group_appearance"),
-                            "settings:group_appearance");
-                } else {
-                    startFragment(fragmentID, false);
-                }
+                startFragment(fragmentID, false);
                 break;
             case Consts.FRAGMENT_FAVORITE:
             case Consts.FRAGMENT_HISTORY:

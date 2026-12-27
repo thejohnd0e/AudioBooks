@@ -42,11 +42,8 @@ final class SyncedSettings {
     /** The list settings among them, with the array of their values. */
     private static final Map<String, Integer> LISTS = new HashMap<>();
     /** Default preferences holding a flag; also the search checkbox of every source. */
-    private static final List<String> FLAGS = new ArrayList<>(Arrays.asList("history_procent", "toolbar_title",
-            "toolbar_favorite", "toolbar_favorite_author", "toolbar_favorite_reader", "toolbar_share",
-            "toolbar_speed", "toolbar_download", "toolbar_sleep_timer", "toolbar_car_mode", "toolbar_equalizer", "toolbar_settings",
-            "toolbar_open_site", "toolbar_main_screen", "toolbar_refresh", "autoPlayPref", "reproductionPref",
-            "seekButtonsPref", "seekToPausePref", "rewind_back",
+    private static final List<String> FLAGS = new ArrayList<>(Arrays.asList("history_procent", "autoPlayPref", "reproductionPref",
+            "seekToPausePref", "rewind_back",
             BookSound.PREF_ONE,
             "search_pref", "pref_play_last_book", "flip_pause", "pref_check_releases", SkipSilenceProcessor.PREF,
             RadioService.PREF_SHOWN));

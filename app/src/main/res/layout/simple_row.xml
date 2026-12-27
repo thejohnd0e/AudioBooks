@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An author or series plate on the search screen (SearchebleAdapter): the source tiles' height, text and gap. -->
+<!-- An author or a series on the search screen (SearchebleAdapter): a pill as the sites'. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_marginEnd="@dimen/search_gap"
+    android:layout_marginEnd="@dimen/search_space"
     android:foreground="@drawable/source_tile_foreground"
     android:orientation="horizontal"
     tools:viewBindingIgnore="true">

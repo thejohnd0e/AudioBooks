@@ -18,12 +18,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The questions to an AI on the book's page, a button each: the app's two ({@link #ABOUT}, {@link #SIMILAR}), which
+ * The questions to an AI on the book's page, under «Спросить AI»: the app's two ({@link #ABOUT}, {@link #SIMILAR}), which
  * the user may change but not delete, and up to {@link #MAX_OWN} of the user's own. A question may name its AI app, and is
- * then asked with one tap; otherwise the list of the apps is shown ({@link link.intertop.audiobooks.util.AskAi}).
+ * then asked there; otherwise by the one picked for them all ({@link link.intertop.audiobooks.util.AskAi}).
  *
  * <p>Kept as flat entries, which the sync merges one by one: id → "order|app|name|text". The app is blank when it is
- * picked each time. The app's own questions have an entry only when changed, and a blank name or text in it is the
+ * the one picked for them all. The app's own questions have an entry only when changed, and a blank name or text in it is the
  * app's current one. Synced and backed up as these entries ({@link #entries}, {@link #applySynced}, {@link #restore}).
  */
 public final class AiQuestions {
@@ -45,7 +45,7 @@ public final class AiQuestions {
         public final String name;
         @NonNull
         public final String text;
-        /** The id of its AI app ({@code AskAi.App}); blank: picked each time. */
+        /** The id of its AI app ({@code AskAi.App}); blank: the one picked for them all. */
         @NonNull
         public final String app;
         /** One of the app's own: it can be set back, not deleted. */
@@ -150,7 +150,7 @@ public final class AiQuestions {
         changed();
     }
 
-    /** Gives one of the app's questions its first name and text, and the AI picked each time; its place stays. */
+    /** Gives one of the app's questions its first name and text, and the common AI; its place stays. */
     public static void reset(@NonNull Context context, @NonNull String id) {
         synchronized (LOCK) {
             Question question = get(context, id);

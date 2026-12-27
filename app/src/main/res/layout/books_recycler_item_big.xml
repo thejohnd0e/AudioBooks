@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- the big and the medium list (BooksListAddapter.medium): the title, its author, who reads it, the rest in small -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:custom="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/recycler_item_height_big"
+    android:layout_height="@dimen/book_card_height"
     android:layout_marginStart="4dp"
+    android:layout_marginTop="4dp"
     android:layout_marginEnd="4dp"
-    android:layout_marginTop="3dp"
-    android:layout_marginBottom="3dp"
-    xmlns:custom="http://schemas.android.com/apk/res-auto"
+    android:layout_marginBottom="4dp"
     android:background="@drawable/bg_book_card"
     android:orientation="horizontal"
     tools:viewBindingIgnore="true">
@@ -20,27 +21,28 @@
         android:orientation="horizontal">
 
         <RelativeLayout
-            android:layout_width="@dimen/recycler_item_image_width_big"
+            android:layout_width="@dimen/book_card_cover"
             android:layout_height="match_parent">
 
             <ImageView
                 android:id="@+id/imageView"
-                android:layout_width="@dimen/recycler_item_image_width_big"
+                android:layout_width="@dimen/book_card_cover"
                 android:layout_height="match_parent"
                 android:contentDescription="@string/book_cover"
+                android:scaleType="centerCrop"
                 tools:srcCompat="@tools:sample/avatars[2]" />
 
             <com.github.lzyzsd.circleprogress.DonutProgress
                 android:id="@+id/donutProgress"
                 style="?android:attr/progressBarStyle"
-                android:layout_width="@dimen/recycler_item_image_width_big"
-                android:layout_height="@dimen/recycler_item_image_width_big"
+                android:layout_width="@dimen/book_card_cover"
+                android:layout_height="@dimen/book_card_cover"
                 android:layout_centerInParent="true"
                 android:visibility="gone"
                 custom:donut_finished_color="@color/colorAcentPopupWindow"
+                custom:donut_finished_stroke_width="5dp"
                 custom:donut_max="100"
                 custom:donut_progress="14"
-                custom:donut_finished_stroke_width="5dp"
                 custom:donut_show_text="false"
                 custom:donut_unfinished_color="@android:color/transparent"
                 custom:donut_unfinished_stroke_width="5dp" />
@@ -79,160 +81,149 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginStart="@dimen/recycler_item_textmargin"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingStart="13dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="9dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical"
-                tools:ignore="UselessParent">
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                tools:ignore="UseCompoundDrawables">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    tools:ignore="UseCompoundDrawables">
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"
+                    android:textColor="?attr/colorPrimaryText"
+                    android:textSize="@dimen/book_card_title"
+                    android:textStyle="bold"
+                    tools:text="Трагедия в Марсдон-Мэнор" />
 
-                    <TextView
-                        android:id="@+id/title"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textColor="?attr/colorPrimaryText"
-                        android:textSize="@dimen/titleSize"
-                        tools:context=".activity.MainActivity"
-                        tools:text="Зеланд Вадим - Жрица Итфат" />
-
-                    <ImageView
-                        android:id="@+id/is_download"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:layout_gravity="center_vertical"
-                        android:layout_marginStart="@dimen/text_margin_book_description"
-                        android:layout_marginEnd="@dimen/text_margin_book_description"
-                        android:contentDescription="@string/download_state_full" />
-                </LinearLayout>
-                <!-- genre, then rating and comments at its end, as in the plain list -->
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <ImageView
+                    android:id="@+id/is_download"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@string/download_state_full"
+                    android:visibility="gone" />
+            </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/genre"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/hrefColor"
-                        android:textSize="@dimen/titleSize"
-                        tools:text="ЭЗОТЕРИКА" />
+            <TextView
+                android:id="@+id/autor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/hrefColor"
+                android:textSize="@dimen/book_card_author"
+                tools:text="Кристи Агата" />
 
-                    <TextView
-                        android:id="@+id/reting"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:ellipsize="end"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/books_recyle_item_title_size"
-                        tools:text="+7" />
+            <TextView
+                android:id="@+id/artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/colorPrimaryText"
+                android:textSize="@dimen/book_card_small"
+                tools:text="Читает Абрамович Александр" />
 
-                    <TextView
-                        android:id="@+id/coments"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:drawableStart="@drawable/ic_coments"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/books_recyle_item_title_size"
-                        tools:text="5" />
-                </LinearLayout>
+            <TextView
+                android:id="@+id/genre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="?attr/subTextColor"
+                android:textSize="@dimen/book_card_small"
+                tools:text="Эркюль Пуаро · Детективы, триллеры" />
 
-                <!-- the free space above the series; the medium list moves it above the last line, which so keeps to
-                     the card's bottom (BooksListAddapter.medium) -->
-                <View
-                    android:id="@+id/gap"
-                    android:layout_width="match_parent"
+            <View
+                android:id="@+id/gap"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- the length and, where the list has books of several sites, the site; what the site tells of it -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="4dp">
+
+                <TextView
+                    android:id="@+id/time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:drawableStart="@drawable/ic_clock"
+                    android:drawablePadding="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="@dimen/book_card_small"
+                    tools:text="43 мин." />
+
+                <TextView
+                    android:id="@+id/source"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="@dimen/book_card_small"
+                    tools:text="Книга в ухе" />
+
+                <Space
+                    android:id="@+id/noSource"
+                    android:layout_width="0dp"
                     android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <!-- series, author, reader on a line of its own, then duration and source: a long list of readers no
-                     longer runs into the source -->
-                <TextView
-                    android:id="@+id/series"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textColor="?attr/hrefColor"
-                    android:textSize="@dimen/titleSize"
-                    tools:text="Темная башня" />
+                    android:layout_weight="1"
+                    android:visibility="gone" />
 
                 <TextView
-                    android:id="@+id/autor"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    android:singleLine="true"
-                    android:textColor="?attr/hrefColor"
-                    android:textSize="@dimen/titleSize"
-                    tools:text="Кинг Стивен" />
-
-                <TextView
-                    android:id="@+id/artist"
-                    android:layout_width="match_parent"
+                    android:id="@+id/reting"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:singleLine="true"
                     android:textColor="?attr/subTextColor"
-                    android:textSize="@dimen/titleSize"
-                    tools:text="Кинг Стивен" />
+                    android:textSize="@dimen/book_card_small"
+                    tools:text="6,8K" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/coments"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/time"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/books_recyle_item_title_size"
-                        tools:text="13 часов 15 минут" />
-
-                    <TextView
-                        android:id="@+id/source"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/recycler_item_textmargin"
-                        android:textColor="?attr/subTextColor"
-                        android:textSize="@dimen/books_recyle_item_title_size"
-                        tools:text="Книга в ухе" />
-                </LinearLayout>
+                    android:layout_marginStart="10dp"
+                    android:drawableStart="@drawable/ic_coments"
+                    android:drawablePadding="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="?attr/subTextColor"
+                    android:textSize="@dimen/book_card_small"
+                    tools:text="3" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

@@ -8,6 +8,34 @@
 
     <dimen name="recycler_item_height">115dp</dimen>
     <dimen name="recycler_item_height_big">150dp</dimen>
+    <!-- the book's page; the cover is larger from 360dp of width on, all of it on a tablet -->
+    <dimen name="book_page_cover">104dp</dimen>
+    <dimen name="book_page_gap">14dp</dimen>
+    <dimen name="book_tab_text">15sp</dimen>
+    <dimen name="book_page_title">19sp</dimen>
+    <dimen name="book_page_author">18sp</dimen>
+    <dimen name="book_page_reader">14sp</dimen>
+    <dimen name="book_page_small">14sp</dimen>
+    <dimen name="book_page_text">16sp</dimen>
+    <dimen name="book_page_listen">18sp</dimen>
+    <dimen name="book_page_button">14sp</dimen>
+    <!-- on the narrowest screens the icon stands over the word (MaterialButton's «top»), else before it («textStart») -->
+    <integer name="book_page_button_icon">16</integer>
+    <dimen name="book_page_button_gap">0dp</dimen>
+    <dimen name="book_page_button_height">54dp</dimen>
+    <dimen name="book_page_heading">18sp</dimen>
+    <dimen name="book_related_width">108dp</dimen>
+    <dimen name="book_related_height">150dp</dimen>
+    <dimen name="book_related_title">14sp</dimen>
+    <!-- the bar with the playing book: the folded player and widgets.PlayerStrip -->
+    <dimen name="player_strip_title">15sp</dimen>
+    <dimen name="player_strip_line">13sp</dimen>
+    <!-- the big list's card; larger on a tablet -->
+    <dimen name="book_card_height">144dp</dimen>
+    <dimen name="book_card_cover">100dp</dimen>
+    <dimen name="book_card_title">18sp</dimen>
+    <dimen name="book_card_author">17.5sp</dimen>
+    <dimen name="book_card_small">13sp</dimen>
     <dimen name="recycler_item_height_genre">50dp</dimen>
     <dimen name="recycler_item_image_width">80dp</dimen>
     <dimen name="recycler_item_image_width_big">100dp</dimen>
@@ -23,7 +51,6 @@
     <!-- the strip with the playing book under the lists; as high as the folded player where there is room (values-h600dp) -->
     <dimen name="player_strip_height">60dp</dimen>
     <dimen name="player_strip_cover">44dp</dimen>
-    <dimen name="player_btn_size">44dp</dimen>
     <dimen name="player_play_btn_size">48dp</dimen>
     <!-- the opened player's own two rows of buttons, larger on a tablet held upright (values-sw520dp-port, values-sw720dp-port) -->
     <dimen name="player_main_row">68dp</dimen>
@@ -51,25 +78,29 @@
     <dimen name="margin_small">8dp</dimen>
     <!-- the book screen's toolbar without title and author: its 24dp icons and a little room -->
     <dimen name="book_toolbar_compact">40dp</dimen>
+    <bool name="player_folded_back">false</bool>
     <!-- the sleep timer's hour and minute wheels: three rows of 48dp, as the selection lines are apart -->
     <dimen name="sleep_timer_picker_height">144dp</dimen>
 
-    <!-- the search screen's one grid: source tiles, the summary and the author / series plates share these;
-         the screen's side edge is margin_small -->
-    <dimen name="search_text_size">13sp</dimen>
-    <!-- a tile and a plate: up to two lines of search_text_size -->
-    <dimen name="search_tile_height">36dp</dimen>
-    <!-- the summary row and its action button -->
-    <dimen name="search_row_height">32dp</dimen>
-    <!-- between neighbouring tiles, plates and plate rows -->
-    <dimen name="search_gap">2dp</dimen>
-    <!-- inside a tile or a plate at the sides, and from a row's label to its plates -->
-    <dimen name="search_space">6dp</dimen>
-    <!-- the "34 authors" / "2 series" label: the same width, so both plate rows start in one column -->
-    <dimen name="search_label_width">80dp</dimen>
+    <!-- the choice of recordings: the reader, and everything small -->
+    <dimen name="narration_reader">18sp</dimen>
+    <dimen name="narration_small">14sp</dimen>
+    <dimen name="bookmark_chapter">16sp</dimen>
+    <dimen name="bookmark_meta">13sp</dimen>
 
-    <!-- the TV book description page: the Автор / Чтец / Серия rows, room for the focus frame (phones: 7dp top padding) -->
-    <dimen name="book_label_row_height">36dp</dimen>
+    <!-- the search screen: the pills of the sites, authors and series, and the summary under them -->
+    <dimen name="search_text_size">14sp</dimen>
+    <dimen name="search_tile_height">40dp</dimen>
+    <dimen name="search_tile_padding">13dp</dimen>
+    <!-- the summary row and its action button -->
+    <dimen name="search_row_height">44dp</dimen>
+    <!-- over the first row of pills -->
+    <dimen name="search_gap">4dp</dimen>
+    <!-- between neighbouring pills, their rows, and from a row's label to its pills -->
+    <dimen name="search_space">8dp</dimen>
+    <!-- the "34 автора" / "2 серии" label: the same width, so both rows start in one column -->
+    <dimen name="search_label_width">64dp</dimen>
+
     <!-- between the site's favourites counter and the rating on their shared row -->
     <dimen name="book_meta_gap">16dp</dimen>
     <!-- the progress line under the time: under its text, past the 18dp icon and its 4dp padding -->
@@ -92,6 +123,20 @@
     <dimen name="player_cover_margin">@dimen/text_margin</dimen>
     <dimen name="player_actions_under">0dp</dimen>
     <dimen name="player_seek_under">-14dp</dimen>
+    <!-- between the chapter's times and the whole book's bar: they tell different things -->
+    <dimen name="player_book_gap">6dp</dimen>
+    <dimen name="player_book_time">12sp</dimen>
+    <dimen name="player_time">15sp</dimen>
+    <!-- the row that names the playing chapter, and the chapters; larger on a tablet held upright -->
+    <dimen name="chapter_row">15sp</dimen>
+    <dimen name="chapter_row_height">48dp</dimen>
+    <dimen name="chapter_title">16sp</dimen>
+    <dimen name="chapter_time">15sp</dimen>
+    <!-- the chapter's times lie over the empty lower part of the bar's row; beside the bar in values-land -->
+    <bool name="player_times_beside">false</bool>
+    <dimen name="player_times_up">-14dp</dimen>
+    <dimen name="player_seek_side">0dp</dimen>
+    <dimen name="player_fold_size">48dp</dimen>
     <dimen name="car_gap">12dp</dimen>
     <!-- a phone lying on its side: play over the time left and the bar; a small one here, others in values-h320dp -->
     <dimen name="car_land_play">88dp</dimen>

@@ -40,7 +40,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /** @noinspection ClassEscapesDefinedScope*/
@@ -59,6 +58,8 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
     @androidx.annotation.Nullable
     private int[] mVisible;
     private String mQuery = "";
+    /** The names do not tell the chapters' numbers: the rows do. */
+    private boolean mNumbered;
 
     private ArrayList<AudioPOJO> mData;
     private int mChaptersTotal;
@@ -111,6 +112,10 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
 
         private final TextView mTitle;
 
+        /** Null in the TV's row. */
+        @androidx.annotation.Nullable
+        private final TextView mNumber;
+
         private final View mView;
 
         /** The row's own text colours, back on a row that no longer plays. */
@@ -121,6 +126,7 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
             super(itemView);
             mView = itemView;
             mTitle = itemView.findViewById(R.id.title);
+            mNumber = itemView.findViewById(R.id.number);
             mTime = itemView.findViewById(R.id.time);
             mTitleColors = mTitle.getTextColors();
             mTimeColors = mTime.getTextColors();
@@ -298,6 +304,12 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
         setAllSelected(true);
     }
 
+    /** Starts choosing with none chosen (the button over the list). */
+    public void startEmptySelection() {
+        mSelecting = true;
+        setAllSelected(false);
+    }
+
     /** Chooses every chapter, or none; the selection goes on either way. */
     public void setAllSelected(boolean all) {
         mSelectedItems.clear();
@@ -335,6 +347,9 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
     public void setData(@NonNull ArrayList<AudioPOJO> data, int chaptersTotal) {
         mData = data;
         mChaptersTotal = chaptersTotal;
+        List<String> names = new ArrayList<>(data.size());
+        for (AudioPOJO audio : data) names.add(audio.getName());
+        mNumbered = link.intertop.audiobooks.util.ChapterNumbers.needed(names);
         recomputeVisible();
         if (mSelecting) {
             // a reload keeps the choice of the files still listed
@@ -473,20 +488,19 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
         final int i = dataIndex(position); // the chapter of this row: all below is by the chapter, not by the row
 
         if (mData.get(i).getTime() != 0) {
-            int totalSecs = mData.get(i).getTime();
-            int hours = totalSecs / 3600;
-            int minutes = (totalSecs % 3600) / 60;
-            int seconds = totalSecs % 60;
-            String timeString = String.format(Locale.forLanguageTag("UK"), "%02d:%02d:%02d", hours,
-                    minutes, seconds);
-
-            viewHolder.mTime.setText(timeString);
+            viewHolder.mTime.setText(link.intertop.audiobooks.model.Bookmarks.time(mData.get(i).getTime() * 1000L));
             viewHolder.mTime.setVisibility(View.VISIBLE);
         } else {
             viewHolder.mTime.setVisibility(View.GONE);
         }
 
         viewHolder.mTitle.setText(mData.get(i).getName());
+        boolean numbered = viewHolder.mNumber != null && mNumbered;
+        if (viewHolder.mNumber != null) {
+            viewHolder.mNumber.setText(indexSelected == i ? "" : String.valueOf(i + 1));
+            viewHolder.mNumber.setCompoundDrawablesRelative(null, null, null, null);
+            viewHolder.mNumber.setVisibility(numbered && !mSelecting ? View.VISIBLE : View.GONE);
+        }
 
         viewHolder.mView.setOnClickListener(view -> click(view, i));
 
@@ -586,7 +600,11 @@ public class AudioAdapter extends RecyclerView.Adapter<AudioAdapter.ViewHolder> 
                 int height = Math.round(viewHolder.mTitle.getTextSize() * 0.85f);
                 play.setBounds(0, 0, Math.round(height * 11f / 14f), height);
             }
-            viewHolder.mTitle.setCompoundDrawablesRelative(play, null, null, null);
+            boolean inPlaceOfNumber = numbered && !mSelecting;
+            if (inPlaceOfNumber) {
+                viewHolder.mNumber.setCompoundDrawablesRelative(null, null, play, null);
+            }
+            viewHolder.mTitle.setCompoundDrawablesRelative(inPlaceOfNumber ? null : play, null, null, null);
             viewHolder.mTitle.setCompoundDrawablePadding(Math.round(8 * density));
             viewHolder.mTime.setTextColor(viewHolder.mTitleColors);
         }

@@ -51,11 +51,6 @@
             android:summary="@string/history_procent_desc"
             android:title="@string/history_procent" />
 
-        <!-- whether the book screen's toolbar shows the book's title and author; actions stay in its overflow menu -->
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="toolbar_title"
-            android:title="@string/toolbar_title" />
     </PreferenceScreen>
 
     <PreferenceScreen
@@ -77,13 +72,6 @@
             android:key="reproductionPref"
             android:summary="@string/reproduction_desc"
             android:title="@string/reproduction_keep" />
-
-        <CheckBoxPreference
-            android:defaultValue="true"
-            android:icon="@drawable/ic_skip_pref"
-            android:key="seekButtonsPref"
-            android:summary="@string/seek_buttons_desc"
-            android:title="@string/seek_buttons" />
 
         <ListPreference
             android:defaultValue="30"

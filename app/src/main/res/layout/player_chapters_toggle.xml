@@ -14,7 +14,7 @@
     android:layout_marginBottom="4dp"
     android:background="@drawable/bg_chapters_toggle"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
+    android:minHeight="@dimen/chapter_row_height"
     android:orientation="horizontal"
     android:paddingStart="12dp"
     android:paddingEnd="12dp">
@@ -36,6 +36,7 @@
         android:maxLines="1"
         android:text="@string/player_chapters_hide"
         android:textColor="?attr/colorPrimaryText"
+        android:textSize="@dimen/chapter_row"
         android:textStyle="bold" />
 
     <TextView
@@ -44,6 +45,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:textColor="?attr/subTextColor"
+        android:textSize="@dimen/chapter_time"
         tools:text="8 из 42" />
 
     <ImageView

@@ -1,39 +1,46 @@
 package link.intertop.audiobooks.dialogs;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
-import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
+import link.intertop.audiobooks.adapter.FavoriteText;
 import link.intertop.audiobooks.fragment.SourceTexts;
+import link.intertop.audiobooks.model.BookPlace;
 import link.intertop.audiobooks.search.BookAvailability;
 import link.intertop.audiobooks.search.BookAvailability.Result;
 import link.intertop.audiobooks.search.BookAvailability.State;
 import link.intertop.audiobooks.search.BookAvailability.Summary;
+import link.intertop.audiobooks.search.NarrationChoice;
 import link.intertop.audiobooks.search.SearchGrouper;
 import link.intertop.audiobooks.search.SearchGrouper.Narration;
 import link.intertop.audiobooks.search.SearchGrouper.Offer;
@@ -41,19 +48,22 @@ import link.intertop.audiobooks.search.SourceInfo;
 import link.intertop.audiobooks.util.RussianResources;
 import link.intertop.audiobooks.util.Tv;
 
+import io.reactivex.Single;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
+import io.reactivex.schedulers.Schedulers;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The recordings of one work, numbered, each with the sites that carry it; a site opens its card. While it is open the
- * sites are asked whether the book is still there ({@link BookAvailability}): each row says so as its answer comes, and
- * once all sites of a recording have answered those that do not play it leave the list, the recording too when none is
- * left. Any row can be chosen at any moment.
+ * The recordings of one work: the reader first, for that is what is chosen, and one button that opens the recording from
+ * the site {@link NarrationChoice} names. The other sites are under it for those who want another. While the window is
+ * open the sites are asked whether the book is still there ({@link BookAvailability}); once all sites of a recording have
+ * answered those that do not play it leave the list, the recording too when none is left.
  */
 public final class NarrationsDialog {
 
@@ -63,30 +73,32 @@ public final class NarrationsDialog {
     }
 
     private static final String TAG = "NarrationsDialog";
-    private static final int FILL_ALPHA = 38;
     /** A touch this soon after the rows moved was meant for the row that stood there. */
     private static final long MOVED_MS = 400;
+    /** The window's width on a tablet and a TV, where a sheet would run the whole screen. */
+    private static final int WINDOW_DP = 620;
 
     private final Activity activity;
     private final List<Narration> narrations;
     private final OnChosen chosen;
     private final List<Offer> offers = new ArrayList<>();
     private final Map<String, Result> results = new HashMap<>();
-    private final Map<String, View> rows = new HashMap<>();
-    /** Each recording's part of the list, and the URLs of its rows as they stand. */
-    private final Map<Narration, LinearLayout> blocks = new HashMap<>();
-    private final Map<Narration, List<String>> shown = new HashMap<>();
+    private final Map<String, BookPlace> places = new HashMap<>();
+    private final NarrationChoice choice = new NarrationChoice(results, places);
     /** The recordings as they stand. */
-    private List<Narration> order = new ArrayList<>();
+    private final List<Block> blocks = new ArrayList<>();
+    private final View content;
     private final LinearLayout list;
     private final TextView subtitle;
-    private final TextView summary;
-    private final AlertDialog dialog;
-    /** Offline nothing is asked and the rows say nothing. */
+    private final TextView trouble;
+    private final Dialog dialog;
+    /** Offline nothing is asked. */
     private final boolean checks;
     private final int href;
     private final int muted;
     private long movedAt;
+    @Nullable
+    private Disposable loading;
     @Nullable
     private Disposable checking;
 
@@ -96,47 +108,93 @@ public final class NarrationsDialog {
         this.narrations = narrations;
         this.chosen = chosen;
         href = PaletteBinder.accent(activity);
-        muted = color(R.attr.subTextColor);
+        muted = MaterialColors.getColor(activity, R.attr.subTextColor, 0xFFA0A0A0);
         checks = !Consts.isOffline(activity);
         for (Narration n : narrations) {
             for (Offer o : n.offers) {
                 offers.add(o);
-                Result known = BookAvailability.known(activity, o.url());
-                results.put(o.url(), known != null ? known : Result.CHECKING);
+                Result known = checks ? BookAvailability.known(activity, o.url()) : null;
+                if (checks) {
+                    results.put(o.url(), known != null ? known : Result.CHECKING);
+                }
             }
         }
-        View head = activity.getLayoutInflater().inflate(R.layout.search_narrations_title, null);
-        ((TextView) head.findViewById(R.id.narrationsTitle)).setText(
+        content = activity.getLayoutInflater().inflate(R.layout.search_narrations, null);
+        ((TextView) content.findViewById(R.id.narrationsTitle)).setText(
                 title == null ? activity.getString(R.string.search_narrations_title) : title);
-        subtitle = head.findViewById(R.id.narrationsSubtitle);
-        summary = head.findViewById(R.id.narrationsState);
-        summary.setVisibility(checks ? View.VISIBLE : View.GONE);
-        list = new LinearLayout(activity);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, 0, 0, dp(8));
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(list);
-        dialog = new PaletteDialogBuilder(activity)
-                .setCustomTitle(head)
-                .setView(scroll)
-                .setNegativeButton(R.string.close, null)
-                .setOnDismissListener(d -> stop())
-                .create();
+        subtitle = content.findViewById(R.id.narrationsSubtitle);
+        trouble = content.findViewById(R.id.narrationsState);
+        list = content.findViewById(R.id.narrationsList);
+        dialog = isSheet() ? sheet() : window();
+        dialog.setOnDismissListener(d -> stop());
+        content.findViewById(R.id.narrationsClose).setOnClickListener(v -> dialog.dismiss());
     }
 
+    private boolean isSheet() {
+        return !Tv.is(activity) && activity.getResources().getConfiguration().smallestScreenWidthDp < 600;
+    }
+
+    private Dialog sheet() {
+        BottomSheetDialog sheet = new BottomSheetDialog(activity, R.style.ThemeOverlay_App_SourceSheet);
+        sheet.setContentView(content);
+        sheet.getBehavior().setSkipCollapsed(true);
+        sheet.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        PaletteBinder.bindBottomSheet(content, sheet);
+        return sheet;
+    }
+
+    private Dialog window() {
+        return new PaletteDialogBuilder(activity).setView(content).create();
+    }
+
+    /** Opens once it is known where the listener left each of the books: nothing then changes places. */
     public void show() {
-        render();
-        showSummary();
-        dialog.show();
-        if (Tv.is(activity) && !order.isEmpty()) {
-            focus(shown.get(order.get(0)).get(0)); // a remote starts at the first site, not at «Закрыть»
+        List<String> urls = new ArrayList<>();
+        for (Offer o : offers) {
+            urls.add(o.url());
         }
-        if (!checks) {
+        Context app = activity.getApplicationContext();
+        loading = Single.fromCallable(() -> BookPlace.of(app, urls)).subscribeOn(Schedulers.io())
+                .onErrorReturnItem(Collections.emptyMap())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this::open);
+    }
+
+    private void open(Map<String, BookPlace> found) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
+        places.putAll(found);
+        for (Narration n : choice.order(narrations)) {
+            Block block = new Block(n);
+            blocks.add(block);
+            list.addView(block.root);
+        }
+        showSummary();
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null && !isSheet()) {
+            int screen = activity.getResources().getDisplayMetrics().widthPixels;
+            window.setLayout(Math.min(dp(WINDOW_DP), screen - dp(48)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        if (Tv.is(activity) && !blocks.isEmpty()) {
+            blocks.get(0).open.requestFocus(); // a remote starts at the first recording, not at the cross
+        }
+        if (checks) {
+            check();
+        }
+    }
+
+    /** Asks the sites not known yet, those the recordings open from first. */
+    private void check() {
         List<Offer> asked = new ArrayList<>();
+        for (Block b : blocks) {
+            if (b.site != null && results.get(b.site.url()) == Result.CHECKING) {
+                asked.add(b.site);
+            }
+        }
         for (Offer o : offers) {
-            if (results.get(o.url()) == Result.CHECKING) {
+            if (results.get(o.url()) == Result.CHECKING && !asked.contains(o)) {
                 asked.add(o);
             }
         }
@@ -153,6 +211,10 @@ public final class NarrationsDialog {
     }
 
     private void stop() {
+        if (loading != null) {
+            loading.dispose();
+            loading = null;
+        }
         if (checking != null) {
             checking.dispose();
             checking = null;
@@ -162,27 +224,12 @@ public final class NarrationsDialog {
     private void onChecked(BookAvailability.Checked checked) {
         results.put(checked.url, checked.result);
         BookAvailability.learn(activity, checked.url, checked.result);
-        View row = rows.get(checked.url);
-        if (row != null) {
-            showState(row, checked.url);
-        }
-        for (Narration n : narrations) {
-            if (holds(n, checked.url) && checked(n) && !urls(playable(n.offers)).equals(shown.get(n))) {
-                // the recording's sites without the book go at once, not one by one under the finger
-                render();
-                movedAt = SystemClock.uptimeMillis();
+        for (Block b : new ArrayList<>(blocks)) {
+            if (b.holds(checked.url)) {
+                b.bind();
             }
         }
         showSummary();
-    }
-
-    private static boolean holds(Narration n, String url) {
-        for (Offer o : n.offers) {
-            if (o.url().equals(url)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean checked(Narration n) {
@@ -194,244 +241,299 @@ public final class NarrationsDialog {
         return true;
     }
 
-    private static List<String> urls(List<Offer> offers) {
-        List<String> urls = new ArrayList<>();
-        for (Offer o : offers) {
-            urls.add(o.url());
-        }
-        return urls;
-    }
-
-    private boolean removed(Offer o) {
-        Result r = results.get(o.url());
-        return checks && r != null && r.state == State.REMOVED;
-    }
-
-    /** {@code offers} without those whose site does not play the book. */
-    private List<Offer> playable(List<Offer> offers) {
-        List<Offer> out = new ArrayList<>();
-        for (Offer o : offers) {
-            if (!removed(o)) {
-                out.add(o);
-            }
-        }
-        return out;
-    }
-
-    /** The recordings some site still plays, or may play. */
-    private List<Narration> playable() {
-        List<Narration> out = new ArrayList<>();
-        for (Narration n : narrations) {
-            if (!playable(n.offers).isEmpty()) {
-                out.add(n);
-            }
-        }
-        return out;
-    }
-
-    /** Draws the recordings anew; a remote's focus stays on its site, or goes to the first one when that one is gone. */
-    private void render() {
-        String focused = focused();
-        order = playable();
-        list.removeAllViews();
-        rows.clear();
-        blocks.clear();
-        for (Narration n : order) {
-            LinearLayout block = new LinearLayout(activity);
-            block.setOrientation(LinearLayout.VERTICAL);
-            blocks.put(n, block);
-            list.addView(block);
-            fill(n);
-        }
-        if (focused != null && !rows.containsKey(focused) && !order.isEmpty()) {
-            focused = shown.get(order.get(0)).get(0);
-        }
-        focus(focused);
-    }
-
-    /** One recording: a full line parts it from the one above, a short one its sites. */
-    private void fill(Narration n) {
-        LinearLayout block = blocks.get(n);
-        if (block == null) {
+    private void choose(@NonNull String url) {
+        if (SystemClock.uptimeMillis() - movedAt < MOVED_MS) {
             return;
         }
-        LayoutInflater inflater = activity.getLayoutInflater();
-        int line = ColorUtils.setAlphaComponent(muted, 64);
-        int at = order.indexOf(n);
-        block.removeAllViews();
-        if (at > 0) {
-            block.addView(divider(line, dp(24)));
-        }
-        block.addView(header(inflater, n, at + 1));
-        List<Offer> sites = playable(n.offers);
-        for (int i = 0; i < sites.size(); i++) {
-            if (i > 0) {
-                block.addView(divider(line, dp(64))); // under the site names, past the icons
+        dialog.dismiss();
+        chosen.open(url);
+    }
+
+    /** One recording. Its views stay as they are made: a finger or a remote's focus on them is not lost to an answer. */
+    private final class Block {
+
+        final Narration narration;
+        final ViewGroup root;
+        final MaterialButton open;
+        private final TextView facts, place, siteName, others;
+        private final ImageView siteIcon;
+        private final View sites;
+        private final LinearLayout rows;
+        private final String reader;
+        /** The card the button opens. */
+        @Nullable
+        Offer site;
+        /** The sites as listed under it. */
+        private List<Offer> listed = Collections.emptyList();
+        private boolean opened;
+
+        Block(Narration n) {
+            narration = n;
+            root = (ViewGroup) activity.getLayoutInflater().inflate(R.layout.search_narration, list, false);
+            GradientDrawable card = new GradientDrawable();
+            card.setCornerRadius(dp(16));
+            card.setColor(PaletteBinder.blockSurface(activity));
+            root.setBackground(card);
+            root.setClipToOutline(true);
+            // sites put wide spaces into and after the names
+            String name = n.best.book.getArtist() == null ? ""
+                    : n.best.book.getArtist().replaceAll("[\\s\\u00A0\\u2000-\\u200B\\u3000]+", " ").trim();
+            TextView who = root.findViewById(R.id.narrationReader);
+            if (name.isEmpty()) {
+                who.setText(R.string.search_reader_none);
+                reader = activity.getString(R.string.search_reader_none);
+            } else {
+                who.setText(FavoriteText.read(activity, name));
+                reader = activity.getString(FavoriteText.readsWord(name)) + " " + name;
             }
-            Offer o = sites.get(i);
-            View row = siteRow(inflater, o);
-            row.setOnClickListener(v -> {
-                if (SystemClock.uptimeMillis() - movedAt < MOVED_MS) {
-                    return;
+            facts = root.findViewById(R.id.narrationFacts);
+            place = root.findViewById(R.id.narrationPlace);
+            place.setTextColor(href);
+            open = root.findViewById(R.id.narrationOpen);
+            open.setBackgroundTintList(ColorStateList.valueOf(href));
+            open.setTextColor(PaletteBinder.on(href));
+            open.setTag(R.id.dialog_first_focus, true);
+            open.setOnClickListener(v -> {
+                if (site != null) {
+                    choose(site.url());
                 }
-                dialog.dismiss();
-                chosen.open(o.url());
             });
-            rows.put(o.url(), row);
-            showState(row, o.url());
-            block.addView(row);
+            sites = root.findViewById(R.id.narrationSites);
+            siteIcon = root.findViewById(R.id.narrationSiteIcon);
+            siteName = root.findViewById(R.id.narrationSite);
+            others = root.findViewById(R.id.narrationOthers);
+            others.setTextColor(href);
+            rows = root.findViewById(R.id.narrationList);
+            sites.setOnClickListener(v -> {
+                opened = !opened;
+                bindSites();
+            });
+            bind();
         }
-        shown.put(n, urls(sites));
-    }
 
-    /** The URL of the row with a remote's focus, or null. */
-    @Nullable
-    private String focused() {
-        for (Map.Entry<String, View> e : rows.entrySet()) {
-            if (e.getValue().isFocused()) {
-                return e.getKey();
-            }
-        }
-        return null;
-    }
-
-    private void focus(@Nullable String url) {
-        View row = url == null ? null : rows.get(url);
-        if (row != null) {
-            row.requestFocus();
-        }
-    }
-
-    /** A recording: its number, reader, and what is known of it. */
-    private View header(LayoutInflater inflater, Narration n, int number) {
-        View header = inflater.inflate(R.layout.search_narration_header, list, false);
-        TextView badgeText = header.findViewById(R.id.narrationNumber);
-        badgeText.setText(String.valueOf(number));
-        badgeText.setTextColor(href);
-        GradientDrawable badge = new GradientDrawable();
-        badge.setShape(GradientDrawable.OVAL);
-        badge.setColor(ColorUtils.setAlphaComponent(href, FILL_ALPHA));
-        badgeText.setBackground(badge);
-        String reader = n.best.book.getArtist();
-        reader = reader == null || reader.trim().isEmpty() ? activity.getString(R.string.search_reader_unknown)
-                : reader.trim();
-        ((TextView) header.findViewById(R.id.narrationReader)).setText(link.intertop.audiobooks.adapter.FavoriteText.of(
-                activity, link.intertop.audiobooks.model.FavoritePeople.READER, reader));
-        List<String> facts = new ArrayList<>();
-        List<Offer> offers = playable(n.offers);
-        int sites = SearchGrouper.sites(offers);
-        String time = timeOf(offers);
-        if (!time.isEmpty()) {
-            facts.add(time);
-        }
-        if (!n.edition.isEmpty()) {
-            facts.add(n.edition);
-        }
-        if (sites > 1) {
-            facts.add(RussianResources.of(activity).getQuantityString(R.plurals.search_sites, sites, sites));
-        }
-        TextView factsLine = header.findViewById(R.id.narrationFacts);
-        factsLine.setText(TextUtils.join(" · ", facts));
-        factsLine.setVisibility(facts.isEmpty() ? View.GONE : View.VISIBLE);
-        header.setContentDescription(activity.getString(R.string.search_narration_spoken, number, reader)
-                + (facts.isEmpty() ? "" : ", " + TextUtils.join(", ", facts)));
-        return header;
-    }
-
-    /** A site of a recording: its icon (its letter until the icon is drawn), name and the card's own length. */
-    private View siteRow(LayoutInflater inflater, Offer o) {
-        View row = inflater.inflate(R.layout.search_narration_site, list, false);
-        String name = o.source != null ? o.source.title : Url.hostOf(o.url());
-        TextView letter = row.findViewById(R.id.siteLetter);
-        letter.setText(o.source != null ? SourceTexts.letter(o.source) : "");
-        letter.setBackground(SourceTexts.rounded(href, dp(7)));
-        ImageView icon = row.findViewById(R.id.siteIcon);
-        if (o.source != null) {
-            Glide.with(icon).load(SourceInfo.uri(o.source, SourceInfo.ICON)).into(icon);
-        }
-        ((TextView) row.findViewById(R.id.siteName)).setText(name);
-        String time = Consts.formatTimeDisplay(o.book.getTime());
-        TextView length = row.findViewById(R.id.siteTime);
-        length.setText(time);
-        length.setVisibility(time.isEmpty() ? View.GONE : View.VISIBLE);
-        row.setTag(time.isEmpty() ? name : name + ", " + time);
-        row.setTag(R.id.dialog_first_focus, true);
-        return row;
-    }
-
-    /** What the site answered, under its name. */
-    private void showState(View row, String url) {
-        TextView line = row.findViewById(R.id.siteState);
-        Result r = results.get(url);
-        if (!checks || r == null) {
-            line.setVisibility(View.GONE);
-            row.setContentDescription((String) row.getTag());
-            return;
-        }
-        boolean available = r.state == State.AVAILABLE;
-        String text;
-        Drawable mark = null;
-        switch (r.state) {
-            case AVAILABLE:
-                text = RussianResources.of(activity).getQuantityString(R.plurals.download_chapters_count, r.chapters,
-                        r.chapters);
-                Drawable check = AppCompatResources.getDrawable(activity, R.drawable.ic_check);
-                if (check != null) {
-                    mark = DrawableCompat.wrap(check.mutate());
-                    DrawableCompat.setTint(mark, href);
-                    mark.setBounds(0, 0, dp(16), dp(16));
+        boolean holds(String url) {
+            for (Offer o : narration.offers) {
+                if (o.url().equals(url)) {
+                    return true;
                 }
-                break;
-            case REMOVED: // seen only until the recording's other sites have answered
-                text = activity.getString(R.string.source_book_removed);
-                break;
-            case UNKNOWN:
-                text = activity.getString(R.string.source_book_unknown);
-                break;
-            default:
-                text = activity.getString(R.string.source_book_checking);
+            }
+            return false;
         }
-        line.setText(text);
-        line.setTextColor(available ? href : muted);
-        line.setCompoundDrawablesRelative(mark, null, null, null);
-        line.setVisibility(View.VISIBLE);
-        row.setAlpha(r.state == State.REMOVED ? 0.5f : 1f);
-        row.setContentDescription(row.getTag() + ", "
-                + (available ? activity.getString(R.string.source_book_available) + ", " : "") + text);
+
+        /** Shows what is known now; the recording leaves the window when no site plays it. */
+        void bind() {
+            // the sites without the book go at once, not one by one under the finger
+            List<Offer> now = listed.isEmpty() || checked(narration) ? choice.playable(narration.offers) : listed;
+            Offer was = site;
+            site = choice.of(narration.offers);
+            if (site == null) {
+                boolean focused = root.hasFocus();
+                blocks.remove(this);
+                list.removeView(root);
+                movedAt = SystemClock.uptimeMillis();
+                if (focused && !blocks.isEmpty()) {
+                    blocks.get(0).open.requestFocus();
+                }
+                return;
+            }
+            if (!listed.isEmpty() && now.size() != listed.size() && opened) {
+                movedAt = SystemClock.uptimeMillis();
+            }
+            listed = now;
+            bindFacts();
+            if (was != site) {
+                bindSite();
+            }
+            bindSites();
+        }
+
+        private void bindFacts() {
+            List<String> parts = new ArrayList<>();
+            String time = timeOf(listed);
+            if (!time.isEmpty()) {
+                parts.add(time);
+            }
+            if (!narration.edition.isEmpty()) {
+                parts.add(narration.edition);
+            }
+            int count = SearchGrouper.sites(listed);
+            if (count > 1) {
+                parts.add(RussianResources.of(activity).getQuantityString(R.plurals.search_sites, count, count));
+            }
+            facts.setText(TextUtils.join(" · ", parts));
+            facts.setVisibility(parts.isEmpty() ? View.GONE : View.VISIBLE);
+
+            BookPlace left = choice.place(site);
+            String own = ownPlace(left);
+            place.setText(own);
+            place.setVisibility(own.isEmpty() ? View.GONE : View.VISIBLE);
+            open.setText(left.begun ? R.string.action_resume : R.string.open);
+            open.setContentDescription(open.getText() + ". " + reader + (parts.isEmpty() ? ""
+                    : ", " + TextUtils.join(", ", parts)) + (own.isEmpty() ? "" : ", " + own));
+        }
+
+        private void bindSite() {
+            if (site.source != null) {
+                Glide.with(activity).load(SourceInfo.uri(site.source, SourceInfo.ICON)).into(siteIcon);
+            }
+            siteIcon.setVisibility(site.source == null ? View.GONE : View.VISIBLE);
+        }
+
+        /** The site the button opens, and the others when asked for. */
+        private void bindSites() {
+            SpannableStringBuilder name = new SpannableStringBuilder(nameOf(site));
+            if (stateOf(site) == State.UNKNOWN) {
+                int from = name.length();
+                name.append(" · ").append(activity.getString(R.string.source_book_unknown));
+                name.setSpan(new ForegroundColorSpan(muted), from, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            siteName.setText(name);
+            int more = listed.size() - 1;
+            int moreSites = SearchGrouper.sites(listed) - 1;
+            others.setVisibility(more > 0 ? View.VISIBLE : View.GONE);
+            others.setText(opened ? activity.getString(R.string.collapse) : moreSites > 0
+                    ? activity.getString(R.string.search_other_sites, moreSites)
+                    : activity.getString(R.string.search_other_cards, more));
+            sites.setClickable(more > 0);
+            sites.setFocusable(more > 0);
+            sites.setContentDescription(name + (more > 0 ? ". " + others.getText() : ""));
+            if (!opened || more <= 0) {
+                rows.removeAllViews();
+                rows.setVisibility(View.GONE);
+                return;
+            }
+            View focus = rows.getFocusedChild();
+            String focused = focus == null ? null : (String) focus.getTag();
+            boolean same = rows.getChildCount() == listed.size();
+            for (int i = 0; same && i < listed.size(); i++) {
+                same = listed.get(i).url().equals(rows.getChildAt(i).getTag());
+            }
+            if (!same) {
+                rows.removeAllViews();
+                for (Offer o : listed) {
+                    rows.addView(row(o));
+                }
+            }
+            for (int i = 0; i < listed.size(); i++) {
+                bindRow(rows.getChildAt(i), listed.get(i));
+                if (!same && listed.get(i).url().equals(focused)) {
+                    rows.getChildAt(i).requestFocus();
+                }
+            }
+            if (focused != null && rows.getFocusedChild() == null) {
+                sites.requestFocus();
+            }
+            rows.setVisibility(View.VISIBLE);
+        }
+
+        private View row(Offer o) {
+            View row = LayoutInflater.from(activity).inflate(R.layout.search_narration_site, rows, false);
+            row.setTag(o.url());
+            TextView letter = row.findViewById(R.id.siteLetter);
+            letter.setText(o.source != null ? SourceTexts.letter(o.source) : "");
+            letter.setBackground(SourceTexts.rounded(href, dp(6)));
+            ImageView icon = row.findViewById(R.id.siteIcon);
+            if (o.source != null) {
+                Glide.with(activity).load(SourceInfo.uri(o.source, SourceInfo.ICON)).into(icon);
+            }
+            ((TextView) row.findViewById(R.id.siteName)).setText(nameOf(o));
+            row.setOnClickListener(v -> choose(o.url()));
+            return row;
+        }
+
+        private void bindRow(View row, Offer o) {
+            boolean on = o == site;
+            State state = stateOf(o);
+            TextView line = row.findViewById(R.id.siteState);
+            String own = ownPlace(choice.place(o));
+            String said = !own.isEmpty() ? own : state == State.UNKNOWN ? activity.getString(R.string.source_book_unknown)
+                    : state == State.REMOVED ? activity.getString(R.string.source_book_removed) : "";
+            line.setText(said);
+            line.setTextColor(own.isEmpty() ? muted : href);
+            line.setVisibility(said.isEmpty() ? View.GONE : View.VISIBLE);
+
+            List<String> parts = new ArrayList<>();
+            Result r = results.get(o.url());
+            if (state == State.AVAILABLE && r != null) {
+                parts.add(RussianResources.of(activity).getQuantityString(R.plurals.download_chapters_count,
+                        r.chapters, r.chapters));
+            }
+            String time = Consts.formatTimeDisplay(o.book.getTime());
+            if (!time.isEmpty() && !time.equals(timeOf(listed))) {
+                parts.add(time); // the recording's own length is above
+            }
+            TextView length = row.findViewById(R.id.siteTime);
+            length.setText(TextUtils.join(" · ", parts));
+            length.setVisibility(parts.isEmpty() ? View.GONE : View.VISIBLE);
+            row.setAlpha(state == State.REMOVED && !choice.place(o).downloaded() ? 0.5f : 1f);
+            row.setSelected(on);
+            TextView name = row.findViewById(R.id.siteName);
+            name.setTextColor(on ? href : MaterialColors.getColor(activity, R.attr.colorPrimaryText, 0xFFECEDE8));
+            if (!said.isEmpty()) {
+                parts.add(0, said);
+            }
+            parts.add(0, nameOf(o));
+            row.setContentDescription(TextUtils.join(", ", parts));
+        }
+    }
+
+    @NonNull
+    private static String nameOf(Offer o) {
+        return o.source != null ? o.source.title : Url.hostOf(o.url());
+    }
+
+    @Nullable
+    private State stateOf(Offer o) {
+        Result r = results.get(o.url());
+        return r == null ? null : r.state;
+    }
+
+    /** «Прослушано 40% · скачана»; empty when the listener has nothing of it. */
+    @NonNull
+    private String ownPlace(BookPlace place) {
+        List<String> parts = new ArrayList<>();
+        if (place.listened()) {
+            parts.add(activity.getString(R.string.search_place_listened));
+        } else if (place.begun) {
+            parts.add(place.percent > 0 ? activity.getString(R.string.search_place_percent, place.percent)
+                    : activity.getString(R.string.search_place_begun));
+        }
+        if (place.downloaded()) {
+            String held = activity.getString(R.string.next_book_held);
+            parts.add(parts.isEmpty() ? held : held.toLowerCase(java.util.Locale.ROOT));
+        }
+        return TextUtils.join(" · ", parts);
     }
 
     private void showSummary() {
         Resources res = RussianResources.of(activity);
-        int sites = SearchGrouper.sites(playable(offers));
-        subtitle.setText(order.isEmpty() ? "" : res.getQuantityString(R.plurals.search_narrations, order.size(), order.size())
-                + " " + res.getQuantityString(R.plurals.search_on_sites, sites, sites));
-        subtitle.setVisibility(order.isEmpty() ? View.GONE : View.VISIBLE);
-        if (!checks) {
-            return;
+        List<Offer> playable = new ArrayList<>();
+        for (Block b : blocks) {
+            playable.addAll(b.listed);
         }
-        Summary s = Summary.of(offers, results);
+        int sites = SearchGrouper.sites(playable);
+        StringBuilder text = new StringBuilder();
+        if (!blocks.isEmpty()) {
+            text.append(res.getQuantityString(R.plurals.search_narrations, blocks.size(), blocks.size())).append(' ')
+                    .append(res.getQuantityString(R.plurals.search_on_sites, sites, sites));
+        }
         int left = 0;
         for (Result r : results.values()) {
             left += r == Result.CHECKING ? 1 : 0;
         }
-        String text;
         if (left > 0) {
-            text = activity.getString(R.string.book_sites_checking, results.size() - left, results.size());
-        } else if (s.available > 0) {
-            text = activity.getString(R.string.book_sites_available,
-                    res.getQuantityString(R.plurals.search_on_sites, s.available, s.available));
-        } else if (s.unknown == 0) {
-            text = activity.getString(R.string.book_sites_all_removed);
-        } else {
-            text = activity.getString(R.string.book_sites_none, s.unknown);
+            text.append(text.length() == 0 ? "" : " · ")
+                    .append(activity.getString(R.string.book_sites_checking, results.size() - left, results.size()));
         }
-        boolean said = left == 0 && s.available == sites && s.available > 0; // every site shown plays it: the line above says so
-        if (said && summary.getVisibility() != View.GONE) {
-            movedAt = SystemClock.uptimeMillis();
-        }
-        summary.setVisibility(said ? View.GONE : View.VISIBLE);
-        summary.setText(text);
-        summary.setTextColor(left == 0 && s.available > 0 ? href : muted);
+        subtitle.setText(text);
+        subtitle.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
+
+        Summary s = Summary.of(offers, results);
+        String bad = !checks || left > 0 || s.available > 0 ? null
+                : blocks.isEmpty() ? activity.getString(R.string.book_sites_all_removed)
+                : s.unknown > 0 ? activity.getString(R.string.book_sites_none, s.unknown) : null;
+        trouble.setText(bad);
+        trouble.setVisibility(bad == null ? View.GONE : View.VISIBLE);
     }
 
     /** The first known length of {@code offers} (the best card first); empty when none says. */
@@ -445,25 +547,7 @@ public final class NarrationsDialog {
         return "";
     }
 
-    /** A 1dp line from {@code start} to 24dp before the end. */
-    private View divider(int color, int start) {
-        View line = new View(activity);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.max(1, dp(1)));
-        lp.setMarginStart(start);
-        lp.setMarginEnd(dp(24));
-        line.setLayoutParams(lp);
-        line.setBackgroundColor(color);
-        return line;
-    }
-
     private int dp(int dp) {
         return Math.round(dp * activity.getResources().getDisplayMetrics().density);
-    }
-
-    private int color(int attr) {
-        TypedValue value = new TypedValue();
-        activity.getTheme().resolveAttribute(attr, value, true);
-        return value.resourceId != 0 ? ContextCompat.getColor(activity, value.resourceId) : value.data;
     }
 }

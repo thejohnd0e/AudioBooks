@@ -1,20 +1,28 @@
 package link.intertop.audiobooks.fragment;
 
-import link.intertop.audiobooks.Bars;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.DialogFragment;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
+import link.intertop.audiobooks.PaletteBinder;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.dialogs.PaletteDialogBuilder;
 import link.intertop.audiobooks.model.Bookmarks;
@@ -23,27 +31,28 @@ import link.intertop.audiobooks.room.BookmarkDao;
 import io.reactivex.schedulers.Schedulers;
 import link.intertop.audiobooks.room.BookmarkEntity;
 import link.intertop.audiobooks.util.RussianDates;
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.google.android.material.snackbar.Snackbar;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * "Закладки": the marks of one book, the last made first or in book order (a button switches, the choice is
+ * "Закладки", a window in the middle of the screen: the marks of one book, the last made first or in book order (a button switches, the choice is
  * remembered). A tap on a mark goes there, "Заметка" edits its note, the bin
- * removes it (with an undo); "Добавить закладку здесь" marks the place the player is at. Everything is a button:
+ * removes it (its row then offers it back); "Добавить закладку здесь" marks the place the player is at. Everything is a button:
  * no gesture is the only way to anything.
  */
-public class BookmarksSheet extends BottomSheetDialogFragment {
+public class BookmarksDialogFragment extends DialogFragment {
 
-    public static final String TAG = "BookmarksSheet";
+    public static final String TAG = "BookmarksDialogFragment";
     private static final String ARG_URL = "url";
     /** True: in book order; false, the default: the last made first. */
     private static final String PREF_BOOK_ORDER = "bookmarks_book_order";
 
-    /** The screen that opened the sheet: where a mark leads and where a new one is made. */
+    /** The window's width on a tablet and a TV, that of the recordings' window. */
+    private static final int WINDOW_DP = 620;
+
+    /** The screen that opened the window: where a mark leads and where a new one is made. */
     public interface Host {
         void onBookmarkChosen(@NonNull BookmarkEntity mark);
 
@@ -51,30 +60,30 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
     }
 
     @NonNull
-    public static BookmarksSheet newInstance(@NonNull String bookUrl) {
-        BookmarksSheet sheet = new BookmarksSheet();
+    public static BookmarksDialogFragment newInstance(@NonNull String bookUrl) {
+        BookmarksDialogFragment window = new BookmarksDialogFragment();
         Bundle args = new Bundle();
         args.putString(ARG_URL, bookUrl);
-        sheet.setArguments(args);
-        return sheet;
-    }
-
-    @Override
-    public int getTheme() {
-        return R.style.ThemeOverlay_App_SourceSheet;
+        window.setArguments(args);
+        return window;
     }
 
     private String mBookUrl = "";
     private final List<BookmarkEntity> mMarks = new ArrayList<>();
+    /** Removed since the window opened: each keeps its row, with «Отменить» in it, until the window closes. */
+    private final Map<Integer, BookmarkEntity> mRemoved = new HashMap<>();
     private Adapter mAdapter;
+    private View mContent;
     private TextView mEmpty;
     private TextView mSort;
 
-    @Nullable
+    @NonNull
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.sheet_bookmarks, container, false);
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        // in the screen's theme: the dialog's own gives every view, each new row too, its flat background
+        View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_bookmarks, null);
+        mContent = view;
+        view.findViewById(R.id.bookmarksClose).setOnClickListener(v -> dismiss());
         Bundle args = getArguments();
         mBookUrl = args == null || args.getString(ARG_URL) == null ? "" : args.getString(ARG_URL);
         mEmpty = view.findViewById(R.id.bookmarksEmpty);
@@ -94,17 +103,33 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
             }
             dismiss();
         });
+        if (lowScreen(getResources().getConfiguration())) {
+            // the two buttons share a line, or the list is left with one row
+            ((LinearLayout) view.findViewById(R.id.bookmarksTools)).setOrientation(LinearLayout.HORIZONTAL);
+        }
         reload();
-        return view;
+        PaletteBinder.watchLists(view); // the rows that scroll in later are painted as well
+        AlertDialog dialog = new PaletteDialogBuilder(requireContext()).setView(view).create();
+        dialog.setCanceledOnTouchOutside(true);
+        return dialog;
+    }
+
+    /** A phone on its side. */
+    private static boolean lowScreen(@NonNull Configuration screen) {
+        return screen.screenHeightDp < 480 && screen.screenWidthDp > screen.screenHeightDp;
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        if (getDialog() instanceof BottomSheetDialog) {
-            // a short list would otherwise open collapsed to its peek height with the rest out of reach
-            ((BottomSheetDialog) getDialog()).getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        PaletteBinder.applyPaletteToDialog(requireDialog()); // before the first frame: on-show comes after it
+        Window window = requireDialog().getWindow();
+        Configuration screen = getResources().getConfiguration();
+        if (window != null && (screen.screenWidthDp > WINDOW_DP || lowScreen(screen))) {
+            window.setLayout((int) (Math.min(WINDOW_DP, screen.screenWidthDp - 48)
+                    * getResources().getDisplayMetrics().density), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        mContent.findViewById(R.id.bookmarkHere).requestFocus(); // a remote starts here, not at the cross
     }
 
     @Nullable
@@ -127,8 +152,15 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
     private void reload() {
         boolean bookOrder = bookOrder();
         mMarks.clear();
-        mMarks.addAll(dao().getByBook(mBookUrl));
-        if (!bookOrder) {
+        for (BookmarkEntity mark : dao().getByBook(mBookUrl)) {
+            if (!mRemoved.containsKey(mark.id)) { // one may still be on its way out of the database
+                mMarks.add(mark);
+            }
+        }
+        mMarks.addAll(mRemoved.values());
+        if (bookOrder) {
+            Bookmarks.sortBookOrder(mMarks);
+        } else {
             Bookmarks.sortNewestFirst(mMarks);
         }
         mAdapter.notifyDataSetChanged();
@@ -137,22 +169,17 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
         mEmpty.setVisibility(mMarks.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    private void remove(@NonNull BookmarkEntity mark, @NonNull View anchor) {
+    /** The row stays where it was and offers the mark back: nothing covers the others, and none changes its place. */
+    private void remove(@NonNull BookmarkEntity mark) {
         BookmarkDao dao = dao();
-        Runnable shown = () -> {
-            if (isAdded()) {
-                reload();
-            }
-        };
-        write(() -> dao.delete(mark.id), shown);
-        Snackbar bar = Bars.make(anchor, R.string.bookmark_removed, Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo, v -> write(() -> dao.insert(mark), shown));
-        // it joins the sheet's own layout, under the sheet, which casts a higher shadow and hid it: it goes above
-        View sheet = (View) anchor.getParent();
-        if (sheet != null) {
-            bar.getView().setTranslationZ(Math.max(0f, sheet.getZ() - bar.getView().getElevation()) + 1f);
-        }
-        bar.show();
+        mRemoved.put(mark.id, mark);
+        write(() -> dao.delete(mark.id), null);
+    }
+
+    private void restore(@NonNull BookmarkEntity mark) {
+        BookmarkDao dao = dao();
+        mRemoved.remove(mark.id);
+        write(() -> dao.insert(mark), null);
     }
 
     /**
@@ -182,6 +209,11 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setMinLines(2);
+        int accent = PaletteBinder.accent(context); // the field's line and cursor are blue by themselves
+        input.setBackgroundTintList(ColorStateList.valueOf(accent));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && input.getTextCursorDrawable() != null) {
+            input.getTextCursorDrawable().mutate().setTint(accent);
+        }
         input.setText(mark.note);
         input.setSelection(input.getText().length());
         int pad = (int) (20 * context.getResources().getDisplayMetrics().density);
@@ -222,6 +254,9 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
         private final TextView chapter = itemView.findViewById(R.id.bookmarkChapter);
         private final TextView meta = itemView.findViewById(R.id.bookmarkMeta);
         private final TextView note = itemView.findViewById(R.id.bookmarkNote);
+        private final View row = itemView.findViewById(R.id.bookmarkRow);
+        private final TextView edit = itemView.findViewById(R.id.bookmarkEdit);
+        private final View delete = itemView.findViewById(R.id.bookmarkDelete);
 
         Holder(@NonNull View view) {
             super(view);
@@ -231,25 +266,46 @@ public class BookmarksSheet extends BottomSheetDialogFragment {
             String name = mark.chapterName;
             chapter.setText(!name.isEmpty() && android.text.TextUtils.isDigitsOnly(name)
                     ? getString(R.string.player_chapter_number, name) : name);
-            // the moment is kept in one piece: a narrow screen wraps before «создана», not before the hour
-            meta.setText(getString(R.string.bookmark_meta, Bookmarks.time(mark.positionMs),
-                    RussianDates.moment(mark.createdAt, System.currentTimeMillis()).replace(' ', '\u00A0')));
+            boolean removed = mRemoved.containsKey(mark.id);
+            String place = getString(R.string.bookmark_place, Bookmarks.time(mark.positionMs));
+            // two lines on a phone, where one never holds both
+            String then = getResources().getConfiguration().smallestScreenWidthDp < 600 ? "\n" : " · ";
+            meta.setText(removed ? getString(R.string.bookmark_removed) + then + place
+                    : place + then + getString(R.string.bookmark_made,
+                            RussianDates.moment(mark.createdAt, System.currentTimeMillis())));
             note.setText(mark.note);
             note.setVisibility(mark.note == null ? View.GONE : View.VISIBLE);
-            itemView.findViewById(R.id.bookmarkRow).setOnClickListener(v -> {
+            row.setAlpha(removed ? 0.6f : 1f);
+            delete.setVisibility(removed ? View.INVISIBLE : View.VISIBLE);
+            edit.setText(removed ? R.string.undo : R.string.bookmark_note);
+            if (removed) {
+                row.setOnClickListener(null);
+                row.setClickable(false);
+                row.setFocusable(false);
+                edit.setOnClickListener(v -> {
+                    restore(mark);
+                    bind(mark);
+                });
+                return;
+            }
+            row.setFocusable(true);
+            row.setOnClickListener(v -> {
                 Host host = host();
                 if (host != null) {
                     host.onBookmarkChosen(mark);
                 }
                 dismiss();
             });
-            itemView.findViewById(R.id.bookmarkEdit).setOnClickListener(
-                    v -> editNote(v.getContext(), mark.id, () -> {
-                        if (isAdded()) {
-                            reload();
-                        }
-                    }));
-            itemView.findViewById(R.id.bookmarkDelete).setOnClickListener(v -> remove(mark, requireView()));
+            edit.setOnClickListener(v -> editNote(v.getContext(), mark.id, () -> {
+                if (isAdded()) {
+                    reload();
+                }
+            }));
+            delete.setOnClickListener(v -> {
+                remove(mark);
+                bind(mark);
+                edit.requestFocus(); // a remote's focus was on the bin
+            });
         }
     }
 }

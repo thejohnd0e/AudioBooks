@@ -42,7 +42,7 @@ public class CoverPlayMark extends Drawable {
     private final float mDensity;
     private final ValueAnimator mFade = new ValueAnimator();
     private final ValueAnimator mPress = ValueAnimator.ofFloat(1, PRESSED, 1);
-    private boolean mPaused = true;
+    private boolean mPaused = true, mCovered;
     private float mShown = 1, mScale = 1;
 
     public CoverPlayMark(@NonNull Context context) {
@@ -77,8 +77,21 @@ public class CoverPlayMark extends Drawable {
             return;
         }
         mPaused = paused;
+        fade();
+    }
+
+    /** The list of chapters lies over the cover: the play button is in the row under it meanwhile. */
+    public void setCovered(boolean covered) {
+        if (mCovered == covered) {
+            return;
+        }
+        mCovered = covered;
+        fade();
+    }
+
+    private void fade() {
         mFade.cancel();
-        mFade.setFloatValues(mShown, paused ? 1 : 0);
+        mFade.setFloatValues(mShown, mPaused && !mCovered ? 1 : 0);
         mFade.start();
     }
 

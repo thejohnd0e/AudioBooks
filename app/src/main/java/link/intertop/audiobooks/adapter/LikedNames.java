@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
  */
 final class LikedNames {
 
-    /** As {@link NameFit} parts them: the people of a shorter spelling are those of the field, in its order. */
     private static final Pattern BREAKS = Pattern.compile("\\s*[,;/&]\\s*|\\s+и\\s+");
     private static final Pattern OTHERS = Pattern.compile("др\\.?");
     /** From this many people on a card may show only the first one, «Первый и др.». */
@@ -24,6 +23,11 @@ final class LikedNames {
     }
 
     private LikedNames() {
+    }
+
+    /** Whether the field names more than one. */
+    static boolean several(@NonNull String field) {
+        return people(field).size() > 1;
     }
 
     /** The field with the followed people first when a card may leave them out («Первый и др.»), else as it is. */

@@ -91,6 +91,15 @@ public final class Bookmarks {
         });
     }
 
+    /** As the book goes: chapter, then position, then the order they were made in. */
+    public static void sortBookOrder(@NonNull List<BookmarkEntity> marks) {
+        Collections.sort(marks, (a, b) -> {
+            int by = Integer.compare(a.chapterIndex, b.chapterIndex);
+            by = by != 0 ? by : Long.compare(a.positionMs, b.positionMs);
+            return by != 0 ? by : Long.compare(a.createdAt, b.createdAt);
+        });
+    }
+
     /** {@code 7:05} or, from an hour, {@code 1:07:05}. */
     @NonNull
     public static String time(long positionMs) {

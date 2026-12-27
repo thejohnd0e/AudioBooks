@@ -421,6 +421,54 @@ public class MediaPlayerServiceTest {
         assertEquals(second.bookUrl, MediaPlayerService.currentBookUrl());
     }
 
+    /** ▶ of «Продолжить» with no player yet: the player waits for the sync with that Play, then plays it. */
+    @Test
+    public void aRowsPlayThatWaitsForTheSyncStartsAColdPlayer() throws Exception {
+        MediaPlayerService.Request known = knownBook("cold-held", 20);
+        java.util.concurrent.atomic.AtomicReference<Runnable> held =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        MediaPlayerService.setPlayGate((url, resume) -> {
+            held.set(resume);
+            return true;
+        });
+        try {
+            sendPlay(known.bookUrl);
+            await("the Play waits", 5_000, () -> held.get() != null);
+            Thread.sleep(1_000);
+            assertTrue("the player closed and forgot the Play", MediaPlayerService.isRunning());
+            held.get().run();
+            MediaPlayerService service = bind();
+            await("the book playing", 10_000, () -> known.bookUrl.equals(MediaPlayerService.currentBookUrl())
+                    && player(service).isPlaying());
+        } finally {
+            MediaPlayerService.setPlayGate(null);
+        }
+    }
+
+    /** A Pause while that Play still waits: nothing starts later, and the empty player does not stay. */
+    @Test
+    public void aPauseDropsTheWaitingPlayAndTheEmptyPlayer() throws Exception {
+        MediaPlayerService.Request known = knownBook("cold-held-paused", 20);
+        java.util.concurrent.atomic.AtomicReference<Runnable> held =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        MediaPlayerService.setPlayGate((url, resume) -> {
+            held.set(resume);
+            return true;
+        });
+        try {
+            sendPlay(known.bookUrl);
+            await("the Play waits", 5_000, () -> held.get() != null);
+            Thread.sleep(300);
+            sendPause(known.bookUrl);
+            assertFalse("the empty player stayed", awaitStopped());
+            held.get().run();
+            Thread.sleep(700);
+            assertFalse("a dropped Play started", MediaPlayerService.isRunning());
+        } finally {
+            MediaPlayerService.setPlayGate(null);
+        }
+    }
+
     /** No saved, favorite or history entry, only chapter rows: the notification opens the book screen itself. */
     @Test
     public void aBookKnownByItsChapterRowsOpensItsScreenFromTheNotification() throws Exception {
@@ -1134,6 +1182,12 @@ public class MediaPlayerServiceTest {
             ContinuePlaybackState state = ContinuePlaybackState.current();
             return url.equals(state.bookUrl) && state.showsPause == pause;
         });
+    }
+
+    /** As a row of «Продолжить» does. */
+    private void sendPlay(String bookUrl) {
+        context.startForegroundService(new Intent(context, MediaPlayerService.class)
+                .setAction(MediaPlayerService.ACTION_PLAY).putExtra(MediaPlayerService.EXTRA_BOOK_URL, bookUrl));
     }
 
     private void sendPause(String bookUrl) {

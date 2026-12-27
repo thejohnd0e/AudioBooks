@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- all but the smallest screens (3.4 inches) -->
+<resources>
+    <dimen name="player_book_gap">12dp</dimen>
+    <dimen name="player_book_time">14sp</dimen>
+    <dimen name="book_page_cover">140dp</dimen>
+    <dimen name="book_page_gap">18dp</dimen>
+    <dimen name="book_page_title">21sp</dimen>
+    <dimen name="book_page_author">20sp</dimen>
+    <dimen name="book_page_reader">15sp</dimen>
+    <integer name="book_page_button_icon">2</integer>
+    <dimen name="book_page_button_gap">5dp</dimen>
+    <dimen name="book_page_button_height">48dp</dimen>
+</resources>

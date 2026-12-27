@@ -24,7 +24,7 @@ public class SearcheblPOJO {
     }
 
     public String getAutorsCount() {
-        return getCount(autorsList.size(), "Автор", "Автора", "Авторов");
+        return getCount(autorsList.size(), "Автор", "автора", "авторов");
     }
 
 
@@ -45,10 +45,14 @@ public class SearcheblPOJO {
     }
 
     public String getSeriesCount() {
-        return getCount(seriesList.size(), "Серия", "Серии", "Серий");
+        return getCount(seriesList.size(), "Серия", "серии", "серий");
     }
 
+    /** «34 автора»; of one just «Автор»: the name beside it says the rest. */
     private String getCount(int n, String forma1, String forma2, String forma5) {
+        if (n == 1) {
+            return forma1;
+        }
         int n1 = Math.abs(n) % 100;
         int n2 = n1 % 10;
         if (n1 > 10 && n1 < 20) {
@@ -58,7 +62,7 @@ public class SearcheblPOJO {
             return n + " " + forma2;
         }
         if (n2 == 1) {
-            return n + " " + forma1;
+            return n + " " + forma1.toLowerCase(java.util.Locale.ROOT);
         }
         return n + " " + forma5;
 

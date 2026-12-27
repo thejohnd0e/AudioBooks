@@ -11,24 +11,20 @@ import android.widget.LinearLayout;
 import androidx.annotation.Nullable;
 
 /**
- * The player's rows under its top one: the cover, the chapters, the bar and the buttons. A screen too short
- * for all of them gives up, one after another, what the player can do without, until the buttons and a couple of
- * chapters fit; then the rows close up, and one chapter is enough. One too short even so scrolls ({@link PlayerScroll}).
+ * The player's rows under its top one: the cover, the row of the playing chapter, the bar and the buttons. A screen too
+ * short for all of them gives up, one after another, what the player can do without, until the others fit; then the rows
+ * close up. One too short even so scrolls ({@link PlayerScroll}).
  */
 public class PlayerColumn extends LinearLayout {
 
     /** What a short screen does without, the least needed first; of the cover only its margins, it has no own height. */
-    private static final int[] SPARE = {R.id.playerCover, R.id.bookProgress, R.id.chapterSearch};
-    /** The chapters a short screen makes room for, a part of the next one with them: there is more below. */
-    private static final float ROWS = 2.3f, LEAST_ROWS = 1;
+    private static final int[] SPARE = {R.id.playerCover, R.id.bookProgress};
     /** A cover lower than this, the top row's place included, leaves the row its book's name: it is too small to read. */
     private static final int LEAST_RAISED_DP = 200;
     private static final int MOST_GAP_DP = 40;
 
     /** The rows' heights and margins as the layout has them: height, top, bottom. */
     private final SparseArray<int[]> mFull = new SparseArray<>();
-    /** How many chapters {@link #neededHeight} counts with. */
-    private float mRows = ROWS;
     /** The place of the player's top row, which the cover may take; 0 when that row is needed. */
     private int mRise;
     private boolean mRaised;
@@ -62,10 +58,6 @@ public class PlayerColumn extends LinearLayout {
         if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
             fit(widthSpec, MeasureSpec.getSize(heightSpec));
         }
-        View list = findViewById(R.id.list);
-        if (list != null) {
-            list.forceLayout(); // its height follows the rows under it, which its measure spec does not tell
-        }
         super.onMeasure(widthSpec, heightSpec);
         View cover = findViewById(R.id.playerCover);
         if (cover instanceof PlayerCover) {
@@ -79,8 +71,10 @@ public class PlayerColumn extends LinearLayout {
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         View cover = findViewById(R.id.playerCover);
+        View chapters = findViewById(R.id.chaptersToggle), next = findViewById(R.id.nextBook);
+        boolean named = chapters.getVisibility() != GONE || next.getVisibility() != GONE;
         int gap = cover instanceof PlayerCover && cover.getVisibility() != GONE
-                ? gap(((PlayerCover) cover).roomUnder(), getResources().getDisplayMetrics().density) : 0;
+                ? gap(((PlayerCover) cover).roomUnder(), named ? 3 : 2, getResources().getDisplayMetrics().density) : 0;
         if (gap == 0) {
             return;
         }
@@ -92,11 +86,12 @@ public class PlayerColumn extends LinearLayout {
     }
 
     /**
-     * What a raised cover leaves {@code under} it goes in equal parts above and under the three groups of rows there:
-     * the chapters, the bar with its times, the buttons. Not all of a lot: rows too far apart are no player any more.
+     * What a raised cover leaves {@code under} it goes in equal parts above and under the {@code groups} of rows there:
+     * the chapter (a book of one has no such row), the bar with its times, the buttons. Not all of a lot: rows too far
+     * apart are no player any more.
      */
-    static int gap(int under, float density) {
-        return Math.min(under / 4, Math.round(MOST_GAP_DP * density));
+    static int gap(int under, int groups, float density) {
+        return Math.min(under / (groups + 1), Math.round(MOST_GAP_DP * density));
     }
 
     /** Whether a cover this high, in pixels, takes {@code rise} more above it: it must get large enough to be read. */
@@ -154,11 +149,10 @@ public class PlayerColumn extends LinearLayout {
             keep(id, true);
         }
         closeUp(false);
-        mRows = ROWS;
         int need = neededHeight(widthSpec);
         for (int i = 0; i < SPARE.length && need > room; i++) {
             View row = findViewById(SPARE[i]);
-            if (row == null || row.getVisibility() == GONE || row.hasFocus()) { // a chapter is being typed in it
+            if (row == null || row.getVisibility() == GONE) {
                 continue;
             }
             keep(SPARE[i], false);
@@ -166,10 +160,6 @@ public class PlayerColumn extends LinearLayout {
         }
         if (need > room) {
             closeUp(true);
-            need = neededHeight(widthSpec);
-        }
-        if (need > room) {
-            mRows = LEAST_ROWS;
             need = neededHeight(widthSpec);
         }
         return need;
@@ -212,10 +202,7 @@ public class PlayerColumn extends LinearLayout {
             }
             LayoutParams params = (LayoutParams) row.getLayoutParams();
             height += params.topMargin + params.bottomMargin;
-            if (row instanceof ChapterListView) {
-                height += ((ChapterListView) row).leastHeight(MeasureSpec.getSize(widthSpec) - params.leftMargin
-                        - params.rightMargin, mRows);
-            } else if (params.weight == 0) {
+            if (params.weight == 0) {
                 row.measure(getChildMeasureSpec(widthSpec, params.leftMargin + params.rightMargin, params.width),
                         getChildMeasureSpec(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), 0,
                                 params.height));
