@@ -21,6 +21,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 
 import link.intertop.audiobooks.Consts;
+import link.intertop.audiobooks.Motion;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.net.AppProxy;
 import link.intertop.audiobooks.search.Provider;
@@ -117,6 +118,11 @@ public final class SourceMenu {
         list.setNumColumns(columns);
 
         PopupWindow popup = new PopupWindow(context); // the platform's popup style: it unfolds from the globe
+        if (!Motion.on(context)) {
+            popup.setEnterTransition(null);
+            popup.setExitTransition(null);
+            popup.setAnimationStyle(0); // else the old one takes their place
+        }
         popup.setContentView(panel);
         popup.setWidth(width);
         popup.setHeight(height);

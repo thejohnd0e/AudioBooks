@@ -5,6 +5,8 @@
     <attr name="colorSurfaceCard" format="color" />
     <attr name="colorAccentPrimary" format="color" />
     <attr name="colorTextMuted" format="color" />
+    <!-- how a dialog or a sheet comes and goes: an animation style (Motion) -->
+    <attr name="windowMotion" format="reference" />
 
     <declare-styleable name="NavigationView">
         <attr name="colorSelected" format="color" />

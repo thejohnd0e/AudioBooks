@@ -252,5 +252,8 @@ public final class AppThemes {
     public static void apply(@NonNull Activity activity, @StyleRes int dark, @StyleRes int light, @StyleRes int black) {
         activity.setTheme(style(activity, dark, light, black));
         applyPalette(activity, activity.getTheme());
+        if (!Motion.on(activity)) {
+            activity.getTheme().applyStyle(R.style.ThemeOverlay_AudioBooks_Still, true);
+        }
     }
 }

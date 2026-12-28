@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A window comes up from the screen's lower end: as long as Motion.OUT_MS -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="300"
+    android:fromYDelta="100%p"
+    android:interpolator="@android:interpolator/linear_out_slow_in"
+    android:toYDelta="0" />

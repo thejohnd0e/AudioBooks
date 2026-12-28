@@ -50,6 +50,7 @@ import link.intertop.audiobooks.Consts;
 import link.intertop.audiobooks.MySuggestionProvider;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.FontScale;
+import link.intertop.audiobooks.Motion;
 import link.intertop.audiobooks.activity.ActivityImport;
 import link.intertop.audiobooks.activity.ClearSavedActivity;
 import link.intertop.audiobooks.activity.MainActivity;
@@ -566,6 +567,16 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         preferenceChangeListner(FontScale.PREF, (preference, newValue) -> {
             // stored after this returns: then every screen is built anew at the new size
             requireActivity().getWindow().getDecorView().post(App::recreateActivities);
+            return true;
+        });
+
+        Preference motion = findPreference(Motion.PREF);
+        if (motion != null && !Motion.allowed(requireContext())) {
+            motion.setSummary(R.string.animations_off_in_system);
+            motion.setEnabled(false);
+        }
+        preferenceChangeListner(Motion.PREF, (preference, newValue) -> {
+            requireActivity().getWindow().getDecorView().post(App::recreateActivities); // it is in their themes
             return true;
         });
 

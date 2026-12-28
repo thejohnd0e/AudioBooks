@@ -62,6 +62,7 @@ import link.intertop.audiobooks.activity.MainActivity;
 import link.intertop.audiobooks.activity.SourceActivity;
 import link.intertop.audiobooks.adapter.BooksOtherAdapter;
 import link.intertop.audiobooks.adapter.ExpandableText;
+import link.intertop.audiobooks.view.PageSlide;
 import link.intertop.audiobooks.view.PlayBar;
 import link.intertop.audiobooks.adapter.FavoriteText;
 import link.intertop.audiobooks.interface_pacatge.book_content.Description;
@@ -1232,12 +1233,22 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, descExpanded, !mTv);
             mDesc.setMovementMethod(description.getCollectionLinks().isEmpty() ? null : LinkMovementMethod.getInstance());
             mShowMore.setOnClickListener(view1 -> {
-                descExpanded = !descExpanded;
-                if (mDesc != null) {
-                    ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, descExpanded, !mTv);
-                    if (!descExpanded) {
-                        ExpandableText.backTo(mScrollView, mDescLine);
+                boolean open = !descExpanded;
+                descExpanded = open;
+                Runnable change = () -> {
+                    if (mDesc != null) {
+                        ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, open, !mTv);
+                        if (!open) {
+                            ExpandableText.backTo(mScrollView, mDescLine);
+                        }
                     }
+                };
+                if (mTv) {
+                    change.run();
+                } else if (open) {
+                    PageSlide.out(mScrollView, mDescLine, change);
+                } else {
+                    PageSlide.back(mScrollView, mDescLine, change);
                 }
             });
             mDescLine.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);

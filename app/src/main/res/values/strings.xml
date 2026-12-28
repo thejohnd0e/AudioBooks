@@ -1070,6 +1070,9 @@
     <string name="settings_appearance">Оформление</string>
     <string name="settings_appearance_summary">Тема, вид списка, размер шрифта, процент прослушанного, название на обложке</string>
     <!-- Оформление → Размер шрифта (FontScale) -->
+    <string name="animations">Анимация</string>
+    <string name="animations_desc">Окна и списки плавно выезжают. На старом устройстве лучше выключить: всё будет открываться сразу</string>
+    <string name="animations_off_in_system">Выключена в настройках самого устройства, поэтому всё открывается сразу</string>
     <string name="font_scale">Размер шрифта</string>
     <string name="font_scale_summary">Относительно размера шрифта в системе; 100 % — как в системе</string>
     <string name="font_scale_value">%1$d %%</string>

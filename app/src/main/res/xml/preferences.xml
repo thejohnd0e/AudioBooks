@@ -85,6 +85,14 @@
             android:summary="@string/author_photo_desc"
             android:title="@string/author_photo" />
 
+        <!-- Motion.PREF; applied by every activity -->
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:icon="@drawable/ic_animation"
+            android:key="animations"
+            android:summary="@string/animations_desc"
+            android:title="@string/animations" />
+
     </PreferenceScreen>
 
     <PreferenceScreen

@@ -48,7 +48,6 @@ public class ActivityImport extends MvpAppCompatActivity implements ActivityImpo
         Intent intent = new Intent(activity, ActivityImport.class);
         intent.putExtra(IMPORT, site);
         activity.startActivity(intent);
-        activity.overridePendingTransition(R.anim.enter, R.anim.exit);
 
     }
 
@@ -103,7 +102,6 @@ public class ActivityImport extends MvpAppCompatActivity implements ActivityImpo
             @Override
             public void handleOnBackPressed() {
                 finish();
-                overridePendingTransition(R.anim.left_to_right, R.anim.right_to_left);
             }
         });
 
@@ -137,7 +135,6 @@ public class ActivityImport extends MvpAppCompatActivity implements ActivityImpo
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             finish();
-            overridePendingTransition(R.anim.left_to_right, R.anim.right_to_left);
         }
         return super.onOptionsItemSelected(item);
     }

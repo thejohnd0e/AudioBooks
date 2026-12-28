@@ -17,6 +17,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -39,6 +40,7 @@ import link.intertop.audiobooks.policy.AuthorArticles.Author;
 import link.intertop.audiobooks.policy.PersonNames;
 import link.intertop.audiobooks.view.AroundPicture;
 import link.intertop.audiobooks.view.FoldText;
+import link.intertop.audiobooks.view.PageSlide;
 import link.intertop.audiobooks.widgets.Portrait;
 
 import java.io.IOException;
@@ -63,7 +65,8 @@ public final class AuthorBlock {
     /** In {@link #mOpen}: the article of the author i is i * ARTICLE, its section s is i * ARTICLE + 1 + s. */
     private static final int ARTICLE = 1000;
 
-    private final ViewGroup mBlock, mPage;
+    private final ViewGroup mBlock;
+    private final ScrollView mPage;
     private final Context mContext;
     private final float mDp;
     @Nullable
@@ -77,7 +80,7 @@ public final class AuthorBlock {
     private final ArrayList<Integer> mOpen = new ArrayList<>();
 
     /** {@code page}: what scrolls the block; {@code open}: {@link #open} of the page before a turn of the screen. */
-    AuthorBlock(@NonNull ViewGroup block, @NonNull ViewGroup page, @Nullable List<Integer> open) {
+    AuthorBlock(@NonNull ViewGroup block, @NonNull ScrollView page, @Nullable List<Integer> open) {
         mBlock = block;
         mPage = page;
         mContext = block.getContext();
@@ -163,10 +166,7 @@ public final class AuthorBlock {
                 if (!open) {
                     mOpen.removeIf(each -> each / ARTICLE == at);
                 }
-                bind(row, article, author.page, at, many);
-                if (!open) {
-                    ExpandableText.backTo(mPage, row);
-                }
+                slide(open, row, () -> bind(row, article, author.page, at, many));
             };
             row.setOnClickListener(toggle);
             row.findViewById(R.id.authorBlockToggle).setOnClickListener(toggle);
@@ -186,6 +186,18 @@ public final class AuthorBlock {
         }
         mOpen.add(what);
         return true;
+    }
+
+    /** {@code change} opens or folds {@code part}: its end slides there. */
+    private void slide(boolean open, View part, Runnable change) {
+        if (open) {
+            PageSlide.out(mPage, part, change);
+        } else {
+            PageSlide.back(mPage, part, () -> {
+                change.run();
+                ExpandableText.backTo(mPage, part);
+            });
+        }
     }
 
     /** The author's row as {@link #mOpen} tells. */
@@ -250,10 +262,7 @@ public final class AuthorBlock {
                 open ? R.string.author_section_opened : R.string.author_section_closed));
         View.OnClickListener toggle = v -> {
             boolean opened = flip(key);
-            fillSection(into, section, key);
-            if (!opened) {
-                ExpandableText.backTo(mPage, into);
-            }
+            slide(opened, into, () -> fillSection(into, section, key));
         };
         title.setOnClickListener(toggle);
         into.addView(title, place(0, 0));

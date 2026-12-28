@@ -6,15 +6,15 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.graphics.Rect;
-import android.os.Build;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import link.intertop.audiobooks.Motion;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -159,10 +159,6 @@ public final class SeriesPeek implements Runnable {
     }
 
     private boolean animatorsOn() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            return ValueAnimator.areAnimatorsEnabled();
-        }
-        return Settings.Global.getFloat(mView.getContext().getContentResolver(),
-                Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
+        return Motion.on(mView.getContext()) && Motion.allowed(mView.getContext());
     }
 }

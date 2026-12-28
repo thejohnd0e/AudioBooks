@@ -164,6 +164,10 @@ public class DialogEqualizerFragment extends DialogFragment {
     public void onStart() {
         super.onStart();
         if (getDialog() != null) {
+            if (getDialog().getWindow() != null) {
+                getDialog().getWindow().setWindowAnimations(
+                        link.intertop.audiobooks.Motion.on(requireContext()) ? R.style.Animation_AudioBooks_Window : 0);
+            }
             link.intertop.audiobooks.PaletteBinder.applyPaletteToDialog(getDialog());
         }
         if (getDialog() != null && link.intertop.audiobooks.util.Tv.is(requireContext())) {

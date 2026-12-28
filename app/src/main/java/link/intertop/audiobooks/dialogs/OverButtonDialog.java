@@ -1,12 +1,19 @@
 package link.intertop.audiobooks.dialogs;
 
+import android.animation.ObjectAnimator;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewPropertyAnimator;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -18,12 +25,13 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import java.util.function.Supplier;
+import link.intertop.audiobooks.Motion;
 import link.intertop.audiobooks.PaletteBinder;
 
 /**
- * A window that grows upwards from the player's button that opened it: the thumb is there already, so what is used most
- * belongs at the lower end of the card. Without room over the button it stands in the middle of the screen. A tap
- * beside the card closes it.
+ * A window that slides up from behind the player's button that opened it, as the list of chapters does from its row, and
+ * back behind it: the thumb is there already, so what is used most belongs at the lower end of the card. Without room
+ * over the button it stands in the middle of the screen and comes from its lower end. A tap beside the card closes it.
  */
 public final class OverButtonDialog extends Dialog {
 
@@ -35,9 +43,12 @@ public final class OverButtonDialog extends Dialog {
     private static final int GAP_DP = 4;
 
     private final FrameLayout root;
+    /** The card's place: it cuts off what of the moving card is not out yet. */
+    private final FrameLayout place;
     private final View card;
+    private final ColorDrawable shade = new ColorDrawable(0x99000000);
     private final Supplier<View> button;
-    private boolean shown;
+    private boolean shown, over, leaving;
 
     /** {@code card}: inflated in the screen's theme; {@code button}: asked again after a turn of the screen. */
     public OverButtonDialog(@NonNull Context context, @NonNull View card, @NonNull Supplier<View> button) {
@@ -55,7 +66,12 @@ public final class OverButtonDialog extends Dialog {
         root.setOnClickListener(v -> cancel());
         root.setFocusable(false);
         root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        root.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+        shade.setAlpha(0);
+        root.setBackground(shade);
+        place = new FrameLayout(context);
+        place.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(place, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         // at every frame: after a turn of the screen the player takes its place later than this window
         root.getViewTreeObserver().addOnPreDrawListener(() -> !place());
@@ -63,18 +79,16 @@ public final class OverButtonDialog extends Dialog {
         clear(getWindow());
     }
 
-    /** The whole screen, bars and all, and nothing of its own on it but the dimming. */
+    /** The whole screen, bars and all, and nothing on it but the card and the shade. */
     private static void clear(@Nullable Window window) {
         if (window == null) {
             return;
         }
         WindowCompat.setDecorFitsSystemWindows(window, false);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND
-                | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
-        window.setDimAmount(0.6f);
-        window.setWindowAnimations(android.R.style.Animation_Toast); // a plain fade; the card grows by itself
+        window.setWindowAnimations(0); // the card and the shade move by themselves
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.layoutInDisplayCutoutMode =
@@ -85,6 +99,9 @@ public final class OverButtonDialog extends Dialog {
 
     /** Puts the card where it belongs; true when it had to move. */
     private boolean place() {
+        if (leaving) { // the button may be gone already
+            return false;
+        }
         WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(root);
         Insets bars = insets == null ? Insets.NONE : insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 | WindowInsetsCompat.Type.displayCutout());
@@ -95,7 +112,7 @@ public final class OverButtonDialog extends Dialog {
         int rootX = at[0];
         int rootY = at[1];
         View from = button.get();
-        boolean over = from != null && from.isShown();
+        over = from != null && from.isShown();
         int middle = 0;
         int top = 0;
         if (over) {
@@ -105,7 +122,7 @@ public final class OverButtonDialog extends Dialog {
             over = top < root.getHeight() - bars.bottom && top - bars.top >= dp(ROOM_DP);
         }
 
-        FrameLayout.LayoutParams was = (FrameLayout.LayoutParams) card.getLayoutParams();
+        FrameLayout.LayoutParams was = (FrameLayout.LayoutParams) place.getLayoutParams();
         FrameLayout.LayoutParams now = new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT,
                 over ? Gravity.BOTTOM | Gravity.LEFT : Gravity.CENTER);
         now.topMargin = bars.top + side;
@@ -118,19 +135,68 @@ public final class OverButtonDialog extends Dialog {
         }
         if (was.width != now.width || was.gravity != now.gravity || was.leftMargin != now.leftMargin
                 || was.topMargin != now.topMargin || was.bottomMargin != now.bottomMargin) {
-            card.setLayoutParams(now);
+            place.setLayoutParams(now);
             return true;
         }
         if (!shown) {
             shown = true;
-            card.setPivotX(over ? middle - now.leftMargin : width / 2f);
-            card.setPivotY(over ? card.getHeight() : card.getHeight() / 2f);
-            card.setScaleX(0.85f);
-            card.setScaleY(0.85f);
-            card.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180)
-                    .setInterpolator(new FastOutSlowInInterpolator());
+            card.setAlpha(1);
+            card.setTranslationY(away());
+            slide(0, 255, Motion.out(getContext()));
         }
         return false;
+    }
+
+    /** How far down the card goes to be out of sight: behind its button, or under the screen's end. */
+    private int away() {
+        root.setClipChildren(over); // a place in the middle of the screen has nothing to hide behind
+        place.setClipChildren(over);
+        return over ? card.getHeight() : root.getHeight() - place.getTop();
+    }
+
+    private ViewPropertyAnimator slide(int to, int dark, long time) {
+        ObjectAnimator dim = ObjectAnimator.ofInt(shade, "alpha", dark).setDuration(time);
+        dim.setAutoCancel(true); // closed half way: the one that brings the shade stops
+        dim.start();
+        return card.animate().translationY(to).setDuration(time).setInterpolator(new FastOutSlowInInterpolator());
+    }
+
+    /** The card goes first and the window after it; with the screen under it gone or going, the window goes at once. */
+    @Override
+    public void dismiss() {
+        if (!shown || !root.isAttachedToWindow() || isScreenGoing()) {
+            card.animate().cancel();
+            super.dismiss();
+            return;
+        }
+        if (leaving) {
+            return;
+        }
+        leaving = true;
+        slide(away(), 0, Motion.back(getContext())).withEndAction(() -> {
+            if (root.isAttachedToWindow()) {
+                super.dismiss();
+            }
+        });
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(@NonNull MotionEvent event) {
+        return leaving || super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(@NonNull KeyEvent event) {
+        return leaving || super.dispatchKeyEvent(event);
+    }
+
+    private boolean isScreenGoing() {
+        Context context = getContext();
+        while (context instanceof ContextWrapper && !(context instanceof Activity)) {
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        Activity screen = context instanceof Activity ? (Activity) context : null;
+        return screen != null && (screen.isFinishing() || screen.isDestroyed() || screen.isChangingConfigurations());
     }
 
     private int dp(int dp) {

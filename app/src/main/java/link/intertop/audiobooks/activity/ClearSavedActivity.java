@@ -117,7 +117,6 @@ public class ClearSavedActivity extends MvpAppCompatActivity implements ClearSav
     public static void startActivity(@NotNull Activity activity) {
         Intent intent = new Intent(activity, ClearSavedActivity.class);
         activity.startActivity(intent);
-        activity.overridePendingTransition(R.anim.enter, R.anim.exit);
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -151,7 +150,6 @@ public class ClearSavedActivity extends MvpAppCompatActivity implements ClearSav
             @Override
             public void handleOnBackPressed() {
                 finish();
-                overridePendingTransition(R.anim.left_to_right, R.anim.right_to_left);
             }
         });
 
@@ -285,7 +283,6 @@ public class ClearSavedActivity extends MvpAppCompatActivity implements ClearSav
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             finish();
-            overridePendingTransition(R.anim.left_to_right, R.anim.right_to_left);
         }
 
         if (item.getItemId() == R.id.action_checkbox) {

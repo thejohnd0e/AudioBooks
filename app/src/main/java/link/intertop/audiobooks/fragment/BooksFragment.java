@@ -744,7 +744,7 @@ public class BooksFragment extends MvpAppCompatFragment implements BooksView {
             mSkeletonPulse = null;
         }
         skeleton.setAlpha(1f);
-        if (show) {
+        if (show && link.intertop.audiobooks.Motion.on(skeleton.getContext())) {
             mSkeletonPulse = android.animation.ObjectAnimator.ofFloat(skeleton, View.ALPHA, 1f, 0.45f);
             mSkeletonPulse.setDuration(800);
             mSkeletonPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);

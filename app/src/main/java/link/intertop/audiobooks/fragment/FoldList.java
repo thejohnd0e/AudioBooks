@@ -21,6 +21,7 @@ import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 import com.google.android.material.button.MaterialButton;
+import link.intertop.audiobooks.Motion;
 import link.intertop.audiobooks.R;
 
 /**
@@ -29,7 +30,6 @@ import link.intertop.audiobooks.R;
  */
 abstract class FoldList {
 
-    private static final int OPEN_MS = 200;
     /** Between the row and the card, dp. */
     private static final int GAP = 8;
 
@@ -104,7 +104,8 @@ abstract class FoldList {
         list.measure(View.MeasureSpec.makeMeasureSpec(width(), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int whole = list.getMeasuredHeight();
-        ValueAnimator move = ValueAnimator.ofInt(shown, open ? whole : 0).setDuration(OPEN_MS);
+        ValueAnimator move = ValueAnimator.ofInt(shown, open ? whole : 0);
+        move.setDuration(open ? Motion.out(list.getContext()) : Motion.back(list.getContext()));
         moving = move;
         move.setInterpolator(new FastOutSlowInInterpolator());
         move.addUpdateListener(a -> {
@@ -136,8 +137,9 @@ abstract class FoldList {
         move.start();
     }
 
-    /** The rows keep their height and the card ends {@code below} (0 or less) of their end: it opens like a blind. */
+    /** The card ends {@code below} (0 or less) of the rows' end; they go with it, out from under the button. */
     private void uncover(int below) {
+        list.setTranslationY(below);
         ViewGroup.MarginLayoutParams place = (ViewGroup.MarginLayoutParams) list.getLayoutParams();
         if (place.bottomMargin != below) {
             place.bottomMargin = below;

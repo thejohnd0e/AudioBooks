@@ -43,4 +43,7 @@
     <item name="collections_new" type="id" />
     <item name="collections_top" type="id" />
     <item name="collections_discussed" type="id" />
+    <!-- the movement of an opening part of a page, on the page, and the part's folded size (view.PageSlide) -->
+    <item name="page_slide" type="id" />
+    <item name="page_slide_folded" type="id" />
 </resources>

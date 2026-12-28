@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.ColorUtils;
+import link.intertop.audiobooks.Motion;
 import link.intertop.audiobooks.R;
 
 /**
@@ -74,7 +75,7 @@ public final class LogoEyesView extends View {
         if (turn == target) {
             return;
         }
-        if (!isLaidOut()) {
+        if (!isLaidOut() || !Motion.on(getContext())) {
             turn = target;
             invalidate();
             return;
@@ -90,7 +91,7 @@ public final class LogoEyesView extends View {
 
     private void scheduleBlink() {
         removeCallbacks(blink);
-        if (isAttachedToWindow() && (playing || connecting)) {
+        if (isAttachedToWindow() && (playing || connecting) && Motion.on(getContext())) {
             postDelayed(blink, connecting ? CONNECTING_BLINK_EVERY_MS : PLAYING_BLINK_EVERY_MS);
         }
     }

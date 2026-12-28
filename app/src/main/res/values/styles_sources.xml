@@ -13,7 +13,7 @@
 
     <!-- The position sheet on the app's own item colour: the default surface stays light under the dark themes, and
          the sheet's light text vanished on it -->
-    <style name="ThemeOverlay.App.SourceSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+    <style name="ThemeOverlay.App.SourceSheet" parent="ThemeOverlay.AudioBooks.BottomSheet">
         <item name="bottomSheetStyle">@style/Widget.App.SourceSheet</item>
     </style>
 

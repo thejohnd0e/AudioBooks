@@ -31,8 +31,6 @@ public class PlayerFrame extends FrameLayout {
     @VisibleForTesting
     static final int UP = 0, DOWN = 1, WHOLE = 2;
 
-    /** The list goes a long way, as the player's own sheet does; away a little faster than up. */
-    private static final long OPEN_MS = 300, CLOSE_MS = 240;
 
     private final Rect mRow = new Rect();
     private int mSide = UP;
@@ -107,8 +105,8 @@ public class PlayerFrame extends FrameLayout {
         }
         View sheet = findViewById(R.id.chaptersSheet);
         if (!open) {
-            shade.animate().alpha(0).setDuration(CLOSE_MS);
-            sheet.animate().translationY(away(panel)).setDuration(CLOSE_MS)
+            shade.animate().alpha(0).setDuration(Motion.back(getContext()));
+            sheet.animate().translationY(away(panel)).setDuration(Motion.back(getContext()))
                     .setInterpolator(new FastOutSlowInInterpolator()).withEndAction(this::settle);
             return;
         }
@@ -123,8 +121,8 @@ public class PlayerFrame extends FrameLayout {
                 if (fresh) {
                     sheet.setTranslationY(away(panel));
                 }
-                shade.animate().alpha(mSlide).setDuration(OPEN_MS);
-                sheet.animate().translationY(0).setDuration(OPEN_MS)
+                shade.animate().alpha(mSlide).setDuration(Motion.out(getContext()));
+                sheet.animate().translationY(0).setDuration(Motion.out(getContext()))
                         .setInterpolator(new FastOutSlowInInterpolator()).withEndAction(null);
             }
         });

@@ -40,6 +40,7 @@ public class CoverPlayMark extends Drawable {
     private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable mSign;
     private final float mDensity;
+    private final boolean mMoves;
     private final ValueAnimator mFade = new ValueAnimator();
     private final ValueAnimator mPress = ValueAnimator.ofFloat(1, PRESSED, 1);
     private boolean mPaused = true, mCovered;
@@ -47,6 +48,7 @@ public class CoverPlayMark extends Drawable {
 
     public CoverPlayMark(@NonNull Context context) {
         mDensity = context.getResources().getDisplayMetrics().density;
+        mMoves = Motion.on(context);
         mShade.setColor(SHADE);
         mRing.setColor(RING);
         mRing.setStyle(Paint.Style.STROKE);
@@ -54,7 +56,7 @@ public class CoverPlayMark extends Drawable {
         mSign = DrawableCompat.wrap(Objects.requireNonNull(AppCompatResources.getDrawable(context,
                 R.drawable.ic_play))).mutate();
         DrawableCompat.setTint(mSign, SIGN | 0xFF000000);
-        mFade.setDuration(FADE_MS);
+        mFade.setDuration(mMoves ? FADE_MS : 0);
         mFade.addUpdateListener(fade -> {
             mShown = (float) fade.getAnimatedValue();
             invalidateSelf();
@@ -68,7 +70,9 @@ public class CoverPlayMark extends Drawable {
 
     /** The cover was tapped: the button gives under the finger at once, the sound may take a while to load. */
     public void press() {
-        mPress.start();
+        if (mMoves) {
+            mPress.start();
+        }
     }
 
     /** The book is paused, or plays. */

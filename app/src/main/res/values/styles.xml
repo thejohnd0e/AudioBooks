@@ -19,6 +19,8 @@
         <item name="colorBackgroundFloating">?attr/colorSurfaceCard</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.AudioBooks.Dialog.Alert</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.AudioBooks.Dialog.Alert</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.AudioBooks.BottomSheet</item>
+        <item name="windowMotion">@style/Animation.AudioBooks.Window</item>
         <item name="mySelectableItemBackground">@color/selectableItemBackground</item>
         <item name="colorItemMenu">@color/primaryTextColor</item>
         <item name="prefIconColor">@color/primaryTextColor</item>
@@ -56,9 +58,42 @@
         <item name="elevationOverlayEnabled">false</item>
         <item name="android:background">?attr/colorSurfaceCard</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.AudioBooks.Dialog</item>
+        <item name="android:windowAnimationStyle">?attr/windowMotion</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.AudioBooks.DialogButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.AudioBooks.DialogButton</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.AudioBooks.DialogButton</item>
+    </style>
+
+    <!-- every window of the app comes from below and goes back there -->
+    <style name="Animation.AudioBooks.Window" parent="">
+        <item name="android:windowEnterAnimation">@anim/window_in</item>
+        <item name="android:windowExitAnimation">@anim/window_out</item>
+    </style>
+
+    <style name="Animation.AudioBooks.None" parent="" />
+
+    <style name="ThemeOverlay.AudioBooks.BottomSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="android:windowAnimationStyle">?attr/windowMotion</item>
+    </style>
+
+    <!-- over an activity's theme with «Оформление → Анимация» off (Motion) -->
+    <style name="ThemeOverlay.AudioBooks.Still" parent="">
+        <item name="windowMotion">@style/Animation.AudioBooks.None</item>
+        <item name="android:windowAnimationStyle">@style/Animation.AudioBooks.None</item>
+        <item name="popupMenuStyle">@style/Widget.AudioBooks.PopupMenu.Still</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.AudioBooks.PopupMenu.Overflow.Still</item>
+    </style>
+
+    <style name="Widget.AudioBooks.PopupMenu.Still">
+        <item name="android:popupEnterTransition">@null</item>
+        <item name="android:popupExitTransition">@null</item>
+        <item name="android:popupAnimationStyle">@style/Animation.AudioBooks.None</item>
+    </style>
+
+    <style name="Widget.AudioBooks.PopupMenu.Overflow.Still">
+        <item name="android:popupEnterTransition">@null</item>
+        <item name="android:popupExitTransition">@null</item>
+        <item name="android:popupAnimationStyle">@style/Animation.AudioBooks.None</item>
     </style>
 
     <style name="ShapeAppearance.AudioBooks.Dialog" parent="">
@@ -81,8 +116,7 @@
         <item name="colorBackgroundFloating">?attr/colorSurfaceCard</item>
         <item name="android:popupBackground">@drawable/bg_popup_menu</item>
         <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
-        <item name="popupMenuStyle">@style/Widget.AudioBooks.PopupMenu</item>
-        <item name="actionOverflowMenuStyle">@style/Widget.AudioBooks.PopupMenu.Overflow</item>
+        <!-- the menus' own styles stay the activity's: they move or not as Motion tells -->
         <item name="android:listSelector">@drawable/tv_list_selector</item>
         <item name="listChoiceBackgroundIndicator">@drawable/tv_list_selector</item>
         <item name="android:listChoiceBackgroundIndicator">@drawable/tv_list_selector</item>
@@ -96,8 +130,7 @@
         <item name="colorBackgroundFloating">?attr/colorSurfaceCard</item>
         <item name="android:popupBackground">@drawable/bg_popup_menu</item>
         <item name="popupMenuBackground">@drawable/bg_popup_menu</item>
-        <item name="popupMenuStyle">@style/Widget.AudioBooks.PopupMenu</item>
-        <item name="actionOverflowMenuStyle">@style/Widget.AudioBooks.PopupMenu.Overflow</item>
+        <!-- the menus' own styles stay the activity's: they move or not as Motion tells -->
         <item name="android:listSelector">@drawable/tv_list_selector</item>
         <item name="listChoiceBackgroundIndicator">@drawable/tv_list_selector</item>
         <item name="android:listChoiceBackgroundIndicator">@drawable/tv_list_selector</item>
@@ -137,12 +170,6 @@
     <style name="AppTheme.Popup2" parent="AppTheme.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowCloseOnTouchOutside">true</item>
-    </style>
-
-
-    <style name="MyDialogFadeAnimation">
-        <item name="android:windowEnterAnimation">@anim/enter</item>
-        <item name="android:windowExitAnimation">@anim/exit</item>
     </style>
 
 

@@ -218,11 +218,19 @@ public final class PaletteBinder {
 
     /** Repaints a list row as it comes into view; a list has no rows when its screen is built. */
     private static void bindToolbarOverflowPopup(@NonNull Toolbar toolbar, @NonNull Activity activity) {
+        // the window outlives an activity that is built anew: its listeners must not keep the old one
+        java.lang.ref.WeakReference<Toolbar> bar = new java.lang.ref.WeakReference<>(toolbar);
+        java.lang.ref.WeakReference<Activity> screen = new java.lang.ref.WeakReference<>(activity);
         toolbar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            Toolbar held = bar.get();
+            Activity owner = screen.get();
+            if (held == null || owner == null) {
+                return;
+            }
             try {
                 java.lang.reflect.Field menuViewField = Toolbar.class.getDeclaredField("mMenuView");
                 menuViewField.setAccessible(true);
-                Object menuView = menuViewField.get(toolbar);
+                Object menuView = menuViewField.get(held);
                 if (menuView == null) return;
                 java.lang.reflect.Field presenterField = menuView.getClass().getDeclaredField("mPresenter");
                 presenterField.setAccessible(true);
@@ -238,8 +246,8 @@ public final class PaletteBinder {
                 java.lang.reflect.Method getListView = menuPopup.getClass().getMethod("getListView");
                 View listView = (View) getListView.invoke(menuPopup);
                 if (listView == null) return;
-                int surface = surface(activity);
-                float density = activity.getResources().getDisplayMetrics().density;
+                int surface = surface(owner);
+                float density = owner.getResources().getDisplayMetrics().density;
                 GradientDrawable bg = new GradientDrawable();
                 bg.setShape(GradientDrawable.RECTANGLE);
                 bg.setCornerRadius(12f * density);
