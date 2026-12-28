@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An author on the book's page (fragment.AuthorBlock): what the article begins with; unfolded, the portrait, the
-     years, the country and the article itself. One of several authors: the name in place of the text. -->
+<!-- An author on the book's page (fragment.AuthorBlock): what the article begins with; unfolded, the article
+     itself, its beginning around the portrait. One of several authors: the name in place of the text. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -19,10 +19,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <include
-            layout="@layout/author_portrait"
-            android:visibility="gone" />
-
         <LinearLayout
             android:id="@+id/authorBlockTexts"
             android:layout_width="0dp"
@@ -39,15 +35,6 @@
                 android:textSize="@dimen/book_page_text"
                 android:visibility="gone"
                 tools:text="Аркадий Стругацкий" />
-
-            <TextView
-                android:id="@+id/authorBlockFacts"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:textColor="?attr/subTextColor"
-                android:textSize="14sp"
-                tools:text="1860–1904 · Россия" />
 
             <link.intertop.audiobooks.view.FoldText
                 android:id="@+id/authorBlockText"
@@ -77,7 +64,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="14dp"
         android:visibility="gone" />
 
     <TextView

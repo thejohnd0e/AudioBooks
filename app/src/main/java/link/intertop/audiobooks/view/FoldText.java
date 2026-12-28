@@ -21,16 +21,19 @@ import link.intertop.audiobooks.R;
 
 /**
  * A text that unfolds by a tap. While some of it is cut off by maxLines, its last line fades out under a small arrow
- * in the corner; a text that is all here has none.
+ * in the corner; a text that is all here has none, unless it opens something longer ({@link #setMore}).
  */
 public class FoldText extends AppCompatTextView {
-    /** The arrow's room and the length of the fade before it, in the text's size. */
-    private static final float ARROW = 1.6f, FADE = 5f;
+    /** The arrow's room, in the text's size. */
+    private static final float ARROW = 1.6f;
+    /** Where the last line begins to fade, of its width: early enough to be seen at a glance. */
+    private static final float FADE_FROM = 0.45f;
     /** The arrow's middle above the baseline, in the text's size: half of a capital's height. */
     private static final float MIDDLE = 0.36f;
 
     private final Paint mFade = new Paint();
     private float mFadeFrom = Float.NaN, mFadeSize;
+    private boolean mMore;
 
     public FoldText(@NonNull Context context) {
         this(context, null);
@@ -39,6 +42,19 @@ public class FoldText extends AppCompatTextView {
     public FoldText(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         mFade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+    }
+
+    /** There is more behind the text even when all of it fits: the arrow stands under a short one too. */
+    public void setMore(boolean more) {
+        if (mMore != more) {
+            mMore = more;
+            invalidate();
+        }
+    }
+
+    /** Whether the arrow is drawn; known once the text is laid out. */
+    public boolean hasArrow() {
+        return mMore && getLayout() != null || isCut();
     }
 
     /** Whether there is more of the text than is shown; known once it is laid out. */
@@ -55,16 +71,16 @@ public class FoldText extends AppCompatTextView {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        if (!isCut()) {
+        if (!hasArrow()) {
             super.onDraw(canvas);
             return;
         }
         int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
         super.onDraw(canvas);
         Layout layout = getLayout();
-        int last = getMaxLines() - 1;
+        int last = Math.min(getMaxLines(), layout.getLineCount()) - 1;
         float size = getTextSize(), end = getWidth() - getTotalPaddingRight();
-        float solid = end - ARROW * size, from = solid - FADE * size;
+        float solid = end - ARROW * size, from = getTotalPaddingLeft() + FADE_FROM * (solid - getTotalPaddingLeft());
         if (from != mFadeFrom || size != mFadeSize) {
             mFadeFrom = from;
             mFadeSize = size;

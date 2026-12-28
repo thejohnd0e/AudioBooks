@@ -6,11 +6,14 @@ import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.view.OneShotPreDrawListener;
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 
 /**
  * The player: its rows, and over them the open list of chapters. The list stands at the row that opens it and never
@@ -28,7 +31,14 @@ public class PlayerFrame extends FrameLayout {
     @VisibleForTesting
     static final int UP = 0, DOWN = 1, WHOLE = 2;
 
+    /** The list goes a long way, as the player's own sheet does; away a little faster than up. */
+    private static final long OPEN_MS = 300, CLOSE_MS = 240;
+
     private final Rect mRow = new Rect();
+    private int mSide = UP;
+    private boolean mListOpen;
+    /** How much of the list the player's own movement leaves to be seen, 1 while the player is open. */
+    private float mSlide = 1;
     /** When the list came up over the row that opens it; 0 when it is not there. */
     private long mCoveredAt;
     private boolean mSkipTouch;
@@ -40,7 +50,10 @@ public class PlayerFrame extends FrameLayout {
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
-        findViewById(R.id.chaptersPanel).setClipToOutline(true); // the list scrolls under its round corners
+        findViewById(R.id.chaptersSheet).setClipToOutline(true); // the list scrolls under its round corners
+        View panel = findViewById(R.id.chaptersPanel);
+        panel.setOutlineProvider(ViewOutlineProvider.BOUNDS); // the player lets its children draw over their edges
+        panel.setClipToOutline(true);
     }
 
     @Override
@@ -59,6 +72,7 @@ public class PlayerFrame extends FrameLayout {
         int above = mRow.top - 2 * gap, below = getHeight() - mRow.bottom - 2 * gap, whole = getHeight() - 2 * gap;
         measure(panel, width, whole, MeasureSpec.AT_MOST);
         int side = side(above, below, Math.min(panel.getMeasuredHeight(), Math.round(ENOUGH_DP * density)));
+        mSide = side;
         findViewById(R.id.chaptersClose).setVisibility(side == WHOLE ? VISIBLE : GONE);
         measure(panel, width, side == WHOLE ? whole : side == UP ? above : below,
                 side == WHOLE ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
@@ -72,6 +86,80 @@ public class PlayerFrame extends FrameLayout {
         } else if (mCoveredAt == 0) {
             mCoveredAt = SystemClock.uptimeMillis();
         }
+    }
+
+    /**
+     * Shows the list of chapters or takes it away; {@code smoothly}: it slides out from behind the row that opens it
+     * and back behind it. Only the sheet moves: the panel stays at the list's place, cuts off what has not come out yet
+     * and leaves the row to the touches. Told the same again, it does nothing: the player is bound over and over.
+     */
+    public void showChapters(boolean open, boolean smoothly) {
+        if (mListOpen == open) {
+            return;
+        }
+        mListOpen = open;
+        View panel = findViewById(R.id.chaptersPanel), shade = findViewById(R.id.chaptersShade);
+        if (!smoothly || !isLaidOut()) {
+            panel.setVisibility(open ? VISIBLE : GONE);
+            shade.setVisibility(open ? VISIBLE : GONE);
+            settle();
+            return;
+        }
+        View sheet = findViewById(R.id.chaptersSheet);
+        if (!open) {
+            shade.animate().alpha(0).setDuration(CLOSE_MS);
+            sheet.animate().translationY(away(panel)).setDuration(CLOSE_MS)
+                    .setInterpolator(new FastOutSlowInInterpolator()).withEndAction(this::settle);
+            return;
+        }
+        boolean fresh = panel.getVisibility() != VISIBLE; // else it was going away: it comes back from where it is
+        if (fresh) {
+            panel.setVisibility(VISIBLE);
+            shade.setVisibility(VISIBLE);
+            shade.setAlpha(0);
+        }
+        OneShotPreDrawListener.add(panel, () -> { // its place and height are known now
+            if (mListOpen) {
+                if (fresh) {
+                    sheet.setTranslationY(away(panel));
+                }
+                shade.animate().alpha(mSlide).setDuration(OPEN_MS);
+                sheet.animate().translationY(0).setDuration(OPEN_MS)
+                        .setInterpolator(new FastOutSlowInInterpolator()).withEndAction(null);
+            }
+        });
+        panel.invalidate();
+    }
+
+    /**
+     * The player itself moves: the list comes and goes with it. Told after every layout too, so the same place again is
+     * no movement and leaves the list's own alone.
+     */
+    public void slideChapters(float shown) {
+        if (mSlide != shown) {
+            mSlide = shown;
+            settle();
+        }
+    }
+
+    /** Ends the list's movement at once, where it was going. */
+    private void settle() {
+        View panel = findViewById(R.id.chaptersPanel), shade = findViewById(R.id.chaptersShade);
+        View sheet = findViewById(R.id.chaptersSheet);
+        sheet.animate().withEndAction(null).cancel();
+        shade.animate().cancel();
+        sheet.setTranslationY(0);
+        panel.setAlpha(mSlide);
+        shade.setAlpha(mSlide);
+        if (!mListOpen) {
+            panel.setVisibility(GONE);
+            shade.setVisibility(GONE);
+        }
+    }
+
+    /** How far the sheet goes to be all behind its row: down, or up where the list opens down. */
+    private float away(View panel) {
+        return mSide == DOWN ? -panel.getHeight() : panel.getHeight();
     }
 
     private static void measure(View view, int width, int height, int mode) {
@@ -88,8 +176,15 @@ public class PlayerFrame extends FrameLayout {
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            mSkipTouch = mCoveredAt != 0 && event.getEventTime() - mCoveredAt < SECOND_TOUCH_MS;
+            mSkipTouch = mCoveredAt != 0 && event.getEventTime() - mCoveredAt < SECOND_TOUCH_MS
+                    || !mListOpen && isOverList(event); // the list is going away: no chapter is chosen by that touch
         }
         return mSkipTouch || super.dispatchTouchEvent(event);
+    }
+
+    private boolean isOverList(MotionEvent event) {
+        View panel = findViewById(R.id.chaptersPanel);
+        return panel.getVisibility() == VISIBLE && event.getY() >= panel.getTop() && event.getY() < panel.getBottom()
+                && event.getX() >= panel.getLeft() && event.getX() < panel.getRight();
     }
 }

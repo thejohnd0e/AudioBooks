@@ -61,6 +61,12 @@ public class LitresTrialTest {
                 + "\"mp3_url_prefix\":\"r4.audioknigi.xyz\",\"tracks\":[[1,\"Темные проемы\",980,0,\"https:\\/\\/www.litres.ru\\/audiotrial\\/?art=70971016\"]],\"duration\":62010});"
                 + "});</script>", url);
         assertThrows(BookFragmentException.class, () -> Biblus.parseTracks(page, url));
+        // a book of which the site never had files (biblus.org/shturm-bazy-1.html)
+        String bare = "https://biblus.org/shturm-bazy-1.html";
+        Document empty = Jsoup.parse("<h1>Штурм базы</h1><script>domReady(function() { var player = new XSPlayer({\"id\":27295,"
+                + "\"blocked\":false,\"mp3_url_prefix\":\"\",\"sign\":\"\",\"tracks\":[[0,\"Штурм базы\",0,1,"
+                + "\"https:\\/\\/www.litres.ru\\/audiotrial\\/?art=42672722\"]]});});</script>", bare);
+        assertThrows(BookFragmentException.class, () -> Biblus.parseTracks(empty, bare));
     }
 
     /** Any site: a trial among the chapters is no chapter; alone it makes the book a trial. */

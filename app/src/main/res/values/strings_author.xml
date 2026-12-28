@@ -5,8 +5,6 @@
     <string name="author_block_desc">Под описанием книги: кто автор и статья о нём из Википедии</string>
     <string name="author_photo">Фото автора</string>
     <string name="author_photo_desc">В развёрнутой статье об авторе. Если выключить, останется только текст</string>
-    <!-- in the filter it is «Россия и СССР» -->
-    <string name="author_country_ru">Россия</string>
     <string name="author_section_opened">развёрнут</string>
     <string name="author_section_closed">свёрнут</string>
     <!-- the licence asks to name the source and to link to it -->

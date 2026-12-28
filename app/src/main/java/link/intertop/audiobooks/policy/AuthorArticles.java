@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.model.FavoritePeople;
 
 /**
@@ -52,7 +51,6 @@ public final class AuthorArticles {
         @Nullable
         public final String picture;
         private final int born, died;
-        private final long countries;
 
         Author(String name, int page, boolean photo, boolean fair, @Nullable String picture,
                @NonNull AuthorFacts.Person person) {
@@ -63,7 +61,6 @@ public final class AuthorArticles {
             this.picture = picture;
             born = person.born;
             died = person.died;
-            countries = person.countries;
         }
 
         /** "1860–1904"; "род. 1955" of the living, empty when unknown. */
@@ -73,20 +70,6 @@ public final class AuthorArticles {
                 return ""; // before our era the article itself tells it better
             }
             return born == 0 ? died == 0 ? "" : "ум. " + died : died == 0 ? "род. " + born : born + "–" + died;
-        }
-
-        /** "Россия", "Великобритания, США"; empty when unknown, or when there are too many to tell anything. */
-        @NonNull
-        public String country(@NonNull Context context) {
-            List<String> all = new ArrayList<>();
-            for (Country country : Country.values()) {
-                // the filter's groups of countries are nobody's own
-                if ((countries & country.bit()) != 0 && country != Country.OTHER && country != Country.OLD
-                        && country != Country.YU) {
-                    all.add(context.getString(country == Country.RU ? R.string.author_country_ru : country.title));
-                }
-            }
-            return all.size() > 2 ? "" : String.join(", ", all);
         }
     }
 

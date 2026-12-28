@@ -51,6 +51,11 @@ public final class WikiArticle {
             + "|(?:источник не указан|уточнить|неавторитетный источник|проверить|стиль)[^\\[\\]]{0,40})]");
     /** Characters: less is what a table or a gallery left behind. */
     private static final int WORTH_A_SECTION = 60;
+    /** Characters: more than the folded block shows on the widest screen with the smallest letters. */
+    private static final int TEASER = 700;
+    /** Sections that go on telling about the person; the others are lists of works and prizes. */
+    private static final Pattern STORY = Pattern.compile("(?iu).*(?:биограф|жизн|детств|ранние|юност|творчеств|карьер"
+            + "|деятельност|литератур|писател|творческ|об авторе).*");
 
     public final String title;
     public final List<String> intro = new ArrayList<>();
@@ -133,9 +138,32 @@ public final class WikiArticle {
         return intro.isEmpty() && sections.isEmpty();
     }
 
-    /** The first paragraph without the names in other tongues and the dates: "Антон Павлович Чехов — русский писатель…" */
+    /**
+     * The article's beginning without the names in other tongues and the dates: "Антон Павлович Чехов — русский писатель…".
+     * After a short introduction it goes on with the person's story: the folded text is cut, so it shows there is more.
+     */
     @NonNull
     public String teaser() {
-        return intro.isEmpty() ? "" : NOTE.matcher(intro.get(0)).replaceFirst("");
+        if (intro.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder(NOTE.matcher(intro.get(0)).replaceFirst(""));
+        for (int i = 1; i < intro.size() && out.length() < TEASER; i++) {
+            out.append(' ').append(intro.get(i));
+        }
+        for (Section section : sections) {
+            if (out.length() >= TEASER) {
+                break;
+            }
+            if (!STORY.matcher(section.title).matches()) {
+                continue;
+            }
+            for (Line line : section.lines) {
+                if (line.level == 0 && line.text.endsWith(".") && out.length() < TEASER) {
+                    out.append(' ').append(line.text);
+                }
+            }
+        }
+        return out.toString();
     }
 }

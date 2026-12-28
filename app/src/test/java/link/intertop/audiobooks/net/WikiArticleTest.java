@@ -78,6 +78,16 @@ public class WikiArticleTest {
         assertEquals("", new WikiArticle("", "== Раздел ==\n" + LONG).teaser());
     }
 
+    /** Folded, the text is to be cut on any screen: a short introduction goes on with the person's story. */
+    @Test
+    public void aShortBeginningGoesOn() {
+        assertEquals("Имя — поэт. Живёт в Москве.", new WikiArticle("", "Имя — поэт.\nЖивёт в Москве.").teaser());
+        String story = String.join(" ", Collections.nCopies(12, "Родился в семье врача и много путешествовал по стране."));
+        String all = new WikiArticle("", "Имя (род. 1955) — поэт.\n== Библиография ==\n" + LONG + "\n== Биография ==\n"
+                + "=== Детство ===\n" + story + "\n" + story + "\n" + story).teaser();
+        assertEquals("the lists of works are passed by", "Имя — поэт. " + story + " " + story, all);
+    }
+
     private static String credit(String json) {
         return Wikipedia.credit(JsonParser.parseString(json).getAsJsonObject(), false);
     }

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The list of chapters over the player (PlayerFrame puts it at the row that opens it, which stays where it is). Its
      head tells how many chapters there are, searches them and chooses some for download or deletion; while they are
-     chosen the choice is told there instead (BookActivity.bindSelectionBar). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     chosen the choice is told there instead (BookActivity.bindSelectionBar). The panel is the list's place, the sheet in
+     it slides out and back and is cut off at its edges. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/chaptersPanel"
@@ -10,119 +11,125 @@
     android:layout_height="wrap_content"
     android:layout_marginStart="8dp"
     android:layout_marginEnd="8dp"
-    android:background="@drawable/bg_chapters_panel"
-    android:clickable="true"
-    android:focusable="false"
-    android:orientation="vertical"
-    android:visibility="gone"
-    tools:ignore="KeyboardInaccessibleWidget">
+    android:visibility="gone">
 
     <LinearLayout
+        android:id="@+id/chaptersSheet"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp">
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_chapters_panel"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        tools:ignore="KeyboardInaccessibleWidget">
 
-        <ImageButton
-            android:id="@+id/selectionClose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/selection_close"
-            android:src="@drawable/ic_close"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/radioAll"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackground"
-            android:drawableStart="@drawable/ic_check_circle_outline"
-            android:drawablePadding="@dimen/text_margin_book_description"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/all"
-            android:textColor="?attr/colorPrimaryText"
-            android:visibility="gone" />
+            android:paddingEnd="4dp">
 
-        <TextView
-            android:id="@+id/chaptersTitle"
-            android:layout_width="0dp"
+            <ImageButton
+                android:id="@+id/selectionClose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/selection_close"
+                android:src="@drawable/ic_close"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/radioAll"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackground"
+                android:drawableStart="@drawable/ic_check_circle_outline"
+                android:drawablePadding="@dimen/text_margin_book_description"
+                android:gravity="center_vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="@string/all"
+                android:textColor="?attr/colorPrimaryText"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/chaptersTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/subTextColor"
+                android:textSize="@dimen/chapter_time"
+                tools:text="16 глав" />
+
+            <ImageButton
+                android:id="@+id/chaptersFind"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/chapter_search_hint"
+                android:src="@drawable/ic_magnify"
+                android:visibility="gone"
+                app:tint="?attr/colorPrimaryText" />
+
+            <ImageButton
+                android:id="@+id/chaptersChoose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/chapters_choose"
+                android:src="@drawable/ic_check_circle_outline"
+                app:tint="?attr/colorPrimaryText" />
+
+            <ImageButton
+                android:id="@+id/dowland"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/dowland"
+                android:src="@drawable/ic_download"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/delete"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/delete"
+                android:src="@drawable/ic_delete"
+                android:visibility="gone" />
+
+            <!-- where the list covers the row that closes it (PlayerFrame) -->
+            <ImageButton
+                android:id="@+id/chaptersClose"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/player_chapters_hide"
+                android:src="@drawable/ic_close"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#1FFFFFFF" />
+
+        <include layout="@layout/chapter_search" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/subTextColor"
-            android:textSize="@dimen/chapter_time"
-            tools:text="16 глав" />
-
-        <ImageButton
-            android:id="@+id/chaptersFind"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chapter_search_hint"
-            android:src="@drawable/ic_magnify"
-            android:visibility="gone"
-            app:tint="?attr/colorPrimaryText" />
-
-        <ImageButton
-            android:id="@+id/chaptersChoose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chapters_choose"
-            android:src="@drawable/ic_check_circle_outline"
-            app:tint="?attr/colorPrimaryText" />
-
-        <ImageButton
-            android:id="@+id/dowland"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/dowland"
-            android:src="@drawable/ic_download"
-            android:visibility="gone" />
-
-        <ImageButton
-            android:id="@+id/delete"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/delete"
-            android:src="@drawable/ic_delete"
-            android:visibility="gone" />
-
-        <!-- where the list covers the row that closes it (PlayerFrame) -->
-        <ImageButton
-            android:id="@+id/chaptersClose"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/player_chapters_hide"
-            android:src="@drawable/ic_close"
-            android:visibility="gone" />
+            android:clipToPadding="false"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="8dp"
+            android:scrollbars="vertical" />
     </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#1FFFFFFF" />
-
-    <include layout="@layout/chapter_search" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/list"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingStart="8dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="8dp"
-        android:scrollbars="vertical" />
-</LinearLayout>
+</FrameLayout>

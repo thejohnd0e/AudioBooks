@@ -77,10 +77,7 @@ public final class Players {
      * an absolute URL played as it is.
      */
     public static ArrayList<AudioPOJO> xsTracks(JsonObject player, String bookUrl, String bookName, String what) {
-        String prefix = string(player, "mp3_url_prefix");
-        if (prefix.isEmpty()) {
-            throw new IllegalStateException(what + " has no mp3_url_prefix");
-        }
+        String prefix = string(player, "mp3_url_prefix"); // empty when the only file is a LitRes trial
         String base = prefix.matches("(?i)^https?://.*") ? prefix : "https://" + prefix.replaceFirst("^/+", "");
         String sign = string(player, "sign");
         String query = sign.isEmpty() || sign.startsWith("?") || sign.startsWith("&") ? sign : "?" + sign;
@@ -88,10 +85,11 @@ public final class Players {
         chapters.each(arrayOf(player, "tracks"), item -> {
             JsonArray track = item.getAsJsonArray();
             String file = string(track.get(4));
-            String url = file.isEmpty() || file.matches("(?i)^https?://.*") ? file : base + "/" + file + query;
+            boolean whole = file.isEmpty() || file.matches("(?i)^https?://.*");
+            String url = whole ? file : prefix.isEmpty() ? "" : base + "/" + file + query; // "" is skipped
             return chapters.chapter(string(track.get(1)), url, seconds(track.get(2)));
         });
-        return chapters.done(what);
+        return chapters.done(prefix.isEmpty() ? what + " without mp3_url_prefix" : what);
     }
 
     /** An XSPlayer-style {@code {playlist: [{title, src, duration}]}}. */

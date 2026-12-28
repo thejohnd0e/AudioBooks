@@ -37,6 +37,8 @@ import link.intertop.audiobooks.net.Wikipedia;
 import link.intertop.audiobooks.policy.AuthorArticles;
 import link.intertop.audiobooks.policy.AuthorArticles.Author;
 import link.intertop.audiobooks.policy.PersonNames;
+import link.intertop.audiobooks.view.AroundPicture;
+import link.intertop.audiobooks.view.FoldText;
 import link.intertop.audiobooks.widgets.Portrait;
 
 import java.io.IOException;
@@ -152,10 +154,9 @@ public final class AuthorBlock {
                 name.setText(PersonNames.show(author.name));
                 name.setVisibility(View.VISIBLE);
             }
-            ((TextView) row.findViewById(R.id.authorBlockText)).setText(article.teaser());
-            String years = author.years(), country = author.country(mContext);
-            TextView facts = row.findViewById(R.id.authorBlockFacts);
-            facts.setText(years.isEmpty() || country.isEmpty() ? years + country : years + " · " + country);
+            FoldText teaser = row.findViewById(R.id.authorBlockText);
+            teaser.setText(article.teaser());
+            teaser.setMore(true); // the article is longer than its beginning, however short that is
             int at = i;
             View.OnClickListener toggle = v -> {
                 boolean open = flip(at * ARTICLE);
@@ -195,14 +196,6 @@ public final class AuthorBlock {
         row.setBackgroundResource(open ? 0 : ripple());
         int end = Math.round((open ? 0 : 12) * mDp);
         row.setPaddingRelative(row.getPaddingStart(), row.getPaddingTop(), row.getPaddingEnd(), end);
-        // the photo and the dates come with the article only: the page of the book stays light
-        View portrait = row.findViewById(R.id.portrait);
-        portrait.setVisibility(View.GONE);
-        if (open) {
-            Portrait.bind(portrait, article);
-        }
-        TextView facts = row.findViewById(R.id.authorBlockFacts);
-        facts.setVisibility(open && facts.length() > 0 ? View.VISIBLE : View.GONE);
         row.findViewById(R.id.authorBlockText).setVisibility(open || many ? View.GONE : View.VISIBLE);
         row.findViewById(R.id.authorBlockMore).setVisibility(many && !open ? View.VISIBLE : View.GONE);
         TextView toggle = row.findViewById(R.id.authorBlockToggle);
@@ -212,15 +205,22 @@ public final class AuthorBlock {
         LinearLayout text = row.findViewById(R.id.authorArticle);
         text.removeAllViews();
         text.setVisibility(open ? View.VISIBLE : View.GONE);
+        text.setPadding(0, Math.round((many ? 12 : 0) * mDp), 0, 0); // under the name, when there is one
         if (open) {
             fill(text, article, page, at);
         }
     }
 
     private void fill(LinearLayout into, WikiArticle article, int page, int at) {
+        // the photo comes with the article only, the page of the book stays light; the dates are in the first sentence
+        AroundPicture intro = new AroundPicture(mContext);
+        View portrait = LayoutInflater.from(mContext).inflate(R.layout.author_portrait, intro, false);
+        Portrait.bind(portrait, article);
+        intro.addView(portrait);
         for (String paragraph : article.intro) {
-            into.addView(text(paragraph, R.dimen.book_page_text, R.attr.colorPrimaryText, false), place(0, 12));
+            intro.addView(text(paragraph, R.dimen.book_page_text, R.attr.colorPrimaryText, false), place(0, 12));
         }
+        into.addView(intro, place(0, 0));
         for (int i = 0; i < article.sections.size(); i++) {
             into.addView(line());
             LinearLayout section = new LinearLayout(mContext);

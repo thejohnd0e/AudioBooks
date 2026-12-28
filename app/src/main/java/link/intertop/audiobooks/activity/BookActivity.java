@@ -82,6 +82,7 @@ import com.arellomobile.mvp.MvpAppCompatActivity;
 import com.arellomobile.mvp.presenter.InjectPresenter;
 import com.arellomobile.mvp.presenter.ProvidePresenter;
 import link.intertop.audiobooks.Consts;
+import link.intertop.audiobooks.PlayerFrame;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.TvSeekBar;
 import link.intertop.audiobooks.Url;
@@ -1225,8 +1226,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             }
         }
         if (mChaptersPanel != null) { // opened for a choice of chapters, it comes with the player
-            mChaptersPanel.setAlpha(Math.max(0, Math.min(1, slide * 2 - 1)));
-            mChaptersShade.setAlpha(mChaptersPanel.getAlpha());
+            ((PlayerFrame) findViewById(R.id.player)).slideChapters(Math.max(0, Math.min(1, slide * 2 - 1)));
         }
     }
 
@@ -2766,8 +2766,10 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         boolean hidden = isChapterListHidden();
         int chapters = mAudioAdapter.getDataCount();
         if (mChaptersPanel != null) {
-            mChaptersPanel.setVisibility(hidden ? View.GONE : View.VISIBLE);
-            mChaptersShade.setVisibility(hidden ? View.GONE : View.VISIBLE);
+            // opened for a choice of chapters, it comes with the player and has its movement
+            boolean still = bottomSheetBehavior == null
+                    || bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED;
+            ((PlayerFrame) findViewById(R.id.player)).showChapters(!hidden, still);
             findViewById(R.id.chaptersFind).setVisibility(chapters > ChapterFilter.SEARCH_FROM ? View.VISIBLE : View.GONE);
             // a book of one chapter has nothing to choose from: "1 из 1" says nothing; none yet: the row's room is kept
             toggle.setVisibility(!hidden || chapters > 1 ? View.VISIBLE : chapters == 0 ? View.INVISIBLE : View.GONE);
