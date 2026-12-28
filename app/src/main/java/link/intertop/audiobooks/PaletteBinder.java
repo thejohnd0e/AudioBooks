@@ -24,6 +24,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
@@ -166,7 +167,9 @@ public final class PaletteBinder {
     }
 
     /** Makes a tab a small button like the others of the page: outlined, the open one tinted with the accent. */
-    public static void tabButton(@NonNull View tab) {
+    public static void tabButton(@NonNull TabLayout.Tab item) {
+        tabText(item);
+        View tab = item.view;
         Context context = tab.getContext();
         float dp = context.getResources().getDisplayMetrics().density;
         int accent = accent(context);
@@ -185,6 +188,18 @@ public final class PaletteBinder {
         int end = tab.getPaddingEnd(), bottom = tab.getPaddingBottom();
         tab.setBackground(button); // takes the insets for the view's paddings
         tab.setPaddingRelative(start, top, end, bottom);
+    }
+
+    /** The tab's words in a view of its own: the layout sets its own one's font anew whenever a tab is chosen. */
+    private static void tabText(@NonNull TabLayout.Tab tab) {
+        TextView words = new TextView(tab.view.getContext());
+        words.setId(android.R.id.text1); // the layout puts the tab's text there
+        TextViewCompat.setTextAppearance(words, R.style.BookTabText);
+        words.setTextColor(MaterialColors.getColor(tab.view, R.attr.colorPrimaryText, 0xFFECEDE8));
+        words.setMaxLines(1);
+        words.setGravity(android.view.Gravity.CENTER); // a short word's tab is wider than the word
+        link.intertop.audiobooks.view.MediumText.apply(words, false);
+        tab.setCustomView(words);
     }
 
     private static GradientDrawable pill(int fill, int stroke, float dp) {

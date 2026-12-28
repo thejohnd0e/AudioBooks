@@ -45,7 +45,7 @@ public final class QrDialog {
         if (!Tv.is(a)) { // a TV has nothing to send with
             dialog.setNeutralButton(R.string.app_share_send, (d, which) -> a.startActivity(Intent.createChooser(
                     new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,
-                            a.getString(R.string.app_share_message, ShareLink.APP)), null)));
+                            a.getString(R.string.app_share_message, ShareLink.APP)), a.getString(R.string.menu_share_app))));
         }
         dialog.show();
     }

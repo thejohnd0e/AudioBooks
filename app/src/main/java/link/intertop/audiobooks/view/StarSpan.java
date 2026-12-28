@@ -12,7 +12,9 @@ import androidx.annotation.Nullable;
 
 /** The favourite's star after the last word of a text, never alone on a line, as high as the text's capitals and a bit more. */
 public final class StarSpan extends ReplacementSpan {
-    private static final float SIZE = 1.2f;
+    private static final float SIZE = 1.3f;
+    /** The same of a star that is a button of its own, beside the name of an author or a reader. */
+    public static final float BESIDE_NAME = 1.1f;
     private static final float GAP = 0.15f;
     /** Half of a capital's height, in the text's size: the star's middle above the baseline. */
     private static final float MIDDLE = 0.36f;

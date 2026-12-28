@@ -354,6 +354,14 @@
             </PreferenceCategory>
         </PreferenceScreen>
 
+        <!-- the system's page of the app, Android 12+ only -->
+        <Preference
+            android:icon="@drawable/ic_open_in_new"
+            android:key="site_links"
+            android:persistent="false"
+            android:summary="@string/site_links_desc"
+            android:title="@string/site_links" />
+
     </PreferenceScreen>
 
     <!-- a TV only (SettingsFragment hides it elsewhere): util/ScreenOff -->

@@ -1,90 +1,118 @@
 package link.intertop.audiobooks.activity;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.Toast;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
-import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.StringRes;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.Url;
 import link.intertop.audiobooks.dialogs.QrDialog;
 import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.policy.PersonNames;
+import link.intertop.audiobooks.util.BookHeader;
 import link.intertop.audiobooks.util.DeletionPlanner;
 import link.intertop.audiobooks.util.ShareLink;
-import java.util.ArrayList;
+import link.intertop.audiobooks.util.Tv;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * The book screen's "Поделиться" both ways: send the book or copy its link, open another book by a pasted link, and on
- * Android 12+ the system page where the sites' links are set to open in the app.
+ * «Поделиться» of a book: the same ways from the button of its page and from the ⋮ menu. A link sent back opens the book
+ * by a tap, or pasted into the search ({@link LoadBook}).
  */
-final class BookLinks {
+public final class BookLinks {
+
+    /** A way to share a book. */
+    public enum Way {
+        SEND(R.string.book_link_send, R.drawable.ic_share),
+        QR(R.string.book_link_qr, R.drawable.ic_qr_code),
+        COPY(R.string.book_link_copy, R.drawable.ic_file_copy);
+
+        @StringRes
+        public final int name;
+        @DrawableRes
+        public final int icon;
+
+        Way(int name, int icon) {
+            this.name = name;
+            this.icon = icon;
+        }
+    }
 
     private BookLinks() {
     }
 
-    /** The menu of the book's link; an imported book has no real link, so it only offers to open one. */
-    static void show(@NonNull Activity a, @NonNull BookPOJO book) {
+    /** What can be done with the book; one of the user's own files has no page: nothing to copy or to show as a code. */
+    @NonNull
+    public static List<Way> ways(@NonNull BookPOJO book) {
+        return DeletionPlanner.hasNoPage(Url.canonical(book.getUrl())) ? Collections.singletonList(Way.SEND)
+                : Arrays.asList(Way.values());
+    }
+
+    static void share(@NonNull Activity a, @NonNull BookPOJO book, @NonNull Way way) {
         String url = Url.canonical(book.getUrl()); // a former host is shared as the current one
-        String link = ShareLink.of(url, book.getName(), book.getAutor(), book.getArtist(), book.getPhoto());
-        List<Integer> items = new ArrayList<>();
-        if (!DeletionPlanner.hasNoPage(url)) {
-            items.add(R.string.book_link_send);
-            items.add(R.string.book_link_qr);
-            items.add(R.string.book_link_copy);
+        if (way == Way.SEND) {
+            send(a, book);
+        } else if (way == Way.QR) {
+            QrDialog.show(a, book.getName(), R.string.book_qr_text,
+                    ShareLink.ofQr(url, book.getName(), book.getAutor(), book.getArtist()));
+        } else {
+            copy(a, book.getName(),
+                    ShareLink.of(url, book.getName(), book.getAutor(), book.getArtist(), book.getPhoto()));
         }
-        items.add(R.string.book_link_open);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            items.add(R.string.book_link_defaults);
-        }
-        if (items.size() == 1) {
-            askLink(a, url);
+    }
+
+    /**
+     * The book to a friend, by the app the user picks. A book of the user's own files has no page to open: what it is
+     * is told, and where the app is.
+     */
+    private static void send(@NonNull Activity a, @NonNull BookPOJO book) {
+        String url = Url.canonical(book.getUrl());
+        boolean own = DeletionPlanner.hasNoPage(url);
+        String name = BookHeader.title(book.getAutor(), book.getName()); // as on the page
+        String link = own ? ShareLink.APP
+                : ShareLink.of(url, book.getName(), book.getAutor(), book.getArtist(), book.getPhoto());
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, message(name,
+                        line(a, R.string.book_share_author, PersonNames.show(book.getAutor())),
+                        line(a, R.string.book_share_reader, PersonNames.show(book.getArtist())),
+                        a.getString(own ? R.string.book_share_app_own : R.string.book_share_app), link))
+                .putExtra(Intent.EXTRA_SUBJECT, name);
+        a.startActivity(Intent.createChooser(send, a.getString(R.string.book_share_button)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS,
+                new ComponentName[] {new ComponentName(a, LoadBook.class)})); // which opens a book sent to the app
+    }
+
+    /** «Поделиться» of the ⋮ menu. A TV has nothing to send with: a phone reads the link from its screen. */
+    static void show(@NonNull Activity a, @NonNull BookPOJO book) {
+        List<Way> ways = ways(book);
+        if (Tv.is(a)) {
+            if (ways.contains(Way.QR)) {
+                share(a, book, Way.QR);
+            } else {
+                QrDialog.showApp(a);
+            }
             return;
         }
-        CharSequence[] labels = new CharSequence[items.size()];
+        if (ways.size() == 1) {
+            share(a, book, ways.get(0)); // nothing to choose from
+            return;
+        }
+        CharSequence[] labels = new CharSequence[ways.size()];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = a.getString(items.get(i));
+            labels[i] = a.getString(ways.get(i).name);
         }
         new link.intertop.audiobooks.dialogs.PaletteDialogBuilder(a)
-                .setTitle(R.string.share)
-                .setItems(labels, (d, which) -> {
-                    int item = items.get(which);
-                    if (item == R.string.book_link_send) {
-                        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, message(book.getName(),
-                                        line(a, R.string.book_share_author, PersonNames.show(book.getAutor())),
-                                        line(a, R.string.book_share_reader, PersonNames.show(book.getArtist())),
-                                        a.getString(R.string.book_share_app), link))
-                                .putExtra(Intent.EXTRA_SUBJECT, book.getName());
-                        a.startActivity(Intent.createChooser(send, null));
-                    } else if (item == R.string.book_link_qr) {
-                        QrDialog.show(a, book.getName(), R.string.book_qr_text,
-                                ShareLink.ofQr(url, book.getName(), book.getAutor(), book.getArtist()));
-                    } else if (item == R.string.book_link_copy) {
-                        copy(a, book.getName(), link);
-                    } else if (item == R.string.book_link_open) {
-                        askLink(a, url);
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        openByDefault(a);
-                    }
-                })
+                .setTitle(R.string.book_share_button)
+                .setItems(labels, (d, which) -> share(a, book, ways.get(which)))
                 .show();
     }
 
@@ -117,73 +145,6 @@ final class BookLinks {
         return text.append(invite).append('\n').append(link).toString();
     }
 
-    /**
-     * Asks for a book's link and opens it through {@link LoadBook} (the PIN check, the loading and its errors) above
-     * this screen, so Back returns here. The field is filled from the clipboard only now, after the explicit tap,
-     * since Android 12+ announces every read of it. {@code current} is the shown book's link: it is not offered.
-     */
-    static void askLink(@NonNull Activity a, @NonNull String current) {
-        EditText field = new EditText(a);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        field.setHint(R.string.book_link_hint);
-        String clip = clipboardLink(a);
-        if (clip != null && !Url.samePage(clip, current)) {
-            field.setText(clip);
-        }
-        FrameLayout box = new FrameLayout(a);
-        int pad = (int) (20 * a.getResources().getDisplayMetrics().density);
-        box.setPadding(pad, pad / 2, pad, 0);
-        box.addView(field);
-        AlertDialog dialog = new link.intertop.audiobooks.dialogs.PaletteDialogBuilder(a)
-                .setTitle(R.string.book_link_open_title)
-                .setView(box)
-                .setPositiveButton(R.string.open, (d, which) -> {
-                    String link = LoadBook.bookUrlIn(field.getText());
-                    if (link != null) {
-                        a.startActivity(new Intent(a, LoadBook.class).putExtra("url", link));
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
-        Button open = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        TextWatcher check = new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                String link = LoadBook.bookUrlIn(s);
-                boolean same = link != null && Url.samePage(link, current);
-                open.setEnabled(link != null && !same);
-                field.setError(s.toString().trim().isEmpty() ? null
-                        : link == null ? a.getString(R.string.unknown_source)
-                                : same ? a.getString(R.string.book_link_same) : null);
-            }
-        };
-        field.addTextChangedListener(check);
-        check.afterTextChanged(field.getText());
-    }
-
-    /** The site link the clipboard holds, on its current host; null when it holds none. */
-    @Nullable
-    private static String clipboardLink(Context context) {
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
-        if (clip == null || clip.getItemCount() == 0) {
-            return null;
-        }
-        // the text or the URI itself, never coerceToText: for a URI item it reads the provider on the main thread
-        ClipData.Item item = clip.getItemAt(0);
-        CharSequence text = item.getText() != null ? item.getText()
-                : item.getUri() != null ? item.getUri().toString() : null;
-        return LoadBook.bookUrlIn(text);
-    }
-
     private static void copy(Context context, @Nullable String label, String url) {
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard == null) {
@@ -193,17 +154,6 @@ final class BookLinks {
         // Android 13+ confirms a copy itself
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    /** The system "Открывать по умолчанию" page of this app, where the user enables the sites' links once. */
-    @RequiresApi(Build.VERSION_CODES.S)
-    private static void openByDefault(Activity a) {
-        Uri app = Uri.parse("package:" + a.getPackageName());
-        try {
-            a.startActivity(new Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, app));
-        } catch (ActivityNotFoundException e) {
-            a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)); // a build without the page
         }
     }
 }

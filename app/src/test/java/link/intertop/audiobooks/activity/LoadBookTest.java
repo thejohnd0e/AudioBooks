@@ -5,6 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
+import java.util.Collections;
+import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.util.ShareLink;
 import org.junit.Test;
 
@@ -67,6 +70,15 @@ public class LoadBookTest {
         // a search field of one line turns the line breaks into spaces
         assertEquals("https://akniga.org/book-1", LoadBook.bookUrlIn(message.replace('\n', ' ')));
         assertEquals("https://akniga.org/book-1", LoadBook.bookUrl(null, link));
+    }
+
+    @Test
+    public void aBookOfTheUsersFilesCanOnlyBeSent() {
+        BookPOJO book = new BookPOJO();
+        book.setUrl("https://akniga.org/book-1");
+        assertEquals(Arrays.asList(BookLinks.Way.SEND, BookLinks.Way.QR, BookLinks.Way.COPY), BookLinks.ways(book));
+        book.setUrl("https://audio-books.club/imported/1");
+        assertEquals(Collections.singletonList(BookLinks.Way.SEND), BookLinks.ways(book));
     }
 
     @Test

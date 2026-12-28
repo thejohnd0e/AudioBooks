@@ -761,7 +761,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         setSupportActionBar(toolbar);
         new TabLayoutMediator(tabs, viewPager, (tab, position) -> {
             tab.setText(sectionsPagerAdapter.getPageTitle(position));
-            PaletteBinder.tabButton(tab.view);
+            PaletteBinder.tabButton(tab);
         }).attach();
         PaletteBinder.bind(this);
         // the comments tab shows only when there are comments; its list reuses this fetch
@@ -2163,6 +2163,16 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                         Snackbar.LENGTH_INDEFINITE)
                 .setAction(R.string.site_check_action, v -> mSiteCheck.launch(ActivityCookies.intent(this, site, mBookPOJO.getUrl(), true)));
         showBar(mSiteCheckOffer);
+    }
+
+    @NonNull
+    public BookPOJO getBook() {
+        return mBookPOJO;
+    }
+
+    /** «Поделиться» on the book's page. */
+    public void share(@NonNull BookLinks.Way way) {
+        BookLinks.share(this, mBookPOJO, way);
     }
 
     @Override

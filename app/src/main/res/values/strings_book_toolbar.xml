@@ -27,12 +27,15 @@
     <string name="book_fav_added">Добавлено в избранное: %1$s</string>
     <string name="book_fav_removed">Удалено из избранного: %1$s</string>
 
-    <!-- «Поделиться» (BookLinks): the book's link both ways. -->
+    <!-- «Поделиться» (BookLinks) -->
     <string name="book_link_send">Отправить книгу…</string>
     <!-- The message to a friend who may not have the app (BookLinks.message). -->
     <string name="book_share_author">Автор: %1$s</string>
     <string name="book_share_reader">Читает: %1$s</string>
     <string name="book_share_app">Слушай бесплатно в ABooks++:</string>
+    <!-- of the user's own files: the friend won't find the book in the app -->
+    <string name="book_share_app_own">Слушаю в ABooks++, бесплатном приложении для аудиокниг:</string>
+    <string name="book_share_button">Поделиться книгой</string>
     <string name="book_link_qr">Показать QR-код</string>
     <string name="book_qr_text">Наведите на код камеру телефона. Откроется страница книги, а если ABooks++ ещё нет, его можно будет там скачать.</string>
     <!-- «Поделиться приложением» in the main menu (QrDialog.showApp) -->
@@ -42,9 +45,7 @@
     <string name="app_share_message">ABooks++: бесплатное приложение для аудиокниг на Android\n%1$s</string>
     <string name="qr_image">QR-код со ссылкой</string>
     <string name="book_link_copy">Скопировать ссылку</string>
-    <string name="book_link_open">Открыть книгу по ссылке…</string>
-    <string name="book_link_defaults">Открывать ссылки сайтов в приложении…</string>
-    <string name="book_link_open_title">Открыть книгу по ссылке</string>
-    <string name="book_link_hint">Ссылка на книгу с сайта-источника</string>
-    <string name="book_link_same">Эта книга уже открыта</string>
+    <!-- in the settings, Android 12+: the system page where the sites' links are given to the app -->
+    <string name="site_links">Ссылки на книги</string>
+    <string name="site_links_desc">Открывать ссылки книжных сайтов сразу в приложении, а не в браузере</string>
 </resources>

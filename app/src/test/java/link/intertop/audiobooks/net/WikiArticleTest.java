@@ -41,6 +41,15 @@ public class WikiArticleTest {
     }
 
     @Test
+    public void theEditorsMarksAreNotShown() {
+        assertEquals("[Книги переведены на десятки языков., Назван классиком, премии.]", new WikiArticle("",
+                "Книги переведены на десятки языков[уточнить].\nНазван [кем?] классиком[что именно?], премии[1][12]"
+                        + "[источник не указан 215 дней].").intro.toString());
+        String own = "Жизнь [уездных врачей], хотел [бы] он; 17 [29] января 1860; учитель [сёсэи]; [«Как погиб Канг»].";
+        assertEquals("the author's own brackets stay", "[" + own + "]", new WikiArticle("", own).intro.toString());
+    }
+
+    @Test
     public void whatTheTextLostIsNotShown() {
         assertEquals("only links", "", shape("А\n== Примечания ==\n" + LONG + "\n=== Книги ===\n" + LONG + "\n== Ссылки ==\n"
                 + LONG));

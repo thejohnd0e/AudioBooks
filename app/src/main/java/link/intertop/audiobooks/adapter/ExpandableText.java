@@ -1,10 +1,15 @@
 package link.intertop.audiobooks.adapter;
 
+import android.graphics.Rect;
 import android.text.Layout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.widget.TextViewCompat;
 import link.intertop.audiobooks.R;
 
 /**
@@ -23,29 +28,16 @@ public final class ExpandableText {
      */
     public static void bind(@NonNull TextView text, @NonNull TextView toggle, @Nullable CharSequence content,
                             int maxLines, boolean expanded) {
-        bind(text, toggle, null, content, maxLines, expanded);
-    }
-
-    /**
-     * As above, with {@code companion} in the toggle's row: shown beside "show less" only, the toggle then moves
-     * to the end of the row.
-     */
-    public static void bind(@NonNull TextView text, @NonNull TextView toggle, @Nullable View companion,
-                            @Nullable CharSequence content, int maxLines, boolean expanded) {
-        bind(text, toggle, companion, content, maxLines, expanded, true);
+        bind(text, toggle, content, maxLines, expanded, true);
     }
 
     /** As above; with {@code canCollapse} false an unfolded text stays unfolded (a TV: no "show less"). */
-    public static void bind(@NonNull TextView text, @NonNull TextView toggle, @Nullable View companion,
-                            @Nullable CharSequence content, int maxLines, boolean expanded, boolean canCollapse) {
+    public static void bind(@NonNull TextView text, @NonNull TextView toggle, @Nullable CharSequence content,
+                            int maxLines, boolean expanded, boolean canCollapse) {
         text.setMaxLines(expanded ? Integer.MAX_VALUE : maxLines);
         text.setText(content == null ? "" : content);
         toggle.setText(expanded ? R.string.show_less : R.string.show_more);
-        if (companion != null) {
-            toggle.setTextAlignment(expanded ? View.TEXT_ALIGNMENT_VIEW_END
-                    : canCollapse ? View.TEXT_ALIGNMENT_VIEW_START : View.TEXT_ALIGNMENT_CENTER);
-        }
-        showToggle(toggle, companion, expanded, expanded && canCollapse);
+        toggle.setVisibility(expanded && canCollapse ? View.VISIBLE : View.GONE);
         text.setOnClickListener(v -> tapToggle(toggle)); // a tap on the text toggles it too, as the toggle does
         int boundMaxLines = text.getMaxLines();
         text.post(() -> {
@@ -56,7 +48,7 @@ public final class ExpandableText {
             Layout layout = text.getLayout();
             boolean overflows = layout != null && (layout.getLineCount() > maxLines
                     || (layout.getLineCount() == maxLines && layout.getEllipsisCount(maxLines - 1) > 0));
-            showToggle(toggle, companion, expanded, overflows && (canCollapse || !expanded));
+            toggle.setVisibility(overflows && (canCollapse || !expanded) ? View.VISIBLE : View.GONE);
         });
     }
 
@@ -67,11 +59,28 @@ public final class ExpandableText {
         }
     }
 
-    private static void showToggle(@NonNull View toggle, @Nullable View companion, boolean expanded,
-                                   boolean visible) {
-        toggle.setVisibility(visible ? View.VISIBLE : View.GONE);
-        if (companion != null) {
-            companion.setVisibility(visible && expanded ? View.VISIBLE : View.GONE);
-        }
+    /** The arrow after the toggle's word: where the text goes. */
+    public static void arrow(@NonNull TextView toggle, boolean expanded) {
+        toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, AppCompatResources.getDrawable(
+                toggle.getContext(), expanded ? R.drawable.ic_chevron_up : R.drawable.ic_chevron_down), null);
+        TextViewCompat.setCompoundDrawableTintList(toggle, toggle.getTextColors());
+    }
+
+    /**
+     * After {@code block} of a page is folded: its beginning comes back to the screen if it is above it, before the
+     * page is drawn anew.
+     */
+    public static void backTo(@NonNull ViewGroup page, @NonNull View block) {
+        OneShotPreDrawListener.add(page, () -> {
+            if (!block.isAttachedToWindow()) {
+                return;
+            }
+            Rect place = new Rect();
+            page.offsetDescendantRectToMyCoords(block, place);
+            int top = place.top - Math.round(12 * page.getResources().getDisplayMetrics().density);
+            if (page.getScrollY() > top) {
+                page.scrollTo(0, Math.max(0, top));
+            }
+        });
     }
 }

@@ -100,7 +100,8 @@ public class BookScreenResourcesTest {
                 "layout/book_page_actions.xml",
                 "layout-land-television/fragment_book_description.xml"}) {
             NodeList buttons = resource(layout).getElementsByTagName("com.google.android.material.button.MaterialButton");
-            assertEquals(layout, 4, buttons.getLength()); // listen, favourites, bookmarks, download
+            // listen, download, favourites and: the mark of own files, sharing, AI; bookmarks on a TV
+            assertEquals(layout, layout.startsWith("layout/") ? 6 : 4, buttons.getLength());
             for (int i = 0; i < buttons.getLength(); i++) {
                 Element button = (Element) buttons.item(i);
                 assertEquals(layout, "1", button.getAttribute("android:maxLines"));

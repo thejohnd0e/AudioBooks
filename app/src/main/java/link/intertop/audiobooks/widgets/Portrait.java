@@ -28,7 +28,7 @@ import java.io.File;
 /** Fills layout/author_portrait: the author's photo, the face kept in it; without one there is nothing to show. */
 public final class Portrait {
 
-    /** The setting "Фото автора": the block and the card with photos, shown unless switched off. */
+    /** The setting "Фото автора": a photo in the article about an author, shown unless switched off. */
     public static final String PREF = "author_photo";
 
     /** Of the part of a tall photo that does not fit, as much is cut above: the head is near the top. */
@@ -55,7 +55,7 @@ public final class Portrait {
         float dp = context.getResources().getDisplayMetrics().density;
         ViewGroup.LayoutParams size = portrait.getLayoutParams();
         GradientDrawable back = new GradientDrawable();
-        back.setCornerRadius((size.height > 130 * dp ? 14 : 10) * dp);
+        back.setCornerRadius(14 * dp);
         back.setColor(ColorUtils.blendARGB(PaletteBinder.surface(context), PaletteBinder.accent(context), 0.16f));
         portrait.setBackground(back);
         portrait.setClipToOutline(true);

@@ -279,6 +279,27 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         }
     }
 
+    /** The system's page of this app, where the sites' links are given to it once; there is none before Android 12. */
+    private void initSiteLinks() {
+        Preference links = findPreference("site_links");
+        if (links == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || link.intertop.audiobooks.util.Tv.is(links.getContext())) {
+            links.setVisible(false);
+            return;
+        }
+        links.setOnPreferenceClickListener(preference -> {
+            android.net.Uri app = android.net.Uri.parse("package:" + requireContext().getPackageName());
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, app));
+            } catch (android.content.ActivityNotFoundException e) { // a build without the page
+                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+            }
+            return true;
+        });
+    }
+
     /**
      * "Управление источниками": how many are active and how many take the proxy; the dialog does the rest. With it,
      * "Активные источники" ({@link SourceCountDialogFragment}).
@@ -426,6 +447,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         fillSources(); // before the summaries: the source list's summary is its chosen entry
         initSummary(getPreferenceScreen());
         initSourcesEntry();
+        initSiteLinks();
         if (savedInstanceState == null && getArguments() != null && getArguments().getBoolean(ARG_OPEN_SOURCES)
                 && getChildFragmentManager().findFragmentByTag(SourcesDialogFragment.TAG) == null) {
             (getArguments().getBoolean(ARG_AUTO_RANK) ? SourcesDialogFragment.autoRanking()

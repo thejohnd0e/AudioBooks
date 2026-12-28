@@ -12,8 +12,7 @@ import com.google.android.material.button.MaterialButton;
 
 /**
  * The buttons under the book's play button (of width 0): equal ones where the longest text fits so, else each as wide as
- * its text needs, so that «Скачивается» does not shrink beside a short one that has room to spare. A mark in the place of
- * a button counts as one that needs its minimum width.
+ * its text needs, so that a long word does not shrink beside a short one that has room to spare.
  */
 public class ButtonRow extends LinearLayout {
 
@@ -23,6 +22,14 @@ public class ButtonRow extends LinearLayout {
 
     public ButtonRow(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
+    }
+
+    @Override
+    protected void onFinishInflate() {
+        super.onFinishInflate();
+        for (int i = 0; i < getChildCount(); i++) {
+            MediumText.apply((MaterialButton) getChildAt(i), false);
+        }
     }
 
     @Override
@@ -48,9 +55,6 @@ public class ButtonRow extends LinearLayout {
 
     /** The width for the button's text at its full size, whatever size it is shrunk to now. */
     private static float needs(View child) {
-        if (!(child instanceof MaterialButton)) {
-            return child.getMinimumWidth();
-        }
         MaterialButton button = (MaterialButton) child;
         TextPaint paint = new TextPaint(button.getPaint());
         int size = TextViewCompat.getAutoSizeMaxTextSize(button);

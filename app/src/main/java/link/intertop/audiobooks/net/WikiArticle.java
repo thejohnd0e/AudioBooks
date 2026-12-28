@@ -46,6 +46,9 @@ public final class WikiArticle {
 
     /** A sentence set against the next one: the API loses a paragraph's end after a quotation or a footnote. */
     private static final Pattern JOINT = Pattern.compile("(?<=[а-яё]{4}|[»”\")\\]])([.!?…])(?=[А-ЯЁ«])");
+    /** What Wikipedia's editors leave for each other in the text: "[уточнить]", "[кем?]", and the numbers of footnotes. */
+    private static final Pattern MARK = Pattern.compile("(?<=\\S)\\[\\d{1,3}]|\\s?\\[(?:[а-яё -]{2,40}\\?|уточнить|прояснить|нет в источнике"
+            + "|(?:источник не указан|уточнить|неавторитетный источник|проверить|стиль)[^\\[\\]]{0,40})]");
     /** Characters: less is what a table or a gallery left behind. */
     private static final int WORTH_A_SECTION = 60;
 
@@ -64,7 +67,8 @@ public final class WikiArticle {
         this.title = title;
         List<Line> lines = null; // of the section being read; null in the introduction
         int skipped = 0;         // the level of the heading whose part is left out
-        for (String raw : JOINT.matcher(text == null ? "" : text).replaceAll("$1\n").split("\n")) {
+        String clean = MARK.matcher(text == null ? "" : text).replaceAll("");
+        for (String raw : JOINT.matcher(clean).replaceAll("$1\n").split("\n")) {
             String line = raw.replace("\u0301", "").trim();
             if (line.isEmpty()) {
                 continue;

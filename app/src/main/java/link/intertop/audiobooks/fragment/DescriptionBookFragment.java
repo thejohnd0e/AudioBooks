@@ -62,6 +62,7 @@ import link.intertop.audiobooks.activity.MainActivity;
 import link.intertop.audiobooks.activity.SourceActivity;
 import link.intertop.audiobooks.adapter.BooksOtherAdapter;
 import link.intertop.audiobooks.adapter.ExpandableText;
+import link.intertop.audiobooks.view.PlayBar;
 import link.intertop.audiobooks.adapter.FavoriteText;
 import link.intertop.audiobooks.interface_pacatge.book_content.Description;
 import link.intertop.audiobooks.model.AiQuestions;
@@ -110,7 +111,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
     private static final String TAG = "DescriptionBookFragment";
     private static final String ARG_BOOK_POJO = "arg_book_pojo";
-    private static final String KEY_ASK_AI = "ask_ai_open";
+    private static final String KEY_ASK_AI = "ask_ai_open", KEY_AUTHOR = "author_open";
     private static final int MAX_LINES = 4;
 
     private TextView mTitle;
@@ -176,7 +177,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private TextView mShowMore;
     /** Copies the description; beside "show less" only, absent on TV. */
     @Nullable
-    private TextView mCopyDesc;
     private RecyclerView mRecommendedBooks;
     private TextView mRecommendedBooksTitle;
     private ScrollView mScrollView;
@@ -199,12 +199,17 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     private MaterialButton mBtnFavorite;
     @Nullable
     private MaterialButton mBtnDownload;
+    /** The play button with the download and the sharing at its ends; null on a TV. */
+    @Nullable
+    private PlayBar mPlayBar;
     private View mDownload;
     private TextView mDownloadText;
     private ProgressBar mDownloadBar;
     private MaterialButton mBtnBookmarks;
     @Nullable
     private AskAiList mAskAi;
+    @Nullable
+    private ShareList mShare;
     /** What the site said of the book: its reader and series, which the page's own book may lack. */
     @Nullable
     private DescriptionPOJO mSiteBook;
@@ -436,6 +441,14 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         ViewCompat.setStateDescription(mTitle, on ? getString(R.string.action_in_favorites) : null);
         ViewCompat.replaceAccessibilityAction(mTitle, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                 getString(on ? R.string.remove_favorite : R.string.add_to_favorite), null);
+    }
+
+    /** By the size of its name, as the title's star is: the book's is the largest, then the author's, the reader's. */
+    private static void sizeStar(@NonNull ImageButton star, @NonNull TextView name) {
+        int side = Math.max(0, Math.round((star.getLayoutParams().width
+                - name.getTextSize() * StarSpan.BESIDE_NAME) / 2)); // the finger's room stays
+        star.setPadding(side, 0, side, 0);
+        star.setScaleType(ImageView.ScaleType.FIT_CENTER);
     }
 
     /** The star after {@code shown}, the names the page tells: none where it tells none, though the card knew them. */
@@ -723,6 +736,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             reachStar(mArtistLabel, view.findViewById(R.id.artist));
             reachStar(mSeriesLabel, mSeries);
         } else {
+            sizeStar(mAuthorStar, mAuthor);
+            sizeStar(mArtistStar, mArtist);
+            sizeStar(mSeriesStar, mSeries);
             mImageView.setClipToOutline(true);
         }
         mTimeProgressRow = view.findViewById(R.id.timeProgressRow);
@@ -735,7 +751,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mSource = view.findViewById(R.id.bookSource);
         mDesc = view.findViewById(R.id.desc);
         mShowMore = view.findViewById(R.id.showMore);
-        mCopyDesc = view.findViewById(R.id.copyDesc);
         mRecommendedBooks = view.findViewById(R.id.recommendedBooks);
         mRecommendedBooksTitle = view.findViewById(R.id.recommendedBooksTitle);
         mScrollView = view.findViewById(R.id.scrollView);
@@ -749,7 +764,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mProgressBar = view.findViewById(R.id.progressBar);
         mDescLine = view.findViewById(R.id.descLine);
         ViewGroup authorBlock = view.findViewById(R.id.authorBlock);
-        mAuthorBlock = authorBlock == null ? null : new AuthorBlock(authorBlock);
+        mAuthorBlock = authorBlock == null ? null : new AuthorBlock(authorBlock, mScrollView,
+                savedInstanceState == null ? null : savedInstanceState.getIntegerArrayList(KEY_AUTHOR));
         mOtherBookLine = view.findViewById(R.id.otherBookLine);
 
         mBtnListen = view.findViewById(R.id.btnListenBook);
@@ -762,6 +778,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             });
         }
 
+        mPlayBar = view.findViewById(R.id.playBar);
+        if (mPlayBar != null) { // none on a TV
+            mShare = new ShareList(this, view);
+        }
+
         mBtnFavorite = view.findViewById(R.id.btnFavoriteBook);
         if (mBtnFavorite != null) {
             mBtnFavorite.setOnClickListener(v -> toggleBook());
@@ -769,6 +790,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
 
         mAskAi = view.findViewById(R.id.askAi) == null ? null // none on a TV
                 : new AskAiList(this, view, savedInstanceState != null && savedInstanceState.getBoolean(KEY_ASK_AI));
+        if (mAskAi != null && mShare != null) {
+            FoldList.oneAtATime(mAskAi, mShare);
+        }
 
         mBtnBookmarks = view.findViewById(R.id.btnBookmarksBook);
         if (mBtnBookmarks != null) {
@@ -847,12 +871,18 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean(KEY_ASK_AI, mAskAi != null && mAskAi.isOpen());
+        if (mAuthorBlock != null) {
+            outState.putIntegerArrayList(KEY_AUTHOR, mAuthorBlock.open());
+        }
     }
 
     @Override
     public void onStop() {
         if (mAskAi != null) {
             mAskAi.stop();
+        }
+        if (mShare != null) {
+            mShare.stop();
         }
         DownloadMonitor.get().removeListener(this);
         ListenedMarks.removeListener(requireContext(), mMarks);
@@ -916,6 +946,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
     public void onDestroyView() {
         removeTopGuard();
         mAskAi = null;
+        mShare = null;
         // the presenter outlives this view: drop every reference to the destroyed tree (UI-12)
         BookFavorites favorites = favorites();
         if (favorites != null) {
@@ -957,7 +988,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mSource = null;
         mDesc = null;
         mShowMore = null;
-        mCopyDesc = null;
         mRecommendedBooks = null;
         mRecommendedBooksTitle = null;
         mScrollView = null;
@@ -971,6 +1001,7 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mBtnListen = null;
         mBtnFavorite = null;
         mBtnDownload = null;
+        mPlayBar = null;
         mDownload = null;
         mBtnBookmarks = null;
         mSiteBook = null;
@@ -1198,21 +1229,23 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
                 displayText = styled;
             }
             final CharSequence formattedText = displayText;
-            ExpandableText.bind(mDesc, mShowMore, mCopyDesc, formattedText, MAX_LINES, descExpanded, !mTv);
+            ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, descExpanded, !mTv);
+            foldArrow();
             mDesc.setMovementMethod(description.getCollectionLinks().isEmpty() ? null : LinkMovementMethod.getInstance());
             mShowMore.setOnClickListener(view1 -> {
                 descExpanded = !descExpanded;
                 if (mDesc != null) {
-                    ExpandableText.bind(mDesc, mShowMore, mCopyDesc, formattedText, MAX_LINES, descExpanded, !mTv);
+                    ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, descExpanded, !mTv);
+                    foldArrow();
+                    if (!descExpanded) {
+                        ExpandableText.backTo(mScrollView, mDescLine);
+                    }
                 }
             });
-            if (mCopyDesc != null) {
-                mCopyDesc.setOnClickListener(view1 -> copy("description", text));
-            }
             mDescLine.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
             if (mAuthorBlock != null) {
                 mAuthorBlock.show(known(description.getAutor(), book().getAutor()),
-                        known(description.getTitle(), book().getName()), description.getAutorUrl());
+                        known(description.getTitle(), book().getName()));
             }
             if (mTv) {
             }
@@ -1410,7 +1443,14 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         descExpanded = true;
         if (mDesc != null && descText != null) {
-            ExpandableText.bind(mDesc, mShowMore, mCopyDesc, descText, MAX_LINES, true, !mTv);
+            ExpandableText.bind(mDesc, mShowMore, descText, MAX_LINES, true, !mTv);
+            foldArrow();
+        }
+    }
+
+    private void foldArrow() {
+        if (!mTv) { // there the word stands in the middle, and the text is never folded back
+            ExpandableText.arrow(mShowMore, descExpanded);
         }
     }
 
@@ -1697,13 +1737,18 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             return;
         }
         String label = state.text != null ? state.text : getString(state.textRes);
-        mBtnDownload.setText(label);
         mBtnDownload.setIconResource(state.iconRes);
+        mBtnDownload.setContentDescription(label);
+        if (mPlayBar != null) { // a short word there; the line under the buttons tells the rest
+            mPlayBar.setWord(mBtnDownload, status != null && status.state == DownloadStatus.DOWNLOADING
+                    && status.percent() >= 0 ? status.percent() + "%" : label);
+            return;
+        }
+        mBtnDownload.setText(label);
         int accent = PaletteBinder.accent(requireContext());
         int muted = MaterialColors.getColor(mBtnDownload, R.attr.colorTextMuted);
         mBtnDownload.setIconTint(ColorStateList.valueOf(accent));
         mBtnDownload.setStrokeColor(ColorStateList.valueOf(state.highlighted ? accent : muted));
-        mBtnDownload.setContentDescription(label);
     }
 
     /** Under the buttons: chapters, megabytes, the speed and the time left, or what of the book is held. */

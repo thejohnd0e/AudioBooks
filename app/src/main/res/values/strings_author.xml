@@ -1,19 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- the author's card (activity.AuthorActivity) and its block on the book's page (fragment.AuthorBlock) -->
-    <string name="author_about">Об авторе</string>
+    <!-- «Об авторе» on the book's page (fragment.AuthorBlock) -->
     <string name="author_block">Об авторе на странице книги</string>
     <string name="author_block_desc">Под описанием книги: кто автор и статья о нём из Википедии</string>
     <string name="author_photo">Фото автора</string>
-    <string name="author_photo_desc">На странице книги и в статье. Если выключить, останется только текст</string>
-    <string name="author_about_many">Об авторах</string>
-    <string name="author_wikipedia">Википедия</string>
-    <string name="author_read">Читать статью</string>
+    <string name="author_photo_desc">В развёрнутой статье об авторе. Если выключить, останется только текст</string>
     <!-- in the filter it is «Россия и СССР» -->
     <string name="author_country_ru">Россия</string>
-    <string name="author_failed">Не удалось загрузить статью. Проверьте интернет и попробуйте ещё раз.</string>
-    <string name="author_retry">Повторить</string>
-    <string name="author_books">книги автора</string>
     <string name="author_section_opened">развёрнут</string>
     <string name="author_section_closed">свёрнут</string>
     <!-- the licence asks to name the source and to link to it -->

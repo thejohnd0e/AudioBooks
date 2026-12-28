@@ -59,25 +59,77 @@
         </link.intertop.audiobooks.view.SplitRow>
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnListenBook"
+    <link.intertop.audiobooks.view.PlayBar
+        android:id="@+id/playBar"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:letterSpacing="0"
-        android:maxLines="1"
-        android:text="@string/action_listen"
-        android:textAllCaps="false"
-        android:textColor="?attr/colorBackgroundMain"
-        android:textSize="@dimen/book_page_listen"
-        app:backgroundTint="?attr/colorAccentPrimary"
-        app:cornerRadius="27dp"
-        app:icon="@drawable/ic_play"
-        app:iconGravity="textStart"
-        app:iconTint="?attr/colorBackgroundMain" />
+        android:layout_height="58dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDownloadBook"
+            style="@style/PlayBarEnd"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/action_download"
+            app:icon="@drawable/ic_download" />
+
+        <!-- the user's own files: nothing to download, so the button's place tells what the book is -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ownFilesMark"
+            style="@style/PlayBarEnd"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:contentDescription="@string/book_page_own"
+            android:enabled="false"
+            android:text="@string/book_page_own_short"
+            android:visibility="gone"
+            app:icon="@drawable/ic_folder" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnListenBook"
+            style="@style/PlayBarEnd"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="8dp"
+            android:paddingEnd="10dp"
+            android:text="@string/action_listen"
+            android:textSize="@dimen/book_page_listen"
+            app:autoSizeMaxTextSize="@dimen/book_page_listen"
+            app:autoSizeMinTextSize="12dp"
+            app:autoSizeTextType="uniform"
+            app:icon="@drawable/ic_play"
+            app:iconGravity="textStart"
+            app:iconPadding="4dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShareBook"
+            style="@style/PlayBarEnd"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:contentDescription="@string/book_share_button"
+            android:text="@string/share"
+            app:icon="@drawable/ic_share" />
+    </link.intertop.audiobooks.view.PlayBar>
+
+    <!-- the ways to share the book: they open downwards from the row (fragment/ShareList) -->
+    <FrameLayout
+        android:id="@+id/shareCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_ask_ai"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/shareList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp" />
+    </FrameLayout>
 
     <link.intertop.audiobooks.view.ButtonRow
         android:layout_width="match_parent"
@@ -96,33 +148,6 @@
             android:maxLines="1"
             android:text="@string/action_to_favorites"
             app:icon="@drawable/ic_favorite_add" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDownloadBook"
-            style="@style/BookPageButton"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/book_page_button_height"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/action_download"
-            app:icon="@drawable/ic_download" />
-
-        <!-- the user's own files: nothing to download, so the button's place tells what the book is -->
-        <ImageView
-            android:id="@+id/ownFilesMark"
-            android:layout_width="0dp"
-            android:layout_height="@dimen/book_page_button_height"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_own_mark"
-            android:contentDescription="@string/book_page_own"
-            android:minWidth="72dp"
-            android:scaleType="center"
-            android:visibility="gone"
-            app:srcCompat="@drawable/ic_folder"
-            app:tint="?attr/colorAccentPrimary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/askAi"

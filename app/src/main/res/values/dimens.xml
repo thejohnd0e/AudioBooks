@@ -19,11 +19,9 @@
     <dimen name="book_page_author_star">40dp</dimen>
     <dimen name="book_page_reader_star">32dp</dimen>
     <dimen name="book_page_text">16sp</dimen>
-    <!-- «Об авторе»: the portrait on the book's page and in the card -->
-    <dimen name="author_block_portrait_w">66dp</dimen>
-    <dimen name="author_block_portrait_h">86dp</dimen>
-    <dimen name="author_card_portrait_w">124dp</dimen>
-    <dimen name="author_card_portrait_h">164dp</dimen>
+    <!-- «Об авторе»: the portrait -->
+    <dimen name="author_portrait_w">124dp</dimen>
+    <dimen name="author_portrait_h">164dp</dimen>
     <dimen name="book_page_listen">18sp</dimen>
     <dimen name="book_page_button">14sp</dimen>
     <!-- on the narrowest screens the icon stands over the word (MaterialButton's «top»), else before it («textStart») -->
