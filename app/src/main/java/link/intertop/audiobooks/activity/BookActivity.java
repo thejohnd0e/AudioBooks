@@ -720,6 +720,9 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
             mPlayerTopRow.setBackgroundColor(link.intertop.audiobooks.widgets.PlayerStrip.background(this));
         }
         mPlayTop = findViewById(R.id.playTop);
+        if (mPlayTop != null && mFoldedCover != null) {
+            link.intertop.audiobooks.widgets.PlayerStrip.widen((ViewGroup) mPlayerTopRow, mPlayTop);
+        }
         mTimeStart = findViewById(R.id.timeStart);
         mTimeMiddle = findViewById(R.id.timeMiddle);
         mSeekBar = findViewById(R.id.seekBar);
@@ -2058,7 +2061,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
                 : link.intertop.audiobooks.widgets.PlayerStrip.line(this, mBookPOJO, mLastChapterTitle,
                         mAudioAdapter == null ? -1 : mAudioAdapter.getIndexSelected(),
                         mAudioAdapter == null ? 0 : mAudioAdapter.getDataCount());
-        String name = book.getName() == null ? "" : book.getName().trim();
+        String name = book.getName() == null ? "" : link.intertop.audiobooks.util.BookHeader.title(book.getAutor(), book.getName().trim());
         if (!name.contentEquals(mFoldedTitle.getText())) {
             mFoldedTitle.setText(name);
         }

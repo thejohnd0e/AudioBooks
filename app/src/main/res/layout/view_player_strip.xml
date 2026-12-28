@@ -42,12 +42,12 @@
             android:importantForAccessibility="noHideDescendants"
             android:orientation="vertical">
 
-            <TextView
+            <link.intertop.audiobooks.view.TitleText
                 android:id="@+id/stripTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="@integer/player_strip_title_lines"
                 android:textColor="?attr/colorPrimaryText"
                 android:textSize="@dimen/player_strip_title"
                 android:textStyle="bold" />
@@ -68,7 +68,8 @@
             android:layout_height="@dimen/player_play_btn_size"
             android:background="@drawable/bg_player_play_circle"
             android:contentDescription="@string/play"
-            android:scaleType="centerInside"
+            android:padding="@dimen/player_play_btn_pad"
+            android:scaleType="fitCenter"
             android:src="@drawable/ic_play"
             app:tint="?attr/colorBackgroundMain" />
     </LinearLayout>

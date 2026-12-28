@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/backgraundColor"
-    app:behavior_peekHeight="@dimen/player_row_height"
+    app:behavior_peekHeight="@dimen/player_folded_height"
     app:layout_behavior="@string/bottom_sheet_behavior">
 
     <LinearLayout
@@ -19,7 +19,7 @@
         <LinearLayout
             android:id="@+id/playerTopRow"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/player_row_height"
+            android:layout_height="@dimen/player_folded_height"
             android:orientation="vertical"
             android:translationZ="1dp"
             tools:showIn="@layout/fragment_book_coments">
@@ -80,12 +80,12 @@
                         android:layout_gravity="center_vertical"
                         android:orientation="vertical">
 
-                        <TextView
+                        <link.intertop.audiobooks.view.TitleText
                             android:id="@+id/foldedTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:maxLines="@integer/player_strip_title_lines"
                             android:textColor="?attr/colorPrimaryText"
                             android:textSize="@dimen/player_strip_title"
                             android:textStyle="bold"
@@ -166,7 +166,8 @@
                         android:background="@drawable/bg_player_play_circle"
                         android:backgroundTint="?attr/colorAccentPrimary"
                         android:contentDescription="@string/play"
-                        android:scaleType="centerInside"
+                        android:padding="@dimen/player_play_btn_pad"
+                        android:scaleType="fitCenter"
                         app:tint="?attr/colorBackgroundMain"
                         android:src="@drawable/ic_play" />
                 </LinearLayout>

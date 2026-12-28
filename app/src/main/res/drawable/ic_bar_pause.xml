@@ -1,0 +1,10 @@
+<!-- the main part of view.PlayBar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M7.2,4h1.6a1.7,1.7 0 0,1 1.7,1.7v12.6a1.7,1.7 0 0,1 -1.7,1.7h-1.6a1.7,1.7 0 0,1 -1.7,-1.7v-12.6a1.7,1.7 0 0,1 1.7,-1.7zM15.2,4h1.6a1.7,1.7 0 0,1 1.7,1.7v12.6a1.7,1.7 0 0,1 -1.7,1.7h-1.6a1.7,1.7 0 0,1 -1.7,-1.7v-12.6a1.7,1.7 0 0,1 1.7,-1.7z" />
+</vector>

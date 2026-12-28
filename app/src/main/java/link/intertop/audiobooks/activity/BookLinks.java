@@ -33,7 +33,7 @@ public final class BookLinks {
 
     /** A way to share a book. */
     public enum Way {
-        SEND(R.string.book_link_send, R.drawable.ic_share),
+        SEND(R.string.book_link_send, R.drawable.ic_bar_share),
         QR(R.string.book_link_qr, R.drawable.ic_qr_code),
         COPY(R.string.book_link_copy, R.drawable.ic_file_copy);
 

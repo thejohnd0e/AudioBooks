@@ -1230,13 +1230,11 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             }
             final CharSequence formattedText = displayText;
             ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, descExpanded, !mTv);
-            foldArrow();
             mDesc.setMovementMethod(description.getCollectionLinks().isEmpty() ? null : LinkMovementMethod.getInstance());
             mShowMore.setOnClickListener(view1 -> {
                 descExpanded = !descExpanded;
                 if (mDesc != null) {
                     ExpandableText.bind(mDesc, mShowMore, formattedText, MAX_LINES, descExpanded, !mTv);
-                    foldArrow();
                     if (!descExpanded) {
                         ExpandableText.backTo(mScrollView, mDescLine);
                     }
@@ -1444,13 +1442,6 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         descExpanded = true;
         if (mDesc != null && descText != null) {
             ExpandableText.bind(mDesc, mShowMore, descText, MAX_LINES, true, !mTv);
-            foldArrow();
-        }
-    }
-
-    private void foldArrow() {
-        if (!mTv) { // there the word stands in the middle, and the text is never folded back
-            ExpandableText.arrow(mShowMore, descExpanded);
         }
     }
 
@@ -1654,7 +1645,8 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         }
         mListenShown = shown;
         mBtnListen.setText(text);
-        mBtnListen.setIconResource(state.iconRes);
+        mBtnListen.setIconResource(mPlayBar == null ? state.iconRes
+                : state.iconRes == R.drawable.ic_pause ? R.drawable.ic_bar_pause : R.drawable.ic_bar_play);
         mBtnListen.setContentDescription(text);
     }
 
@@ -1668,8 +1660,10 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         int iconColor = state.tintAttr == R.attr.colorAccentPrimary
                 ? PaletteBinder.accent(requireContext()) : MaterialColors.getColor(mBtnFavorite, state.tintAttr);
         mBtnFavorite.setIconTint(ColorStateList.valueOf(iconColor));
-        mBtnFavorite.setStrokeColor(ColorStateList.valueOf(favorite
-                ? iconColor : MaterialColors.getColor(mBtnFavorite, R.attr.colorTextMuted)));
+        if (mTv) { // elsewhere the star alone tells it, the frames are alike (view.ButtonRow)
+            mBtnFavorite.setStrokeColor(ColorStateList.valueOf(favorite
+                    ? iconColor : MaterialColors.getColor(mBtnFavorite, R.attr.colorTextMuted)));
+        }
         mBtnFavorite.setContentDescription(getString(favorite ? R.string.remove_favorite : R.string.add_to_favorite));
     }
 
@@ -1737,13 +1731,15 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
             return;
         }
         String label = state.text != null ? state.text : getString(state.textRes);
-        mBtnDownload.setIconResource(state.iconRes);
-        mBtnDownload.setContentDescription(label);
-        if (mPlayBar != null) { // a short word there; the line under the buttons tells the rest
-            mPlayBar.setWord(mBtnDownload, status != null && status.state == DownloadStatus.DOWNLOADING
-                    && status.percent() >= 0 ? status.percent() + "%" : label);
+        if (mPlayBar != null) { // no word there; the line under the buttons tells the rest
+            mBtnDownload.setIconResource(
+                    state.iconRes == R.drawable.ic_download ? R.drawable.ic_bar_download : state.iconRes);
+            mPlayBar.setEnd(mBtnDownload, label, status != null && status.state == DownloadStatus.DOWNLOADING
+                    && status.percent() >= 0 ? status.percent() + "%" : "");
             return;
         }
+        mBtnDownload.setIconResource(state.iconRes);
+        mBtnDownload.setContentDescription(label);
         mBtnDownload.setText(label);
         int accent = PaletteBinder.accent(requireContext());
         int muted = MaterialColors.getColor(mBtnDownload, R.attr.colorTextMuted);

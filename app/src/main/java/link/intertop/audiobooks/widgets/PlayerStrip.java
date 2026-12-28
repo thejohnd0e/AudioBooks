@@ -4,10 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
+import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -87,7 +90,28 @@ public final class PlayerStrip extends LinearLayout {
         play.setBackgroundTintList(accent);
         play.setOnClickListener(v -> playOrPause());
         setOnClickListener(v -> open());
+        widen(this, play);
         setVisibility(GONE);
+    }
+
+    /** The whole right end of the {@code row} presses its {@code button}: a thumb need not aim at the circle. */
+    public static void widen(@NonNull ViewGroup row, @NonNull View button) {
+        int margin = Math.round(8 * row.getResources().getDisplayMetrics().density);
+        row.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (!button.isShown()) {
+                return;
+            }
+            Rect place = new Rect();
+            button.getDrawingRect(place);
+            row.offsetDescendantRectToMyCoords(button, place);
+            row.setTouchDelegate(new TouchDelegate(
+                    new Rect(place.left - margin, 0, row.getWidth(), row.getHeight()), button) {
+                @Override
+                public boolean onTouchEvent(@NonNull MotionEvent event) {
+                    return button.isShown() && super.onTouchEvent(event);
+                }
+            });
+        });
     }
 
     /** Between the screen and its cards: the bar is told from the list that runs under it. */
@@ -157,7 +181,7 @@ public final class PlayerStrip extends LinearLayout {
             setVisibility(GONE);
             return;
         }
-        String name = book.getName().trim();
+        String name = link.intertop.audiobooks.util.BookHeader.title(book.getAutor(), book.getName().trim());
         NowPlaying now = SessionMirror.listenedAt();
         String line = line(now, book);
         title.setText(name);

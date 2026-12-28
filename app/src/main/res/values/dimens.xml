@@ -22,7 +22,7 @@
     <!-- «Об авторе»: the portrait -->
     <dimen name="author_portrait_w">124dp</dimen>
     <dimen name="author_portrait_h">164dp</dimen>
-    <dimen name="book_page_listen">18sp</dimen>
+    <dimen name="book_page_listen">19sp</dimen>
     <dimen name="book_page_button">14sp</dimen>
     <!-- on the narrowest screens the icon stands over the word (MaterialButton's «top»), else before it («textStart») -->
     <integer name="book_page_button_icon">16</integer>
@@ -60,6 +60,10 @@
     <dimen name="player_strip_height">60dp</dimen>
     <dimen name="player_strip_cover">44dp</dimen>
     <dimen name="player_play_btn_size">48dp</dimen>
+    <dimen name="player_play_btn_pad">12dp</dimen>
+    <integer name="player_strip_title_lines">1</integer>
+    <!-- the folded player of a book's page; both are higher where there is room (values-h600dp) -->
+    <dimen name="player_folded_height">@dimen/player_row_height</dimen>
     <!-- the opened player's own two rows of buttons, larger on a tablet held upright (values-sw520dp-port, values-sw720dp-port) -->
     <dimen name="player_main_row">68dp</dimen>
     <dimen name="player_main_btn">60dp</dimen>

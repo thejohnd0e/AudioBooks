@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="player_strip_height">@dimen/player_row_height</dimen>
-    <dimen name="player_strip_cover">52dp</dimen>
+    <!-- the bottom of a long phone is hard to reach with a thumb, so the playing book is high and its button large; the same on every screen but a short one (a phone on its side) and a TV -->
+    <dimen name="player_strip_height">114dp</dimen>
+    <dimen name="player_folded_height">@dimen/player_strip_height</dimen>
+    <dimen name="player_strip_cover">86dp</dimen>
+    <dimen name="player_play_btn_size">68dp</dimen>
+    <dimen name="player_play_btn_pad">17dp</dimen>
+    <dimen name="player_strip_title">17sp</dimen>
+    <dimen name="player_strip_line">14sp</dimen>
+    <integer name="player_strip_title_lines">2</integer>
 </resources>

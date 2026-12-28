@@ -22,7 +22,7 @@
         android:paddingEnd="14dp"
         android:paddingBottom="4dp">
 
-        <TextView
+        <link.intertop.audiobooks.view.FoldText
             android:id="@+id/desc"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -35,8 +35,7 @@
 
         <TextView
             android:id="@+id/showMore"
-            style="@style/FoldToggle"
-            android:text="@string/show_more" />
+            style="@style/FoldToggle" />
     </LinearLayout>
 
     <!-- «Об авторе», for one Wikipedia tells about (fragment.AuthorBlock) -->

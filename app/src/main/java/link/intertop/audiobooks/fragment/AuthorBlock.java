@@ -193,7 +193,7 @@ public final class AuthorBlock {
         // folded it is one thing to a screen reader; unfolded it is read by paragraphs
         row.setImportantForAccessibility(open ? View.IMPORTANT_FOR_ACCESSIBILITY_NO : View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         row.setBackgroundResource(open ? 0 : ripple());
-        int end = Math.round((many && !open ? 12 : 0) * mDp);
+        int end = Math.round((open ? 0 : 12) * mDp);
         row.setPaddingRelative(row.getPaddingStart(), row.getPaddingTop(), row.getPaddingEnd(), end);
         // the photo and the dates come with the article only: the page of the book stays light
         View portrait = row.findViewById(R.id.portrait);
@@ -206,9 +206,9 @@ public final class AuthorBlock {
         row.findViewById(R.id.authorBlockText).setVisibility(open || many ? View.GONE : View.VISIBLE);
         row.findViewById(R.id.authorBlockMore).setVisibility(many && !open ? View.VISIBLE : View.GONE);
         TextView toggle = row.findViewById(R.id.authorBlockToggle);
-        toggle.setVisibility(many && !open ? View.GONE : View.VISIBLE);
-        toggle.setText(open ? R.string.show_less : R.string.show_more);
-        ExpandableText.arrow(toggle, open);
+        toggle.setVisibility(open ? View.VISIBLE : View.GONE);
+        ExpandableText.foldSign(toggle);
+        ExpandableText.onClickLabel(row, open);
         LinearLayout text = row.findViewById(R.id.authorArticle);
         text.removeAllViews();
         text.setVisibility(open ? View.VISIBLE : View.GONE);

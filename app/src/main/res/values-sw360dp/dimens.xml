@@ -9,6 +9,6 @@
     <dimen name="book_page_author">20sp</dimen>
     <dimen name="book_page_reader">15sp</dimen>
     <integer name="book_page_button_icon">2</integer>
-    <dimen name="book_page_button_gap">5dp</dimen>
+    <dimen name="book_page_button_gap">8dp</dimen>
     <dimen name="book_page_button_height">48dp</dimen>
 </resources>

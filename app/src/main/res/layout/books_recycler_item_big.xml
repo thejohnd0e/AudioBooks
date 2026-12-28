@@ -54,7 +54,7 @@
                     android:orientation="horizontal"
                     tools:ignore="UseCompoundDrawables">
 
-                    <TextView
+                    <link.intertop.audiobooks.view.TitleText
                         android:id="@+id/title"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

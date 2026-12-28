@@ -180,7 +180,8 @@ public final class PaletteBinder {
                 pill((accent & 0x00FFFFFF) | 0x73000000, accent, dp));
         look.addState(new int[] {android.R.attr.state_focused}, pill(0x33FFFFFF, 0x99FFFFFF, dp));
         look.addState(new int[] {android.R.attr.state_selected}, pill(tint, accent, dp));
-        look.addState(new int[] {}, pill(0, MaterialColors.getColor(tab, R.attr.colorTextMuted, 0x99FFFFFF), dp));
+        look.addState(new int[] {}, pill(0, link.intertop.audiobooks.util.Tv.is(context)
+                ? MaterialColors.getColor(tab, R.attr.colorTextMuted, 0x99FFFFFF) : quietFrame(context), dp));
         // the whole height of the toolbar takes the touch, the button is drawn smaller
         InsetDrawable button = new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(tint), look,
                 pill(0xFFFFFFFF, 0xFFFFFFFF, dp)), (int) (2 * dp), (int) (7 * dp), (int) (2 * dp), (int) (7 * dp));
@@ -198,7 +199,12 @@ public final class PaletteBinder {
         words.setTextColor(MaterialColors.getColor(tab.view, R.attr.colorPrimaryText, 0xFFECEDE8));
         words.setMaxLines(1);
         words.setGravity(android.view.Gravity.CENTER); // a short word's tab is wider than the word
-        link.intertop.audiobooks.view.MediumText.apply(words, false);
+        if (link.intertop.audiobooks.util.Tv.is(words.getContext())) { // read from afar
+            link.intertop.audiobooks.view.MediumText.apply(words, false);
+        } else {
+            words.setTypeface(android.graphics.Typeface.DEFAULT);
+            words.setTextColor(quietText(words.getContext()));
+        }
         tab.setCustomView(words);
     }
 
@@ -269,7 +275,8 @@ public final class PaletteBinder {
         View btnListen = view.findViewById(R.id.btnListenBook);
         if (btnListen instanceof MaterialButton) {
             MaterialButton button = (MaterialButton) btnListen;
-            int bg = background(context);
+            int bg = button.getParent() instanceof link.intertop.audiobooks.view.PlayBar
+                    ? ink(context) : background(context);
             button.setBackgroundTintList(ColorStateList.valueOf(accent));
             button.setTextColor(bg);
             button.setIconTint(ColorStateList.valueOf(bg));
@@ -574,6 +581,29 @@ public final class PaletteBinder {
         int window = surface(context);
         boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(window) < 0.2;
         return androidx.core.graphics.ColorUtils.blendARGB(window, dark ? 0xFFFFFFFF : 0xFF000000, 0.06f);
+    }
+
+    /** The words of the buttons beside the main one: a little softer than the page's text. */
+    public static int quietText(@NonNull Context context) {
+        return androidx.core.graphics.ColorUtils.blendARGB(
+                MaterialColors.getColor(context, R.attr.colorPrimaryText, 0xFFECEDE8), background(context), 0.12f);
+    }
+
+    /** The frames of these buttons. */
+    public static int quietFrame(@NonNull Context context) {
+        return androidx.core.graphics.ColorUtils.blendARGB(
+                MaterialColors.getColor(context, R.attr.colorTextMuted, 0xFF909090), background(context), 0.25f);
+    }
+
+    /** For words on a field of the accent: its own hue, very dark, softer than black; the page's colour where that is read badly. */
+    public static int ink(@NonNull Context context) {
+        int page = background(context), accent = accent(context);
+        float[] hsl = new float[3];
+        androidx.core.graphics.ColorUtils.colorToHSL(accent, hsl);
+        hsl[1] = Math.min(hsl[1] * 1.5f, 0.6f);
+        hsl[2] = 0.12f;
+        int soft = androidx.core.graphics.ColorUtils.HSLToColor(hsl);
+        return androidx.core.graphics.ColorUtils.calculateContrast(soft, accent) >= 4.5 ? soft : page;
     }
 
     /** Black or white, whichever is read better on {@code fill}. */

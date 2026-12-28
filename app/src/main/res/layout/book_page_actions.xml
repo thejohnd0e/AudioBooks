@@ -71,8 +71,8 @@
             style="@style/PlayBarEnd"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/action_download"
-            app:icon="@drawable/ic_download" />
+            android:contentDescription="@string/action_download"
+            app:icon="@drawable/ic_bar_download" />
 
         <!-- the user's own files: nothing to download, so the button's place tells what the book is -->
         <com.google.android.material.button.MaterialButton
@@ -82,9 +82,8 @@
             android:maxLines="1"
             android:contentDescription="@string/book_page_own"
             android:enabled="false"
-            android:text="@string/book_page_own_short"
             android:visibility="gone"
-            app:icon="@drawable/ic_folder" />
+            app:icon="@drawable/ic_bar_folder" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnListenBook"
@@ -94,15 +93,16 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingStart="8dp"
-            android:paddingEnd="10dp"
+            android:paddingEnd="12dp"
             android:text="@string/action_listen"
             android:textSize="@dimen/book_page_listen"
             app:autoSizeMaxTextSize="@dimen/book_page_listen"
             app:autoSizeMinTextSize="12dp"
             app:autoSizeTextType="uniform"
-            app:icon="@drawable/ic_play"
+            app:icon="@drawable/ic_bar_play"
             app:iconGravity="textStart"
-            app:iconPadding="4dp" />
+            app:iconPadding="9dp"
+            app:iconSize="20dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShareBook"
@@ -110,8 +110,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:contentDescription="@string/book_share_button"
-            android:text="@string/share"
-            app:icon="@drawable/ic_share" />
+            app:icon="@drawable/ic_bar_share" />
     </link.intertop.audiobooks.view.PlayBar>
 
     <!-- the ways to share the book: they open downwards from the row (fragment/ShareList) -->

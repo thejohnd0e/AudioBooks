@@ -1,6 +1,7 @@
 package link.intertop.audiobooks.view;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.text.TextPaint;
 import android.util.AttributeSet;
 import android.view.View;
@@ -9,6 +10,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
 import com.google.android.material.button.MaterialButton;
+
+import link.intertop.audiobooks.PaletteBinder;
 
 /**
  * The buttons under the book's play button (of width 0): equal ones where the longest text fits so, else each as wide as
@@ -27,8 +30,13 @@ public class ButtonRow extends LinearLayout {
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
+        // quieter than the play button above: letters of the plain weight, frames of one colour
+        int text = PaletteBinder.quietText(getContext());
+        int frame = PaletteBinder.quietFrame(getContext());
         for (int i = 0; i < getChildCount(); i++) {
-            MediumText.apply((MaterialButton) getChildAt(i), false);
+            MaterialButton button = (MaterialButton) getChildAt(i);
+            button.setTextColor(text);
+            button.setStrokeColor(ColorStateList.valueOf(frame));
         }
     }
 

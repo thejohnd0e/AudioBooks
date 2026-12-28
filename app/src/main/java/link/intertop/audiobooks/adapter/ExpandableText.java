@@ -9,8 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.core.widget.TextViewCompat;
 import link.intertop.audiobooks.R;
+import link.intertop.audiobooks.view.FoldText;
 
 /**
  * A collapsible text with a "read more / show less" toggle. The toggle is shown only when the text really
@@ -36,9 +39,21 @@ public final class ExpandableText {
                             int maxLines, boolean expanded, boolean canCollapse) {
         text.setMaxLines(expanded ? Integer.MAX_VALUE : maxLines);
         text.setText(content == null ? "" : content);
-        toggle.setText(expanded ? R.string.show_less : R.string.show_more);
+        boolean arrow = text instanceof FoldText; // tells by itself that there is more: the toggle only folds it
+        if (arrow) {
+            foldSign(toggle);
+            onClickLabel(text, expanded);
+        } else {
+            toggle.setText(expanded ? R.string.show_less : R.string.show_more);
+        }
         toggle.setVisibility(expanded && canCollapse ? View.VISIBLE : View.GONE);
-        text.setOnClickListener(v -> tapToggle(toggle)); // a tap on the text toggles it too, as the toggle does
+        text.setOnClickListener(v -> { // a tap on the text toggles it too, as the toggle does
+            if (arrow && ((FoldText) text).isCut()) {
+                toggle.performClick();
+            } else {
+                tapToggle(toggle);
+            }
+        });
         int boundMaxLines = text.getMaxLines();
         text.post(() -> {
             if (text.getMaxLines() != boundMaxLines) {
@@ -46,9 +61,8 @@ public final class ExpandableText {
             }
             // expanded without the toggle ever shown (unfolded by the caller): no "show less" for a short text
             Layout layout = text.getLayout();
-            boolean overflows = layout != null && (layout.getLineCount() > maxLines
-                    || (layout.getLineCount() == maxLines && layout.getEllipsisCount(maxLines - 1) > 0));
-            toggle.setVisibility(overflows && (canCollapse || !expanded) ? View.VISIBLE : View.GONE);
+            boolean overflows = layout != null && FoldText.isCut(layout, maxLines);
+            toggle.setVisibility(overflows && (expanded ? canCollapse : !arrow) ? View.VISIBLE : View.GONE);
         });
     }
 
@@ -57,6 +71,19 @@ public final class ExpandableText {
         if (toggle.getVisibility() == View.VISIBLE) {
             toggle.performClick();
         }
+    }
+
+    /** The toggle under an unfolded text of the book's page: an arrow without a word, which a screen reader tells. */
+    public static void foldSign(@NonNull TextView toggle) {
+        toggle.setText("");
+        toggle.setContentDescription(toggle.getContext().getString(R.string.show_less));
+        arrow(toggle, true);
+    }
+
+    /** What a tap on {@code text} does, for a screen reader: the arrow is only drawn. */
+    public static void onClickLabel(@NonNull View text, boolean expanded) {
+        ViewCompat.replaceAccessibilityAction(text, AccessibilityActionCompat.ACTION_CLICK,
+                text.getContext().getString(expanded ? R.string.show_less : R.string.show_more), null);
     }
 
     /** The arrow after the toggle's word: where the text goes. */
