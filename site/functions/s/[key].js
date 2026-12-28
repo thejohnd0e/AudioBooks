@@ -1,8 +1,8 @@
 // /s/<STATS_KEY>: the owner's page with the counts of downloads. The key is a secret of the Pages project, never in the
 // code; with any other key there is no such page. The counts of GitHub are asked by the browser: GitHub limits
 // anonymous requests by address, and Cloudflare's addresses are shared by everybody.
-import { isOwner, notFound, ownerPage } from '../../lib/owner.js';
-import { SOURCES, readDownloads } from '../../lib/stats.js';
+import { escapeHtml, isOwner, notFound, ownerPage } from '../../lib/owner.js';
+import { SOURCES, readDownloads, readPlaces } from '../../lib/stats.js';
 
 const NAMES = {
   home: 'Главная страница',
@@ -15,15 +15,32 @@ const PERIODS = ['today', 'week', 'month', 'total'];
 
 const number = (n) => Number(n || 0).toLocaleString('ru-RU');
 
+/** The rows are pairs of a name and its counts; the first line of the table is their sum. */
 function table(rows) {
-  const bySource = Object.fromEntries(rows.map((row) => [row.source, row]));
-  const cells = (row) => PERIODS.map((p) => `<td>${number(row[p])}</td>`).join('');
-  const all = Object.fromEntries(PERIODS.map((p) => [p, rows.reduce((sum, row) => sum + row[p], 0)]));
+  const line = (name, row, cls = '') => `<tr${cls}><th scope="row">${escapeHtml(name)}</th>${PERIODS.map((p) => `<td>${number(row[p])}</td>`).join('')}</tr>`;
+  const all = Object.fromEntries(PERIODS.map((p) => [p, rows.reduce((sum, [, row]) => sum + (row[p] || 0), 0)]));
   return `<table>
 <thead><tr><th scope="col"><span class="off">Откуда</span></th><th scope="col">Сегодня</th><th scope="col">7 дней</th><th scope="col">30 дней</th><th scope="col">Всего</th></tr></thead>
-<tbody><tr class="all"><th scope="row">Все скачивания</th>${cells(all)}</tr>
-${[...SOURCES, 'other'].map((s) => `<tr><th scope="row">${NAMES[s]}</th>${cells(bySource[s] || {})}</tr>`).join('\n')}</tbody>
+<tbody>${line('Все скачивания', all, ' class="all"')}
+${rows.map(([name, row]) => line(name, row)).join('\n')}</tbody>
 </table>`;
+}
+
+function buttons(rows) {
+  const bySource = Object.fromEntries(rows.map((row) => [row.source, row]));
+  return table([...SOURCES, 'other'].map((s) => [NAMES[s], bySource[s] || {}]));
+}
+
+const places = (rows) => (rows.length ? table(rows.map((row) => [row.place || 'Неизвестно', row])) : '<p>Пока ни одного скачивания.</p>');
+
+/** One table, or the words that it was not read: the other one must be seen all the same. */
+async function shown(read, draw) {
+  try {
+    return draw(await read);
+  } catch (e) {
+    console.error('counts not read', e);
+    return '<p>Счётчик сайта сейчас не ответил. Обновите страницу через несколько минут.</p>';
+  }
 }
 
 const SCRIPT = `(async function(){
@@ -48,19 +65,16 @@ if(rows.length>10){var more=document.createElement('details');add(more,'summary'
 
 export async function onRequestGet({ params, env }) {
   if (!isOwner(params, env)) return notFound();
-  let site;
-  try {
-    site = table(await readDownloads(env));
-  } catch (e) {
-    console.error('counts not read', e);
-    site = '<p>Счётчик сайта сейчас не ответил. Обновите страницу через несколько минут.</p>';
-  }
+  const [site, from] = await Promise.all([shown(readDownloads(env), buttons), shown(readPlaces(env), places)]);
   const time = new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', dateStyle: 'long', timeStyle: 'short' });
   return ownerPage(params.key, 'downloads', 'скачивания', `<h1>Скачивания ABooks++</h1>
 <p>${time} по Москве</p>
 <h2>С сайта</h2>
 <p>Нажатия «Скачать» на abooks.intertop.link, считаются с 20 декабря 2026 г.</p>
 ${site}
+<h2>Откуда пришли</h2>
+<p>С какого сайта человек попал к нам, считается с 28 декабря 2026 г. Записывается только название сайта. «Неизвестно»: набрали адрес сами, открыли из приложения или сайт себя не назвал.</p>
+${from}
 <h2>С GitHub, по версиям</h2>
 <p>Все скачивания APK: с сайта, со страницы выпуска и обновления из приложения. Один человек мог скачать несколько версий.</p>
 <div id="github"><p>Загружаю…</p></div>

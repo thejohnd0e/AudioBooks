@@ -3,6 +3,7 @@
 // from the book's site while the page opens. Links stay in chats for years, so the old ones must keep working.
 
 import { descriptionOf } from '../../lib/description.js';
+import { siteOf } from '../../lib/stats.js';
 import { SITES, coverUrl, isOf } from '../../lib/sites.js';
 import { renderSVG } from '../../lib/vendor/uqr.js';
 
@@ -76,7 +77,8 @@ export function onRequestGet({ request, waitUntil }) {
   }
 
   const { name, author, reader, cover, via } = about(data);
-  const download = `/download?from=${via === 'q' ? 'book-qr' : 'book'}`;
+  const site = siteOf(request.headers.get('referer') || '', page.hostname); // this page itself names nobody
+  const download = `/download?from=${via === 'q' ? 'book-qr' : 'book'}${site && `&site=${site}`}`;
   const title = name || 'Аудиокнига';
   const from = coverUrl(cover, book.hostname);
   // through this site (functions/c), for who cannot reach the book's site: a VPN abroad, a refusal of another site's page
