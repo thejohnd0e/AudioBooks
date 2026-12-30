@@ -212,7 +212,7 @@ final class SessionMirror implements MediaPlayerService.SessionListener,
         NowPlaying shown = new NowPlaying();
         shown.title = NowPlaying.title(metadata.getString(MediaMetadataCompat.METADATA_KEY_ALBUM));
         shown.chapter = NowPlaying.text(metadata.getString(MediaMetadataCompat.METADATA_KEY_TITLE));
-        shown.credits = NowPlaying.credits(metadata.getString(MediaMetadataCompat.METADATA_KEY_ARTIST),
+        shown.credits = NowPlaying.credits(metadata.getString(MediaMetadataCompat.METADATA_KEY_AUTHOR),
                 metadata.getString(MediaMetadataCompat.METADATA_KEY_COMPOSER));
         shown.chapterIndex = (int) metadata.getLong(MediaMetadataCompat.METADATA_KEY_TRACK_NUMBER) - 1;
         shown.chapterCount = (int) metadata.getLong(MediaMetadataCompat.METADATA_KEY_NUM_TRACKS);

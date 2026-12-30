@@ -2502,10 +2502,13 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (bookKey != null) {
             metadata.putString(SessionExtras.BOOK_KEY, bookKey);
         }
+        String author = book == null || book.getAutor() == null ? null : PersonNames.show(book.getAutor());
+        String under = SessionExtras.underChapter(audio.getName(), bookName(), author);
+        if (!under.isEmpty()) {
+            metadata.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, under);
+        }
         if (book != null) {
-            if (book.getAutor() != null) {
-                String author = PersonNames.show(book.getAutor());
-                metadata.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, author);
+            if (author != null) {
                 metadata.putString(MediaMetadataCompat.METADATA_KEY_AUTHOR, author);
             }
             if (book.getArtist() != null) {

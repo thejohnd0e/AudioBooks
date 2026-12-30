@@ -19,6 +19,24 @@ public class SessionExtrasTest {
     }
 
     @Test
+    public void underChapter_theBookAndItsAuthor() {
+        assertEquals("Человек на все рынки · Эдвард Торп",
+                SessionExtras.underChapter("Игроки против казино", "Человек на все рынки", "Эдвард Торп"));
+        assertEquals("no author", "Метель", SessionExtras.underChapter("01", " Метель ", null));
+        assertEquals("no book", "Эдвард Торп", SessionExtras.underChapter("01", "", "Эдвард Торп"));
+        assertEquals("", SessionExtras.underChapter(null, null, null));
+    }
+
+    @Test
+    public void underChapter_saysNothingTwice() {
+        assertEquals("the chapter is the book", "Владимир Сорокин",
+                SessionExtras.underChapter("Метель", "метель", "Владимир Сорокин"));
+        assertEquals("nothing else to say", "Метель", SessionExtras.underChapter("Метель", "Метель", ""));
+        assertEquals("the author is in the title", "Роберт Эйкман - Темные проемы",
+                SessionExtras.underChapter("01", "Роберт Эйкман - Темные проемы", "Роберт Эйкман"));
+    }
+
+    @Test
     public void bookKey_hidesTheUrl() {
         assertFalse(SessionExtras.bookKey(URL).contains("knigavuhe"));
     }

@@ -28,6 +28,20 @@ public final class SessionExtras {
         return seconds > 0 ? seconds * 1000L : 0;
     }
 
+    /**
+     * What stands under the chapter's name in the shade, on the lock screen and on a car radio. Android 13+ draws there
+     * two lines only, the session's title and artist, so the artist carries the book too: "Book · Author".
+     */
+    public static String underChapter(@Nullable String chapter, @Nullable String book, @Nullable String author) {
+        String c = chapter == null ? "" : chapter.trim();
+        String b = book == null ? "" : book.trim();
+        String a = author == null ? "" : author.trim();
+        if (b.isEmpty() || (b.equalsIgnoreCase(c) && !a.isEmpty())) {
+            return a; // a book of one chapter is often named as the chapter: the line above has said it
+        }
+        return a.isEmpty() || b.contains(a) ? b : b + " · " + a;
+    }
+
     /** The book's URL as a name-based UUID: the same for the book, different between books, without the URL itself. */
     @Nullable
     public static String bookKey(@Nullable String bookUrl) {
