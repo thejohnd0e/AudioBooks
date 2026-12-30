@@ -40,6 +40,8 @@ public class PlayerFrame extends FrameLayout {
     /** When the list came up over the row that opens it; 0 when it is not there. */
     private long mCoveredAt;
     private boolean mSkipTouch;
+    /** The list's own height as far as it matters, up to {@link #ENOUGH_DP}. */
+    private int mNeeded;
 
     public PlayerFrame(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -54,10 +56,27 @@ public class PlayerFrame extends FrameLayout {
         panel.setClipToOutline(true);
     }
 
+    /**
+     * The list of chapters is measured in {@link #onLayout}, where its height is known. Measured here for the whole
+     * player too, it scrolled to fill that height, and its last chapters went out of sight at every tick of the time.
+     */
+    @Override
+    protected void measureChildWithMargins(View child, int widthSpec, int widthUsed, int heightSpec, int heightUsed) {
+        if (child.getId() != R.id.chaptersPanel) {
+            super.measureChildWithMargins(child, widthSpec, widthUsed, heightSpec, heightUsed);
+        }
+    }
+
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        super.onLayout(changed, left, top, right, bottom);
         View panel = findViewById(R.id.chaptersPanel), shade = findViewById(R.id.chaptersShade);
+        for (int i = 0; i < getChildCount(); i++) { // not the panel: laid out twice, it forgets what it was asked for
+            View child = getChildAt(i);
+            if (child != panel && child.getVisibility() != GONE) {
+                child.layout(getPaddingLeft(), getPaddingTop(), getPaddingLeft() + child.getMeasuredWidth(),
+                        getPaddingTop() + child.getMeasuredHeight());
+            }
+        }
         View row = findViewById(R.id.chaptersToggle);
         if (panel.getVisibility() == GONE || row.getVisibility() == GONE) {
             mCoveredAt = 0;
@@ -66,17 +85,23 @@ public class PlayerFrame extends FrameLayout {
         mRow.set(0, 0, row.getWidth(), row.getHeight());
         offsetDescendantRectToMyCoords(row, mRow); // known only now: the rows are where they were just laid out
         float density = getResources().getDisplayMetrics().density;
-        int gap = Math.round(GAP_DP * density), width = panel.getMeasuredWidth();
+        MarginLayoutParams margins = (MarginLayoutParams) panel.getLayoutParams();
+        int start = getPaddingLeft() + margins.leftMargin;
+        int gap = Math.round(GAP_DP * density), width = getWidth() - getPaddingRight() - margins.rightMargin - start;
         int above = mRow.top - 2 * gap, below = getHeight() - mRow.bottom - 2 * gap, whole = getHeight() - 2 * gap;
-        measure(panel, width, whole, MeasureSpec.AT_MOST);
-        int side = side(above, below, Math.min(panel.getMeasuredHeight(), Math.round(ENOUGH_DP * density)));
+        int enough = Math.round(ENOUGH_DP * density);
+        if (above < enough && panel.isLayoutRequested()) { // a shorter list may do with less
+            measure(panel, width, enough, MeasureSpec.AT_MOST);
+            mNeeded = panel.getMeasuredHeight();
+        }
+        int side = side(above, below, above < enough ? mNeeded : enough);
         mSide = side;
         findViewById(R.id.chaptersClose).setVisibility(side == WHOLE ? VISIBLE : GONE);
         measure(panel, width, side == WHOLE ? whole : side == UP ? above : below,
                 side == WHOLE ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
         int height = panel.getMeasuredHeight();
         int y = side == WHOLE ? gap : side == UP ? mRow.top - gap - height : mRow.bottom + gap;
-        panel.layout(panel.getLeft(), y, panel.getLeft() + width, y + height);
+        panel.layout(start, y, start + width, y + height);
         shade.layout(0, side == DOWN ? mRow.bottom + gap / 2 : 0, getWidth(),
                 side == UP ? mRow.top - gap / 2 : getHeight());
         if (side != WHOLE) {

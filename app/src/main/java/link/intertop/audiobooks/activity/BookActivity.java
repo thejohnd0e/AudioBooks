@@ -309,6 +309,8 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
     private static final long LIST_QUIET_MS = 15_000;
     /** What the open list over the player shows above the playing chapter: the one before it. */
     private static final int CHAPTERS_BEFORE_DP = 48;
+    /** From the edge of the screen to the collapse button over the cover; its ring is 4 dp further in. */
+    private static final int COLLAPSE_EDGE_DP = 4;
     /** On a TV: the chapter changed while the remote was in the list, which catches up once the remote rests. */
     private final Runnable mFollowLater = this::followPlayingChapter;
     /** The play button shows pause: the book plays. */
@@ -2531,12 +2533,21 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         toggle.setContentDescription(chapter.isEmpty() ? null : action + ". " + chapter + ". " + count);
     }
 
-    /** The collapse button over the cover: white on a dark circle, whatever the cover; the cover plays around it. */
+    /**
+     * The collapse button over the cover: white on a dark circle, whatever the cover, and in the very corner, where a
+     * cover seldom has words; the cover plays around it.
+     */
     private void bindCollapseOverCover(boolean over) {
         if (mPlayerTopRow == null || mButtonCollapse == null || mPlayerTopRow.isClickable() == over) {
             return;
         }
         mPlayerTopRow.setClickable(over);
+        android.widget.FrameLayout.LayoutParams place =
+                (android.widget.FrameLayout.LayoutParams) mButtonCollapse.getLayoutParams();
+        place.gravity = over ? android.view.Gravity.TOP | android.view.Gravity.START : android.view.Gravity.CENTER;
+        place.setMarginStart(over ? Math.round(COLLAPSE_EDGE_DP * getResources().getDisplayMetrics().density)
+                - ((View) mButtonCollapse.getParent()).getPaddingStart() : 0);
+        mButtonCollapse.setLayoutParams(place);
         if (over) {
             mCollapseTint = mButtonCollapse.getImageTintList();
             mButtonCollapse.setImageTintList(
