@@ -14,6 +14,7 @@ After a rebuild run `EraTest`. A person Wikidata describes wrongly is corrected 
 Kept by hand, one name a line; rebuild after a change:
 
 - `russian.txt`: authors who write in Russian under a foreign-looking name and are not in Wikidata.
+- `spellings.txt`: names the sites spell a letter apart from Wikidata ("Лернет-Холениа"), and who is meant.
 - `namesakes.txt`: names of the past that on the sites belong to a writer of our days; a `!` marks the opposite.
 
 ## Their articles in Wikipedia

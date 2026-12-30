@@ -346,7 +346,9 @@ public final class SearchUi {
     /**
      * The cards worth showing: not those of books known not to play, nor, once any site has found what was asked, those
      * that have nothing to do with it ({@link SearchMatcher#isRelated}). While nothing holds the request all are kept:
-     * the listener may have spelt it in a way only a site understands. A person's own list, and a request in chosen
+     * the listener may have spelt it in a way only a site understands. A card without an author is believed only while
+     * an author may be what was asked for: once the request is found among readers or titles alone, that card must hold
+     * it too ("Олег Кашин", a reader, brought a play with another Олег). A person's own list, and a request in chosen
      * fields, which hides what does not match by itself, are not judged.
      */
     private static List<Offer> fitting(Input in, Map<Provider, Integer> dropped, Map<Provider, Boolean> padding) {
@@ -365,12 +367,14 @@ public final class SearchUi {
         }
         boolean[] spelt = SearchMatcher.spelt(grades);
         boolean found = false;
+        boolean byAuthor = false; // whether the request may be an author's name, or a part of it
         Set<String> works = new HashSet<>(); // what fits, on whatever site: another may not name the series that made it fit
         for (Offer o : alive) {
             if (o.card.has(Field.AUTHOR) ? SearchMatcher.isRelated(o.card, o.grades(in.request), spelt)
                     : o.score(in.request).match().covered) {
                 found = true;
                 works.add(work(o));
+                byAuthor = byAuthor || mayNameAuthor(o, in.request);
             }
         }
         if (!found) {
@@ -378,7 +382,10 @@ public final class SearchUi {
         }
         List<Offer> out = new ArrayList<>();
         for (Offer o : alive) {
-            boolean fits = SearchMatcher.isRelated(o.card, o.grades(in.request), spelt) || works.contains(work(o));
+            boolean fits = byAuthor || o.card.has(Field.AUTHOR)
+                    ? SearchMatcher.isRelated(o.card, o.grades(in.request), spelt)
+                    : SearchMatcher.holds(o.grades(in.request), spelt);
+            fits |= works.contains(work(o));
             if (fits) {
                 out.add(o);
             } else {
@@ -387,6 +394,15 @@ public final class SearchUi {
             padding.put(o.source, !fits && o.nativeRank != Integer.MAX_VALUE); // a site that sorts by date may go on
         }
         return out;
+    }
+
+    /** Whether a found card lets {@code request} be an author's name or have one in it: not when a reader alone holds it all. */
+    private static boolean mayNameAuthor(Offer o, SearchRequest request) {
+        if (o.holds(Field.AUTHOR, request)) {
+            return true;
+        }
+        Set<Field> fields = o.score(request).match().fields; // none: held by a guess, in whatever field
+        return o.readers(request).isEmpty() && (fields.isEmpty() || fields.contains(Field.AUTHOR));
     }
 
     private static String work(Offer o) {

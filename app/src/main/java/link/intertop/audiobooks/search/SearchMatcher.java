@@ -226,9 +226,11 @@ public final class SearchMatcher {
      * other alphabet ("king", "S.T.A.L.K.E.R."), and by a guess unless it is {@code spelt}.
      */
     static boolean isRelated(Card card, byte[] grades, boolean[] spelt) {
-        if (!card.has(Field.AUTHOR)) {
-            return true;
-        }
+        return !card.has(Field.AUTHOR) || holds(grades, spelt);
+    }
+
+    /** Whether more than half of the request's significant words are in a card, by {@link #isRelated}'s measure. */
+    static boolean holds(byte[] grades, boolean[] spelt) {
         int found = 0;
         for (int i = 0; i < grades.length; i++) {
             found += grades[i] == PRESENT || grades[i] == GUESSED && !spelt[i] ? 1 : 0;

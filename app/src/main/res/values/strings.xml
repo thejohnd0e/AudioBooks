@@ -1302,7 +1302,7 @@
     <string name="hide_in_search_desc">Иначе поиск находит всё, что вы ищете</string>
     <string name="show_always">Показывать всегда</string>
     <string name="show_authors">Любимые авторы</string>
-    <string name="show_authors_note">Их книги видны, даже если скрыт жанр или в них есть скрытое слово. Авторов из Избранного добавлять не нужно: они и так видны.</string>
+    <string name="show_authors_note">Их книги видны, даже если скрыт жанр или в них есть скрытое слово. Авторов и чтецов из Избранного добавлять не нужно: их книги и так видны.</string>
     <string name="show_books">Отдельные книги</string>
     <string name="show_books_note">Книгу можно добавить долгим нажатием на неё, когда она скрыта: в списке нажмите «Показать».</string>
     <string name="hide_none">Ничего не выбрано</string>

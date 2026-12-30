@@ -21,8 +21,8 @@ import java.util.Set;
 /**
  * Which books the listener does not want to see, as decided once in Настройки → «Не показывать» or by a long press on a
  * book. Immutable and pure; {@link HiddenBooks} keeps the lists. The narrower choice wins: a book, then its series, then
- * its author (one always shown, or a favourite, is stronger than any word or genre), then words, then genres, then
- * the years and the country of the work ({@link Era}). A book listened to is hidden whoever wrote it, if the listener
+ * its author (one always shown, or a favourite, is stronger than any word or genre), then a favourite reader, stronger
+ * than what the book is about as well, then words, then genres, then the years and the country of the work ({@link Era}). A book listened to is hidden whoever wrote it, if the listener
  * wants that. A reader is another matter: not the work is unwanted but this voice, so only a book always shown is
  * stronger, and the same work read by somebody else stays.
  */
@@ -60,9 +60,13 @@ public final class HideRules {
         }
     }
 
-    /** Whether an author is one of the favourites, which are shown whatever their genre. */
+    /** Whether somebody is one of the favourites, whose books are shown whatever their genre. */
     public interface Favorites {
         boolean has(@NonNull String author);
+
+        default boolean hasReader(@NonNull String reader) {
+            return false;
+        }
     }
 
     /** The entry of the list of eras that takes the authors nobody has heard of along. */
@@ -245,7 +249,8 @@ public final class HideRules {
 
     /**
      * Whether a new book is left out of the news of somebody or something followed ({@code kind}: one of
-     * {@link FavoritePeople#KINDS}). A reader reads everything, so any reason counts there. A followed author's or
+     * {@link FavoritePeople#KINDS}). Any reason left counts for a reader, whom {@link #reason} knows as a favourite
+     * already. A followed author's or
      * series' book is asked for whatever its genre, years or words, but not when it, its series, its author or its reader
      * is hidden by name.
      */
@@ -268,7 +273,7 @@ public final class HideRules {
         return reason.kind.compareTo(Kind.LISTENED) <= 0 || reason.kind == Kind.READER || byReader(book) != null;
     }
 
-    /** By the author, unless always shown; then by the words and the genre. */
+    /** By the author, unless always shown; then, unless a favourite reads it, by the words, the genre and the era. */
     @Nullable
     private Reason byAuthor(@NonNull BookPOJO book, @NonNull List<String> authors) {
         for (String author : authors) {
@@ -281,6 +286,9 @@ public final class HideRules {
             if (entry != null) {
                 return new Reason(Kind.AUTHOR, entry, null, null);
             }
+        }
+        if (isReadByFavorite(book)) {
+            return null;
         }
         Reason text = byText(book);
         return text != null ? text : byEra(book);
@@ -315,6 +323,15 @@ public final class HideRules {
     private boolean isKept(@NonNull String author) {
         return mKeptAuthors.has(author)
                 || !mAuthors.has(author) && (mKeptAuthors.of(author) != null || mFavorites.has(author));
+    }
+
+    private boolean isReadByFavorite(@NonNull BookPOJO book) {
+        for (String reader : FavoritePeople.split(book.getArtist())) {
+            if (mFavorites.hasReader(reader)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Any of the voices is enough. */
@@ -386,7 +403,8 @@ public final class HideRules {
     /**
      * Why a work found on several sites is hidden: any of its cards may give it away, and one that is always shown saves
      * them all. An author always shown saves it only from what the book is about: its series is hidden by name, though
-     * not every site names it. A reader hides the work only when every card is a recording not to be heard. Null when it
+     * not every site names it. A favourite reader of any of the recordings saves it the same way, but not from its
+     * author, hidden by name. A reader hides the work only when every card is a recording not to be heard. Null when it
      * is shown.
      */
     @Nullable
@@ -395,12 +413,14 @@ public final class HideRules {
         Reason muted = null;
         boolean keptBook = false;
         boolean keptAuthor = false;
+        boolean keptReader = false;
         boolean heard = false;
         for (BookPOJO card : cards) {
             Reason reason = reason(card);
             if (reason == null || reason.kind == Kind.READER) {
                 keptBook |= isKeptBook(card);
                 keptAuthor |= isOfKeptAuthor(card);
+                keptReader |= isReadByFavorite(card);
             }
             if (reason != null && reason.kind == Kind.READER) {
                 muted = reason;
@@ -411,7 +431,8 @@ public final class HideRules {
                 found = reason;
             }
         }
-        boolean saved = keptBook || keptAuthor && found != null && found.kind.compareTo(Kind.LISTENED) > 0;
+        boolean saved = keptBook || found != null && (keptAuthor && found.kind.compareTo(Kind.LISTENED) > 0
+                || keptReader && found.kind.compareTo(Kind.AUTHOR) > 0);
         return found != null && !saved ? found : heard ? null : muted;
     }
 

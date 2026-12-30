@@ -241,6 +241,18 @@ public class EraTest {
         }
     }
 
+    /** The sites have them a letter apart from Wikidata, tools/authors/spellings.txt: they were taken for Russians of our days. */
+    @Test
+    public void foreignersInTheSitesSpellingAreKnown() {
+        HideRules strict = rules(Arrays.asList("RU 1991-", HideRules.UNKNOWN), Collections.emptyList());
+        assertNull(strict.reason(book("Александр Лернет-Холениа", "Марс в созвездии Овна")));
+        assertNull(strict.reason(book("Пэлем Грэнвил Вудхаус", "Дживс, вы — гений!")));
+        assertNull(strict.reason(book("Кронин Арчибальд", "Цитадель")));
+        assertEquals(1897, facts.person("Лернет-Холениа Александр").born);
+        assertEquals("another person, not a spelling of Воликов", HideRules.Kind.ERA,
+                strict.reason(book("Голиков Сергей", "Повесть")).kind);
+    }
+
     @Test
     public void favouritesAndTheOpenedAuthorStay() {
         List<String> era = Collections.singletonList("RU 1991-");

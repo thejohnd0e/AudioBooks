@@ -105,7 +105,17 @@ public final class HiddenBooks {
                     entries(context, WORDS), entries(context, ERAS),
                     entries(context, ERAS).isEmpty() ? AuthorFacts.NONE : AuthorFacts.get(context),
                     entries(context, KEPT_AUTHORS), entries(context, KEPT_BOOKS),
-                    author -> favorites.has(FavoritePeople.AUTHOR, author));
+                    new HideRules.Favorites() {
+                        @Override
+                        public boolean has(@NonNull String author) {
+                            return favorites.has(FavoritePeople.AUTHOR, author);
+                        }
+
+                        @Override
+                        public boolean hasReader(@NonNull String reader) {
+                            return favorites.has(FavoritePeople.READER, reader);
+                        }
+                    });
             if (listened != null && !listened.isEmpty()) {
                 sRules = new HideRules(sRules, listened);
             }

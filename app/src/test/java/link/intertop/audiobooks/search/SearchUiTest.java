@@ -117,6 +117,39 @@ public class SearchUiTest {
 
     /** W04: an empty tab says why, by the state of its own source. */
     @Test
+    public void aReadersNameBringsNoCardsThatLackIt() {
+        in.request = SearchRequest.anywhere("Олег кашин");
+        Offer play = offer(Provider.IZIBUK, "Лунный камень", null, "Сергей Юрский, Всеволод Абдулов, Олег Мокшанцев");
+        Offer health = offer(Provider.KNIGOBLUD, "Искусство быть здоровым 6", null, "Лариса Юрова");
+        in.offers = Arrays.asList(play, health);
+        assertEquals("nobody has found him: the sites may know better", 2, SearchUi.reduce(in).rows.size());
+        in.offers = Arrays.asList(play, health,
+                offer(Provider.AKNIGA, "Марс в созвездии Овна", "Александр Лернет-Холениа", "Олег Кашин"),
+                offer(Provider.BIBLUS, "Туман", null, "Кашин Олег"),
+                offer(Provider.BIBLUS, "Сад", "Олег Рой", "Кашин Олег"));
+        assertEquals(Arrays.asList("Марс в созвездии Овна", "Сад", "Туман"), sorted(rowTitles(SearchUi.reduce(in))));
+    }
+
+    @Test
+    public void anAuthorsNameKeepsTheCardsWithoutAnAuthor() {
+        in.request = SearchRequest.anywhere("стивен кинг");
+        in.offers = Arrays.asList(offer(Provider.AKNIGA, "Оно", "Стивен Кинг", "Игорь Князев"),
+                offer(Provider.IZIBUK, "Мизери", null, "Игорь Князев"));
+        assertEquals("the site found it by the author it does not show", 2, SearchUi.reduce(in).rows.size());
+        in.request = SearchRequest.anywhere("мастер и маргарита");
+        in.offers = Arrays.asList(offer(Provider.AKNIGA, "Мастер и Маргарита", "Булгаков Михаил", null),
+                offer(Provider.IZIBUK, "Мастер и Маргарита", null, null),
+                offer(Provider.IZIBUK, "Белая гвардия", null, null));
+        assertFalse(rowTitles(SearchUi.reduce(in)).contains("Белая гвардия"));
+    }
+
+    private static List<String> sorted(List<String> titles) {
+        List<String> out = new ArrayList<>(titles);
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    @Test
     public void anEmptyTabExplainsItself() {
         in.offers = Arrays.asList(offer(Provider.AKNIGA, "Мастер и Маргарита", "Булгаков", null));
         state(Provider.AKNIGA, false, Status.OK, 1);

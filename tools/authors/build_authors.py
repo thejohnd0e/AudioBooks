@@ -12,7 +12,7 @@ lists of the sites' authors, or who has a page in MIN_LINKS Wikipedias or more. 
 better known one's; when neither is, it gets the years and the countries that both have. A Russian of the past hardly
 anybody has heard of, with a common surname, is UNSURE: the sites have a namesake of our days as a rule; so are those of
 namesakes.txt. russian.txt adds the authors Wikidata lacks and whose names mislead; articles.txt says who is meant when it is
-not the better known one.
+not the better known one; spellings.txt, whom the sites spell in another way.
 
 Format AUT2, big-endian, so that a binary search needs no parsing:
   "AUT2", int authors, int books, int sets;
@@ -302,9 +302,11 @@ def listed(name, mark=''):
 
 
 def corrected():
-    """{name's key: person} of articles.txt: whom the tables take for a better known namesake."""
-    with open(os.path.join(HERE, 'articles.txt'), encoding='utf-8') as f:
-        pairs = [line.split('=') for line in f if '=' in line and line[0] not in '#?+']
+    """{name's key: person} of spellings.txt, and of articles.txt: whom the tables take for a better known namesake."""
+    pairs = []
+    for name in ('spellings.txt', 'articles.txt'):
+        with open(os.path.join(HERE, name), encoding='utf-8') as f:
+            pairs += [line.split('=') for line in f if '=' in line and line[0] not in '#?+']
     return {person_key(name): f'<{ENTITY}{item.strip()}>' for name, item in pairs}
 
 

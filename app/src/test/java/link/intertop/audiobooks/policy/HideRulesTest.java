@@ -492,6 +492,43 @@ public class HideRulesTest {
         assertNull("a book always shown is stronger", rules().reason(Arrays.asList(named, plain)));
     }
 
+    /** Like a favourite author, a favourite reader is stronger than what a book is about, not than what is hidden by name. */
+    @Test
+    public void aFavouriteReaderPassesTheFilter() {
+        List<String> favoriteReaders = new ArrayList<>();
+        HideRules.Favorites favourites = new HideRules.Favorites() {
+            @Override
+            public boolean has(String author) {
+                return favorites.contains(author);
+            }
+
+            @Override
+            public boolean hasReader(String reader) {
+                return favoriteReaders.contains(reader);
+            }
+        };
+        topics.add(Topic.SF);
+        words.add("маг");
+        BookPOJO read = book("Иван Петров", "Маг", "Фантастика", null);
+        read.setArtist("Мария Иванова, Олег Кашин");
+        BookPOJO another = book("Иван Петров", "Маг", "Фантастика", null);
+        another.setArtist("Пётр Сидоров");
+        java.util.function.Supplier<HideRules> rules = () -> new HideRules(topics, authors, readers, series, books, words,
+                keptAuthors, keptBooks, favourites);
+        assertEquals(HideRules.Kind.WORD, kind(rules.get().reason(read)));
+        favoriteReaders.add("Олег Кашин");
+        assertNull(rules.get().reason(read));
+        assertTrue("in his news as well", !rules.get().hidesNews(FavoritePeople.READER, read));
+        assertEquals(HideRules.Kind.WORD, kind(rules.get().reason(another)));
+        assertNull("one of the recordings is his", rules.get().reason(Arrays.asList(another, read)));
+        authors.add("Иван Петров");
+        assertEquals(HideRules.Kind.AUTHOR, kind(rules.get().reason(read)));
+        assertEquals(HideRules.Kind.AUTHOR, kind(rules.get().reason(Arrays.asList(another, read))));
+        authors.clear();
+        books.add(HideRules.book(read));
+        assertEquals(HideRules.Kind.BOOK, kind(rules.get().reason(read)));
+    }
+
     /** The new books of those followed: what is hidden by name is, the genre and the words are forgiven to an author. */
     @Test
     public void theNewsOfThoseFollowed() {

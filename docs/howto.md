@@ -73,7 +73,8 @@ Java sources are under `app/src/main/java/link/intertop/audiobooks/`.
 - `hide_listened` hides what was played to the end or marked listened, by address and on other sites by title and author
   (`policy/ListenedBooks`). It is read from the database in the background: call `HiddenBooks.refresh` where a list opens.
 - The narrower choice wins: a book, its series, listened to, its author, then words, genres, years and country. An author of «Всегда показывать»
-  and a favourite one are stronger than words and genres. A hidden reader hides recordings only, never the work.
+  and a favourite one are stronger than words and genres; so is a favourite reader, but not than an author hidden by name.
+  A hidden reader hides recordings only, never the work.
   «Фантастика и фэнтези» as one genre of a site is a topic of its own.
 - The news of those followed forgive genres, words and years, but not what is hidden by name (`HideRules.hidesNews`); of
   a book's recordings the newest one that may be shown stands for it (`NewReleases.unopened`).
