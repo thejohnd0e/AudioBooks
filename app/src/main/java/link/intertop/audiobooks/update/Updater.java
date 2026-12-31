@@ -74,7 +74,7 @@ import okhttp3.ResponseBody;
 public final class Updater {
 
     public static final String PREF = "auto_update";
-    /** «Получать пре-релизы»: the newest version of all, betas too, instead of the newest release. Off by default. */
+    /** «Получать бета-версии»: the newest version of all, betas too, instead of the newest release. Off by default. */
     public static final String PREF_BETA = "pref_beta_updates";
     private static final String PREF_SNOOZE_VERSION = "update_snooze_version";
     private static final String PREF_SNOOZE_AT = "update_snooze_at";

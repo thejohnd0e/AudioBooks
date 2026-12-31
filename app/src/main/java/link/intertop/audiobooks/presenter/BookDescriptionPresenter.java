@@ -21,6 +21,7 @@ import link.intertop.audiobooks.pojo.BookPOJO;
 import link.intertop.audiobooks.pojo.DescriptionPOJO;
 import link.intertop.audiobooks.source.SoundRefusedException;
 import link.intertop.audiobooks.util.DeletionPlanner;
+import link.intertop.audiobooks.util.RelatedRows;
 import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.CompositeDisposable;
 import io.reactivex.schedulers.Schedulers;
@@ -216,6 +217,10 @@ public class BookDescriptionPresenter extends MvpPresenter<Description> implemen
     }
 
     private void loadBooks() {
+        if (!RelatedRows.shown(App.getInstance())) {
+            mBooksLoaded = true; // the page stays as it is, without them: the description does not unfold either
+            return;
+        }
         if (DeletionPlanner.hasNoPage(mBookPOJO.getUrl())) {
             mBooksLoaded = true;
             getViewState().showOtherBooksLine(false);

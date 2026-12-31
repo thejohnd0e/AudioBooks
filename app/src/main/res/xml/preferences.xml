@@ -85,6 +85,14 @@
             android:summary="@string/author_photo_desc"
             android:title="@string/author_photo" />
 
+        <!-- RelatedRows.PREF -->
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:icon="@drawable/ic_series_bottom_sheet"
+            android:key="related_books"
+            android:summary="@string/related_books_desc"
+            android:title="@string/related_books" />
+
         <!-- Motion.PREF; applied by every activity -->
         <CheckBoxPreference
             android:defaultValue="true"

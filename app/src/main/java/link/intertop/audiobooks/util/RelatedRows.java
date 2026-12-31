@@ -1,7 +1,9 @@
 package link.intertop.audiobooks.util;
 
+import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
+import androidx.preference.PreferenceManager;
 import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.policy.HideRules;
 import link.intertop.audiobooks.pojo.BookPOJO;
@@ -17,6 +19,9 @@ import java.util.Set;
  * blocks stays in the first row it appears in.
  */
 public final class RelatedRows {
+
+    /** Whether a book's page recommends anything; on when not set. */
+    public static final String PREF = "related_books";
 
     public static final int SIMILAR = 0;
     public static final int AUTHOR = 1;
@@ -39,6 +44,10 @@ public final class RelatedRows {
     }
 
     private RelatedRows() {
+    }
+
+    public static boolean shown(@NonNull Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF, true);
     }
 
     /** The non-empty rows of {@code books} in {@link #ORDER}; an unknown kind counts as similar. */

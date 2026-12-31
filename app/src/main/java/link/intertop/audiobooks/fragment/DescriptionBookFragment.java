@@ -768,6 +768,9 @@ public class DescriptionBookFragment extends MvpAppCompatFragment
         mAuthorBlock = authorBlock == null ? null : new AuthorBlock(authorBlock, mScrollView,
                 savedInstanceState == null ? null : savedInstanceState.getIntegerArrayList(KEY_AUTHOR));
         mOtherBookLine = view.findViewById(R.id.otherBookLine);
+        if (mOtherBookLine != null && !RelatedRows.shown(view.getContext())) {
+            mOtherBookLine.setVisibility(View.GONE);
+        }
 
         mBtnListen = view.findViewById(R.id.btnListenBook);
         mListenShown = null;
