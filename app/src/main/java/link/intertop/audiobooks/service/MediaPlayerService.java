@@ -123,6 +123,7 @@ import link.intertop.audiobooks.room.BookmarkEntity;
 import link.intertop.audiobooks.pojo.StorageUtil;
 import link.intertop.audiobooks.policy.BookBoost;
 import link.intertop.audiobooks.policy.PersonNames;
+import link.intertop.audiobooks.policy.BookSkip;
 import link.intertop.audiobooks.policy.BookSound;
 import link.intertop.audiobooks.policy.CustomCover;
 import link.intertop.audiobooks.policy.DefaultCover;
@@ -218,6 +219,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private static final String CHANNEL_NAME = "Player";
     public static final int countAudioWereShowingRatingPopUp = 15;
     private static final long PROGRESS_INTERVAL_MS = 500;
+    /** From the last move of the start's slider to the jump there. */
+    private static final long TRY_START_AFTER_MS = 350;
     private static final long CHECKPOINT_INTERVAL_MS = 10_000;
     /** The listening time waits this long in memory before it is stored (and at every pause). */
     private static final long LISTEN_FLUSH_MS = 30_000;
@@ -621,14 +624,19 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         @Override
         public void onPlaybackStateChanged(int playbackState) {
             if (playbackState == Player.STATE_ENDED) {
+                if (startsWholeAfterAll(true)) {
+                    return;
+                }
                 recordChapterLength();
                 onChapterEnded();
                 return;
             }
             if (playbackState == Player.STATE_READY) {
-                //READY never changes the intent and never seeks: the start position went with the source
+                //READY never changes the intent, nor seeks (the start position went with the source) but for a chapter
+                //too short to lose its jingle
                 errorPolicy.reset();
                 failedKind = null;
+                startsWholeAfterAll(false);
                 recordChapterLength();
                 publishMetadata();
                 sendProgress(); //a chapter loaded paused gets no tick: its exact length comes only now
@@ -701,7 +709,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     private final Runnable progressTick = new Runnable() {
         @Override
         public void run() {
-            if (finishIfAudioEndedEarly()) {
+            if (finishIfAudioEndedEarly() || finishAtJingle()) {
                 return;
             }
             sendProgress();
@@ -710,7 +718,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             if (SystemClock.elapsedRealtime() - lastCheckpointAt >= CHECKPOINT_INTERVAL_MS) {
                 checkpointNow(false);
             }
-            handler.postDelayed(this, PROGRESS_INTERVAL_MS);
+            handler.postDelayed(this, nextTickMs());
         }
     };
 
@@ -753,6 +761,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         EmbeddedCover.listen(embeddedCover);
         CustomCover.listen(customCover);
         BookSound.listen(bookSound);
+        BookSkip.listen(bookSkip);
         publishState();
     }
 
@@ -777,6 +786,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         EmbeddedCover.unlisten(embeddedCover);
         CustomCover.unlisten(customCover);
         BookSound.unlisten(bookSound);
+        BookSkip.unlisten(bookSkip);
 
         //3. effects, player, session
         if (effects != null) {
@@ -1105,7 +1115,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         if (!resolving && pausedAt >= 0 && state != Player.STATE_IDLE) {
             long position = player.getCurrentPosition();
-            long rewound = rewoundAfterPause(position, pausedAt);
+            long rewound = rewoundAfterPause(position, pausedAt, chapterIndex);
             if (rewound != position) {
                 player.seekTo(rewound);
             }
@@ -1200,6 +1210,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         untouched = false;
         touchForceStop();
+        jingleSkippedMs = 0;
+        endJingleAhead = false; //a place chosen within the jingle at the end is played
         long target = Math.max(0, positionMs);
         if (resolving || player.getMediaItemCount() == 0) {
             startPositionMs = target;
@@ -1257,7 +1269,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             untouched = false;
             touchForceStop();
             resumeAfterGiveUp();
-            loadChapter(chapterIndex + 1, 0, true);
+            startChapter(chapterIndex + 1);
         }
     }
 
@@ -1279,7 +1291,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         touchForceStop();
         if (chapterIndex > 0) {
             resumeAfterGiveUp();
-            loadChapter(chapterIndex - 1, 0, true);
+            startChapter(chapterIndex - 1);
         } else {
             seekTo(0);
         }
@@ -1300,7 +1312,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         untouched = false;
         pausedAt = play ? -1 : 0;
-        loadChapter(index, 0, true);
+        startChapter(index);
     }
 
     /** The current chapter chosen from the list: plays on from its place; at the end of the book, from its start. */
@@ -1416,6 +1428,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         book = request.book;
         bookUrl = request.bookUrl;
         bookBoost = BookBoost.percent(bookUrl);
+        skipStart = BookSkip.start(bookUrl);
+        skipEnd = BookSkip.end(bookUrl);
         chapters = request.chapters;
         ordinals = request.ordinals;
         currentBookUrl = bookUrl;
@@ -1425,14 +1439,14 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         resumeOnSkip = false;
         wantPlaying = request.play;
         untouched = !request.play;
+        int index = Math.max(0, Math.min(request.index, chapters.size() - 1));
         long position = request.positionMs;
         if (request.play) {
-            position = rewoundAfterPause(position, 0);
+            position = rewoundAfterPause(position, 0, index);
             pausedAt = -1;
         } else {
             pausedAt = 0;
         }
-        int index = Math.max(0, Math.min(request.index, chapters.size() - 1));
         if (mediaSession != null) {
             mediaSession.setActive(true);
             publishQueue();
@@ -1446,12 +1460,23 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             }
         }
         player.setPlaybackParameters(parameters(currentSpeed())); // every book its own speed and pitch
-        loadChapter(index, position, true);
+        if (request.positionMs <= 0) {
+            startChapter(index);
+        } else {
+            loadChapter(index, position, true);
+        }
         notifyChildrenChanged(MY_MEDIA_ROOT_ID);
         notifyChildrenChanged(BrowseTree.NODE_CURRENT);
         if (DeletionPlanner.hasNoPage(bookUrl)) {
             takeChapters(bookUrl); //divided while this command was on its way, before there was a book to tell of it
         }
+    }
+
+    /** Replaces the chapter with one that starts from its beginning, past its jingle ({@link BookSkip}). */
+    private void startChapter(int index) {
+        long from = chapterFrom(index);
+        loadChapter(index, from, true);
+        jingleSkippedMs = from;
     }
 
     /**
@@ -1468,6 +1493,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             recoveredAtMs = C.TIME_UNSET;
         }
         finishedEarly = false;
+        jingleSkippedMs = 0;
+        endJingleAhead = false;
         failedKind = null;
         chapterIndex = index;
         startPositionMs = Math.max(0, positionMs);
@@ -1791,7 +1818,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
                 wantPlaying = false;
                 pausedAt = SystemClock.elapsedRealtime();
             }
-            loadChapter(chapterIndex + 1, 0, true);
+            startChapter(chapterIndex + 1);
         } else {
             //end of the book: paused at the end, Play replays it
             final String finishedUrl = bookUrl;
@@ -1844,6 +1871,95 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         }
         return true;
     }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // The jingles at the beginning and at the end of the chapters (BookSkip)
+
+    /** The playing book's seconds to skip. */
+    private int skipStart, skipEnd;
+    /** Where the chapter being loaded was started past its jingle; 0 once its true length is known, or never. */
+    private long jingleSkippedMs;
+    /** The chapter was playing before the jingle at its end: reaching it ends the chapter. */
+    private boolean endJingleAhead;
+
+    /** Where the chapter {@code index} starts from its beginning, by the length the chapter list gives. */
+    private long chapterFrom(int index) {
+        return BookSkip.from(skipStart, skipEnd, ordinalOf(index) == 0,
+                SessionExtras.chapterDurationMs(chapters.get(index).getTime()));
+    }
+
+    /** Where the playing chapter ends for the listener: at its jingle, or {@link Long#MAX_VALUE}. */
+    private long chapterUntil() {
+        long duration = player.getDuration();
+        return BookSkip.until(skipStart, skipEnd, chapterIndex >= chapters.size() - 1,
+                duration == C.TIME_UNSET ? 0 : duration);
+    }
+
+    /**
+     * The chapter was started past its jingle, and its source tells it is too short for that ({@code ended}: it was over
+     * before it began): it starts over, whole.
+     */
+    private boolean startsWholeAfterAll(boolean ended) {
+        if (jingleSkippedMs == 0 || resolving || player == null || !hasBook()) {
+            return false;
+        }
+        jingleSkippedMs = 0;
+        long duration = player.getDuration();
+        if (!ended && (duration == C.TIME_UNSET || BookSkip.from(skipStart, skipEnd, false, duration) > 0)) {
+            return false;
+        }
+        player.seekTo(0);
+        return true;
+    }
+
+    /** Ends the chapter where the jingle at its end begins; one that starts within it (a place chosen there) plays on. */
+    private boolean finishAtJingle() {
+        if (player == null || resolving || !hasBook() || player.getPlaybackState() != Player.STATE_READY) {
+            return false;
+        }
+        if (player.getCurrentPosition() < chapterUntil()) {
+            endJingleAhead = true;
+            return false;
+        }
+        if (!endJingleAhead) {
+            return false;
+        }
+        endJingleAhead = false;
+        onChapterEnded();
+        return true;
+    }
+
+    /** The usual pace, or the moment the jingle at the end begins when it is nearer. */
+    private long nextTickMs() {
+        if (skipEnd == 0 || player == null || !hasBook()) {
+            return PROGRESS_INTERVAL_MS;
+        }
+        long left = chapterUntil() - player.getCurrentPosition();
+        return left <= 0 ? PROGRESS_INTERVAL_MS : (long) Math.max(10,
+                Math.min(PROGRESS_INTERVAL_MS, left / player.getPlaybackParameters().speed));
+    }
+
+    /** While the chapter's first minute plays, the start just set is heard at once: whether it cuts a word off. */
+    private final Runnable tryChapterStart = () -> {
+        if (player != null && hasBook() && ordinalOf(chapterIndex) > 0
+                && currentPositionMs() <= BookSkip.MAX * 1000L) {
+            seekTo(chapterFrom(chapterIndex));
+        }
+    };
+
+    /** The seconds changed in the speed dialog or by a sync. */
+    private final BookSkip.Listener bookSkip = (key, tried) -> {
+        if (book == null || !BookSkip.isOf(key, bookUrl)) {
+            return;
+        }
+        skipStart = BookSkip.start(bookUrl);
+        skipEnd = BookSkip.end(bookUrl);
+        endJingleAhead = false; //moved over the place that plays: the chapter does not jump away under the finger
+        if (tried) {
+            handler.removeCallbacks(tryChapterStart);
+            handler.postDelayed(tryChapterStart, TRY_START_AFTER_MS);
+        }
+    };
 
     private void handleError(@NonNull PlaybackException error) {
         Log.w(TAG, "onPlayerError: " + error.getErrorCodeName(), error);
@@ -2341,7 +2457,7 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
     }
 
     /** The "rewind after a long pause" preference: 10 s after 10 s of pause, 30 s after 30 s. */
-    private long rewoundAfterPause(long position, long pausedSince) {
+    private long rewoundAfterPause(long position, long pausedSince, int index) {
         if (!mPreferences.getBoolean("rewind_back", false) || pausedSince < 0) {
             return position;
         }
@@ -2349,7 +2465,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
         if (paused < 10_000) {
             return position;
         }
-        return Math.max(0, position - (paused < 30_000 ? 10_000 : 30_000));
+        long from = chapterFrom(index); //not back into the jingle that was skipped
+        return Math.max(position >= from ? from : 0, position - (paused < 30_000 ? 10_000 : 30_000));
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -3959,7 +4076,8 @@ public class MediaPlayerService extends MediaBrowserServiceCompat {
             return 0;
         }
         float speed = player.getPlaybackParameters().speed;
-        return (long) (Math.max(0, duration - player.getCurrentPosition()) / speed);
+        long position = player.getCurrentPosition(), until = chapterUntil();
+        return (long) (Math.max(0, (position < until ? Math.min(until, duration) : duration) - position) / speed);
     }
 
     // ---------------------------------------------------------------------------------------------------------

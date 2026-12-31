@@ -291,6 +291,7 @@ public class SnapshotTest {
         s.pos.put(A, new Snapshot.Pos(3, 1234, 99, "Глава 3"));
         s.prefs.put("seek_step", "30");
         s.sound.put(A, "1.25|-1");
+        s.skips.put(A, "6|0");
         s.shelves.put("s:1", "5|Стихи");
         s.questions.put("q1", "5|claude|Имя|Две\nстроки");
         s.notes.put(A, "Бросил\nна пятой главе");
@@ -302,6 +303,7 @@ public class SnapshotTest {
         assertEquals("Глава 3", back.pos.get(A).n);
         assertEquals(99, back.pos.get(A).t);
         assertEquals("1.25|-1", back.sound.get(A));
+        assertEquals("6|0", back.skips.get(A));
         assertEquals("5|Стихи", back.shelves.get("s:1"));
         assertEquals("5|claude|Имя|Две\nстроки", back.questions.get("q1"));
         assertEquals("Бросил\nна пятой главе", back.notes.get(A));
@@ -346,6 +348,26 @@ public class SnapshotTest {
         assertEquals("0.9|1", out.sound.get(C));
     }
 
+    /** The seconds a book skips travel as its sound does; a base of a version without them agrees on none. */
+    @Test
+    public void skips_mergedPerBook() {
+        Snapshot base = new Snapshot();
+        base.skips.put(A, "6|0");
+        base.skips.put(B, "12|5");
+        Snapshot mine = base.copy();
+        mine.skips.put(A, "7|0");
+        Snapshot theirs = base.copy();
+        theirs.skips.remove(B);
+        theirs.skips.put(C, "0|9");
+        Snapshot out = Snapshot.merge(base, mine, theirs);
+        assertEquals("7|0", out.skips.get(A));
+        assertFalse(out.skips.containsKey(B));
+        assertEquals("0|9", out.skips.get(C));
+        base.dropUnknownTo("bookmarks,listened,lengths,covers,sound,shelves,questions,notes");
+        assertTrue(base.skips.isEmpty());
+        assertFalse(mine.sameData(theirs));
+    }
+
     /** A device's own book leaves every section; the other books stay. */
     @Test
     public void dropBooks_leavesNothingOfTheBook() {
@@ -358,6 +380,7 @@ public class SnapshotTest {
         s.lengths.put(own, "1,2");
         s.covers.put(own, "https://x/c.jpg");
         s.sound.put(own, "1.1|0");
+        s.skips.put(own, "6|0");
         s.notes.put(own, "Мой файл");
         s.shelves.put("s:1", "5|Стихи");
         s.shelves.put("b:1|" + own, "6");
@@ -368,7 +391,7 @@ public class SnapshotTest {
         assertFalse(s.shelves.containsKey("b:1|" + own));
         assertEquals(2, s.shelves.size());
         assertTrue(s.hist.isEmpty() && s.pos.isEmpty() && s.listened.isEmpty() && s.lengths.isEmpty()
-                && s.covers.isEmpty() && s.sound.isEmpty() && s.notes.isEmpty());
+                && s.covers.isEmpty() && s.sound.isEmpty() && s.notes.isEmpty() && s.skips.isEmpty());
     }
 
     /** A renamed shelf, a book put on it elsewhere and a deleted shelf all travel; a book no favourite leaves. */

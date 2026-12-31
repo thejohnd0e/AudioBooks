@@ -114,6 +114,15 @@ Lists, the search, the new releases and the window with a book's sites leave out
 - `search/SearchMatcher` compares each word of the request with a card: exact, another form of the word (`policy/WordForms`), a typo, the other alphabet. Once anything related is found, `SearchUi` drops the unrelated cards that some sites add to their answers.
 - `search/SearchPlates` makes the names above the results (authors, readers, series) from the cards of every site. A person opens `activity/PersonActivity`: their books on every site that found them (`PersonSearch.Trail`), over the search, so Back returns to it.
 
+### Skipping the jingles
+
+- `policy/BookSkip`: the seconds a book skips at the beginning and at the end of its chapters («Пропуск заставок» in the
+  speed window), up to 60 each, by the book's canonical URL. Synced (section `skips`) and backed up (`mSkips`).
+- `MediaPlayerService.startChapter` is the one way into a chapter's beginning; a place chosen in the jingle is played.
+  Never skipped: the beginning of the first chapter, the end of the last one, anything of a chapter under a minute or one
+  that would lose more than half. When the site gives no length, the source tells it and the chapter starts over, whole.
+- Moving the first slider while a chapter's first minute plays jumps to the new start, to hear whether a word is cut off.
+
 ### Notes on books
 
 - `model/BookNotes`: one text for a book, by its canonical URL. Synced (section `notes`; changed on two devices, both

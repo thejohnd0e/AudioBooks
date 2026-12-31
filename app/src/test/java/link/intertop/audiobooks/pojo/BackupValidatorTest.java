@@ -208,6 +208,14 @@ public class BackupValidatorTest {
     }
 
     @Test
+    public void keepsTheSecondsBooksSkip() throws Exception {
+        assertEquals("6|0", BackupPOJO.parse("{\"mVersion\":2,\"mSkips\":{\"https://akniga.org/x\":\"6|0\"}}")
+                .getSkips().get("https://akniga.org/x"));
+        assertNull(BackupPOJO.parse("{\"mBooksFavorite\":[]}").getSkips());
+        assertRejected("{\"mVersion\":2,\"mSkips\":\"x\"}");
+    }
+
+    @Test
     public void keepsTheNotesOnBooks() throws Exception {
         assertEquals("Бросил\nна пятой главе", BackupPOJO.parse(
                 "{\"mVersion\":2,\"mNotes\":{\"https://akniga.org/x\":\"Бросил\\nна пятой главе\"}}")

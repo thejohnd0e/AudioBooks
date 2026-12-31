@@ -117,6 +117,7 @@ public final class CloudSync {
         link.intertop.audiobooks.policy.CustomCover.setUserListener(() -> request(app, 0));
         // a slider moved step by step: its last step goes in one sync
         link.intertop.audiobooks.policy.BookSound.setUserListener(() -> request(app, 10_000));
+        link.intertop.audiobooks.policy.BookSkip.setUserListener(() -> request(app, 10_000));
         link.intertop.audiobooks.model.Shelves.setUserListener(() -> request(app, 10_000)); // books put one by one
         link.intertop.audiobooks.model.AiQuestions.setUserListener(() -> request(app, 10_000)); // moved place by place
         link.intertop.audiobooks.model.BookNotes.setUserListener(() -> { // written once, then saved

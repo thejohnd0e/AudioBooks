@@ -1091,6 +1091,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
         backup.setListened(link.intertop.audiobooks.model.ListenedMarks.entries(context));
         backup.setCovers(link.intertop.audiobooks.policy.CustomCover.entries());
         backup.setSound(link.intertop.audiobooks.policy.BookSound.entries());
+        backup.setSkips(link.intertop.audiobooks.policy.BookSkip.entries());
         backup.setShelves(link.intertop.audiobooks.model.Shelves.entries());
         backup.setQuestions(link.intertop.audiobooks.model.AiQuestions.entries());
         backup.setNotes(link.intertop.audiobooks.model.BookNotes.entries());
@@ -1319,6 +1320,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements
             }
             if (backup.getSound() != null) {
                 link.intertop.audiobooks.policy.BookSound.restore(backup.getSound());
+            }
+            if (backup.getSkips() != null) {
+                link.intertop.audiobooks.policy.BookSkip.restore(backup.getSkips());
             }
             if (backup.getShelves() != null) {
                 link.intertop.audiobooks.model.Shelves.restore(backup.getShelves());

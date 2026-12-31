@@ -17,7 +17,7 @@ public class BackupPOJO {
     private static final String[] COLLECTIONS = {
             "mBooksFavorite", "mBooksHistory", "mBooksSaved", "mAudio", "mAudioList", "mPeopleFavorite", "mBookmarks",
             "mListenDays", "mFinished", "mListened", "mCovers", "mSound", "mShelves",
-            "mQuestions", "mPlaces", "mHidden", "mNotes"};
+            "mQuestions", "mPlaces", "mHidden", "mNotes", "mSkips"};
 
     private int mVersion = VERSION;
     private ArrayList<BookPOJO> mBooksFavorite;
@@ -47,6 +47,8 @@ public class BackupPOJO {
     private java.util.Map<String, String> mQuestions;
     /** The notes on books ({@link link.intertop.audiobooks.model.BookNotes}): book → text; absent in files before them. */
     private java.util.Map<String, String> mNotes;
+    /** The seconds each book skips in its chapters: book → "start|end"; absent in files before them. */
+    private java.util.Map<String, String> mSkips;
     /** What the listener does not want to see ({@link link.intertop.audiobooks.policy.HiddenBooks}); absent before. */
     private java.util.Map<String, String> mHidden;
     /**
@@ -168,6 +170,12 @@ public class BackupPOJO {
             int i = 0;
             for (java.util.Map.Entry<String, String> sound : backup.mSound.entrySet()) {
                 require(notBlank(sound.getKey()) && notBlank(sound.getValue()), "mSound", i++);
+            }
+        }
+        if (backup.mSkips != null) {
+            int i = 0;
+            for (java.util.Map.Entry<String, String> skip : backup.mSkips.entrySet()) {
+                require(notBlank(skip.getKey()) && notBlank(skip.getValue()), "mSkips", i++);
             }
         }
         if (backup.mShelves != null) {
@@ -292,6 +300,14 @@ public class BackupPOJO {
 
     public void setSound(java.util.Map<String, String> sound) {
         mSound = sound;
+    }
+
+    public java.util.Map<String, String> getSkips() {
+        return mSkips;
+    }
+
+    public void setSkips(java.util.Map<String, String> skips) {
+        mSkips = skips;
     }
 
     public java.util.Map<String, String> getShelves() {

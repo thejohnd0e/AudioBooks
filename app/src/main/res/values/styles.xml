@@ -713,4 +713,12 @@
         <item name="android:letterSpacing">0</item>
         <item name="android:textSize">@dimen/book_tab_text</item>
     </style>
+    <!-- One function of the speed window (dialog_speed) with all that belongs to it. -->
+    <style name="SpeedBlock">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">4dp</item>
+    </style>
 </resources>

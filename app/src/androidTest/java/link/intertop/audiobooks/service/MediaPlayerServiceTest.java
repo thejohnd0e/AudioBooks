@@ -33,6 +33,7 @@ import link.intertop.audiobooks.R;
 import link.intertop.audiobooks.activity.BookActivity;
 import link.intertop.audiobooks.model.AudioDBModel;
 import link.intertop.audiobooks.model.AudioListDBModel;
+import link.intertop.audiobooks.policy.BookSkip;
 import link.intertop.audiobooks.policy.BookSound;
 import link.intertop.audiobooks.model.ContinueVisibility;
 import link.intertop.audiobooks.model.ListenedMarks;
@@ -174,6 +175,7 @@ public class MediaPlayerServiceTest {
             ContinueVisibility.reveal(context, book, ContinueVisibility.hiddenToken(context, book));
             context.getSharedPreferences("listened_marks", Context.MODE_PRIVATE).edit().remove(book).commit();
             BookSound.set(book, 1f, 0f);
+            BookSkip.set(book, 0, 0, false);
         }
         assertFalse("the service did not stop", stillRunning);
     }
@@ -685,6 +687,129 @@ public class MediaPlayerServiceTest {
 
         assertFalse(describe(service), onMain(() -> player(service).isPlaying()
                 || player(service).getPlayWhenReady() || service.isWantPlaying()));
+    }
+
+    /** «Пропуск заставок»: every way into a chapter's beginning, but not into the first; a place chosen is kept. */
+    @Test
+    public void aChapterStartsPastItsJingle() throws Exception {
+        MediaPlayerService.Request request = book("jingle", 90, 90, 90, 20);
+        BookSkip.set(request.bookUrl, 6, 0, false);
+        MediaPlayerService service = startAndBind(request, true);
+        await("chapter 0 playing", 8_000, () -> service.getChapterIndex() == 0 && player(service).isPlaying());
+        assertTrue("the first chapter is whole", onMain(() -> player(service).getCurrentPosition() < 4_000));
+
+        onMain(() -> {
+            service.next();
+            return null;
+        });
+        await("chapter 1 playing", 8_000, () -> service.getChapterIndex() == 1 && player(service).isPlaying());
+        long next = onMain(() -> player(service).getCurrentPosition());
+        assertTrue("next started at " + next, next >= 6_000 && next < 10_000);
+
+        onMain(() -> {
+            service.seekTo(0);
+            return null;
+        });
+        Thread.sleep(1_000);
+        long back = onMain(() -> player(service).getCurrentPosition());
+        assertTrue("the jingle can be listened to, at " + back, back < 4_000);
+
+        onMain(() -> {
+            service.seekTo(89_000);
+            return null;
+        });
+        await("chapter 2 playing", 10_000, () -> service.getChapterIndex() == 2 && player(service).isPlaying());
+        long auto = onMain(() -> player(service).getCurrentPosition());
+        assertTrue("went on at " + auto, auto >= 6_000 && auto < 10_000);
+
+        onMain(() -> {
+            service.next();
+            return null;
+        });
+        await("chapter 3 playing", 8_000, () -> service.getChapterIndex() == 3 && player(service).isPlaying());
+        long whole = onMain(() -> player(service).getCurrentPosition());
+        assertTrue("a short chapter is whole, started at " + whole, whole < 4_000);
+    }
+
+    /** A chapter shorter than what is skipped is over before it begins: it plays all the same. */
+    @Test
+    public void aChapterShorterThanItsJinglePlays() throws Exception {
+        MediaPlayerService.Request request = book("tiny", 90, 5, 90);
+        BookSkip.set(request.bookUrl, 30, 0, false);
+        MediaPlayerService service = startAndBind(request, true);
+        await("chapter 0 playing", 8_000, () -> service.getChapterIndex() == 0 && player(service).isPlaying());
+        onMain(() -> {
+            service.next();
+            return null;
+        });
+        await("chapter 1 playing", 8_000, () -> service.getChapterIndex() == 1 && player(service).isPlaying()
+                && player(service).getCurrentPosition() < 4_000);
+        await("then chapter 2 past its jingle", 12_000, () -> service.getChapterIndex() == 2
+                && player(service).isPlaying() && player(service).getCurrentPosition() >= 30_000);
+    }
+
+    @Test
+    public void aChapterEndsAtItsJingleUnlessAPlaceInItIsChosen() throws Exception {
+        MediaPlayerService.Request request = book("outro", 90, 90);
+        BookSkip.set(request.bookUrl, 0, 10, false);
+        MediaPlayerService service = startAndBind(request, true);
+        await("chapter 0 playing", 8_000, () -> service.getChapterIndex() == 0 && player(service).isPlaying());
+
+        onMain(() -> {
+            service.seekTo(83_000);
+            return null;
+        });
+        Thread.sleep(2_500);
+        assertEquals("a place chosen in the jingle plays", 0, (int) onMain(service::getChapterIndex));
+        assertTrue(onMain(() -> player(service).getCurrentPosition()) >= 84_000);
+
+        onMain(() -> {
+            service.seekTo(77_500);
+            return null;
+        });
+        AtomicReference<Long> last = new AtomicReference<>(0L);
+        await("chapter 1 playing", 8_000, () -> {
+            if (service.getChapterIndex() == 0) {
+                last.set(player(service).getCurrentPosition());
+            }
+            return service.getChapterIndex() == 1 && player(service).isPlaying();
+        });
+        assertTrue("ended at " + last.get(), last.get() >= 79_000 && last.get() <= 80_300);
+
+        onMain(() -> {
+            service.seekTo(78_500);
+            return null;
+        });
+        Thread.sleep(3_000);
+        assertTrue("the last chapter is whole", onMain(() -> player(service).getCurrentPosition()) >= 80_500);
+    }
+
+    /** Moved while the chapter's beginning plays, the start is heard at once; moved later, the place stays. */
+    @Test
+    public void aStartMovedInTheDialogIsHeardAtOnce() throws Exception {
+        MediaPlayerService.Request request = book("try", 90, 90);
+        MediaPlayerService service = startAndBind(request, true);
+        await("chapter 0 playing", 8_000, () -> service.getChapterIndex() == 0 && player(service).isPlaying());
+        BookSkip.set(request.bookUrl, 12, 0, true);
+        Thread.sleep(1_500);
+        assertTrue("not in the first chapter", onMain(() -> player(service).getCurrentPosition()) < 10_000);
+
+        onMain(() -> {
+            service.next();
+            service.seekTo(0);
+            return null;
+        });
+        await("chapter 1 playing", 8_000, () -> service.getChapterIndex() == 1 && player(service).isPlaying());
+        BookSkip.set(request.bookUrl, 20, 0, true);
+        await("at the new start", 4_000, () -> player(service).getCurrentPosition() >= 20_000
+                && player(service).getCurrentPosition() < 24_000 && player(service).isPlaying());
+        onMain(() -> {
+            service.seekTo(70_000);
+            return null;
+        });
+        BookSkip.set(request.bookUrl, 5, 0, true);
+        Thread.sleep(1_500);
+        assertTrue("past the first minute", onMain(() -> player(service).getCurrentPosition()) >= 70_000);
     }
 
     /** The timer's own notification: counts down while playing, stands on a pause, takes more time, goes with it. */

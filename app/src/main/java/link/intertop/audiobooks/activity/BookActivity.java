@@ -1477,6 +1477,7 @@ public class BookActivity extends MvpAppCompatActivity implements Activity, Book
         mSpeed.setText(speed);
         mSpeed.setContentDescription(getString(R.string.book_toolbar_speed_desc, speed));
         showAtWork(mSpeed, bookSpeed() != 1f || BookSound.pitch(mBookPOJO == null ? null : mBookPOJO.getUrl()) != 0f
+                || link.intertop.audiobooks.policy.BookSkip.isSet(mBookPOJO == null ? null : mBookPOJO.getUrl())
                 || androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
                         .getBoolean(link.intertop.audiobooks.service.SkipSilenceProcessor.PREF, false));
     }

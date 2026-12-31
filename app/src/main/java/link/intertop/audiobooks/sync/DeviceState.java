@@ -88,6 +88,7 @@ final class DeviceState {
         s.listened.putAll(ListenedMarks.entries(app));
         s.covers.putAll(CustomCover.entries());
         s.sound.putAll(BookSound.entries());
+        s.skips.putAll(link.intertop.audiobooks.policy.BookSkip.entries());
         s.shelves.putAll(Shelves.entries());
         s.questions.putAll(AiQuestions.entries());
         s.notes.putAll(link.intertop.audiobooks.model.BookNotes.entries());
@@ -152,6 +153,7 @@ final class DeviceState {
         ListenedMarks.applySynced(app, mine.listened, merged.listened);
         CustomCover.applySynced(mine.covers, merged.covers);
         BookSound.applySynced(mine.sound, merged.sound);
+        link.intertop.audiobooks.policy.BookSkip.applySynced(mine.skips, merged.skips);
         boolean shelves = Shelves.applySynced(mine.shelves, merged.shelves);
         AiQuestions.applySynced(mine.questions, merged.questions);
         link.intertop.audiobooks.model.BookNotes.applySynced(mine.notes, merged.notes);

@@ -89,7 +89,7 @@
     <string name="no_comments">Комментарии отсутствуют</string>
     <string name="open_site">Открыть на сайте</string>
     <string name="worning_loading_not_finish">Данные загружены не до конца. Подождите.</string>
-    <string name="title_set_speed_popup">Скорость и тон</string>
+    <string name="title_set_speed_popup">Воспроизведение</string>
     <string name="speed_down">Медленнее</string>
     <string name="speed_up">Быстрее</string>
     <string name="sound_speed">Скорость</string>
@@ -1081,6 +1081,13 @@
     <string name="skip_silence_level">Чувствительность</string>
     <string name="skip_silence_level_down">Паузы длиннее</string>
     <string name="skip_silence_level_up">Паузы короче</string>
+    <string name="skip_jingles">Пропуск заставок</string>
+    <string name="skip_jingles_desc">Без музыки между главами, в этой книге</string>
+    <string name="skip_jingles_start">В начале главы, кроме первой</string>
+    <string name="skip_jingles_end">В конце главы, кроме последней</string>
+    <string name="skip_jingles_down">Пропускать меньше</string>
+    <string name="skip_jingles_up">Пропускать больше</string>
+    <string name="skip_jingles_seconds">%d с</string>
     <string name="settings_playback">Воспроизведение</string>
     <string name="settings_playback_summary">Запуск, кнопки и перемотка, главы</string>
     <string name="settings_sources">Источники и сеть</string>

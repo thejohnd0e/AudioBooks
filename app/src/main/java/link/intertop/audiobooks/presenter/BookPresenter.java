@@ -37,6 +37,7 @@ import com.arellomobile.mvp.MvpPresenter;
 import link.intertop.audiobooks.BookRemovedException;
 import link.intertop.audiobooks.CookesExeption;
 import link.intertop.audiobooks.Consts;
+import link.intertop.audiobooks.policy.BookSkip;
 import link.intertop.audiobooks.policy.BookSound;
 import link.intertop.audiobooks.policy.DefaultCover;
 import link.intertop.audiobooks.policy.EmbeddedCover;
@@ -581,8 +582,8 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
 
     /**
      * The speed and the pitch: each with minus and plus, and on a touch screen a slider between them (a remote moves a
-     * slider in big jumps). Under them skip silence, one for all books, so the reset leaves it. A change is heard and
-     * kept at once, so back or a tap outside only close.
+     * slider in big jumps). Under them skip silence, one for all books, and the seconds of the jingles this book skips:
+     * each has its own checkbox, so the reset leaves them. A change is heard and kept at once, so back or a tap outside only close.
      */
     @Override
     public void buttonSpeedClick(View view, boolean over) {
@@ -591,6 +592,14 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
         dismissSpeedDialog();
 
         View content = LayoutInflater.from(context).inflate(R.layout.dialog_speed, null);
+        ViewGroup blocks = content.findViewById(R.id.speedRows);
+        for (int i = 0; i < blocks.getChildCount(); i++) {
+            android.graphics.drawable.GradientDrawable block = new android.graphics.drawable.GradientDrawable();
+            block.setCornerRadius(12 * context.getResources().getDisplayMetrics().density);
+            block.setColor(link.intertop.audiobooks.PaletteBinder.blockSurface(context));
+            blocks.getChildAt(i).setBackground(block);
+            blocks.getChildAt(i).setClipToOutline(true); //the touch of its row keeps to the corners
+        }
         final Runnable showSpeed = bindSound(content.findViewById(R.id.speedRow), tv,
                 new int[] {BookSound.isOne() ? R.string.sound_speed_one : R.string.sound_speed,
                         R.string.speed_down, R.string.speed_up},
@@ -605,6 +614,7 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
                 direction -> setPitch(pitchStepped(pitch(), direction, 10 / BookSound.step())),
                 direction -> setPitch(pitchStepped(pitch(), direction, PITCH_STEPS_PER_SEMITONE)));
         bindSkipSilence(content, tv);
+        bindSkipJingles(content, tv);
         final Runnable reset = () -> {
             setSpeed(1f);
             setPitch(0f);
@@ -635,13 +645,13 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
     }
 
     /**
-     * The speed window over the player's button, its rows from the thumb up: the speed, the pitch, skip silence with its
-     * level.
+     * The speed window over the player's button, its blocks from the thumb up: the speed, the pitch, the jingles, skip
+     * silence.
      */
     private void showSpeedOver(View button, View content, Runnable reset) {
         Context context = button.getContext();
         ViewGroup rows = content.findViewById(R.id.speedRows);
-        for (int id : new int[] {R.id.pitchRow, R.id.speedRow}) {
+        for (int id : new int[] {R.id.pitchBlock, R.id.speedBlock}) {
             View row = rows.findViewById(id);
             rows.removeView(row);
             rows.addView(row);
@@ -697,6 +707,44 @@ public class BookPresenter extends MvpPresenter<Activity> implements ActivityPre
             settings.edit().putBoolean(SkipSilenceProcessor.PREF, on).apply();
             levelRow.setVisibility(on ? View.VISIBLE : View.GONE);
             getViewState().showSpeed(speed()); //its button shows that something is at work
+        });
+    }
+
+    /**
+     * «Пропуск заставок»: this book's seconds at the beginning and at the end of a chapter, while it is on. Taken off, they
+     * wait here for the tick to come back while the dialog is open. The player hears of them by {@link BookSkip}.
+     */
+    private void bindSkipJingles(View content, boolean tv) {
+        final String url = mBookPOJO.getUrl();
+        final Context context = content.getContext();
+        final int[] seconds = {BookSkip.start(url), BookSkip.end(url)};
+        final View[] rows = {content.findViewById(R.id.skipJinglesStartRow), content.findViewById(R.id.skipJinglesEndRow)};
+        final int[] names = {R.string.skip_jingles_start, R.string.skip_jingles_end};
+        final android.widget.CheckBox toggle = content.findViewById(R.id.skipJingles);
+        link.intertop.audiobooks.PaletteBinder.tintControls(toggle,
+                link.intertop.audiobooks.PaletteBinder.accent(context));
+        toggle.setChecked(BookSkip.isSet(url));
+        for (int i = 0; i < rows.length; i++) {
+            final int at = i;
+            final Step set = value -> {
+                seconds[at] = BookSkip.clamp(value);
+                BookSkip.set(url, seconds[0], seconds[1], at == 0);
+                getViewState().showSpeed(speed()); //its button shows that something is at work
+            };
+            final Step step = direction -> set.to(seconds[at] + direction);
+            bindSound(rows[at], tv, new int[] {names[at], R.string.skip_jingles_down, R.string.skip_jingles_up},
+                    BookSkip.MAX, () -> seconds[at],
+                    () -> context.getString(R.string.skip_jingles_seconds, seconds[at]), set, step, step);
+            rows[at].setVisibility(toggle.isChecked() ? View.VISIBLE : View.GONE);
+        }
+        content.findViewById(R.id.skipJinglesRow).setOnClickListener(v -> {
+            boolean on = !toggle.isChecked();
+            toggle.setChecked(on);
+            BookSkip.set(url, on ? seconds[0] : 0, on ? seconds[1] : 0, false);
+            for (View row : rows) {
+                row.setVisibility(on ? View.VISIBLE : View.GONE);
+            }
+            getViewState().showSpeed(speed());
         });
     }
 
